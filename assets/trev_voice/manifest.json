@@ -564,9 +564,9 @@
     },
     "intro_menu_tour": {
       "file": "assets/trev_voice/intro_menu_tour.mp3",
-      "text": "Alright mate! I'm Trev, welcome to the boozer! Quick heads-up before you chuck: if you click the wrong bed or pick the wrong route, your dart will ping off the wire and bounce right out, so don't panic, that's just the board telling you to have another think! Click the Levels menu top-left anytime to jump from Level zero Meet the Board all the way up to Level nine five-oh-one, or try the sixty-second placement check! Keep an eye out for me missus Bev and our little darts boffin Kev along the way!",
+      "text": "Alright mate! I'm Trev, welcome to the boozer! Quick heads-up before you chuck: if you click the wrong bed or pick the wrong route, your dart will ping off the wire and bounce right out \u2014 don't panic, that's just the board telling you to have another think! Click the Levels menu top-left anytime to jump from Level zero Meet the Board all the way up to Level nine five-oh-one. Later on you'll meet our boy Kev for the clever maths tricks, and me missus Bev when it's time to keep your cool on the finishing doubles!",
       "speaker": "trev",
-      "bytes": 202028
+      "bytes": 191276
     },
     "lesson_l1": {
       "file": "assets/trev_voice/lesson_l1.mp3",
@@ -1116,6 +1116,102 @@
       "text": "Quick board check! The thin outer ring is Double times two, the thin inner ring is Treble times three, green center is twenty-five, and the red bullseye is fifty! Remember, you must finish on a double, so on an odd score hit an odd single first to make it even!",
       "speaker": "kev",
       "bytes": 122348
+    },
+    "trev_handover_nervous": {
+      "file": "assets/trev_voice/trev_handover_nervous.mp3",
+      "text": "Right mate, you're on the finishing doubles now \u2014 whatever you do, don't twitch, don't drop your elbow, don't look at the wire!",
+      "speaker": "trev",
+      "bytes": 39788
+    },
+    "bev_voice_marbella_gt": {
+      "file": "assets/trev_voice/bev_voice_marbella_gt.mp3",
+      "text": "Oh, move over Trevor, you're giving the poor soul palpitations! Ignore him, sweetheart \u2014 finishing's all about keeping your head still and breathing out. Same way I like me gin and tonic: in a proper straight glass, not like that stuff they served me on holiday in Marbella that looked like a big enough bowl for a goldfish to live in! Trev says I can drink like a goldfish, mind, but he can talk!",
+      "speaker": "bev",
+      "bytes": 149804
+    },
+    "trev_reply_sangria": {
+      "file": "assets/trev_voice/trev_reply_sangria.mp3",
+      "text": "Oi! That sangria pitcher in Marbella was for the whole table, Bev, and you know it!",
+      "speaker": "trev",
+      "bytes": 31340
+    },
+    "bev_reply_straw": {
+      "file": "assets/trev_voice/bev_reply_straw.mp3",
+      "text": "Was it, treacle? Funny, I didn't see anyone else holding a straw! Now come on love, breathe out, nice and steady \u2014 let's pin this double.",
+      "speaker": "bev",
+      "bytes": 67628
+    },
+    "trev_call_bev_calm": {
+      "file": "assets/trev_voice/trev_call_bev_calm.mp3",
+      "text": "Oi Bev! Come 'ave a word, love \u2014 they've clipped the wire three times on the trot!",
+      "speaker": "trev",
+      "bytes": 26924
+    },
+    "bev_voice_tilt_seagull": {
+      "file": "assets/trev_voice/bev_voice_tilt_seagull.mp3",
+      "text": "Leave 'em alone, Trevor, you're hovering over their shoulder like a seagull over a chip shop! You're doing lovely, darling \u2014 forget the last dart, drop your shoulders, and let your arm swing through.",
+      "speaker": "bev",
+      "bytes": 69164
+    },
+    "trev_reply_back_bar": {
+      "file": "assets/trev_voice/trev_reply_back_bar.mp3",
+      "text": "Alright, alright, fair play \u2014 I'm going back to the bar to finish me pint!",
+      "speaker": "trev",
+      "bytes": 33836
+    },
+    "bev_voice_wire_dart3": {
+      "file": "assets/trev_voice/bev_voice_wire_dart3.mp3",
+      "text": "Right on the wire, love \u2014 don't snatch at it! You've still got a dart in your hand. Hit Deep Breath, straight glass, steady hand \u2014 go again!",
+      "speaker": "bev",
+      "bytes": 59948
+    },
+    "bev_voice_inside_halve": {
+      "file": "assets/trev_voice/bev_voice_inside_halve.mp3",
+      "text": "Dropped inside, no drama at all, sweetheart! Half it cleanly \u2014 you've still got your third dart in hand to pin the new double!",
+      "speaker": "bev",
+      "bytes": 57260
+    },
+    "bev_voice_odd_leave": {
+      "file": "assets/trev_voice/bev_voice_odd_leave.mp3",
+      "text": "Ooh, dropped inside to an odd number \u2014 no panic, love! Tap an odd single with your last dart to leave a lovely fat double for when you come back!",
+      "speaker": "bev",
+      "bytes": 67820
+    },
+    "bev_voice_miss_honest": {
+      "file": "assets/trev_voice/bev_voice_miss_honest.mp3",
+      "text": "Unlucky, love \u2014 your maths route was spot-on, the wire just didn't play fair this visit. Shake it off, next one's yours!",
+      "speaker": "bev",
+      "bytes": 57644
+    },
+    "bev_voice_breath_pin": {
+      "file": "assets/trev_voice/bev_voice_breath_pin.mp3",
+      "text": "Yes! Look at that \u2014 cool as a cucumber! See, Trevor? Calm and steady \u2014 not waving your arms about like a man directing traffic at Heathrow!",
+      "speaker": "bev",
+      "bytes": 59948
+    },
+    "bev_voice_kev_frosties": {
+      "file": "assets/trev_voice/bev_voice_kev_frosties.mp3",
+      "text": "Listen to me little boffin, love \u2014 sits at the kitchen table with his glasses slipping down his nose muttering 'Rule of twenty-five' into his Frosties! Definitely gets his brains from my side of the family \u2014 Trevor still has to take his shoes off to count past ten!",
+      "speaker": "bev",
+      "bytes": 106988
+    },
+    "bev_voice_kev_jumper": {
+      "file": "assets/trev_voice/bev_voice_kev_jumper.mp3",
+      "text": "Go on Kev, darling, show 'em the clever bridge \u2014 and zip your jumper up, it's brass monkeys by that dartboard!",
+      "speaker": "bev",
+      "bytes": 46700
+    },
+    "kev_reply_mum_regulars": {
+      "file": "assets/trev_voice/kev_reply_mum_regulars.mp3",
+      "text": "Muuuum, not in front of the regulars! I'm doing the maths demonstration! Right, back to the board!",
+      "speaker": "kev",
+      "bytes": 45740
+    },
+    "bev_voice_kev_t14": {
+      "file": "assets/trev_voice/bev_voice_kev_t14.mp3",
+      "text": "Bless him, he's eleven going on forty-five! Trevor tells half the pub he taught Kev everything he knows \u2014 truth is, Kev had to explain what treble fourteen was to his dad last Tuesday!",
+      "speaker": "bev",
+      "bytes": 86444
     }
   },
   "cast": {

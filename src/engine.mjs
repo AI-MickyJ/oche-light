@@ -2233,27 +2233,101 @@ export function computeMatchDartNerves({
   };
 }
 
+export function resolveFinishMissStep(remBefore, aimedBed, landedBed, dartsLeftAfter = 0) {
+  const landedCode = landedBed ? landedBed.code : 'MISS';
+  const landedVal = landedBed ? (landedBed.value || 0) : 0;
+  const landedRing = landedBed ? landedBed.ring : 'MISS';
+  const newRem = remBefore - landedVal;
+
+  if (newRem === 0 && (landedRing === 'D' || landedRing === 'BULL')) {
+    return {
+      outcome: 'pinned',
+      remLeft: 0,
+      landedCode,
+      nextTarget: null,
+      needsAction: false,
+      label: `PINNED ${landedCode}!`,
+    };
+  }
+
+  if (newRem < 0 || newRem === 1 || (newRem === 0 && landedRing !== 'D' && landedRing !== 'BULL')) {
+    return {
+      outcome: 'bust',
+      remLeft: remBefore,
+      landedCode,
+      nextTarget: null,
+      needsAction: false,
+      label: `BUST! (${landedCode} on ${remBefore})`,
+    };
+  }
+
+  if (dartsLeftAfter >= 1) {
+    if (landedVal === 0) {
+      return {
+        outcome: 'outside_retry',
+        remLeft: remBefore,
+        landedCode,
+        nextTarget: aimedBed ? aimedBed.code : (remBefore === 50 ? 'BULL' : 'D' + (remBefore / 2)),
+        needsAction: true,
+        label: `Wired ${aimedBed ? aimedBed.code : 'double'} — 1 dart left!`,
+      };
+    }
+    if (newRem === 50 || (newRem >= 2 && newRem <= 40 && newRem % 2 === 0)) {
+      const nextTarget = newRem === 50 ? 'BULL' : 'D' + (newRem / 2);
+      return {
+        outcome: 'live_halve',
+        remLeft: newRem,
+        landedCode,
+        nextTarget,
+        needsAction: true,
+        label: `Dropped into ${landedCode} → ${newRem} left (${nextTarget})!`,
+      };
+    }
+    if (newRem >= 3 && newRem <= 49 && newRem % 2 === 1) {
+      return {
+        outcome: 'odd_setup',
+        remLeft: newRem,
+        landedCode,
+        nextTarget: null,
+        needsAction: true,
+        label: `Dropped into ${landedCode} → ${newRem} (odd) — save a double!`,
+      };
+    }
+    return {
+      outcome: 'missed_final',
+      remLeft: newRem,
+      landedCode,
+      nextTarget: null,
+      needsAction: false,
+      label: `Missed (${landedCode}) — ${newRem} left`,
+    };
+  }
+
+  return {
+    outcome: 'missed_final',
+    remLeft: newRem,
+    landedCode,
+    nextTarget: newRem === 50 ? 'BULL' : (newRem >= 2 && newRem <= 40 && newRem % 2 === 0) ? ('D' + (newRem / 2)) : null,
+    needsAction: false,
+    label: landedVal === 0 ? `Wired ${aimedBed ? aimedBed.code : 'double'} (${newRem} left)` : `Landed ${landedCode} (${newRem} left)`,
+  };
+}
+
 // Structured Full-Screen Pub Family Chalk-Talk Theater Scripts (Trev, Bev & Kev — Menu Tour + 10-Level Career: Levels 0–9)
 export const TREV_THEATER_LESSONS = {
   MENU_TOUR: {
     id: 'MENU_TOUR',
     speaker: 'trev',
     tag: 'WELCOME TO THE OCHE · QUICK TOUR',
-    title: 'Welcome to the Boozer (Meet Trev, Bev & Kev)',
+    title: 'Welcome to the Boozer (Meet Coach Trev)',
     clipId: 'intro_menu_tour',
-    quote: "Alright mate! I'm Trev — quick heads-up before you chuck: pick the wrong bed or route and your dart'll ping off the wire and bounce right out! Click the Levels menu top-left anytime to jump from Level 0 Meet the Board all the way up to Level 9 Championship 501!",
-    purpose: 'Learn how the board gives instant feedback (wrong choices bounce out!), navigate all 10 levels freely, and meet the family.',
+    quote: "Alright mate! I'm Trev — quick heads-up before you chuck: pick the wrong bed or route and your dart'll ping off the wire and bounce right out! Click the Levels menu top-left anytime to jump from Level 0 Meet the Board up to Level 9 Championship 501 — later on you'll meet our boy Kev for the clever maths tricks, and me missus Bev when it's time to keep your cool on the finishing doubles!",
+    purpose: 'Learn how the board gives instant feedback (wrong choices bounce out!), navigate all 10 levels freely, and step up to the oche.',
     cards: [
       { icon: '💥', title: 'Wrong Pick = Dart Bounces Out!', body: 'Heads-up before you throw: if you click the wrong bed or pick a dead route, your dart pings off the wire and bounces right out! Don\'t panic — that\'s just the board telling you to have another think (hit Cue [H] anytime).' },
       { icon: '📋', title: '10-Level Career (0–9) & 60s Placement', body: 'Brand new? Start at Level 0 (Meet the Board)! Already play darts? Jump straight to any level via the Levels menu top-left or take the 60s Placement Check. Light 8 brass pips to unlock each Pub Trial & Brass Stars (★)!' },
-      { icon: '🍻', title: 'Meet the Family: Trev, Bev & Kev', body: 'Trev runs the oche, proud-dad Trev brings in Kev (11-year-old boffin) to explain every @yourdarts method before you use it — and if something isn\'t sticking, Trev sticks Bev on ya!' },
+      { icon: '🍻', title: 'Your Pub Coaching Crew Unlocks As You Climb', body: 'Coach Trev gets you settled on the board first; proud-dad Trev brings in Kev (our 11-yr-old darts boffin) for the @yourdarts maths tricks; and calm, straight-glass G&T landlady Bev steps in at Level 5 to steady your nerves on finishing doubles!' },
     ],
-    banter: {
-      who: 'kev',
-      label: 'Kev (Age 11 · Boffin)',
-      clipId: 'kev_stats_memorise',
-      text: 'Fun stat for ya: players who memorise their doubles and trebles cold spend way less time calculating and hit way more winning doubles — tell Dad I said so!',
-    },
     ctaLabel: 'Got It — Start Playing! →',
     skipLabel: 'Already Played — Skip Tour',
   },
@@ -2270,12 +2344,6 @@ export const TREV_THEATER_LESSONS = {
       { icon: '🧭', title: 'Act 2 · Clock Map & Wire Neighbors', body: '20 sits at 12 o\'clock (guarded by 5 & 1), 19 at 7 o\'clock (7 & 3), 16 at 8 o\'clock, 11 at 9 o\'clock ("Quarter To"), 6 at 3 o\'clock ("Quarter Past")!' },
       { icon: '⚖️', title: 'Act 3 · Odd → Even & Double-Out', body: 'You MUST finish on a Double (or Red Bull). Leaving 1 busts because D1 (2) is the smallest double! On an odd score like 15, hit an odd single (S7) first to leave an even double (D4)!' },
     ],
-    banter: {
-      who: 'kev',
-      label: '🧠 Kev\'s Beginner Tip',
-      clipId: 'kev_tip_board0',
-      text: "Quick board check! The thin outer ring is Double (×2), thin inner ring is Treble (×3), green center is 25, red bullseye is 50! On an odd score, hit an odd single first to make it even!",
-    },
     ctaLabel: 'Start Level 0 (Meet the Board) →',
     skipLabel: 'I Know the Board — Skip to Level 1 →',
   },
@@ -2395,9 +2463,9 @@ export const TREV_THEATER_LESSONS = {
     ],
     banter: {
       who: 'bev',
-      label: 'Bev chimes in from the bar',
-      clipId: 'bev_voice_roast_trev_2',
-      text: "Leave your dad alone, Kevin! Although the boy's not wrong, Trevor — you still owe me a gin and tonic from Tuesday night!",
+      label: '🍸 Meet Bev (Finishing & Composure Coach!)',
+      clipId: 'bev_voice_marbella_gt',
+      text: "Oh, move over Trevor, you're giving the poor soul palpitations! Finishing's all about keeping your head still and breathing out — same way I like me G&T: in a proper straight glass, not like that Marbella goldfish bowl! (Trev says I can drink like a goldfish, mind, but he can talk...)",
     },
     ctaLabel: 'Step Up to Below-60 Setups →',
     skipLabel: 'Skip Lesson (Already Learnt)',
@@ -2422,9 +2490,9 @@ export const TREV_THEATER_LESSONS = {
     ],
     banter: {
       who: 'bev',
-      label: 'Bev (Proud Mum)',
-      clipId: 'bev_voice_g44',
-      text: "Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love — he's got more brains in his little finger than his dad's got in his whole head!",
+      label: '🍸 Bev (Proud Mum)',
+      clipId: 'bev_voice_kev_frosties',
+      text: "Listen to me little boffin, love — sits at the kitchen table with his glasses slipping down his nose muttering 'Rule of 25' into his Frosties! Definitely gets his brains from my side of the family — Trevor still has to take his shoes off to count past ten!",
     },
     ctaLabel: 'Step Up to the Golden 44 →',
     skipLabel: 'Skip Lesson (Already Learnt)',
@@ -2448,10 +2516,15 @@ export const TREV_THEATER_LESSONS = {
       { icon: '⚡', title: 'Act 3 · Two-T19 (114 / −14) & 3 T18 Starts', body: '"Two T19s = 114!" On 130, 134, 138, 142, 146, 150, 154, 164: subtract 14 from last 2 digits for your Double (146 − 14 = 32 → D16)! Learn T18 starts 122, 128, 108 cold!' },
     ],
     banter: {
-      who: 'trev',
-      label: 'Proud Dad (Trev) introduces Kev',
-      clipId: 'trev_intro_kev_proud',
-      text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows!",
+      who: 'bev',
+      label: '🍸 Bev fusses over Kev',
+      clipId: 'bev_voice_kev_jumper',
+      text: "Go on Kev, darling, show 'em the clever bridge — and zip your jumper up, it's brass monkeys by that dartboard!",
+      reply: {
+        who: 'kev',
+        clipId: 'kev_reply_mum_regulars',
+        text: "Muuuum, not in front of the regulars! I'm doing the maths demonstration! Right, back to the board!",
+      },
     },
     ctaLabel: 'Step Up to Miss Rules & 101–170 →',
     skipLabel: 'Skip Lesson (Already Learnt)',
@@ -2476,9 +2549,9 @@ export const TREV_THEATER_LESSONS = {
     ],
     banter: {
       who: 'bev',
-      label: 'Bev from the bar',
-      clipId: 'bev_voice_roast_trev_1',
-      text: "Don't listen to Trevor acting big, love — he couldn't hit double one with a shovel! You're doing lovely, sweetheart!",
+      label: '🍸 Bev exposes Trevor',
+      clipId: 'bev_voice_kev_t14',
+      text: "Bless him, he's eleven going on forty-five! Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain what treble fourteen was to his dad last Tuesday!",
     },
     ctaLabel: 'Step Up to Board Management →',
     skipLabel: 'Skip Lesson (Already Learnt)',
