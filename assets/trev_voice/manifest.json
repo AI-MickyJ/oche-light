@@ -564,8 +564,9 @@
     },
     "intro_menu_tour": {
       "file": "assets/trev_voice/intro_menu_tour.mp3",
-      "text": "Alright mate! I'm Trev \u2014 welcome to the boozer! Quick tour before we grab the arrows: click the Levels menu top-left anytime to jump between Career Levels one to seven, Arcade Drills, or a full five-oh-one match. Light all eight brass pips to unlock each level's Pub Trial, or hit Skip if you already know the ropes!",
-      "bytes": 132524
+      "text": "Alright mate! I'm Trev, welcome to the boozer! Quick heads-up before you chuck: if you click the wrong bed or pick the wrong route, your dart will ping off the wire and bounce right out, so don't panic, that's just the board telling you to have another think! Click the Levels menu top-left anytime to jump between Career Levels one to seven, Arcade Drills, or five-oh-one, and keep an eye out for me missus Bev and our little darts boffin Kev along the way, or hit Skip if you already know the ropes!",
+      "speaker": "trev",
+      "bytes": 184364
     },
     "lesson_l1": {
       "file": "assets/trev_voice/lesson_l1.mp3",
@@ -611,6 +612,425 @@
       "file": "assets/trev_voice/nerve_wire_gasp.mp3",
       "text": "Ooooh, kissed the wire! Knees are knocking a touch, pal \u2014 take a deep breath, shake it off, next arrow's in!",
       "bytes": 46700
+    },
+    "trev_stick_bev_1": {
+      "file": "assets/trev_voice/trev_stick_bev_1.mp3",
+      "text": "Oi, that one's not sticking yet, mate! Miss one more and I'm sticking the missus on you!",
+      "speaker": "trev",
+      "bytes": 27116
+    },
+    "trev_stick_bev_2": {
+      "file": "assets/trev_voice/trev_stick_bev_2.mp3",
+      "text": "Right, that's it! Bev, come over here and sort this one out, they're bouncing off the wires!",
+      "speaker": "trev",
+      "bytes": 32108
+    },
+    "trev_stick_bev_3": {
+      "file": "assets/trev_voice/trev_stick_bev_3.mp3",
+      "text": "Blimey, still rattling the spider wire, pal! Hold tight, I'm calling Bev over from the bar!",
+      "speaker": "trev",
+      "bytes": 38828
+    },
+    "trev_pass_kev_1": {
+      "file": "assets/trev_voice/trev_pass_kev_1.mp3",
+      "text": "Right, I'll let our little boffin Kev explain the numbers while I grab a fresh pint. Tell them why it works, son!",
+      "speaker": "trev",
+      "bytes": 39980
+    },
+    "trev_pass_kev_2": {
+      "file": "assets/trev_voice/trev_pass_kev_2.mp3",
+      "text": "Oi Kev, put your notebook down and tell them about the Golden 44! And don't show your old man up!",
+      "speaker": "trev",
+      "bytes": 41516
+    },
+    "trev_reply_bev": {
+      "file": "assets/trev_voice/trev_reply_bev.mp3",
+      "text": "Oi, watch it Bev! That forty-two bust on our anniversary was a dodgy dart flight and you know it!",
+      "speaker": "trev",
+      "bytes": 41516
+    },
+    "kev_why_memorise_d": {
+      "file": "assets/trev_voice/kev_why_memorise_d.mp3",
+      "text": "Statistically, memorising your doubles cold stops you hesitating at the oche! When you don't pause to divide thirty-six by two, your arm speed stays smooth, which is why Dad misses tops whenever he stops to think!",
+      "speaker": "kev",
+      "bytes": 107180
+    },
+    "kev_why_memorise_t": {
+      "file": "assets/trev_voice/kev_why_memorise_t.mp3",
+      "text": "Here's the maths, right: memorising every treble up to twenty means you never lose rhythm mid-visit! Knowing treble fourteen is forty-two in half a second beats counting on your fingers like Dad does!",
+      "speaker": "kev",
+      "bytes": 88940
+    },
+    "kev_lesson_l3": {
+      "file": "assets/trev_voice/kev_lesson_l3.mp3",
+      "text": "Cheers Dad, though Mum knows I learnt this myself! Level three is Croupier Snap. Statistically, fast counting gives you way better board management because you spot finish routes two darts early. Never add one plus two plus three, snap two familiar darts together like treble twenty and twenty is eighty, then slap the third dart on top! And learning all your doubles and trebles by heart makes this twice as fast!",
+      "speaker": "kev",
+      "bytes": 187628
+    },
+    "kev_lesson_l4": {
+      "file": "assets/trev_voice/kev_lesson_l4.mp3",
+      "text": "Haha, nice try Dad! Level four is Round-Hop Subtraction and Bogey Watch. Never borrow digits in your head, knock off a clean hundred or sixty first, then add the spare back on! And from one-seventy-nine to one-eighty-nine, throw Teen Cover to land cleanly on one-seventy instead of a dead bogey like one-six-nine!",
+      "speaker": "kev",
+      "bytes": 151148
+    },
+    "kev_lesson_l5": {
+      "file": "assets/trev_voice/kev_lesson_l5.mp3",
+      "text": "Thanks Dad, though you still mix up sixty-eight! Level five is the Golden 44! First, learn the Below-60 last-digit tricks for your favourite double. Then use the three No-Peek FDI rules: take the last digit plus ten for your treble, then add to twenty-five in the sixties, thirty in the seventies, or thirty-five in the eighties for your double! Statistically, even a single slip leaves fifty, sixty, or seventy, proper board management!",
+      "speaker": "kev",
+      "bytes": 202220
+    },
+    "kev_lesson_l6": {
+      "file": "assets/trev_voice/kev_lesson_l6.mp3",
+      "text": "Cheers Dad, I definitely didn't get this from you! Level six is Ton-Plus checkouts from one-oh-one to one-seventy. Drop the leading one, then add forty after treble twenty, or forty-three after treble nineteen, to land straight inside the Golden 44! And on one-oh-one to one-oh-nine, always check BOTH neighbouring wires so a stray single never strands you on ninety-nine or one-oh-three!",
+      "speaker": "kev",
+      "bytes": 198764
+    },
+    "kev_fdi_explain": {
+      "file": "assets/trev_voice/kev_fdi_explain.mp3",
+      "text": "See how the FDI works? In the sixties, treble plus double equals twenty-five, like treble eighteen and double seven for sixty-eight! Statistically, even if you hit single eighteen, you still leave fifty for the bull! Proper board management!",
+      "speaker": "kev",
+      "bytes": 115244
+    },
+    "kev_g44_glint": {
+      "file": "assets/trev_voice/kev_g44_glint.mp3",
+      "text": "Ooh, that's one of the Golden 44! Memorise those forty-four two-dart routes and your checkout percentage shoots right up, zero hesitation and zero wasted darts!",
+      "speaker": "kev",
+      "bytes": 88940
+    },
+    "kev_rule40_43": {
+      "file": "assets/trev_voice/kev_rule40_43.mp3",
+      "text": "Classic bridge! Drop the leading one, add forty after treble twenty, or forty-three after treble nineteen, and you land straight inside the Golden 44! Way better odds than winging it!",
+      "speaker": "kev",
+      "bytes": 106796
+    },
+    "kev_stats_memorise": {
+      "file": "assets/trev_voice/kev_stats_memorise.mp3",
+      "text": "Fun stat for you: players who memorise their doubles and trebles cold spend way less time calculating and hit way more winning doubles! Tell Dad I said so!",
+      "speaker": "kev",
+      "bytes": 76076
+    },
+    "kev_trap_dodge": {
+      "file": "assets/trev_voice/kev_trap_dodge.mp3",
+      "text": "Brilliant board management! Dodging those stray-wire splash traps on one-oh-one to one-oh-nine statistically saves you an entire extra visit!",
+      "speaker": "kev",
+      "bytes": 65324
+    },
+    "kev_praise_1": {
+      "file": "assets/trev_voice/kev_praise_1.mp3",
+      "text": "Textbook maths! Cleanest route on the board, I'm putting that one straight in my notebook!",
+      "speaker": "kev",
+      "bytes": 39212
+    },
+    "kev_praise_2": {
+      "file": "assets/trev_voice/kev_praise_2.mp3",
+      "text": "Bang on! Fast recall keeps your throw rhythm locked in! Dad, take notes!",
+      "speaker": "kev",
+      "bytes": 36524
+    },
+    "kev_roast_dad_1": {
+      "file": "assets/trev_voice/kev_roast_dad_1.mp3",
+      "text": "Actually Dad, you missed double eight three times on Tuesday because you forgot sixty-four splits into treble sixteen and double eight!",
+      "speaker": "kev",
+      "bytes": 55148
+    },
+    "kev_roast_dad_2": {
+      "file": "assets/trev_voice/kev_roast_dad_2.mp3",
+      "text": "Leave off Dad! Statistically, counting backwards by jumping a hundred first is twice as fast as whatever you're doing!",
+      "speaker": "kev",
+      "bytes": 54380
+    },
+    "kev_back_mum": {
+      "file": "assets/trev_voice/kev_back_mum.mp3",
+      "text": "Aw Mum, I'm not being cheeky! I'm literally just citing the Golden 44 checkout percentages!",
+      "speaker": "kev",
+      "bytes": 51116
+    },
+    "kev_bogey_stat": {
+      "file": "assets/trev_voice/kev_bogey_stat.mp3",
+      "text": "Smart bogey dodge! Leaving one-seven-oh instead of a dead bogey like one-six-nine statistically keeps your leg alive for an extra dart at double!",
+      "speaker": "kev",
+      "bytes": 78188
+    },
+    "kev_miss_tip": {
+      "file": "assets/trev_voice/kev_miss_tip.mp3",
+      "text": "Don't sweat the bounce-out, that's why we memorise the doubles and trebles now! Once it's automatic, your hand just goes there without thinking!",
+      "speaker": "kev",
+      "bytes": 66668
+    },
+    "bev_voice_scold_1": {
+      "file": "assets/trev_voice/bev_voice_scold_1.mp3",
+      "text": "Too right he will! Step aside, Trevor, alright sweetheart, take a breath, stop rushing the sums, and stick the next arrow straight in!",
+      "speaker": "bev",
+      "bytes": 72812
+    },
+    "bev_voice_scold_2": {
+      "file": "assets/trev_voice/bev_voice_scold_2.mp3",
+      "text": "Trevor sent me over, love! Don't let that wire bounce wind you up, listen to Kev's trick, trust your head, and show me husband how it's done!",
+      "speaker": "bev",
+      "bytes": 65900
+    },
+    "bev_voice_scold_3": {
+      "file": "assets/trev_voice/bev_voice_scold_3.mp3",
+      "text": "Honestly, if I can count a round of gins at closing time, you can nail this bed, sweetheart! Deep breath, look at the yellow cue, and go again!",
+      "speaker": "bev",
+      "bytes": 70700
+    },
+    "bev_voice_bust": {
+      "file": "assets/trev_voice/bev_voice_bust.mp3",
+      "text": "Oh, busted! Don't look at Trevor, love, he busted forty-two on our anniversary! Shake it off and smash the next visit!",
+      "speaker": "bev",
+      "bytes": 53804
+    },
+    "bev_voice_cardigan": {
+      "file": "assets/trev_voice/bev_voice_cardigan.mp3",
+      "text": "Oi Trevor! I heard that from the bar! You nicked me favourite leopard-print cardigan for dart flights? Lucky for you they look fabulous on the board!",
+      "speaker": "bev",
+      "bytes": 78764
+    },
+    "bev_voice_roast_trev_1": {
+      "file": "assets/trev_voice/bev_voice_roast_trev_1.mp3",
+      "text": "Don't listen to Trevor acting big, love, he couldn't hit double one with a shovel! You're doing lovely, sweetheart!",
+      "speaker": "bev",
+      "bytes": 51884
+    },
+    "bev_voice_roast_trev_2": {
+      "file": "assets/trev_voice/bev_voice_roast_trev_2.mp3",
+      "text": "Leave your dad alone, Kevin! Although the boy's not wrong, Trevor, you still owe me a gin and tonic from Tuesday night!",
+      "speaker": "bev",
+      "bytes": 55916
+    },
+    "bev_voice_praise_1": {
+      "file": "assets/trev_voice/bev_voice_praise_1.mp3",
+      "text": "Ooh, lovely arrow, darling! Neat as you like! Trevor, get them a drink!",
+      "speaker": "bev",
+      "bytes": 34028
+    },
+    "bev_voice_praise_2": {
+      "file": "assets/trev_voice/bev_voice_praise_2.mp3",
+      "text": "That's the way, sweetheart! Put me husband to shame, proper tidy finishing!",
+      "speaker": "bev",
+      "bytes": 32492
+    },
+    "bev_voice_g44": {
+      "file": "assets/trev_voice/bev_voice_g44.mp3",
+      "text": "Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love, he's got more brains in his little finger than his dad's got in his whole head!",
+      "speaker": "bev",
+      "bytes": 73964
+    },
+    "bev_voice_rival_miss": {
+      "file": "assets/trev_voice/bev_voice_rival_miss.mp3",
+      "text": "Ha! Look at your rival missing that double, door's wide open, sweetheart, go put them out of their misery!",
+      "speaker": "bev",
+      "bytes": 49964
+    },
+    "bev_voice_streak": {
+      "file": "assets/trev_voice/bev_voice_streak.mp3",
+      "text": "Look at you flying now! Even me gin's rattling on the table, keep that streak rolling, love!",
+      "speaker": "bev",
+      "bytes": 51692
+    },
+    "bev_voice_nerves": {
+      "file": "assets/trev_voice/bev_voice_nerves.mp3",
+      "text": "Deep breath, darling! Ignore the noisy lot at the bar, steady hand, pin that double, and the next gin's on Trevor!",
+      "speaker": "bev",
+      "bytes": 58028
+    },
+    "bev_voice_tap": {
+      "file": "assets/trev_voice/bev_voice_tap.mp3",
+      "text": "Alright sweetheart? Bev's keeping an eye on Trevor for you! Make sure you listen to Kev's maths tricks, he's cleverer than the pair of us!",
+      "speaker": "bev",
+      "bytes": 64364
+    },
+    "trev_intro_kev_proud": {
+      "file": "assets/trev_voice/trev_intro_kev_proud.mp3",
+      "text": "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of him! And between you and me, I taught him every single trick he knows! Go on son, explain the method!",
+      "speaker": "trev",
+      "bytes": 74924
+    },
+    "trev_intro_kev_proud_2": {
+      "file": "assets/trev_voice/trev_intro_kev_proud_2.mp3",
+      "text": "Oi Kev, step up to the oche, son! Honestly mate, sharpest darts brain in East London, takes straight after his old man, taught him everything he knows! Show them how the sums work, boy!",
+      "speaker": "trev",
+      "bytes": 73580
+    },
+    "trev_trial_start": {
+      "file": "assets/trev_voice/trev_trial_start.mp3",
+      "text": "Right then, sunshine, Pub Trial is live! Hints are locked off, clean shots win your Brass Stars! Let's have it!",
+      "speaker": "trev",
+      "bytes": 52460
+    },
+    "trev_pace_slow_done": {
+      "file": "assets/trev_voice/trev_pace_slow_done.mp3",
+      "text": "Smart move, mate, slower clock's on now! Take your time and build that smooth rhythm!",
+      "speaker": "trev",
+      "bytes": 25772
+    },
+    "trev_pace_fast_done": {
+      "file": "assets/trev_voice/trev_pace_fast_done.mp3",
+      "text": "Yes mate! Faster pace is live, show them what you're made of!",
+      "speaker": "trev",
+      "bytes": 20588
+    },
+    "trev_match_leg_win": {
+      "file": "assets/trev_voice/trev_match_leg_win.mp3",
+      "text": "Lovely jubbly! That's a leg in the bag, one more for the Pub Night Cup!",
+      "speaker": "trev",
+      "bytes": 25196
+    },
+    "trev_match_leg_loss": {
+      "file": "assets/trev_voice/trev_match_leg_loss.mp3",
+      "text": "Rival nicked that leg, mate! Dust yourself off and grab the next one, sunshine!",
+      "speaker": "trev",
+      "bytes": 27500
+    },
+    "trev_match_loss": {
+      "file": "assets/trev_voice/trev_match_loss.mp3",
+      "text": "Unlucky, sunshine, your rival nicked that one! Check your Board IQ and have a rematch, send them back to the bar!",
+      "speaker": "trev",
+      "bytes": 55148
+    },
+    "trev_spec_start": {
+      "file": "assets/trev_voice/trev_spec_start.mp3",
+      "text": "Grab a pint, sunshine! Live pub exhibition, real board physics, watch every arrow!",
+      "speaker": "trev",
+      "bytes": 40940
+    },
+    "trev_spec_180": {
+      "file": "assets/trev_voice/trev_spec_180.mp3",
+      "text": "One hundred and eighty! Roof's coming off the boozer!",
+      "speaker": "trev",
+      "bytes": 15404
+    },
+    "trev_spec_26": {
+      "file": "assets/trev_voice/trev_spec_26.mp3",
+      "text": "Haha! Just served up a twenty-six Breakfast, sausage, egg and beans!",
+      "speaker": "trev",
+      "bytes": 25580
+    },
+    "trev_spec_miss": {
+      "file": "assets/trev_voice/trev_spec_miss.mp3",
+      "text": "Ooh! Missed a match dart at double, proper drama at the oche!",
+      "speaker": "trev",
+      "bytes": 25388
+    },
+    "trev_spec_win": {
+      "file": "assets/trev_voice/trev_spec_win.mp3",
+      "text": "Game shot and the leg! Proper pub exhibition, that!",
+      "speaker": "trev",
+      "bytes": 21164
+    },
+    "trev_precalc_ok": {
+      "file": "assets/trev_voice/trev_precalc_ok.mp3",
+      "text": "Class preparation, sunshine! Route already worked out off the oche, step straight up and pin it!",
+      "speaker": "trev",
+      "bytes": 37100
+    },
+    "trev_audit_warn": {
+      "file": "assets/trev_voice/trev_audit_warn.mp3",
+      "text": "Oi, Board Management check, mate! Check that smarter route on the slate so you never leave yourself stranded!",
+      "speaker": "trev",
+      "bytes": 37484
+    },
+    "trev_audit_good": {
+      "file": "assets/trev_voice/trev_audit_good.mp3",
+      "text": "Lovely jubbly, proper match brain! Smartest route on the board, mate!",
+      "speaker": "trev",
+      "bytes": 30188
+    },
+    "trev_bogey_watch_cue": {
+      "file": "assets/trev_voice/trev_bogey_watch_cue.mp3",
+      "text": "Oi, Bogey Watch, mate! Throw Teen Cover so you leave one-seven-oh and dodge the dead bogey!",
+      "speaker": "trev",
+      "bytes": 36524
+    },
+    "trev_bogey_hit_warn": {
+      "file": "assets/trev_voice/trev_bogey_hit_warn.mp3",
+      "text": "Ooh, left a dead bogey there, mate! Needed Teen Cover to stay on one-seven-oh!",
+      "speaker": "trev",
+      "bytes": 29228
+    },
+    "trev_bogey_hit_good": {
+      "file": "assets/trev_voice/trev_bogey_hit_good.mp3",
+      "text": "Textbook Teen Cover, sunshine! Clean finish left, no bogey in sight!",
+      "speaker": "trev",
+      "bytes": 29420
+    },
+    "trev_tap_generic": {
+      "file": "assets/trev_voice/trev_tap_generic.mp3",
+      "text": "Have a good look at the board, mate, or hit the Cue button up top if you're blank!",
+      "speaker": "trev",
+      "bytes": 24236
+    },
+    "kev_reply_proud_dad": {
+      "file": "assets/trev_voice/kev_reply_proud_dad.mp3",
+      "text": "Yeah right, Dad, you still count treble fourteen on your fingers! Anyway, here's how the maths actually works!",
+      "speaker": "kev",
+      "bytes": 54380
+    },
+    "kev_memorise_doubles_heart": {
+      "file": "assets/trev_voice/kev_memorise_doubles_heart.mp3",
+      "text": "Listen, you have to learn the value of every single double off by heart, not working it out, actually memorised cold! Once double eighteen is thirty-six and double fourteen is twenty-eight in half a second, you never hesitate at the oche, your arm stays smooth, and your halving chains become automatic!",
+      "speaker": "kev",
+      "bytes": 128108
+    },
+    "kev_memorise_trebles_heart": {
+      "file": "assets/trev_voice/kev_memorise_trebles_heart.mp3",
+      "text": "Same rule for trebles, learn every treble from treble one to treble twenty off by heart! Knowing treble seventeen is fifty-one and treble fourteen is forty-two instantly keeps your throwing rhythm unbroken and makes every two-dart and three-dart finish way easier! Even Dad tries... sort of!",
+      "speaker": "kev",
+      "bytes": 142124
+    },
+    "kev_rule_25": {
+      "file": "assets/trev_voice/kev_rule_25.mp3",
+      "text": "Here's how the Rule of 25 works for the sixties, from sixty-one to seventy! Step one: put a one in front of the last digit for your treble, so on sixty-eight go treble eighteen, and on seventy go treble twenty. Step two: what adds to twenty-five? Eighteen plus seven is twenty-five, so treble eighteen, double seven! Best bit statistically: even if you hit single eighteen, you still leave fifty for the bull, zero peeking!",
+      "speaker": "kev",
+      "bytes": 232364
+    },
+    "kev_rule_30": {
+      "file": "assets/trev_voice/kev_rule_30.mp3",
+      "text": "Here's how the Rule of 30 works for the seventies, like seventy-two to seventy-nine! Step one: put a one in front of the last digit for your treble, so on seventy-eight go treble eighteen, and on seventy-five go treble fifteen. Step two: what adds to thirty? Eighteen plus twelve is thirty, so treble eighteen, double twelve! And seventy-five is all the fifteens, fifteen plus fifteen is thirty! Even if you slip into the big single, you ALWAYS leave sixty!",
+      "speaker": "kev",
+      "bytes": 223148
+    },
+    "kev_rule_35": {
+      "file": "assets/trev_voice/kev_rule_35.mp3",
+      "text": "Here's how the Rule of 35 works for the eighties, eighty-five, eighty-seven, eighty-nine, and ninety! Step one: last digit plus ten for your treble, so eighty-seven is treble seventeen and ninety is treble twenty. Step two: what adds to thirty-five? Seventeen plus eighteen is thirty-five, so treble seventeen, double eighteen! Statistically, even if you hit the single, you ALWAYS leave seventy, still a live two-dart finish!",
+      "speaker": "kev",
+      "bytes": 218924
+    },
+    "kev_tip_below60": {
+      "file": "assets/trev_voice/kev_tip_below60.mp3",
+      "text": "Quick Below-60 trick from me! Use the last digit of your score: minus two for double sixteen, plus four for double eighteen and double eight, or read straight off forty for tops! Learn your doubles by heart and this becomes instant!",
+      "speaker": "kev",
+      "bytes": 106220
+    },
+    "kev_tip_sods": {
+      "file": "assets/trev_voice/kev_tip_sods.mp3",
+      "text": "Sod's Law check! Always count how many darts are left in your hand! If you're down to one dart left in the sixties, bin the FDI and go treble ten to leave double sixteen or double twenty next visit!",
+      "speaker": "kev",
+      "bytes": 87020
+    },
+    "kev_tip_croupier": {
+      "file": "assets/trev_voice/kev_tip_croupier.mp3",
+      "text": "Remember Croupier Snap! Don't add all three darts one by one, snap two familiar darts together first like treble twenty and twenty equals eighty, then slap the third dart on top! Learning your trebles by heart makes this effortless!",
+      "speaker": "kev",
+      "bytes": 122540
+    },
+    "kev_tip_roundhop": {
+      "file": "assets/trev_voice/kev_tip_roundhop.mp3",
+      "text": "Remember Round-Hop Subtraction! Never borrow in your head, jump down a clean hundred or sixty first, then add the spare bits back on! Way faster and keeps your arm in flow!",
+      "speaker": "kev",
+      "bytes": 72236
+    },
+    "kev_tip_board_audit": {
+      "file": "assets/trev_voice/kev_tip_board_audit.mp3",
+      "text": "Five-Treble Trap check! On one-oh-one to one-oh-nine, check both neighbouring singles before throwing, never risk a stray single leaving ninety-nine or a dead bogey like one-oh-three!",
+      "speaker": "kev",
+      "bytes": 99308
     }
+  },
+  "cast": {
+    "trev": "Archival East London Cockney Male (13.15s)",
+    "bev": "Broad Bow Bells East End Cockney Female (15.88s)",
+    "kev": "Archival East London Pre-Teen Boy (9.84s)"
   }
 }

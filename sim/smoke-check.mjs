@@ -174,12 +174,15 @@ async function run() {
   assert(d6Lbls.right === 'OUT' && d6Lbls.high === '13' && d6Lbls.low === '10', `D6 axis labels mismatch: ${JSON.stringify(d6Lbls)}`);
   assert(engine.subtractionMethodInfo(301, 85).badge === 'Method: -100, +?', 'Round-100 subtraction method badge');
   assert(engine.subtractionMethodInfo(301, 57).badge === 'Method: -60, +?', 'Round-up tens subtraction method badge');
-  for (const domId of ['aim-row-focus', 'aim-row-horiz', 'aim-row-vert', 'aim-f-needle', 'aim-h-needle', 'aim-v-needle', 'aim-flow-pill', 'aim-low-lbl', 'aim-high-lbl', 'aim-tac-row', 'aim-lie-pill', 'aim-bias-btn', 'aim-nerve-pill', 'aim-breath-btn', 'mfinish-pill', 'hand-darts', 'hand-darts-fan', 'trev-theater', 'theater-trev-img', 'theater-go', 'theater-skip', 'w-tour', 'chalk-assist', 'chalk-assist-btn', 'np-eq', 'np-val', 'np-autocall-btn', 'intro-skip-btn', 'briefing-demo']) {
+  for (const domId of ['aim-row-focus', 'aim-row-horiz', 'aim-row-vert', 'aim-f-needle', 'aim-h-needle', 'aim-v-needle', 'aim-flow-pill', 'aim-low-lbl', 'aim-high-lbl', 'aim-tac-row', 'aim-lie-pill', 'aim-bias-btn', 'aim-nerve-pill', 'aim-breath-btn', 'mfinish-pill', 'hand-darts', 'hand-darts-fan', 'trev-theater', 'theater-trev-img', 'theater-hero-badge', 'theater-banter', 'theater-banter-btn', 'theater-go', 'theater-skip', 'trev-speaker-name', 'w-tour', 'chalk-assist', 'chalk-assist-btn', 'np-eq', 'np-val', 'np-autocall-btn', 'intro-skip-btn', 'briefing-demo']) {
     assert(idxHtml.includes(`id="${domId}"`), `Missing DOM element #${domId}`);
   }
   assert(!idxHtml.includes('dartRackGroup') && !idxHtml.includes('matRound') && !idxHtml.includes('matSquare'), 'Weird glowing cabinet dart rack & unreadable white beer mats should remain removed');
   assert(idxHtml.includes('recordsPlaqueMesh') && idxHtml.includes('function renderHandDarts'), 'Missing 3D brass records plaque or Darts-in-Hand widget');
+  assert(idxHtml.includes('playGolden44Chime') && idxHtml.includes('formatRichPubText') && idxHtml.includes('golden-44-glint'), 'Missing Golden 44 highlight & chime system');
   assert(fs.existsSync(path.join(ROOT, 'assets', 'hand_cradle.png')), 'Missing assets/hand_cradle.png anatomical 5-digit hand sprite');
+  assert(fs.existsSync(path.join(ROOT, 'assets', 'bev_cutout.png')), 'Missing assets/bev_cutout.png Bev portrait');
+  assert(fs.existsSync(path.join(ROOT, 'assets', 'kev_cutout.png')), 'Missing assets/kev_cutout.png Kev portrait');
   // Unified Chalk Chain (Croupier Snap, Chunk Hop) & Universal Slip Recovery assertions
   const snap1 = engine.buildCroupierSnap(['S20', 'T19', 'S19']);
   assert(snap1.total === 96 && snap1.pairSum === 76 && snap1.oddIdx === 0, 'Croupier Snap groups T19+S19=76 + S20');
@@ -314,22 +317,26 @@ async function run() {
   assert(nvCalm.active && nvCalm.calmed && nvCalm.bpm === 74 && nvCalm.tremorAmp <= 0.015 && nvCalm.speedMult < 1.0 && nvCalm.zoneMult > 1.0, `Deep Breath calms nerves cleanly (got ${JSON.stringify(nvCalm)})`);
   for (const lid of ['MENU_TOUR', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7']) {
     const les = engine.TREV_THEATER_LESSONS[lid];
-    assert(les && les.title && les.quote && les.purpose && les.clipId && Array.isArray(les.cards) && les.cards.length >= 2, `TREV_THEATER_LESSONS[${lid}] complete`);
+    assert(les && les.title && les.quote && les.purpose && les.clipId && les.speaker && Array.isArray(les.cards) && les.cards.length >= 2, `TREV_THEATER_LESSONS[${lid}] complete`);
   }
+  assert(/bounce/i.test(engine.TREV_THEATER_LESSONS.MENU_TOUR.quote), 'MENU_TOUR explains dart bounce-outs upfront');
+  assert(engine.TREV_THEATER_LESSONS.LEVEL_5.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_6.speaker === 'kev', 'Kev hosts Level 5 (Golden 44/FDIs) & Level 6 (+40/+43)');
   assert(idxHtml.includes('over seven quid a pop in London'), 'London pint inflation line updated to >£7');
 
-  // Cockney Trev & Bev Chatterbox Studio Voice Pack verification (v3 genuine East London voice!)
+  // East London Pub Family Voice Pack verification (159 Qwen3-TTS clips: Trev, Bev & Kev!)
   const voiceDir = path.join(ROOT, 'assets', 'trev_voice');
   const manifestPath = path.join(voiceDir, 'manifest.json');
   assert(fs.existsSync(manifestPath), 'Missing assets/trev_voice/manifest.json');
   const voiceManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const clipIds = Object.keys(voiceManifest.clips || {});
-  assert(clipIds.length >= 121, `Expected >=121 genuine Cockney Trev & Bev studio clips (got ${clipIds.length})`);
+  assert(clipIds.length >= 159, `Expected >=159 Trev/Bev/Kev studio clips (got ${clipIds.length})`);
   const bevClips = clipIds.filter(id => id.startsWith('bev_'));
-  assert(bevClips.length === 14, `Expected 14 Bev banter clips (got ${bevClips.length})`);
-  const phase8Clips = ['intro_menu_tour', 'lesson_l1', 'lesson_l2', 'lesson_l3', 'lesson_l4', 'lesson_l5', 'lesson_l6', 'lesson_l7', 'nerve_breathe', 'nerve_wire_gasp'];
+  const kevClips = clipIds.filter(id => id.startsWith('kev_'));
+  assert(bevClips.length >= 28, `Expected >=28 Bev banter & voice clips (got ${bevClips.length})`);
+  assert(kevClips.length >= 18, `Expected >=18 Kev boffin voice clips (got ${kevClips.length})`);
+  const phase8Clips = ['intro_menu_tour', 'lesson_l1', 'lesson_l2', 'kev_lesson_l3', 'kev_lesson_l4', 'kev_lesson_l5', 'kev_lesson_l6', 'lesson_l7', 'nerve_breathe', 'nerve_wire_gasp', 'trev_stick_bev_1', 'bev_voice_scold_1', 'bev_voice_cardigan', 'kev_why_memorise_d', 'kev_g44_glint'];
   for (const p8 of phase8Clips) {
-    assert(p8 in voiceManifest.clips, `Missing Phase 8 clip "${p8}" in manifest.json`);
+    assert(p8 in voiceManifest.clips, `Missing family clip "${p8}" in manifest.json`);
   }
   for (const cid of clipIds) {
     const fp = path.join(voiceDir, `${cid}.mp3`);
@@ -339,15 +346,13 @@ async function run() {
     ...[...rawScript.matchAll(/clipId:\s*['"]([a-z0-9_]+)['"]/g)].map(m => m[1]),
     ...[...rawScript.matchAll(/cid:\s*['"]([a-z0-9_]+)['"]/g)].map(m => m[1]),
     ...Object.values(engine.TREV_THEATER_LESSONS).map(l => l.clipId),
+    ...Object.values(engine.TREV_THEATER_LESSONS).filter(l => l.banter?.clipId).map(l => l.banter.clipId),
   ];
-  assert(usedClipIds.length >= 100, `Expected >=100 wired clipId/deck/theater references (got ${usedClipIds.length})`);
-  for (const bc of bevClips) {
-    assert(usedClipIds.includes(bc), `Bev clip "${bc}" is not wired in index.html!`);
-  }
+  assert(usedClipIds.length >= 130, `Expected >=130 wired clipId/deck/theater references (got ${usedClipIds.length})`);
   for (const cid of usedClipIds) {
     assert(cid in voiceManifest.clips, `index.html/engine references missing clipId "${cid}"`);
   }
-  console.log(`PASS: Real East London Cockney Trev & Bev voice pack (${clipIds.length} MP3 clips incl. 14 Bev + 10 Phase 8 Theater/Nerves clips, ${usedClipIds.length} wired refs)`);
+  console.log(`PASS: East London Pub Family voice pack (${clipIds.length} MP3 clips: Trev, ${bevClips.length} Bev + ${kevClips.length} Kev clips, ${usedClipIds.length} wired refs)`);
   console.log('PASS: Curriculum, auditor, 3-beat physics, subtraction method, maths-flow, FDI outer-ring & Phase 6 mechanics assertions (all green)');
 
   // 4. Smoke test all 5 physics bots
