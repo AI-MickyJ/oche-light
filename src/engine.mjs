@@ -685,7 +685,10 @@ export function buildCroupierSnap(darts) {
     let tag = 'Known Pair';
     const da = String(clean[a] || ''), db = String(clean[b] || '');
     const va = vals[a], vb = vals[b];
-    if (da === db) { sc += 6; tag = da[0] === 'T' ? '6× Double Treble' : 'Matched Pair'; }
+    if (da === 'MISS' || db === 'MISS') {
+      sc -= 4;
+      tag = '2 Live Darts (+ Miss)';
+    } else if (da === db) { sc += 6; tag = da[0] === 'T' ? '6× Double Treble' : 'Matched Pair'; }
     else if ((da === 'BULL' || da === '25') && (db === 'BULL' || db === '25')) { sc += 6; tag = 'Bull/25 Anchor'; }
     else if (da.slice(1) === db.slice(1) && da !== '25' && da !== 'BULL' && db !== '25' && db !== 'BULL') {
       sc += 5;
@@ -714,8 +717,12 @@ export function buildCroupierSnap(darts) {
     oddVal,
     total,
     shapeTag: bestTag,
-    snapPrompt: `${clean[g[0]]}+${clean[g[1]]} = ${pairSum}  +  ${oddCode} (${oddVal})${roundTip}`,
-    cue: `Snap ${clean[g[0]]}+${clean[g[1]]} (${pairSum}) + ${oddCode} (${oddVal}) = ${total}!`,
+    snapPrompt: oddCode === 'MISS'
+      ? `${clean[g[0]]}+${clean[g[1]]} = ${pairSum}  (+ Miss 0)`
+      : `${clean[g[0]]}+${clean[g[1]]} = ${pairSum}  +  ${oddCode} (${oddVal})${roundTip}`,
+    cue: oddCode === 'MISS'
+      ? `Snap ${clean[g[0]]}+${clean[g[1]]} = ${pairSum} (+ Miss 0 = ${total})!`
+      : `Snap ${clean[g[0]]}+${clean[g[1]]} (${pairSum}) + ${oddCode} (${oddVal}) = ${total}!`,
   };
 }
 
@@ -1262,6 +1269,215 @@ export function computeMultiAxisDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg
       ? 'red'
       : 'amber';
 
+  return { x, y, bed: landed, zone, horizZone, vertZone, hSweet, hAmber, vSweet, vAmber };
+}
+
+/* ============================================================================
+   TARGET-SECTOR ADDING COMBOS (20, 19, 18, 17, 16, 15 + ±1/±2 STRAYS, D, MISS, 25/BULL)
+   ============================================================================ */
+export const SECTOR_COMBO_TARGETS = [20, 19, 18, 17, 16, 15];
+
+export function getSectorSpreadMap(sec) {
+  const idx = SECTOR_INDEX[sec];
+  if (idx === undefined) {
+    return { center: 20, adj: [5, 1], wild: [12, 18] };
+  }
+  return {
+    center: sec,
+    adj: [SECTORS[(idx + 19) % 20], SECTORS[(idx + 1) % 20]],
+    wild: [SECTORS[(idx + 18) % 20], SECTORS[(idx + 2) % 20]],
+  };
+}
+
+export function generateSectorComboDart(targetSector = 20, rng = Math.random, opts = {}) {
+  const map = getSectorSpreadMap(targetSector);
+  const hr = rng();
+  let landedSec = map.center;
+  let spread = 'target';
+  if (hr < 0.54) {
+    landedSec = map.center;
+    spread = 'target';
+  } else if (hr < 0.88) {
+    landedSec = rng() < 0.5 ? map.adj[0] : map.adj[1];
+    spread = 'adj';
+  } else {
+    landedSec = rng() < 0.5 ? map.wild[0] : map.wild[1];
+    spread = 'wild';
+  }
+
+  const vr = rng();
+  const allowMiss = opts.allowMiss !== false;
+  const idx = SECTOR_INDEX[landedSec] ?? 0;
+  const theta = idx * (Math.PI / 10) + (rng() - 0.5) * 0.11;
+
+  // 1. Way too high -> Off the board (MISS = 0, stuck cleanly in black surround!)
+  if (allowMiss && vr < 0.048) {
+    const r = R_DOUBLE_OUT + 0.15 + rng() * 0.13;
+    return {
+      code: 'MISS', ring: 'MISS', sector: 0, value: 0,
+      x: Math.sin(theta) * r, y: Math.cos(theta) * r, spread: 'miss',
+    };
+  }
+  // 2. Way too low -> Outer Bull (25) or Inner Bullseye (50)!
+  if (vr < 0.105) {
+    const isBull = vr >= 0.088;
+    const code = isBull ? 'BULL' : '25';
+    const r = isBull ? rng() * (R_INNER_BULL * 0.65) : (R_INNER_BULL + 0.025 + rng() * (R_OUTER_BULL - R_INNER_BULL - 0.045));
+    const a = (SECTOR_INDEX[targetSector] ?? 0) * (Math.PI / 10) + (rng() - 0.5) * 0.9;
+    return {
+      code, ring: code, sector: 25, value: isBull ? 50 : 25,
+      x: Math.sin(a) * r, y: Math.cos(a) * r, spread: 'bull',
+    };
+  }
+  // 3. Too high -> Double ring (D20, D5, D1, D12, D18...)!
+  if (vr < 0.175) {
+    const code = 'D' + landedSec;
+    const r = R_DOUBLE_IN + 0.03 + rng() * (R_DOUBLE_OUT - R_DOUBLE_IN - 0.06);
+    return {
+      code, ring: 'D', sector: landedSec, value: landedSec * 2,
+      x: Math.sin(theta) * r, y: Math.cos(theta) * r, spread,
+    };
+  }
+  // 4. Treble ring (weighted higher on center target, realistic strays on ±1 and ±2!)
+  const trebleCut = spread === 'target' ? 0.52 : spread === 'adj' ? 0.40 : 0.33;
+  if (vr < trebleCut) {
+    const code = 'T' + landedSec;
+    const r = R_TREBLE_IN + 0.025 + rng() * (R_TREBLE_OUT - R_TREBLE_IN - 0.05);
+    return {
+      code, ring: 'T', sector: landedSec, value: landedSec * 3,
+      x: Math.sin(theta) * r, y: Math.cos(theta) * r, spread,
+    };
+  }
+  // 5. Fat Single (Outer or Inner single bed!)
+  const code = 'S' + landedSec;
+  const isInner = rng() < 0.38;
+  const r = isInner
+    ? (R_OUTER_BULL + 0.14 + rng() * (R_TREBLE_IN - R_OUTER_BULL - 0.24))
+    : (R_TREBLE_OUT + 0.09 + rng() * (R_DOUBLE_IN - R_TREBLE_OUT - 0.18));
+  return {
+    code, ring: 'S', sector: landedSec, value: landedSec,
+    x: Math.sin(theta) * r, y: Math.cos(theta) * r, spread,
+  };
+}
+
+export function generateSectorComboVisit(targetSector = 20, opts = {}) {
+  const rng = opts.rng || Math.random;
+  const sec = SECTOR_COMBO_TARGETS.includes(targetSector) ? targetSector : 20;
+  const spreadMap = getSectorSpreadMap(sec);
+  const picked = [];
+  let missCount = 0;
+  for (let i = 0; i < 3; i++) {
+    const d = generateSectorComboDart(sec, rng, { allowMiss: missCount < 1 });
+    if (d.code === 'MISS') missCount++;
+    picked.push(d);
+  }
+  // Guarantee at least 1 dart hits target or ±1 neighbor so every combo genuinely trains that target!
+  const coreSet = new Set([spreadMap.center, ...spreadMap.adj]);
+  if (!picked.some(d => coreSet.has(d.sector))) {
+    const anchor = generateSectorComboDart(sec, () => rng() * 0.52, { allowMiss: false });
+    picked[0] = anchor;
+  }
+  const darts = picked.map(d => d.code);
+  const dartCoords = picked.map(d => ({ code: d.code, x: d.x, y: d.y, spread: d.spread }));
+  const snap = buildCroupierSnap(darts);
+  return {
+    id: `SC_${sec}_${darts.join('_')}`,
+    targetSector: sec,
+    spreadMap,
+    darts,
+    dartCoords,
+    total: snap.total,
+    oddIdx: snap.oddIdx,
+    shapeTag: snap.shapeTag,
+    cue: snap.cue,
+  };
+}
+
+// Wide-Dispersion Multi-Axis Drop for Target-Sector Combos "You Throw" Mode:
+// Green hits aimed bed; Amber slips into Single/±1 wire; Red sweeps into ±1/±2 wild neighbors, high Double/MISS, and low 25/BULL!
+export function computeSectorComboThrowDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg, jitterXY = null) {
+  const f = focusRes || { zone: 'amber', speedMult: 1.0, zoneMult: 1.0, jitter: 0.04 };
+  const hSweet = Math.min(0.42, cfg.horizSweet * f.zoneMult);
+  const hAmber = Math.min(0.68, cfg.horizAmber * f.zoneMult);
+  const vSweet = Math.min(0.42, cfg.vertSweet * f.zoneMult);
+  const vAmber = Math.min(0.68, cfg.vertAmber * f.zoneMult);
+
+  const au = Math.abs(horizU);
+  const av = Math.abs(vertV);
+
+  if (aimBed.code === 'BULL' || aimBed.code === '25') {
+    return computeMultiAxisDrop(aimBed, aimXY, f, horizU, vertV, cfg, true, jitterXY);
+  }
+
+  const idx = SECTOR_INDEX[aimBed.sector] ?? 0;
+  const baseTheta = idx * (Math.PI / 10);
+  const baseR = aimBed.ring === 'T' ? (R_TREBLE_IN + R_TREBLE_OUT) * 0.5
+    : aimBed.ring === 'D' ? (R_DOUBLE_IN + R_DOUBLE_OUT) * 0.5
+    : Math.max(0.45, Math.min(1.42, aimXY ? Math.hypot(aimXY.x, aimXY.y) : 1.01));
+
+  // Project screen-space (horizU, vertV) onto local outward radial & clockwise tangential axes
+  const sinT = Math.sin(baseTheta);
+  const cosT = Math.cos(baseTheta);
+  const rawRad = horizU * sinT + vertV * cosT;   // + = outward (high / Double / off-board MISS), - = inward (low / 25 / BULL)
+  const rawTan = horizU * cosT - vertV * sinT;   // + = clockwise (+1, +2 sectors), - = counter-clockwise (-1, -2 sectors)
+
+  const radSw = Math.max(0.18, Math.abs(sinT) * hSweet + Math.abs(cosT) * vSweet);
+  const radAm = Math.max(radSw + 0.14, Math.min(0.72, Math.abs(sinT) * hAmber + Math.abs(cosT) * vAmber));
+  const tanSw = Math.max(0.18, Math.abs(cosT) * hSweet + Math.abs(sinT) * vSweet);
+  const tanAm = Math.max(tanSw + 0.14, Math.min(0.72, Math.abs(cosT) * hAmber + Math.abs(sinT) * vAmber));
+
+  // 1. Radial mapping: Green = inside aimed ring; Amber = fat single; Red outward = Double -> MISS; Red inward = Inner Single -> 25 -> BULL!
+  let finalR = baseR;
+  const ar = Math.abs(rawRad);
+  const sr = rawRad < 0 ? -1 : 1;
+  if (ar <= radSw) {
+    finalR = baseR + (rawRad / Math.max(0.01, radSw)) * 0.052;
+  } else if (ar <= radAm) {
+    const t = (ar - radSw) / Math.max(0.01, radAm - radSw);
+    finalR = baseR + sr * (0.095 + t * 0.34);
+  } else {
+    const t = Math.min(1.0, (ar - radAm) / Math.max(0.01, 1.0 - radAm));
+    if (sr > 0) {
+      // First 62% of outer red sweeps cleanly through the Double ring; outer 38% flies off-board (MISS = 0)!
+      finalR = t < 0.62
+        ? (R_DOUBLE_IN + 0.01 + (t / 0.62) * (R_DOUBLE_OUT - R_DOUBLE_IN - 0.02))
+        : (R_DOUBLE_OUT + 0.07 + ((t - 0.62) / 0.38) * 0.20);
+    } else {
+      const startIn = Math.min(baseR - 0.44, 0.56);
+      finalR = Math.max(0.02, startIn - t * (startIn - 0.025));
+    }
+  }
+
+  // 2. Tangential mapping: Green = center slice; Amber = ±1 wire edge; Red = ±1 wire neighbor -> ±2 wild neighbor!
+  const halfSlice = Math.PI / 20;
+  let dTheta = 0;
+  const at = Math.abs(rawTan);
+  const st = rawTan < 0 ? -1 : 1;
+  if (at <= tanSw) {
+    dTheta = (rawTan / Math.max(0.01, tanSw)) * (halfSlice * 0.52);
+  } else if (at <= tanAm) {
+    const t = (at - tanSw) / Math.max(0.01, tanAm - tanSw);
+    dTheta = st * halfSlice * (0.52 + t * 0.43);
+  } else {
+    const t = Math.min(1.0, (at - tanAm) / Math.max(0.01, 1.0 - tanAm));
+    dTheta = st * halfSlice * (1.12 + t * 3.45);
+  }
+
+  const finalTheta = baseTheta + dTheta;
+  let x = Math.sin(finalTheta) * finalR;
+  let y = Math.cos(finalTheta) * finalR;
+  if (jitterXY) {
+    x += jitterXY.x * 1.15;
+    y += jitterXY.y * 1.15;
+  }
+  const landed = xyToBed(x, y) || { code: 'MISS', ring: 'MISS', sector: 0, value: 0, sub: 'MISS' };
+  const horizZone = au <= hSweet ? 'green' : au <= hAmber ? 'amber' : 'red';
+  const vertZone = av <= vSweet ? 'green' : av <= vAmber ? 'amber' : 'red';
+  const zone = landed.code === aimBed.code
+    ? 'green'
+    : (landed.code === 'MISS' || (aimBed.sector !== 25 && landed.sector !== aimBed.sector))
+      ? 'red'
+      : 'amber';
   return { x, y, bed: landed, zone, horizZone, vertZone, hSweet, hAmber, vSweet, vAmber };
 }
 
@@ -2107,10 +2323,12 @@ export function computeComplexityParMs(ch, isMathPhase = false) {
     const p = parseBedCode(ch.target || '');
     if (p && p.sector && [20, 10, 5, 15].includes(p.sector)) base -= 450;
     else if (p && p.sector && [19, 18, 17, 14, 13].includes(p.sector)) base += 950;
-  } else if (ch.kind === 'marking' || (isMathPhase && (ch.phase === 'chalk_visit' || ch.phase === 'mark_rival'))) {
+  } else if (ch.kind === 'marking' || (ch.kind === 'sector_combo' && ch.phase === 'call') || (isMathPhase && (ch.phase === 'chalk_visit' || ch.phase === 'mark_rival'))) {
     const darts = ch.kind === 'marking'
       ? (ch.item ? ch.item.darts : [])
-      : (ch.phase === 'mark_rival' ? (ch.rivalVisitDarts || []) : (ch.darts || []));
+      : ch.kind === 'sector_combo'
+        ? (ch.darts || [])
+        : (ch.phase === 'mark_rival' ? (ch.rivalVisitDarts || []) : (ch.darts || []));
     if (darts && darts.length === 3) {
       const uniq = new Set(darts).size;
       if (uniq === 1) base -= 1600; // e.g. S20+S20+S20 or T20+T20+T20

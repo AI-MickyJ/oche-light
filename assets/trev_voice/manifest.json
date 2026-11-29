@@ -1212,6 +1212,18 @@
       "text": "Bless him, he's eleven going on forty-five! Trevor tells half the pub he taught Kev everything he knows \u2014 truth is, Kev had to explain what treble fourteen was to his dad last Tuesday!",
       "speaker": "bev",
       "bytes": 86444
+    },
+    "kev_sector_combos": {
+      "file": "assets/trev_voice/kev_sector_combos.mp3",
+      "text": "Target-Sector Combos! Watch the gold circle around twenty down to fifteen \u2014 darts can nail the treble, slip into the wire neighbours, fly wild two slices out, go high for double or off the board, or drop low into twenty-five and bull! Add all three arrows fast using Croupier Snap!",
+      "speaker": "kev",
+      "bytes": 144812
+    },
+    "trev_sector_combos": {
+      "file": "assets/trev_voice/trev_sector_combos.mp3",
+      "text": "Proper pub visit that, mate \u2014 strays, doubles, wire misses and bullseyes all in the mix! Counted it like a seasoned East End marker!",
+      "speaker": "trev",
+      "bytes": 50540
     }
   },
   "cast": {

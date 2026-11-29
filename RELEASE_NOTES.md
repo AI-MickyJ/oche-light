@@ -182,3 +182,16 @@
 - `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `75` exports from `./src/engine.mjs?v=12`, **221 Qwen3-TTS MP3 clips / 230 wired refs**, all 6 `resolveFinishMissStep` outcomes, staggered cast assertions).
 - `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (zero regression).
 - Live Desktop (`1440×900`) browser QA: PASS (`0` console/page/network errors; verified progressive `T` → `T | K` → `T | K | B` unlock, Level 5 Bev Marbella G&T Theater + Dart 2 handover, intentional outside miss → live `Dart 3 · Wire Retry` with `1 IN HAND` & Bev coaching + honest `0/8 Pips`, and Level 6/7 Frosties & `🔊 Hear Bev & Kev` banter).
+
+
+## Phase 11.2 — Level 3 Target-Sector Adding Combos (`20–15` + `±1`/`±2` Strays, Doubles, `MISS=0`, `25`/`BULL`, Machine or You Throw) (`exp/phase11-bev-finishing`)
+- **Outer-Ring Gold Target Highlight & Inline Level 3 Selector (`#sector-combo-bar`):** Docked cleanly inside the top-left brass plate on Level 3 (and launched directly from **Pub Ladder → Arcade Drills → `🎯 Target-Sector Combos`**): pick **`Mix`**, **`Rnd`** (random `20–15` each visit), or lock onto **`20`, `19`, `18`, `17`, `16`, or `15`** — circling the active target number in glowing gold on the 3D dartboard outer ring.
+- **True 2D Dartboard Dispersion (`getSectorSpreadMap`, `generateSectorComboVisit`, `computeSectorComboThrowDrop` in `src/engine.mjs`):**
+  - Models every real pub miss around the target wedge: target **`T`/`S`**, adjacent **`±1` wire strays** (e.g. `5`/`1` on `20`), wild **`±2` misses** (e.g. `12`/`18` on `20`, `17`/`16` on `19`), high **Doubles (`D20`/`D5`/`D12`...)**, way-too-high **off-board `MISS (0)`** darts stuck visibly in the black surround, and way-too-low **`25` Outer Bull & `BULL (50)`** hits!
+  - **Two Playable Modes:** Toggle **`🤖 Machine`** (rapid-fire 3-dart combos thrown automatically into the board for speed Croupier counting + `Snap Known Pair [Tab]`) or **`🎯 You Throw`** (aim & throw 3 live darts with wide-dispersion 3-Beat / 2-Beat / Instant physics — running total stays hidden until Dart 3 lands, then `PUB TILL` pops open so you calculate your own 3-dart combo!).
+- **223-Clip Studio Voice Pack (`?v=9`):** Added `kev_sector_combos.mp3` & `trev_sector_combos.mp3` (**223 total Qwen3-TTS clips**, `0` missing refs).
+
+### Phase 11.2 Verification
+- `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `80` verified exports from `./src/engine.mjs?v=13`, **223 MP3 clips / 233 wired refs**, 400-visit Monte Carlo check confirming all rings `T/S/D/MISS/25/BULL` + wild `±2` `12/18` on `20`, and wide `You Throw` sweep covering `T20/12/18/D20/MISS/25/BULL`).
+- `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (zero regression).
+- Live Desktop (`1440×900`) browser QA: PASS (`0` console/page/network errors; verified Arcade Drills card, zero HUD overlap with green brass oche lamp, gold outer-ring target switching `Rnd`/`20`/`19`, `Snap Known Pair [Tab]` + pip progression, and live 3-dart `You Throw` capturing real `S18` `±2` wild stray & `Miss (0)` off-board throws before opening `PUB TILL`).
