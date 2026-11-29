@@ -1807,8 +1807,8 @@ import {
   buildOchePrepPrompt, BOARD_AUDIT_101_109, GAUNTLET_170_SCORES, build170GauntletStep,
   getLevelIntroDemo, getPipBandForStage, computeComplexityParMs, DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, computeAdaptiveMultiplier,
   computeMatchDartNerves, TREV_THEATER_LESSONS,
-} from './src/engine.mjs?v=9';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit } from './src/bots.mjs?v=9';
+} from './src/engine.mjs?v=10';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit } from './src/bots.mjs?v=10';
 
 /* ============================================================================
    1. 7-LEVEL PUB CAREER & CURRICULUM STAGES (Geometry & Data live in src/engine.mjs)
@@ -3996,27 +3996,27 @@ backBoard.position.set(0, 0, -0.52);
 backBoard.receiveShadow = true;
 cabinetGroup.add(backBoard);
 
-// Cabinet frame rails (top, bottom, left, right) + subtle brass inner molding
+// Cabinet frame rails (top, bottom, left, right) + subtle brass inner molding (clean non-overlapping z/y so ZERO Z-fighting!)
 const topRail = new THREE.Mesh(new THREE.BoxGeometry(5.55, 0.34, 0.68), darkWoodMat);
-topRail.position.set(0, 2.7, -0.3); topRail.castShadow = true; topRail.receiveShadow = true;
+topRail.position.set(0, 2.7, -0.3); topRail.castShadow = false; topRail.receiveShadow = true;
 cabinetGroup.add(topRail);
-const topBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.04, 0.04), brassMat);
-topBrassTrim.position.set(0, 2.53, 0.04);
+const topBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.04, 0.036), brassMat);
+topBrassTrim.position.set(0, 2.505, 0.022);
 cabinetGroup.add(topBrassTrim);
 
 const botRail = new THREE.Mesh(new THREE.BoxGeometry(5.55, 0.34, 0.72), darkWoodMat);
-botRail.position.set(0, -2.72, -0.26); botRail.castShadow = true; botRail.receiveShadow = true;
+botRail.position.set(0, -2.72, -0.26); botRail.castShadow = false; botRail.receiveShadow = true;
 cabinetGroup.add(botRail);
-const botBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.04, 0.04), brassMat);
-botBrassTrim.position.set(0, -2.55, 0.08);
+const botBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.04, 0.036), brassMat);
+botBrassTrim.position.set(0, -2.525, 0.062);
 cabinetGroup.add(botBrassTrim);
 
-const leftSide = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.4, 0.62), darkWoodMat);
-leftSide.position.set(-2.62, 0, -0.3); leftSide.castShadow = true; leftSide.receiveShadow = true;
+const leftSide = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.06, 0.62), darkWoodMat);
+leftSide.position.set(-2.62, -0.01, -0.3); leftSide.castShadow = true; leftSide.receiveShadow = true;
 cabinetGroup.add(leftSide);
 
-const rightSide = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.4, 0.62), darkWoodMat);
-rightSide.position.set(2.62, 0, -0.3); rightSide.castShadow = true; rightSide.receiveShadow = true;
+const rightSide = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.06, 0.62), darkWoodMat);
+rightSide.position.set(2.62, -0.01, -0.3); rightSide.castShadow = true; rightSide.receiveShadow = true;
 cabinetGroup.add(rightSide);
 
 // Open Left Door (Symmetrical Welsh Coaching & Instructions Slate + Bottom-Right Beer Mats & Live 3D Brass Dart Rack!)
@@ -4075,11 +4075,11 @@ const recordsPlaqueMesh = new THREE.Mesh(
   new THREE.BoxGeometry(2.65, 0.30, 0.045),
   [
     brassMat, brassMat, brassMat, brassMat,
-    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.34, metalness: 0.58 }),
+    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.48, metalness: 0.32 }),
     brassMat,
   ]
 );
-recordsPlaqueMesh.position.set(0, -2.72, 0.13);
+recordsPlaqueMesh.position.set(0, -2.72, 0.145);
 cabinetGroup.add(recordsPlaqueMesh);
 
 const flightTexCache = new Map();
@@ -5296,7 +5296,7 @@ class StudioClipEngine {
       try {
         if (!audio.ctx) audio.unlock();
         if (!audio.ctx) return null;
-        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=5`);
+        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=6`);
         if (!resp.ok) return null;
         const ab = await resp.arrayBuffer();
         const buf = await audio.ctx.decodeAudioData(ab.slice(0));
@@ -5782,15 +5782,20 @@ class CoachTrev {
   speakNow(text, clipId = null, onClipEnded = null) {
     if (!this.voiceOn || !audio.enabled) return;
     trevClips.cancelPending();
-    if (this.voiceMode === 'cockney' && clipId) {
+    if (this.voiceMode === 'cockney') {
       kokoro.cancelPending();
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch (_) {}
       }
+      // NEVER drop into robotic browser speechSynthesis when in Cockney Studio Voice mode!
+      if (!clipId) {
+        if (onClipEnded) onClipEnded();
+        return;
+      }
       trevClips.play(clipId, {
         onStart: () => { this._setTalking(true); },
         onEnd: () => { this._setTalking(false); if (onClipEnded) onClipEnded(); },
-        onFallback: () => { this.speakBrowser(text); },
+        onFallback: () => { this._setTalking(false); if (onClipEnded) onClipEnded(); },
       });
       return;
     }
@@ -5926,25 +5931,113 @@ class CoachTrev {
     };
     runStep(0);
   }
+  getFdiRuleTip(fdi) {
+    if (!fdi) return null;
+    if (fdi.sum === 25) {
+      return {
+        who: 'kev',
+        clipId: 'kev_rule_25',
+        txt: "Rule of 25 (60s · 61–70): Step 1 — put a 1 in front of the last digit for your Treble (68 → T18, 70 → T20). Step 2 — partner to 25 for your Double (18 + 7 = 25 → D7)! Even if you hit S18, you still leave 50 (Bull)!",
+      };
+    }
+    if (fdi.sum === 30) {
+      return {
+        who: 'kev',
+        clipId: 'kev_rule_30',
+        txt: "Rule of 30 (70s · 72–79): Step 1 — last digit + 10 for your Treble (78 → T18, 75 → T15). Step 2 — partner to 30 for your Double (18 + 12 = 30 → D12; 75 = T15 D15 'All the 15s'!). Slip into the big single and you ALWAYS leave 60!",
+      };
+    }
+    return {
+      who: 'kev',
+      clipId: 'kev_rule_35',
+      txt: "Rule of 35 (80s · 85–90): Step 1 — last digit + 10 for your Treble (87 → T17, 90 → T20). Step 2 — partner to 35 for your Double (17 + 18 = 35 → D18, 20 + 15 = 35 → D15)! Single slip ALWAYS leaves 70 — still a live 2-dart finish!",
+    };
+  }
+  getKevMethodTipForChallenge(ch) {
+    if (!ch) return null;
+    if (ch.kind === 'fdi_pair') return this.getFdiRuleTip(ch.fdi || getFdiRule(ch.score));
+    if (ch.kind === 'g44') {
+      const fdi = getFdiRule(ch.item && ch.item.score);
+      if (fdi) return this.getFdiRuleTip(fdi);
+      return { who: 'kev', clipId: 'kev_g44_glint', txt: "Ooh, that's one of the Golden 44! Memorise those 44 two-dart routes and your checkout percentage shoots right up — zero hesitation, zero wasted darts!" };
+    }
+    if (ch.kind === 'below60') {
+      return { who: 'kev', clipId: 'kev_tip_below60', txt: "Quick Below-60 trick from me! Use the last digit: minus 2 for D16, plus 4 for D18 & D8, or read straight off 40 for Tops! Learn your doubles by heart and this becomes instant!" };
+    }
+    if (ch.kind === 'sods') {
+      return { who: 'kev', clipId: 'kev_tip_sods', txt: "Sod's Law check! Always count darts left in hand — down to 1 dart in the 60s? Bin the FDI and go T10 to leave D16 or D20 next visit!" };
+    }
+    if (ch.kind === 'marking') {
+      return { who: 'kev', clipId: 'kev_tip_croupier', txt: "Remember Croupier Snap! Don't add 1+2+3 — snap two familiar darts together first (like T20+20 = 80), then slap the 3rd on top! Learning trebles by heart makes this effortless!" };
+    }
+    if (ch.kind === 'countdown301' || (ch.kind === 'match501' && ch.phase === 'chalk_rem')) {
+      return { who: 'kev', clipId: 'kev_tip_roundhop', txt: "Remember Round-Hop Subtraction! Never borrow in your head — jump down a clean 100 or 60 first, then add the spare bits back on! Way faster and keeps your arm in flow!" };
+    }
+    if (ch.kind === 'bogey') {
+      return { who: 'kev', clipId: 'kev_bogey_stat', txt: "Smart bogey dodge! Throw Teen Cover S(10+d) to leave 170 instead of a dead bogey like 169 — statistically keeps your leg alive for an extra dart at double!" };
+    }
+    if (ch.kind === 'board_audit') {
+      return { who: 'kev', clipId: 'kev_tip_board_audit', txt: "5-Treble Trap check! On 101–109, check BOTH neighbouring singles before throwing — never risk a stray single leaving 99 or a dead bogey like 103!" };
+    }
+    if (ch.kind === 'tonplus' || ch.kind === 'gauntlet170') {
+      return { who: 'kev', clipId: 'kev_rule40_43', txt: "Classic bridge! Drop the leading 1 — add +40 after T20, or +43 after T19, and you land straight inside the Golden 44! Way better odds than winging it!" };
+    }
+    if (ch.kind === 'double_find' || ch.kind === 'double_val' || ch.kind === 'halving') {
+      return { who: 'kev', clipId: 'kev_memorise_doubles_heart', txt: "Listen, you have to learn the value of every single double off by heart — not working it out, actually memorised cold! Once D18 = 36 and D14 = 28 in half a second, you never hesitate at the oche!" };
+    }
+    if (ch.kind === 'treble_find' || ch.kind === 'treble_val') {
+      return { who: 'kev', clipId: 'kev_memorise_trebles_heart', txt: "Learn every treble from T1 to T20 off by heart! Knowing T17 = 51 and T14 = 42 instantly keeps your throwing rhythm unbroken and makes every 2-dart and 3-dart finish way easier!" };
+    }
+    return null;
+  }
+  explainFdiRule(fdi, { allowInGhost = false, withProudDad = false } = {}) {
+    const tip = this.getFdiRuleTip(fdi);
+    if (!tip) return;
+    if (withProudDad) {
+      this.sayExchange([
+        { who: 'trev', mood: 'toast', holdMs: 2800, clipId: 'trev_intro_kev_proud', txt: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!" },
+        { who: 'kev',  mood: 'cheer', holdMs: 4200, clipId: tip.clipId, txt: tip.txt },
+      ], { allowInGhost });
+    } else {
+      this.say(tip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, allowInGhost, clipId: tip.clipId });
+    }
+  }
   summonKevForStage() {
+    const ch = state.challenge;
+    const activeTip = this.getKevMethodTipForChallenge(ch);
+    const introFirst = !state.introducedKevLive;
+    if (introFirst) state.introducedKevLive = true;
+
+    if (activeTip) {
+      if (introFirst) {
+        this.sayExchange([
+          { who: 'trev', mood: 'toast', holdMs: 2600, clipId: 'trev_intro_kev_proud', txt: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!" },
+          { who: 'kev',  mood: 'cheer', holdMs: 4000, clipId: activeTip.clipId, txt: activeTip.txt },
+        ], { allowInGhost: true });
+      } else {
+        this.say(activeTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: activeTip.clipId });
+      }
+      return;
+    }
+
     const st = state.stage || 'LEVEL_1';
     if (st === 'LEVEL_1') {
-      this.say("Statistically, memorising your doubles cold stops you hesitating at the oche! When you don't pause to divide 36 ÷ 2, your arm speed stays smooth — which is why Dad misses tops whenever he stops to think!", { speaker: 'kev', mood: 'cheer', holdMs: 2800, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_why_memorise_d' });
+      this.say("Listen, you have to learn the value of every single double off by heart — not working it out, actually memorised cold! Once D18 = 36 and D14 = 28 in half a second, you never hesitate at the oche!", { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_memorise_doubles_heart' });
     } else if (st === 'LEVEL_2') {
-      this.say("Here's the maths, right: memorising every treble up to 20 means you never lose rhythm mid-visit! Knowing T14 = 42 in half a second beats counting on your fingers like Dad does!", { speaker: 'kev', mood: 'cheer', holdMs: 2800, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_why_memorise_t' });
+      this.say("Learn every treble from T1 to T20 off by heart! Knowing T17 = 51 and T14 = 42 instantly keeps your throwing rhythm unbroken and makes every 2-dart and 3-dart finish way easier!", { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_memorise_trebles_heart' });
     } else if (st === 'LEVEL_3') {
-      this.say("Statistically, fast counting gives you way better board management because you spot finish routes two darts early! Snap two familiar darts together first, then slap the third on top!", { speaker: 'kev', mood: 'cheer', holdMs: 2800, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_lesson_l3' });
+      this.say("Remember Croupier Snap! Never add 1+2+3 — snap two familiar darts together first (like T20+20 = 80), then slap the 3rd on top! Learning trebles by heart makes this effortless!", { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_croupier' });
     } else if (st === 'LEVEL_4') {
-      this.say("Counting down cleanly stops you landing on dead bogey numbers like 169 or 159! Knock a clean 100 or 60 off first, then chuck the spare back on — faster chalking widens your aim sweet spots!", { speaker: 'kev', mood: 'cheer', holdMs: 2800, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_lesson_l4' });
+      this.say("Remember Round-Hop Subtraction! Never borrow in your head — jump down a clean 100 or 60 first, then add the spare bits back on!", { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_roundhop' });
     } else if (st === 'LEVEL_5') {
       this.sayExchange([
-        { who: 'kev', clipId: 'kev_fdi_explain', txt: "See how the FDI works? In the 60s, treble + double = 25 (like T18 + D7 for 68)! Statistically, even if you hit S18, you still leave 50 for the Bull — proper board management!" },
-        { who: 'bev', clipId: 'bev_voice_g44', txt: "Ooh, one of Kev's Golden 44 finishes! Listen to my little boffin, love — he's got more brains in his little finger than his dad's got in his whole head!" },
+        { who: 'kev', clipId: 'kev_rule_25', txt: "Rule of 25 (60s · 61–70): Step 1 — put a 1 in front of the last digit for your Treble (68 → T18). Step 2 — partner to 25 for your Double (18 + 7 = 25 → D7)! Single miss still leaves 50 (Bull)!" },
+        { who: 'bev', clipId: 'bev_voice_g44', txt: "Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love — he's got more brains in his little finger than his dad's got in his whole head!" },
       ], { allowInGhost: true });
     } else if (st === 'LEVEL_6') {
       this.sayExchange([
         { who: 'kev', clipId: 'kev_rule40_43', txt: "Classic bridge! Drop the leading 1 — add +40 after T20, or +43 after T19, and you land straight inside the Golden 44! Way better odds than winging it!" },
-        { who: 'trev', clipId: 'trev_pass_kev_2', txt: "Oi Kev, put your notebook down and tell 'em about the Golden 44 — and don't show your old man up!" },
+        { who: 'trev', clipId: 'trev_intro_kev_proud_2', txt: "Oi Kev, step up to the oche, son! Sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows!" },
       ], { allowInGhost: true });
     } else {
       this.say("Smart bogey dodge! Leaving 170 instead of a dead bogey like 169 statistically keeps your leg alive for an extra dart at double!", { speaker: 'kev', mood: 'cheer', holdMs: 2800, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_bogey_stat' });
@@ -6049,48 +6142,21 @@ class CoachTrev {
     const ch = state.challenge;
     // If the player is already on a solid streak (4+) or taps for a laugh every 4th tap, show off the Pint gag!
     if (mastery.data.streak >= 4 || (this.clickCount % 4 === 0 && mastery.data.totalCorrect >= 2)) {
-      this.sayDeck('pint', { mood: 'pint', holdMs: 8500, forceOpen: true, speak: true, allowInGhost: true });
+      this.sayDeck('pint', { speaker: 'trev', mood: 'pint', holdMs: 8500, forceOpen: true, speak: true, allowInGhost: true });
       return;
     }
     if (ch) {
-      let tip = "Have a look at the board, mate — hit Cue if you're blank!";
-      let clipId = null;
-      if (ch.kind === 'g44') {
-        const fdi = getFdiRule(ch.item.score);
-        tip = fdi
-          ? `Remember your ${fdi.decade} Rule of ${fdi.sum}, mate — stick a 1 in front of the last digit for ${fdi.treble}, then add to ${fdi.sum} for the double!`
-          : `On ${ch.item.score}: ${ch.item.cue}. Keep that Miss Rule in your back pocket!`;
-      } else if (ch.kind === 'board_audit') {
-        tip = `Check all five big trebles from 20 down to 16, mate — watch BOTH neighboring singles so a stray dart never leaves a dead bogey!`;
-      } else if (ch.kind === 'gauntlet170') {
-        tip = `170 Down blitz, mate! Drop the 1 — add 40 for T20, add 43 for T19 — finish the Golden 44, then call the big-single miss rule!`;
-      } else if (ch.kind === 'tonplus') {
-        tip = TREV_STAGE_QUOTES.LEVEL_6; clipId = 'stage_6';
-      } else if (ch.kind === 'fdi_pair') {
-        tip = `Look right at the outer number ring, mate! Circle the two numbers that add up to 25 (60s), 30 (70s), or 35 (80s) — gold is the treble, emerald's the double!`;
-      } else if (ch.kind === 'below60') {
-        tip = `Last-digit trick, mate: minus 2 for D16, plus 4 for all the eights (D18 & D8), plus 2 for the fours!`;
-      } else if (ch.kind === 'bogey') {
-        tip = `Bogey check, mate! 147 snooker break says 161, 164, 167 are sweet. Chuck Teen Cover S(10+d) — and NEVER throw 25 on 228, 268 or 308!`;
-      } else if (ch.kind === 'marking') {
-        this.sayDeck('marking_miss', { mood: 'toast', holdMs: 2600, forceOpen: true, speak: true, allowInGhost: true });
+      // Kev always explains every @yourdarts source-material method with his authentic recorded voice!
+      const kevTip = this.getKevMethodTipForChallenge(ch);
+      if (kevTip) {
+        this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: kevTip.clipId });
         return;
-      } else if (ch.kind === 'countdown301') {
-        tip = TREV_SUB_TRICK_LINE; clipId = 'sub_trick_intro';
-      } else if (ch.kind === 'match501') {
-        if (ch.phase === 'chalk_rem') {
-          tip = TREV_SUB_TRICK_LINE; clipId = 'sub_trick_intro';
-        } else {
-          tip = TREV_STAGE_QUOTES.LEVEL_7; clipId = 'stage_7';
-        }
-      } else if (ch.kind === 'treble_find' || ch.kind === 'treble_val') {
-        tip = TREV_STAGE_QUOTES.LEVEL_2; clipId = 'stage_2';
-      } else if (ch.kind === 'double_find' || ch.kind === 'double_val' || ch.kind === 'halving') {
-        tip = TREV_STAGE_QUOTES.LEVEL_1; clipId = 'stage_1';
-      } else if (ch.kind === 'sods') {
-        tip = `Keep track of how many arrows are left in your hand, mate! Down to one dart on 62 to 70? Bin the FDI and go T10!`;
       }
-      this.say(tip, { mood: 'toast', holdMs: 2600, forceOpen: true, speak: true, allowInGhost: true, clipId });
+      if (ch.kind === 'match501') {
+        this.say(TREV_STAGE_QUOTES.LEVEL_7, { speaker: 'trev', mood: 'toast', holdMs: 2600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'stage_7' });
+        return;
+      }
+      this.say("Have a look at the board, mate — hit Cue if you're blank!", { speaker: 'trev', mood: 'toast', holdMs: 2600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'trev_tap_generic' });
     }
   }
 
@@ -6103,7 +6169,7 @@ class CoachTrev {
     // Check if we should gently recommend slowing down the countdown!
     if (this.maybeSuggestPace()) return;
 
-    // When something isn't sticking (2+ consecutive misses), Trev threatens to "stick the missus on ya" — and Bev literally pops up!
+    // When something isn't sticking (2+ consecutive misses), Trev threatens to "stick the missus on ya" — and proper Cockney Bev pops up!
     if (this.missStreak >= 2 && this.missStreak % 2 === 0) {
       const warn = this.pickFresh('trev_stick_bev');
       const bevLine = this.pickFresh('bev_scold');
@@ -6122,33 +6188,31 @@ class CoachTrev {
 
     const r = String(reason || '');
     if (/103|104/.test(r) && /T18|S1/.test(r)) {
-      this.say("Whoa there, mate! With three darts on 104, T18 risks stray S1 — leaves 103, dead in the water! Go T19 or T16.", { mood: 'wince', holdMs: 1200, speak: true, clipId: 'trap_104' });
+      this.say("Whoa there, mate! With three darts on 104, T18 risks stray S1 — leaves 103, dead in the water! Go T19 or T16.", { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true, clipId: 'trap_104' });
       return;
     }
     if (/163|228|268|308/.test(r)) {
-      this.say("Blimey, no! Never chuck 25 on 228, 268, or 308 — leaves bogey 163! Stick to S18 for the Big Fish.", { mood: 'wince', holdMs: 1200, speak: true, clipId: 'trap_163' });
+      this.say("Blimey, no! Never chuck 25 on 228, 268, or 308 — leaves bogey 163! Stick to S18 for the Big Fish.", { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true, clipId: 'trap_163' });
       return;
     }
     if (/99/.test(r) && /T17|S2|S20/.test(r)) {
-      this.say("Walked straight into the 99 trap, pal! 99's the only two-digit three-darter — dodge that wire next time!", { mood: 'wince', holdMs: 1200, speak: true, clipId: 'trap_99' });
+      this.say("Walked straight into the 99 trap, pal! 99's the only two-digit three-darter — dodge that wire next time!", { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true, clipId: 'trap_99' });
       return;
     }
-    if (ch && ch.kind === 'marking') {
-      this.sayDeck('marking_miss', { mood: 'wince', holdMs: 1200, speak: true });
-      return;
+
+    // Whenever a player is struggling on ANY @yourdarts method (Rule of 25/30/35, Below-60, Sod's Law, Croupier Snap, Round-Hop, +40/+43, Trap Audit, Doubles/Trebles by heart), Kev jumps in and repeats that exact method tip!
+    const kevMethodTip = this.getKevMethodTipForChallenge(ch);
+    if (kevMethodTip) {
+      const isCoreMethod = ch && ['fdi_pair', 'g44', 'below60', 'sods', 'marking', 'countdown301', 'board_audit', 'tonplus', 'gauntlet170', 'bogey'].includes(ch.kind);
+      if (isCoreMethod || this.missStreak >= 1) {
+        this.say(kevMethodTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: kevMethodTip.clipId });
+        return;
+      }
     }
-    if (ch && (ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase === 'chalk_rem') {
-      this.say(`Easy on the chalk, mate! ${r}`, { mood: 'wince', holdMs: 1200, speak: true, clipId: 'sub_trick_intro' });
-      return;
-    }
-    // On Doubles/Trebles bounce-outs, Kev occasionally hops in to remind why memorising beds beats hesitation!
-    if (ch && (ch.kind === 'double_find' || ch.kind === 'double_val' || ch.kind === 'treble_find' || ch.kind === 'treble_val') && Math.random() < 0.36) {
-      this.say(`Don't sweat the bounce-out — that's why we memorise the doubles and trebles now! Once it's automatic, your hand just goes there without thinking!`, { speaker: 'kev', mood: 'cheer', holdMs: 2200, speak: true, clipId: 'kev_miss_tip' });
-      return;
-    }
+
     const m = this.pickFresh('miss');
     const displayTxt = r ? `${m.txt} (${r})` : m.txt;
-    this.say(displayTxt, { mood: 'wince', holdMs: 1200, speak: true, clipId: m.cid });
+    this.say(displayTxt, { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true, clipId: m.cid });
   }
 
   onBellTimeout() {
@@ -6161,7 +6225,12 @@ class CoachTrev {
       const bevLine = this.pickFresh('bev_scold');
       if (bevLine) { this.say(bevLine.txt, { speaker: 'bev', mood: 'cheer', holdMs: 2800, speak: true, clipId: bevLine.cid }); return; }
     }
-    this.sayDeck('bell', { mood: 'wince', holdMs: 1200, speak: true });
+    const kevTip = this.getKevMethodTipForChallenge(state.challenge);
+    if (kevTip && Math.random() < 0.65) {
+      this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: kevTip.clipId });
+      return;
+    }
+    this.sayDeck('bell', { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true });
   }
 
   onCorrect(ms, ch, { rankedUp = null, stageCleared = false } = {}) {
@@ -6266,9 +6335,9 @@ class CoachTrev {
       this.say(
         `Easy tiger, mate — no shame knocking the clock back while it beds in. Reckon we drop the pace to ${slowerName} for a bit?`,
         {
-          mood: 'wince', holdMs: 1400, forceOpen: true, speak: true,
+          mood: 'wince', holdMs: 1400, forceOpen: true, speak: true, clipId: 'bell_1',
           actions: [
-            { label: `Slow Down -> ${slowerName}`, onClick: () => { setDifficulty(slower, true); this.say(`Smart move, mate — ${slowerName} clock's on. Take your time and build that rhythm!`, { mood: 'cheer', holdMs: 1500 }); } },
+            { label: `Slow Down -> ${slowerName}`, onClick: () => { setDifficulty(slower, true); this.say(`Smart move, mate — ${slowerName} clock's on. Take your time and build that rhythm!`, { mood: 'cheer', holdMs: 1500, clipId: 'trev_pace_slow_done' }); } },
             { label: 'Nah, I Got This', ghost: true, onClick: () => this.say("Fair play, pal — love the bottle! Let's have it then!", { mood: 'toast', holdMs: 2000, clipId: 'pace_decline_slow' }) },
           ],
         }
@@ -6284,9 +6353,9 @@ class CoachTrev {
       this.say(
         `Blimey, you're flying through these, mate! Reckon it's time to crank the clock up to ${fasterName} for a proper match test?`,
         {
-          mood: 'toast', holdMs: 3600, forceOpen: true, speak: true,
+          mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'streak_3a',
           actions: [
-            { label: `Speed Up -> ${fasterName}`, onClick: () => { setDifficulty(faster, true); this.say(`Yes mate! ${fasterName} pace is live — show 'em what you're made of!`, { mood: 'cheer', holdMs: 1800 }); } },
+            { label: `Speed Up -> ${fasterName}`, onClick: () => { setDifficulty(faster, true); this.say(`Yes mate! ${fasterName} pace is live — show 'em what you're made of!`, { mood: 'cheer', holdMs: 1800, clipId: 'trev_pace_fast_done' }); } },
             { label: 'Stay Here For Now', ghost: true, onClick: () => this.say("No rush, mate — lock it in nice and steady at your own pace.", { mood: 'cheer', holdMs: 1200, clipId: 'pace_decline_fast' }) },
           ],
         }
@@ -6337,10 +6406,13 @@ const state = {
   theaterOpen: false,
   theaterCtx: null,
   theaterClosing: false,
+  theaterVoiceSeq: 0,
   missedDoubleStreak: 0,
   nerveBeatAcc: 0,
   lastNerveVoiceAt: 0,
   seenBriefings: new Set(),
+  seenFdiRules: { 25: false, 30: false, 35: false },
+  introducedKevLive: false,
   challenge: null,
   challengeStartMs: 0,
   bellChimed: false,
@@ -7165,16 +7237,19 @@ function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = fals
   state.theaterCtx = { lessonId, onGo, onSkip, isReview, lesson };
 
   const hostSpec = FAMILY_CAST[lesson.speaker] || FAMILY_CAST.trev;
-  elTheater.classList.remove('char-trev', 'char-bev', 'char-kev');
-  elTheater.classList.add(hostSpec.cls);
-  if (trev.elTheaterImg) {
-    trev.elTheaterImg.src = hostSpec.img();
-    trev.elTheaterImg.alt = hostSpec.alt;
-  }
-  if (elTheaterBadge) elTheaterBadge.textContent = hostSpec.badge;
+  const applyTheaterSpeaker = (spec, quoteTxt) => {
+    elTheater.classList.remove('char-trev', 'char-bev', 'char-kev');
+    elTheater.classList.add(spec.cls);
+    if (trev.elTheaterImg) {
+      trev.elTheaterImg.src = spec.img();
+      trev.elTheaterImg.alt = spec.alt;
+    }
+    if (elTheaterBadge) elTheaterBadge.textContent = spec.badge;
+    if (elTheaterQuote) elTheaterQuote.innerHTML = `“${formatRichPubText(quoteTxt, { playChime: false })}”`;
+  };
+  applyTheaterSpeaker(hostSpec, lesson.quote);
   if (elTheaterTag)   elTheaterTag.textContent = lesson.tag;
   if (elTheaterTitle) elTheaterTitle.innerHTML = formatRichPubText(lesson.title, { playChime: false });
-  if (elTheaterQuote) elTheaterQuote.innerHTML = `“${formatRichPubText(lesson.quote, { playChime: true })}”`;
   if (elTheaterPurp)  elTheaterPurp.innerHTML = `<strong>Purpose:</strong> ${formatRichPubText(lesson.purpose, { playChime: false })}`;
   if (elTheaterCards) {
     elTheaterCards.innerHTML = (lesson.cards || []).map(c => `
@@ -7201,13 +7276,33 @@ function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = fals
   elTheater.classList.remove('leaving');
   elTheater.classList.add('open');
 
-  // Speak lesson in host's authentic London voice (Trev / Kev / Bev) & play Golden 44 sparkle chime if mentioned!
+  // Speak lesson in host's authentic London voice — when Kev hosts (L3–L6), Proud Dad Trev introduces Kev FIRST ("taught 'im everything he knows!") then hands straight over to Kev!
   if (!audio.ctx) { try { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); } catch (_) {} }
-  if (GOLDEN_44_RE.test(lesson.title + ' ' + lesson.quote)) {
-    GOLDEN_44_RE.lastIndex = 0;
-    audio.playGolden44Chime();
+  const theaterSeq = ++state.theaterVoiceSeq;
+  const speakMainHost = () => {
+    if (!state.theaterOpen || state.theaterVoiceSeq !== theaterSeq) return;
+    applyTheaterSpeaker(hostSpec, lesson.quote);
+    if (GOLDEN_44_RE.test(lesson.title + ' ' + lesson.quote)) {
+      GOLDEN_44_RE.lastIndex = 0;
+      audio.playGolden44Chime();
+    }
+    trev.speakNow(lesson.quote, lesson.clipId);
+  };
+  if (lesson.introLead && !isReview) {
+    state.introducedKevLive = true;
+    const leadSpec = FAMILY_CAST[lesson.introLead.who] || FAMILY_CAST.trev;
+    applyTheaterSpeaker(leadSpec, lesson.introLead.text);
+    if (elTheaterBadge) elTheaterBadge.textContent = 'Coach Trev · Proud Dad Introducing Kev!';
+    if (trev.voiceOn && audio.enabled && trev.voiceMode === 'cockney') {
+      trev.speakNow(lesson.introLead.text, lesson.introLead.clipId, () => {
+        setTimeout(speakMainHost, 280);
+      });
+    } else {
+      setTimeout(speakMainHost, 2200);
+    }
+  } else {
+    speakMainHost();
   }
-  trev.speakNow(lesson.quote, lesson.clipId);
   updateRelockPill();
   return true;
 }
@@ -7215,6 +7310,7 @@ function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = fals
 function closeTrevTheater(action = 'go') {
   if (!state.theaterOpen || state.theaterClosing || !elTheater) return;
   state.theaterClosing = true;
+  state.theaterVoiceSeq++;
   const ctx = state.theaterCtx;
   trevClips.cancelPending();
   kokoro.cancelPending();
@@ -7736,7 +7832,7 @@ function startLevelTrial(levelId = state.stage) {
   const stStars = starsForDifficulty();
   trev.say(
     `Right then, sunshine — ${st.short} Pub Trial! Hints are locked off, ${state.trialTotal} clean shots on ${currentProfile().label} earns ${stStars} Brass Star${stStars > 1 ? 's' : ''}! Let's av' it!`,
-    { mood: 'toast', holdMs: 2800, forceOpen: true, speak: true }
+    { mood: 'toast', holdMs: 2800, forceOpen: true, speak: true, clipId: 'trev_trial_start' }
   );
   setFeedback(`PUB TRIAL LIVE (${state.trialTotal} shots · Hints OFF · Max 1 slip) — Win ${formatStars(stStars)}!`, 'cue');
   loadChallenge(nextChallengeForStage(levelId));
@@ -8775,14 +8871,18 @@ function loadChallenge(ch) {
       ? `${fdi.tNum} + ? = ${fdi.sum}`
       : `? + ? = ${fdi.sum} (T = 10 + ${ch.score % 10 === 0 ? '10' : ch.score % 10})`;
     renderChalkboard({
-      header: `RULE OF ${fdi.sum} · RING HUNT`, big: ch.score, sub: `${fdi.decade} FDI · Outer Number Ring`,
+      header: `RULE OF ${fdi.sum} · RING HUNT`, big: ch.score, sub: `${fdi.decade} FDI · Last Digit + 10 -> Add to ${fdi.sum}`,
       lines: [
-        eqLine,
-        ch.foundT
-          ? `Gold circle = T${fdi.tNum}. Pick the outer number for D(?)!`
-          : `Circle the two outer-ring numbers that sum to ${fdi.sum}!`,
+        `1. Treble: last digit + 10 -> T${fdi.tNum}`,
+        `2. Double: ${fdi.tNum} + ? = ${fdi.sum} (Rule of ${fdi.sum})`,
+        `Safety net: miss S${fdi.tNum} -> leaves ${fdi.miss}!`,
       ],
     });
+    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && fdi && !state.seenFdiRules[fdi.sum]) {
+      state.seenFdiRules[fdi.sum] = true;
+      trev.explainFdiRule(fdi, { withProudDad: !state.introducedKevLive });
+      state.introducedKevLive = true;
+    }
     if (tier === 1) {
       applyChallengeHint(true);
     } else if (ch.foundT) {
@@ -8822,7 +8922,24 @@ function loadChallenge(ch) {
     elPromptTask.textContent = `2-dart checkout on ${it.score} — ${V.toLowerCase()} Dart 1`;
     showNumpad(false);
     renderChalkboard({ header: 'GOLDEN 44', big: it.score, sub: fdi ? `${fdi.decade} FDI · Rule of ${fdi.sum}` : grpName,
-      lines: [tier === 1 ? (fdi ? `Open ${fdi.treble}, then ${fdi.tNum} + D(?) = ${fdi.sum}` : it.cue) : 'Dart 1 -> Double -> Miss Rule'] });
+      lines: fdi
+        ? (tier === 1 && !state.inTrial
+            ? [
+                `1. Treble: last digit + 10 -> ${fdi.treble}`,
+                `2. Double: ${fdi.tNum} + ? = ${fdi.sum} -> ${fdi.dbl}`,
+                `Safety net: single S${fdi.tNum} leaves ${fdi.miss}!`,
+              ]
+            : [
+                `1. Treble: last digit + 10 (60s/70s/80s)`,
+                `2. Partner adds to ${fdi.sum} (Rule of ${fdi.sum})`,
+                `Single miss ALWAYS leaves ${fdi.miss}!`,
+              ])
+        : [tier === 1 ? it.cue : 'Dart 1 -> Double -> Miss Rule'] });
+    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && fdi && !state.seenFdiRules[fdi.sum]) {
+      state.seenFdiRules[fdi.sum] = true;
+      trev.explainFdiRule(fdi, { withProudDad: !state.introducedKevLive });
+      state.introducedKevLive = true;
+    }
     if (tier === 1) applyChallengeHint(true);
   } else if (ch.kind === 'sods') {
     const it = ch.item;
@@ -9292,7 +9409,7 @@ function startSpectatorMatch(botAId = null, botBId = null) {
     footer2: `vs ${bB.name} (${bB.avgLabel})`,
   });
   trev.say(`Grab a pint, sunshine! Live pub exhibition: ${bA.name} taking on ${bB.name} — real board physics, watch every arrow!`, {
-    mood: 'toast', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true,
+    mood: 'toast', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: 'trev_spec_start',
   });
   updateHudStats();
   state.spectator.timerId = setTimeout(stepSpectatorTurn, 950);
@@ -9371,14 +9488,14 @@ function stepSpectatorTurn() {
     audio.playCrowdRoar(1.3);
     spawnBurst(0, 0.9, 'gold');
     spawnCallout(`${bot.short}: ONE HUNDRED & EIGHTY!!`, { center: true, style: 'big' });
-    trev.say(`ONE HUNDRED AND EIGHTY from ${bot.name}! Roof's comin' off the boozer!`, { mood: 'cheer', holdMs: 2800, speak: true, allowInGhost: true });
+    trev.say(`ONE HUNDRED AND EIGHTY from ${bot.name}! Roof's comin' off the boozer!`, { mood: 'cheer', holdMs: 2800, speak: true, allowInGhost: true, clipId: 'trev_spec_180' });
   } else if (visit.visitTotal === 26) {
     audio.playPubGroan();
     spawnCallout(`${bot.short}: 26 BREAKFAST!`, { center: true, style: 'warn' });
-    trev.say(`Haha! ${bot.name} just served up a 26 Breakfast — sausage, egg an' beans!`, { mood: 'wince', holdMs: 2200, speak: true, allowInGhost: true });
+    trev.say(`Haha! ${bot.name} just served up a 26 Breakfast — sausage, egg an' beans!`, { mood: 'wince', holdMs: 2200, speak: true, allowInGhost: true, clipId: 'trev_spec_26' });
   } else if (missedMatchDart && !visit.won) {
     audio.playPubGroan();
-    trev.say(bot.missQuip || `Ooh! ${bot.name} missed a match dart at double — drama at the oche!`, { mood: 'wince', holdMs: 2400, speak: true, allowInGhost: true });
+    trev.say(bot.missQuip || `Ooh! ${bot.name} missed a match dart at double — drama at the oche!`, { mood: 'wince', holdMs: 2400, speak: true, allowInGhost: true, clipId: 'trev_spec_miss' });
   }
 
   if (visit.won) {
@@ -9386,7 +9503,7 @@ function stepSpectatorTurn() {
     spawnBurst(0, 0.25, 'gold');
     spawnCallout(`${bot.short} TAKES THE LEG!!`, { center: true, style: 'big' });
     trev.say(`Game shot and the leg to ${bot.name} on ${visit.finishingBed}! Proper pub exhibition, that!`, {
-      mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true,
+      mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'trev_spec_win',
     });
     sp.timerId = setTimeout(() => {
       if (!state.spectator.active) return;
@@ -9613,13 +9730,13 @@ function finish501Leg(playerWon) {
         spawnBurst(0, 0.2, 'gold');
         spawnCallout(`LEG ${m.legNum} TO YOU! (${m.legsYou}-${m.legsRival})`, { center: true, style: 'big' });
         trev.say(`Lovely jubbly! That's Leg ${m.legNum} in the bag — ${m.legsYou} to ${m.legsRival} up in this Best-of-3! One more leg for the Pub Night Cup!`, {
-          mood: 'toast', holdMs: 3600, forceOpen: true, speak: true,
+          mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_match_leg_win',
         });
       } else {
         audio.playPubGroan();
         spawnCallout(`${rv.short} TAKES LEG ${m.legNum} (${m.legsYou}-${m.legsRival})`, { center: true, style: 'warn' });
         trev.say(`${rv.name} nicked Leg ${m.legNum} — ${m.legsYou} to ${m.legsRival}! Dust yerself off an' grab the next leg, sunshine!`, {
-          mood: 'wince', holdMs: 3200, forceOpen: true, speak: true,
+          mood: 'wince', holdMs: 3200, forceOpen: true, speak: true, clipId: 'trev_match_leg_loss',
         });
       }
       const nextLegNum = (m.legNum || 1) + 1;
@@ -9676,7 +9793,7 @@ function finish501Leg(playerWon) {
     );
   } else {
     trev.say(`Unlucky, sunshine — ${rv.name} nicked that ${state.matchFormat === 'bo3' ? 'match' : 'leg'}! Your Board IQ was Grade ${iqGrade} (${iqPct}%) — av' a rematch an' send 'em back to the bar!`, {
-      mood: 'wince', holdMs: 3600, forceOpen: true, speak: true,
+      mood: 'wince', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_match_loss',
     });
     showLevelUpBanner(
       `${rv.name} Takes the ${state.matchFormat === 'bo3' ? `Match (${m.legsRival}–${m.legsYou})` : 'Leg'} (Board IQ: ${iqGrade})`,
@@ -9909,13 +10026,13 @@ function commit301Dart(aimedBed, landedBed, pt, zone = null) {
   if (ch.darts.length === 3 && ch.bogeyWatchRem && !state.ghostMode) {
     if (BOGEY_NUMBERS.has(liveAfter)) {
       spawnCallout(`BOGEY TRAP (${liveAfter})!`, { x: 0, y: 0.32, style: 'warn' });
-      trev.say(`Ooh, left bogey ${liveAfter}! Needed Teen Cover S${ch.bogeyWatchRem - 170} from ${ch.bogeyWatchRem} to leave 170!`, { mood: 'wince', holdMs: 2600, speak: true });
+      trev.say(`Ooh, left bogey ${liveAfter}! Needed Teen Cover S${ch.bogeyWatchRem - 170} from ${ch.bogeyWatchRem} to leave 170!`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'trev_bogey_hit_warn' });
     } else if (liveAfter >= 100 && liveAfter <= 170) {
       mastery.data.xp = (mastery.data.xp || 0) + 20;
       mastery.save();
       audio.playSweetSpot();
       spawnCallout('TEEN COVER ✓ +20 XP', { x: 0, y: 0.38, style: 'gold' });
-      trev.say(`Textbook Teen Cover, sunshine! Left a clean ${liveAfter} — no bogey in sight!`, { mood: 'cheer', holdMs: 2200, speak: true });
+      trev.say(`Textbook Teen Cover, sunshine! Left a clean ${liveAfter} — no bogey in sight!`, { mood: 'cheer', holdMs: 2200, speak: true, clipId: 'trev_bogey_hit_good' });
     }
     setMethodBadge(null);
   }
@@ -9937,7 +10054,7 @@ function commit301Dart(aimedBed, landedBed, pt, zone = null) {
   } else if (state.dartsLeft === 1 && liveAfter >= 179 && liveAfter <= 189) {
     ch.bogeyWatchRem = liveAfter;
     setMethodBadge(`BOGEY WATCH (${liveAfter}) · Teen Cover S${liveAfter - 170}!`, 'fdi-80');
-    trev.say(`Oi, Bogey Watch on ${liveAfter}! Throw Teen Cover S${liveAfter - 170} so yer don't leave a bogey!`, { mood: 'toast', holdMs: 2400, speak: true });
+    trev.say(`Oi, Bogey Watch on ${liveAfter}! Throw Teen Cover S${liveAfter - 170} so yer don't leave a bogey!`, { mood: 'toast', holdMs: 2400, speak: true, clipId: 'trev_bogey_watch_cue' });
   }
 
   if (ch.darts.length >= 3) {
@@ -10126,13 +10243,13 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     const landTag = pulled ? ` (landed ${landed.code})` : '';
     setFeedback(`[${audit.tag}] ${audit.msg}${landTag}`, audit.grade === 'great' ? 'ok' : 'warn');
     if (audit.grade === 'bad') {
-      trev.say(`Oi, Board Management check! ${audit.msg}`, { mood: 'wince', holdMs: 2600, speak: true });
+      trev.say(`Oi, Board Management check! ${audit.msg}`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'trev_audit_warn' });
     } else if (audit.grade === 'great' && !state.ghostMode) {
       if (audit.tag === 'BOGEY COVER' || audit.tag === '1-DART SWITCH' || audit.tag === 'FDI BRIDGE' || audit.tag === 'RIVAL PRESSURE' || audit.tag === 'SPLASH DODGE') {
         mastery.data.xp = (mastery.data.xp || 0) + 15;
         mastery.save();
         spawnCallout(`${audit.tag} ✓ +15 XP`, { x: 0, y: 0.42, style: 'gold' });
-        trev.say(`Lovely jubbly — proper match brain! ${audit.msg}`, { mood: 'cheer', holdMs: 2000, speak: true });
+        trev.say(`Lovely jubbly — proper match brain! ${audit.msg}`, { mood: 'cheer', holdMs: 2000, speak: true, clipId: 'trev_audit_good' });
       }
     }
   } else {
@@ -11153,7 +11270,7 @@ function submitNumericAnswer(rawStr) {
           footer2: mf && mf.pill && mf.cls !== 'neutral' ? `Locked In! ${mf.pill}` : `Step up & throw ${p.openBed}!`,
         });
         setFeedback(`Pre-calced! ${p.formulaHint}${flowTxt} — step up to ${p.openBed}!`, 'ok');
-        trev.say(`Class preparation, sunshine! ${p.score}, ${p.openBed} leaves ${p.answer} — step straight up an' pin it!`, { mood: 'cheer', holdMs: 2200, speak: true });
+        trev.say(`Class preparation, sunshine! ${p.score}, ${p.openBed} leaves ${p.answer} — step straight up an' pin it!`, { mood: 'cheer', holdMs: 2200, speak: true, clipId: 'trev_precalc_ok' });
         state.busy = true;
         state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; loadChallenge(nextChallengeForStage('LEVEL_7')); }, 800);
       } else {
@@ -12468,11 +12585,12 @@ function animate(now) {
   curTension += (targetTension - curTension) * moodAlpha;
   curRattled += (targetRattled - curRattled) * moodAlpha;
 
-  const flicker = 1 + Math.sin(clockSec * 7.3) * 0.012 + Math.sin(clockSec * 19.7) * 0.007;
+  // Steady warm pub tungsten glow (removed high-frequency strobe that shimmered on the bottom cabinet rail)
+  const flicker = 1 + Math.sin(clockSec * 1.3) * 0.003;
   mainSpot.intensity = (44 + flowBoost * 7.5 + curTension * 9.5) * flicker;
-  boardLowerFill.intensity = (18.5 + flowBoost * 3.0 + curTension * 2.0) * flicker;
-  slateLight.intensity = (25.0 + flowBoost * 3.5 - curTension * 3.0) * flicker;
-  leftDoorAccent.intensity = (24.0 + flowBoost * 3.0 - curTension * 4.0) * flicker;
+  boardLowerFill.intensity = (18.5 + flowBoost * 3.0 + curTension * 2.0);
+  slateLight.intensity = (25.0 + flowBoost * 3.5 - curTension * 3.0);
+  leftDoorAccent.intensity = (24.0 + flowBoost * 3.0 - curTension * 4.0);
   if (typeof lampConeMat !== 'undefined') {
     lampConeMat.uniforms.uIntensity.value = (0.115 + flowBoost * 0.065 + curTension * 0.075) * flicker;
   }
