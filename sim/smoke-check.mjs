@@ -330,20 +330,68 @@ async function run() {
   assert(engine.TREV_THEATER_LESSONS.LEVEL_0.speaker === 'trev' && engine.TREV_THEATER_LESSONS.LEVEL_5.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_6.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_7.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_8.speaker === 'kev', 'Kev hosts Levels 5-8 (@yourdarts methods) & Trev hosts Level 0');
   assert(idxHtml.includes('over seven quid a pop in London'), 'London pint inflation line updated to >£7');
 
-  // East London Pub Family Voice Pack verification (205 Qwen3-TTS clips: Trev, genuine Essex Bev & Kev!)
+  // Phase 11: Live Missed-Double Follow-Through (resolveFinishMissStep) & Staggered Family Cast assertions
+  const fmPin = engine.resolveFinishMissStep(32, engine.parseBedCode('D16'), engine.parseBedCode('D16'), 1);
+  assert(fmPin.outcome === 'pinned' && fmPin.remLeft === 0, 'Finish D16 -> D16 pinned');
+  const fmOut = engine.resolveFinishMissStep(32, engine.parseBedCode('D16'), { code: 'MISS', ring: 'MISS', value: 0 }, 1);
+  assert(fmOut.outcome === 'outside_retry' && fmOut.remLeft === 32 && fmOut.nextTarget === 'D16', 'Finish D16 outside miss with Dart 3 left -> retry D16');
+  const fmHalve = engine.resolveFinishMissStep(32, engine.parseBedCode('D16'), engine.parseBedCode('S16'), 1);
+  assert(fmHalve.outcome === 'live_halve' && fmHalve.remLeft === 16 && fmHalve.nextTarget === 'D8', 'Finish D16 inside S16 with Dart 3 left -> live halve D8');
+  const fmOdd = engine.resolveFinishMissStep(14, engine.parseBedCode('D7'), engine.parseBedCode('S7'), 1);
+  assert(fmOdd.outcome === 'odd_setup' && fmOdd.remLeft === 7 && fmOdd.needsAction, 'Finish D7 inside S7 with Dart 3 left -> odd setup leave');
+  const fmBust = engine.resolveFinishMissStep(2, engine.parseBedCode('D1'), engine.parseBedCode('S1'), 1);
+  assert(fmBust.outcome === 'bust' && fmBust.remLeft === 2, 'Finish D1 inside S1 (leaving 1) -> bust');
+  const fmFinal = engine.resolveFinishMissStep(32, engine.parseBedCode('D16'), engine.parseBedCode('S16'), 0);
+  assert(fmFinal.outcome === 'missed_final' && fmFinal.remLeft === 16 && !fmFinal.needsAction, 'Final dart inside S16 (0 darts left) -> honest missed_final');
+  assert(!engine.TREV_THEATER_LESSONS.MENU_TOUR.banter && !engine.TREV_THEATER_LESSONS.LEVEL_0.banter, 'Staggered cast: MENU_TOUR & LEVEL_0 stay solo Trev');
+  assert(engine.TREV_THEATER_LESSONS.LEVEL_5.banter?.clipId === 'bev_voice_marbella_gt', 'Bev grand entrance at Level 5 with Marbella G&T banter');
+  assert(engine.TREV_THEATER_LESSONS.LEVEL_7.banter?.reply?.clipId === 'kev_reply_mum_regulars', 'Level 7 Bev->Kev mum banter chain wired');
+
+  // Phase 11.2: Target-Sector Adding Combos (20-15 + ±1/±2 wild strays, Doubles, MISS=0, 25/BULL & wide You-Throw physics!)
+  const map20 = engine.getSectorSpreadMap(20);
+  assert(map20.center === 20 && map20.adj.includes(5) && map20.adj.includes(1) && map20.wild.includes(12) && map20.wild.includes(18), `Spread map for 20: ${JSON.stringify(map20)}`);
+  const scRng = engine.createSeededRng(20261129);
+  const seenRings = new Set();
+  const seen20Wild = new Set();
+  for (let i = 0; i < 400; i++) {
+    const v = engine.generateSectorComboVisit(20, { rng: scRng });
+    assert(v.darts.length === 3 && v.dartCoords.length === 3, 'Sector combo visit has 3 darts & coords');
+    assert(v.darts.reduce((s, c) => s + engine.bedValue(c), 0) === v.total, `Sector combo total mismatch on ${v.darts.join('+')}`);
+    for (const c of v.darts) {
+      const p = engine.parseBedCode(c);
+      seenRings.add(p.ring);
+      if (p.sector === 12 || p.sector === 18) seen20Wild.add(p.sector);
+    }
+  }
+  for (const r of ['T', 'S', 'D', 'MISS', '25', 'BULL']) {
+    assert(seenRings.has(r), `Target-Sector Combo generator must produce ring "${r}"`);
+  }
+  assert(seen20Wild.has(12) && seen20Wild.has(18), 'Target 20 wild ±2 misses must reach 12 & 18');
+  const t20Bed = engine.parseBedCode('T20');
+  const t20Pt = engine.bedToXY('T20');
+  assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, 0.0, 0.0, mCfg).bed.code === 'T20', 'Sector Combo throw green -> T20');
+  assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, -0.98, 0.0, mCfg).bed.sector === 12, 'Sector Combo throw wide left -> 12 (±2)');
+  assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, 0.98, 0.0, mCfg).bed.sector === 18, 'Sector Combo throw wide right -> 18 (±2)');
+  assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, 0.0, 0.72, mCfg).bed.code === 'D20', 'Sector Combo throw high -> D20');
+  assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, 0.0, 0.99, mCfg).bed.code === 'MISS', 'Sector Combo throw way high -> MISS (0)');
+  assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, 0.0, -0.92, mCfg).bed.code === '25', 'Sector Combo throw low -> 25');
+  assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, 0.0, -0.99, mCfg).bed.code === 'BULL', 'Sector Combo throw way low -> BULL');
+  assert(idxHtml.includes('id="sector-combo-bar"') && idxHtml.includes('id="sc-throw-row"'), 'Missing Target-Sector Combo HUD controls');
+
+  // East London Pub Family Voice Pack verification (223 Qwen3-TTS clips: Trev, genuine Essex Bev & Kev!)
   const voiceDir = path.join(ROOT, 'assets', 'trev_voice');
   const manifestPath = path.join(voiceDir, 'manifest.json');
   assert(fs.existsSync(manifestPath), 'Missing assets/trev_voice/manifest.json');
   const voiceManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const clipIds = Object.keys(voiceManifest.clips || {});
-  assert(clipIds.length >= 205, `Expected >=205 Trev/Bev/Kev studio clips (got ${clipIds.length})`);
+  assert(clipIds.length >= 223, `Expected >=223 Trev/Bev/Kev studio clips (got ${clipIds.length})`);
   const bevClips = clipIds.filter(id => id.startsWith('bev_'));
   const kevClips = clipIds.filter(id => id.startsWith('kev_'));
-  assert(bevClips.length >= 28, `Expected >=28 Bev banter & voice clips (got ${bevClips.length})`);
-  assert(kevClips.length >= 30, `Expected >=30 Kev boffin voice clips (got ${kevClips.length})`);
-  const phase10Clips = ['intro_menu_tour', 'lesson_l0', 'lesson_l1', 'lesson_l2', 'kev_lesson_l3_croupier', 'kev_lesson_l4', 'kev_lesson_l5_below60', 'kev_lesson_l6_g44', 'kev_lesson_l7_bridges', 'kev_lesson_l8_tactics', 'lesson_l7', 'stage_0', 'stage_8', 'stage_9', 'kev_tip_comp10', 'kev_tip_red5', 'kev_tip_safe_wedge', 'kev_tip_miss20', 'kev_tip_two_t19', 'kev_tip_board0', 'nerve_breathe', 'nerve_wire_gasp', 'trev_stick_bev_1', 'bev_voice_scold_1', 'bev_voice_cardigan', 'kev_why_memorise_d', 'kev_g44_glint'];
-  for (const p10 of phase10Clips) {
-    assert(p10 in voiceManifest.clips, `Missing family clip "${p10}" in manifest.json`);
+  assert(bevClips.length >= 38, `Expected >=38 Bev banter & voice clips (got ${bevClips.length})`);
+  assert(kevClips.length >= 42, `Expected >=42 Kev boffin voice clips (got ${kevClips.length})`);
+  const phase11Clips = ['intro_menu_tour', 'lesson_l0', 'lesson_l1', 'lesson_l2', 'kev_lesson_l3_croupier', 'kev_lesson_l4', 'kev_lesson_l5_below60', 'kev_lesson_l6_g44', 'kev_lesson_l7_bridges', 'kev_lesson_l8_tactics', 'lesson_l7', 'trev_handover_nervous', 'bev_voice_marbella_gt', 'trev_reply_sangria', 'bev_reply_straw', 'trev_call_bev_calm', 'bev_voice_tilt_seagull', 'trev_reply_back_bar', 'bev_voice_wire_dart3', 'bev_voice_inside_halve', 'bev_voice_odd_leave', 'bev_voice_miss_honest', 'bev_voice_breath_pin', 'bev_voice_kev_frosties', 'bev_voice_kev_jumper', 'kev_reply_mum_regulars', 'bev_voice_kev_t14', 'kev_sector_combos', 'trev_sector_combos'];
+  for (const p11 of phase11Clips) {
+    assert(p11 in voiceManifest.clips, `Missing family clip "${p11}" in manifest.json`);
   }
   for (const cid of clipIds) {
     const fp = path.join(voiceDir, `${cid}.mp3`);

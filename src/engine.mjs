@@ -685,7 +685,10 @@ export function buildCroupierSnap(darts) {
     let tag = 'Known Pair';
     const da = String(clean[a] || ''), db = String(clean[b] || '');
     const va = vals[a], vb = vals[b];
-    if (da === db) { sc += 6; tag = da[0] === 'T' ? '6× Double Treble' : 'Matched Pair'; }
+    if (da === 'MISS' || db === 'MISS') {
+      sc -= 4;
+      tag = '2 Live Darts (+ Miss)';
+    } else if (da === db) { sc += 6; tag = da[0] === 'T' ? '6× Double Treble' : 'Matched Pair'; }
     else if ((da === 'BULL' || da === '25') && (db === 'BULL' || db === '25')) { sc += 6; tag = 'Bull/25 Anchor'; }
     else if (da.slice(1) === db.slice(1) && da !== '25' && da !== 'BULL' && db !== '25' && db !== 'BULL') {
       sc += 5;
@@ -714,8 +717,12 @@ export function buildCroupierSnap(darts) {
     oddVal,
     total,
     shapeTag: bestTag,
-    snapPrompt: `${clean[g[0]]}+${clean[g[1]]} = ${pairSum}  +  ${oddCode} (${oddVal})${roundTip}`,
-    cue: `Snap ${clean[g[0]]}+${clean[g[1]]} (${pairSum}) + ${oddCode} (${oddVal}) = ${total}!`,
+    snapPrompt: oddCode === 'MISS'
+      ? `${clean[g[0]]}+${clean[g[1]]} = ${pairSum}  (+ Miss 0)`
+      : `${clean[g[0]]}+${clean[g[1]]} = ${pairSum}  +  ${oddCode} (${oddVal})${roundTip}`,
+    cue: oddCode === 'MISS'
+      ? `Snap ${clean[g[0]]}+${clean[g[1]]} = ${pairSum} (+ Miss 0 = ${total})!`
+      : `Snap ${clean[g[0]]}+${clean[g[1]]} (${pairSum}) + ${oddCode} (${oddVal}) = ${total}!`,
   };
 }
 
@@ -1262,6 +1269,215 @@ export function computeMultiAxisDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg
       ? 'red'
       : 'amber';
 
+  return { x, y, bed: landed, zone, horizZone, vertZone, hSweet, hAmber, vSweet, vAmber };
+}
+
+/* ============================================================================
+   TARGET-SECTOR ADDING COMBOS (20, 19, 18, 17, 16, 15 + ±1/±2 STRAYS, D, MISS, 25/BULL)
+   ============================================================================ */
+export const SECTOR_COMBO_TARGETS = [20, 19, 18, 17, 16, 15];
+
+export function getSectorSpreadMap(sec) {
+  const idx = SECTOR_INDEX[sec];
+  if (idx === undefined) {
+    return { center: 20, adj: [5, 1], wild: [12, 18] };
+  }
+  return {
+    center: sec,
+    adj: [SECTORS[(idx + 19) % 20], SECTORS[(idx + 1) % 20]],
+    wild: [SECTORS[(idx + 18) % 20], SECTORS[(idx + 2) % 20]],
+  };
+}
+
+export function generateSectorComboDart(targetSector = 20, rng = Math.random, opts = {}) {
+  const map = getSectorSpreadMap(targetSector);
+  const hr = rng();
+  let landedSec = map.center;
+  let spread = 'target';
+  if (hr < 0.54) {
+    landedSec = map.center;
+    spread = 'target';
+  } else if (hr < 0.88) {
+    landedSec = rng() < 0.5 ? map.adj[0] : map.adj[1];
+    spread = 'adj';
+  } else {
+    landedSec = rng() < 0.5 ? map.wild[0] : map.wild[1];
+    spread = 'wild';
+  }
+
+  const vr = rng();
+  const allowMiss = opts.allowMiss !== false;
+  const idx = SECTOR_INDEX[landedSec] ?? 0;
+  const theta = idx * (Math.PI / 10) + (rng() - 0.5) * 0.11;
+
+  // 1. Way too high -> Off the board (MISS = 0, stuck cleanly in black surround!)
+  if (allowMiss && vr < 0.048) {
+    const r = R_DOUBLE_OUT + 0.15 + rng() * 0.13;
+    return {
+      code: 'MISS', ring: 'MISS', sector: 0, value: 0,
+      x: Math.sin(theta) * r, y: Math.cos(theta) * r, spread: 'miss',
+    };
+  }
+  // 2. Way too low -> Outer Bull (25) or Inner Bullseye (50)!
+  if (vr < 0.105) {
+    const isBull = vr >= 0.088;
+    const code = isBull ? 'BULL' : '25';
+    const r = isBull ? rng() * (R_INNER_BULL * 0.65) : (R_INNER_BULL + 0.025 + rng() * (R_OUTER_BULL - R_INNER_BULL - 0.045));
+    const a = (SECTOR_INDEX[targetSector] ?? 0) * (Math.PI / 10) + (rng() - 0.5) * 0.9;
+    return {
+      code, ring: code, sector: 25, value: isBull ? 50 : 25,
+      x: Math.sin(a) * r, y: Math.cos(a) * r, spread: 'bull',
+    };
+  }
+  // 3. Too high -> Double ring (D20, D5, D1, D12, D18...)!
+  if (vr < 0.175) {
+    const code = 'D' + landedSec;
+    const r = R_DOUBLE_IN + 0.03 + rng() * (R_DOUBLE_OUT - R_DOUBLE_IN - 0.06);
+    return {
+      code, ring: 'D', sector: landedSec, value: landedSec * 2,
+      x: Math.sin(theta) * r, y: Math.cos(theta) * r, spread,
+    };
+  }
+  // 4. Treble ring (weighted higher on center target, realistic strays on ±1 and ±2!)
+  const trebleCut = spread === 'target' ? 0.52 : spread === 'adj' ? 0.40 : 0.33;
+  if (vr < trebleCut) {
+    const code = 'T' + landedSec;
+    const r = R_TREBLE_IN + 0.025 + rng() * (R_TREBLE_OUT - R_TREBLE_IN - 0.05);
+    return {
+      code, ring: 'T', sector: landedSec, value: landedSec * 3,
+      x: Math.sin(theta) * r, y: Math.cos(theta) * r, spread,
+    };
+  }
+  // 5. Fat Single (Outer or Inner single bed!)
+  const code = 'S' + landedSec;
+  const isInner = rng() < 0.38;
+  const r = isInner
+    ? (R_OUTER_BULL + 0.14 + rng() * (R_TREBLE_IN - R_OUTER_BULL - 0.24))
+    : (R_TREBLE_OUT + 0.09 + rng() * (R_DOUBLE_IN - R_TREBLE_OUT - 0.18));
+  return {
+    code, ring: 'S', sector: landedSec, value: landedSec,
+    x: Math.sin(theta) * r, y: Math.cos(theta) * r, spread,
+  };
+}
+
+export function generateSectorComboVisit(targetSector = 20, opts = {}) {
+  const rng = opts.rng || Math.random;
+  const sec = SECTOR_COMBO_TARGETS.includes(targetSector) ? targetSector : 20;
+  const spreadMap = getSectorSpreadMap(sec);
+  const picked = [];
+  let missCount = 0;
+  for (let i = 0; i < 3; i++) {
+    const d = generateSectorComboDart(sec, rng, { allowMiss: missCount < 1 });
+    if (d.code === 'MISS') missCount++;
+    picked.push(d);
+  }
+  // Guarantee at least 1 dart hits target or ±1 neighbor so every combo genuinely trains that target!
+  const coreSet = new Set([spreadMap.center, ...spreadMap.adj]);
+  if (!picked.some(d => coreSet.has(d.sector))) {
+    const anchor = generateSectorComboDart(sec, () => rng() * 0.52, { allowMiss: false });
+    picked[0] = anchor;
+  }
+  const darts = picked.map(d => d.code);
+  const dartCoords = picked.map(d => ({ code: d.code, x: d.x, y: d.y, spread: d.spread }));
+  const snap = buildCroupierSnap(darts);
+  return {
+    id: `SC_${sec}_${darts.join('_')}`,
+    targetSector: sec,
+    spreadMap,
+    darts,
+    dartCoords,
+    total: snap.total,
+    oddIdx: snap.oddIdx,
+    shapeTag: snap.shapeTag,
+    cue: snap.cue,
+  };
+}
+
+// Wide-Dispersion Multi-Axis Drop for Target-Sector Combos "You Throw" Mode:
+// Green hits aimed bed; Amber slips into Single/±1 wire; Red sweeps into ±1/±2 wild neighbors, high Double/MISS, and low 25/BULL!
+export function computeSectorComboThrowDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg, jitterXY = null) {
+  const f = focusRes || { zone: 'amber', speedMult: 1.0, zoneMult: 1.0, jitter: 0.04 };
+  const hSweet = Math.min(0.42, cfg.horizSweet * f.zoneMult);
+  const hAmber = Math.min(0.68, cfg.horizAmber * f.zoneMult);
+  const vSweet = Math.min(0.42, cfg.vertSweet * f.zoneMult);
+  const vAmber = Math.min(0.68, cfg.vertAmber * f.zoneMult);
+
+  const au = Math.abs(horizU);
+  const av = Math.abs(vertV);
+
+  if (aimBed.code === 'BULL' || aimBed.code === '25') {
+    return computeMultiAxisDrop(aimBed, aimXY, f, horizU, vertV, cfg, true, jitterXY);
+  }
+
+  const idx = SECTOR_INDEX[aimBed.sector] ?? 0;
+  const baseTheta = idx * (Math.PI / 10);
+  const baseR = aimBed.ring === 'T' ? (R_TREBLE_IN + R_TREBLE_OUT) * 0.5
+    : aimBed.ring === 'D' ? (R_DOUBLE_IN + R_DOUBLE_OUT) * 0.5
+    : Math.max(0.45, Math.min(1.42, aimXY ? Math.hypot(aimXY.x, aimXY.y) : 1.01));
+
+  // Project screen-space (horizU, vertV) onto local outward radial & clockwise tangential axes
+  const sinT = Math.sin(baseTheta);
+  const cosT = Math.cos(baseTheta);
+  const rawRad = horizU * sinT + vertV * cosT;   // + = outward (high / Double / off-board MISS), - = inward (low / 25 / BULL)
+  const rawTan = horizU * cosT - vertV * sinT;   // + = clockwise (+1, +2 sectors), - = counter-clockwise (-1, -2 sectors)
+
+  const radSw = Math.max(0.18, Math.abs(sinT) * hSweet + Math.abs(cosT) * vSweet);
+  const radAm = Math.max(radSw + 0.14, Math.min(0.72, Math.abs(sinT) * hAmber + Math.abs(cosT) * vAmber));
+  const tanSw = Math.max(0.18, Math.abs(cosT) * hSweet + Math.abs(sinT) * vSweet);
+  const tanAm = Math.max(tanSw + 0.14, Math.min(0.72, Math.abs(cosT) * hAmber + Math.abs(sinT) * vAmber));
+
+  // 1. Radial mapping: Green = inside aimed ring; Amber = fat single; Red outward = Double -> MISS; Red inward = Inner Single -> 25 -> BULL!
+  let finalR = baseR;
+  const ar = Math.abs(rawRad);
+  const sr = rawRad < 0 ? -1 : 1;
+  if (ar <= radSw) {
+    finalR = baseR + (rawRad / Math.max(0.01, radSw)) * 0.052;
+  } else if (ar <= radAm) {
+    const t = (ar - radSw) / Math.max(0.01, radAm - radSw);
+    finalR = baseR + sr * (0.095 + t * 0.34);
+  } else {
+    const t = Math.min(1.0, (ar - radAm) / Math.max(0.01, 1.0 - radAm));
+    if (sr > 0) {
+      // First 62% of outer red sweeps cleanly through the Double ring; outer 38% flies off-board (MISS = 0)!
+      finalR = t < 0.62
+        ? (R_DOUBLE_IN + 0.01 + (t / 0.62) * (R_DOUBLE_OUT - R_DOUBLE_IN - 0.02))
+        : (R_DOUBLE_OUT + 0.07 + ((t - 0.62) / 0.38) * 0.20);
+    } else {
+      const startIn = Math.min(baseR - 0.44, 0.56);
+      finalR = Math.max(0.02, startIn - t * (startIn - 0.025));
+    }
+  }
+
+  // 2. Tangential mapping: Green = center slice; Amber = ±1 wire edge; Red = ±1 wire neighbor -> ±2 wild neighbor!
+  const halfSlice = Math.PI / 20;
+  let dTheta = 0;
+  const at = Math.abs(rawTan);
+  const st = rawTan < 0 ? -1 : 1;
+  if (at <= tanSw) {
+    dTheta = (rawTan / Math.max(0.01, tanSw)) * (halfSlice * 0.52);
+  } else if (at <= tanAm) {
+    const t = (at - tanSw) / Math.max(0.01, tanAm - tanSw);
+    dTheta = st * halfSlice * (0.52 + t * 0.43);
+  } else {
+    const t = Math.min(1.0, (at - tanAm) / Math.max(0.01, 1.0 - tanAm));
+    dTheta = st * halfSlice * (1.12 + t * 3.45);
+  }
+
+  const finalTheta = baseTheta + dTheta;
+  let x = Math.sin(finalTheta) * finalR;
+  let y = Math.cos(finalTheta) * finalR;
+  if (jitterXY) {
+    x += jitterXY.x * 1.15;
+    y += jitterXY.y * 1.15;
+  }
+  const landed = xyToBed(x, y) || { code: 'MISS', ring: 'MISS', sector: 0, value: 0, sub: 'MISS' };
+  const horizZone = au <= hSweet ? 'green' : au <= hAmber ? 'amber' : 'red';
+  const vertZone = av <= vSweet ? 'green' : av <= vAmber ? 'amber' : 'red';
+  const zone = landed.code === aimBed.code
+    ? 'green'
+    : (landed.code === 'MISS' || (aimBed.sector !== 25 && landed.sector !== aimBed.sector))
+      ? 'red'
+      : 'amber';
   return { x, y, bed: landed, zone, horizZone, vertZone, hSweet, hAmber, vSweet, vAmber };
 }
 
@@ -2107,10 +2323,12 @@ export function computeComplexityParMs(ch, isMathPhase = false) {
     const p = parseBedCode(ch.target || '');
     if (p && p.sector && [20, 10, 5, 15].includes(p.sector)) base -= 450;
     else if (p && p.sector && [19, 18, 17, 14, 13].includes(p.sector)) base += 950;
-  } else if (ch.kind === 'marking' || (isMathPhase && (ch.phase === 'chalk_visit' || ch.phase === 'mark_rival'))) {
+  } else if (ch.kind === 'marking' || (ch.kind === 'sector_combo' && ch.phase === 'call') || (isMathPhase && (ch.phase === 'chalk_visit' || ch.phase === 'mark_rival'))) {
     const darts = ch.kind === 'marking'
       ? (ch.item ? ch.item.darts : [])
-      : (ch.phase === 'mark_rival' ? (ch.rivalVisitDarts || []) : (ch.darts || []));
+      : ch.kind === 'sector_combo'
+        ? (ch.darts || [])
+        : (ch.phase === 'mark_rival' ? (ch.rivalVisitDarts || []) : (ch.darts || []));
     if (darts && darts.length === 3) {
       const uniq = new Set(darts).size;
       if (uniq === 1) base -= 1600; // e.g. S20+S20+S20 or T20+T20+T20
@@ -2233,27 +2451,101 @@ export function computeMatchDartNerves({
   };
 }
 
+export function resolveFinishMissStep(remBefore, aimedBed, landedBed, dartsLeftAfter = 0) {
+  const landedCode = landedBed ? landedBed.code : 'MISS';
+  const landedVal = landedBed ? (landedBed.value || 0) : 0;
+  const landedRing = landedBed ? landedBed.ring : 'MISS';
+  const newRem = remBefore - landedVal;
+
+  if (newRem === 0 && (landedRing === 'D' || landedRing === 'BULL')) {
+    return {
+      outcome: 'pinned',
+      remLeft: 0,
+      landedCode,
+      nextTarget: null,
+      needsAction: false,
+      label: `PINNED ${landedCode}!`,
+    };
+  }
+
+  if (newRem < 0 || newRem === 1 || (newRem === 0 && landedRing !== 'D' && landedRing !== 'BULL')) {
+    return {
+      outcome: 'bust',
+      remLeft: remBefore,
+      landedCode,
+      nextTarget: null,
+      needsAction: false,
+      label: `BUST! (${landedCode} on ${remBefore})`,
+    };
+  }
+
+  if (dartsLeftAfter >= 1) {
+    if (landedVal === 0) {
+      return {
+        outcome: 'outside_retry',
+        remLeft: remBefore,
+        landedCode,
+        nextTarget: aimedBed ? aimedBed.code : (remBefore === 50 ? 'BULL' : 'D' + (remBefore / 2)),
+        needsAction: true,
+        label: `Wired ${aimedBed ? aimedBed.code : 'double'} — 1 dart left!`,
+      };
+    }
+    if (newRem === 50 || (newRem >= 2 && newRem <= 40 && newRem % 2 === 0)) {
+      const nextTarget = newRem === 50 ? 'BULL' : 'D' + (newRem / 2);
+      return {
+        outcome: 'live_halve',
+        remLeft: newRem,
+        landedCode,
+        nextTarget,
+        needsAction: true,
+        label: `Dropped into ${landedCode} → ${newRem} left (${nextTarget})!`,
+      };
+    }
+    if (newRem >= 3 && newRem <= 49 && newRem % 2 === 1) {
+      return {
+        outcome: 'odd_setup',
+        remLeft: newRem,
+        landedCode,
+        nextTarget: null,
+        needsAction: true,
+        label: `Dropped into ${landedCode} → ${newRem} (odd) — save a double!`,
+      };
+    }
+    return {
+      outcome: 'missed_final',
+      remLeft: newRem,
+      landedCode,
+      nextTarget: null,
+      needsAction: false,
+      label: `Missed (${landedCode}) — ${newRem} left`,
+    };
+  }
+
+  return {
+    outcome: 'missed_final',
+    remLeft: newRem,
+    landedCode,
+    nextTarget: newRem === 50 ? 'BULL' : (newRem >= 2 && newRem <= 40 && newRem % 2 === 0) ? ('D' + (newRem / 2)) : null,
+    needsAction: false,
+    label: landedVal === 0 ? `Wired ${aimedBed ? aimedBed.code : 'double'} (${newRem} left)` : `Landed ${landedCode} (${newRem} left)`,
+  };
+}
+
 // Structured Full-Screen Pub Family Chalk-Talk Theater Scripts (Trev, Bev & Kev — Menu Tour + 10-Level Career: Levels 0–9)
 export const TREV_THEATER_LESSONS = {
   MENU_TOUR: {
     id: 'MENU_TOUR',
     speaker: 'trev',
     tag: 'WELCOME TO THE OCHE · QUICK TOUR',
-    title: 'Welcome to the Boozer (Meet Trev, Bev & Kev)',
+    title: 'Welcome to the Boozer (Meet Coach Trev)',
     clipId: 'intro_menu_tour',
-    quote: "Alright mate! I'm Trev — quick heads-up before you chuck: pick the wrong bed or route and your dart'll ping off the wire and bounce right out! Click the Levels menu top-left anytime to jump from Level 0 Meet the Board all the way up to Level 9 Championship 501!",
-    purpose: 'Learn how the board gives instant feedback (wrong choices bounce out!), navigate all 10 levels freely, and meet the family.',
+    quote: "Alright mate! I'm Trev — quick heads-up before you chuck: pick the wrong bed or route and your dart'll ping off the wire and bounce right out! Click the Levels menu top-left anytime to jump from Level 0 Meet the Board up to Level 9 Championship 501 — later on you'll meet our boy Kev for the clever maths tricks, and me missus Bev when it's time to keep your cool on the finishing doubles!",
+    purpose: 'Learn how the board gives instant feedback (wrong choices bounce out!), navigate all 10 levels freely, and step up to the oche.',
     cards: [
       { icon: '💥', title: 'Wrong Pick = Dart Bounces Out!', body: 'Heads-up before you throw: if you click the wrong bed or pick a dead route, your dart pings off the wire and bounces right out! Don\'t panic — that\'s just the board telling you to have another think (hit Cue [H] anytime).' },
       { icon: '📋', title: '10-Level Career (0–9) & 60s Placement', body: 'Brand new? Start at Level 0 (Meet the Board)! Already play darts? Jump straight to any level via the Levels menu top-left or take the 60s Placement Check. Light 8 brass pips to unlock each Pub Trial & Brass Stars (★)!' },
-      { icon: '🍻', title: 'Meet the Family: Trev, Bev & Kev', body: 'Trev runs the oche, proud-dad Trev brings in Kev (11-year-old boffin) to explain every @yourdarts method before you use it — and if something isn\'t sticking, Trev sticks Bev on ya!' },
+      { icon: '🍻', title: 'Your Pub Coaching Crew Unlocks As You Climb', body: 'Coach Trev gets you settled on the board first; proud-dad Trev brings in Kev (our 11-yr-old darts boffin) for the @yourdarts maths tricks; and calm, straight-glass G&T landlady Bev steps in at Level 5 to steady your nerves on finishing doubles!' },
     ],
-    banter: {
-      who: 'kev',
-      label: 'Kev (Age 11 · Boffin)',
-      clipId: 'kev_stats_memorise',
-      text: 'Fun stat for ya: players who memorise their doubles and trebles cold spend way less time calculating and hit way more winning doubles — tell Dad I said so!',
-    },
     ctaLabel: 'Got It — Start Playing! →',
     skipLabel: 'Already Played — Skip Tour',
   },
@@ -2270,12 +2562,6 @@ export const TREV_THEATER_LESSONS = {
       { icon: '🧭', title: 'Act 2 · Clock Map & Wire Neighbors', body: '20 sits at 12 o\'clock (guarded by 5 & 1), 19 at 7 o\'clock (7 & 3), 16 at 8 o\'clock, 11 at 9 o\'clock ("Quarter To"), 6 at 3 o\'clock ("Quarter Past")!' },
       { icon: '⚖️', title: 'Act 3 · Odd → Even & Double-Out', body: 'You MUST finish on a Double (or Red Bull). Leaving 1 busts because D1 (2) is the smallest double! On an odd score like 15, hit an odd single (S7) first to leave an even double (D4)!' },
     ],
-    banter: {
-      who: 'kev',
-      label: '🧠 Kev\'s Beginner Tip',
-      clipId: 'kev_tip_board0',
-      text: "Quick board check! The thin outer ring is Double (×2), thin inner ring is Treble (×3), green center is 25, red bullseye is 50! On an odd score, hit an odd single first to make it even!",
-    },
     ctaLabel: 'Start Level 0 (Meet the Board) →',
     skipLabel: 'I Know the Board — Skip to Level 1 →',
   },
@@ -2395,9 +2681,9 @@ export const TREV_THEATER_LESSONS = {
     ],
     banter: {
       who: 'bev',
-      label: 'Bev chimes in from the bar',
-      clipId: 'bev_voice_roast_trev_2',
-      text: "Leave your dad alone, Kevin! Although the boy's not wrong, Trevor — you still owe me a gin and tonic from Tuesday night!",
+      label: '🍸 Meet Bev (Finishing & Composure Coach!)',
+      clipId: 'bev_voice_marbella_gt',
+      text: "Oh, move over Trevor, you're giving the poor soul palpitations! Finishing's all about keeping your head still and breathing out — same way I like me G&T: in a proper straight glass, not like that Marbella goldfish bowl! (Trev says I can drink like a goldfish, mind, but he can talk...)",
     },
     ctaLabel: 'Step Up to Below-60 Setups →',
     skipLabel: 'Skip Lesson (Already Learnt)',
@@ -2422,9 +2708,9 @@ export const TREV_THEATER_LESSONS = {
     ],
     banter: {
       who: 'bev',
-      label: 'Bev (Proud Mum)',
-      clipId: 'bev_voice_g44',
-      text: "Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love — he's got more brains in his little finger than his dad's got in his whole head!",
+      label: '🍸 Bev (Proud Mum)',
+      clipId: 'bev_voice_kev_frosties',
+      text: "Listen to me little boffin, love — sits at the kitchen table with his glasses slipping down his nose muttering 'Rule of 25' into his Frosties! Definitely gets his brains from my side of the family — Trevor still has to take his shoes off to count past ten!",
     },
     ctaLabel: 'Step Up to the Golden 44 →',
     skipLabel: 'Skip Lesson (Already Learnt)',
@@ -2448,10 +2734,15 @@ export const TREV_THEATER_LESSONS = {
       { icon: '⚡', title: 'Act 3 · Two-T19 (114 / −14) & 3 T18 Starts', body: '"Two T19s = 114!" On 130, 134, 138, 142, 146, 150, 154, 164: subtract 14 from last 2 digits for your Double (146 − 14 = 32 → D16)! Learn T18 starts 122, 128, 108 cold!' },
     ],
     banter: {
-      who: 'trev',
-      label: 'Proud Dad (Trev) introduces Kev',
-      clipId: 'trev_intro_kev_proud',
-      text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows!",
+      who: 'bev',
+      label: '🍸 Bev fusses over Kev',
+      clipId: 'bev_voice_kev_jumper',
+      text: "Go on Kev, darling, show 'em the clever bridge — and zip your jumper up, it's brass monkeys by that dartboard!",
+      reply: {
+        who: 'kev',
+        clipId: 'kev_reply_mum_regulars',
+        text: "Muuuum, not in front of the regulars! I'm doing the maths demonstration! Right, back to the board!",
+      },
     },
     ctaLabel: 'Step Up to Miss Rules & 101–170 →',
     skipLabel: 'Skip Lesson (Already Learnt)',
@@ -2476,9 +2767,9 @@ export const TREV_THEATER_LESSONS = {
     ],
     banter: {
       who: 'bev',
-      label: 'Bev from the bar',
-      clipId: 'bev_voice_roast_trev_1',
-      text: "Don't listen to Trevor acting big, love — he couldn't hit double one with a shovel! You're doing lovely, sweetheart!",
+      label: '🍸 Bev exposes Trevor',
+      clipId: 'bev_voice_kev_t14',
+      text: "Bless him, he's eleven going on forty-five! Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain what treble fourteen was to his dad last Tuesday!",
     },
     ctaLabel: 'Step Up to Board Management →',
     skipLabel: 'Skip Lesson (Already Learnt)',

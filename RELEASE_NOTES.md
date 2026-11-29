@@ -160,3 +160,38 @@
 - `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, 74 verified exports from `./src/engine.mjs?v=11`, 3 from `./src/bots.mjs?v=11`, **205 Qwen3-TTS MP3 clips**, 211 wired refs, `19` `BOARD_BASICS_ITEMS`, `12` `MISS_RULE_ITEMS`, `5` `RED_OUTLAW_SCORES`, `23` `GOLDEN_44_VISUAL_LINKS`, all 11 Theater lessons complete).
 - `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (1,200 bot matches + 7,200 human-sim legs + 10,800 match-dart nerve throws, zero regression).
 - Live Desktop (`1440×900`) browser QA: PASS (`0` console errors, `0` page errors, `0` failed requests; verified auto-opening Menu Tour → Level 0 Meet the Board Theater & Skip-to-Level-1 option → `Career (0–9)` drawer with `205` studio clips → Level 6 Golden 44 Theater with single-line gold-foil badge & Proud Dad Trev + Bev cameo → Level 7 live Miss Rule `86 − S18` with `PUB TILL` & `HOP -20 [TAB]` → Level 9 501 vs Big Dave & `STARS: 0/30 ★` bottom brass plaque).
+
+
+## Phase 11 — Logical Live Dart-3 Missed-Double Gameplay, Staggered Family Cast & Calm Finishing Coach Bev (`exp/phase11-bev-finishing`)
+- **Live Real-Darts Missed-Double Follow-Through (`resolveFinishMissStep` in `src/engine.mjs`, `processFinishThrowOutcome` & `completeMissedFinish` in `index.html`):**
+  - Eliminated the old contradiction where missing a finishing double on the aim bars still flashed `"GAME SHOT ✓"` and awarded a Brass Pip!
+  - On 2-dart finishes (`below60` Level 5 & `g44` Level 6) with `🎯 Throw Finish: ON`, players step up with **3 darts in hand** (`Dart 1` setup/treble → `Dart 2` double → real **`Dart 3` recovery** if Dart 2 misses!):
+    - **Outside Wire Miss (`MISS`):** Score stays put, `1 IN HAND` remains, and **Bev** talks you smoothly into **`Dart 3 · Wire Retry`** with `🫁 Deep Breath [S]` ready!
+    - **Inside Drop onto Even Score (e.g. `D16 → S16 = 16`):** Score updates live to `16` (`Dart 3 · Live Halve Recovery`) — you must halve and click **`D8`** to save the checkout!
+    - **Inside Drop onto Odd Score (e.g. `D7 → S7 = 7` or `BULL → 25`):** Score updates live (`Dart 3 · Save the Leave`) — tap any odd single to leave a clean even double *"for when you return"* (`LEAVE SAVED ✓`)!
+    - **Final-Dart Miss or Bust:** Honest **`ROUTE ✓ · MISSED DOUBLE (LEFT X)`** or **`ROUTE ✓ · BUST!`** — credits your checkout route in the spaced-repetition Maths Ledger (`+5 XP Route Credit`) without corrupting maths mastery, resets Flow, and withholds the Brass Pip until you pin the checkout (or toggle `Tap Direct` for pure rapid-fire maths)!
+- **Staggered Family Cast Progression (`T` → `T | K` → `T | K | B`):**
+  - **Menu Tour & Level 0:** Solo **Coach Trev** (zero cast clutter for brand-new players, teasing Kev and Bev arriving later).
+  - **Level 1–4:** **`K` (Kev)** unlocks on the corner dock as he advocates memorising doubles & trebles by heart and takes over hosting the `@yourdarts` methods (proudly introduced by Trev).
+  - **Level 5+ (or early 3-miss tilt-rescue cameo):** **`B` (Bev)** unlocks as the **Calm Finishing & Composure Coach** right when finishing doubles & Match-Dart Nerves begin!
+- **Tight East End Couple & Proud-Mum-of-Kev Voice Pack (`221` Qwen3-TTS Studio Clips · `?v=8`):**
+  - Added **17 new/updated Phase 11 clips** (`bev_voice_marbella_gt`, `trev_handover_nervous`, `trev_reply_sangria`, `bev_reply_straw`, `trev_call_bev_calm`, `bev_voice_tilt_seagull`, `trev_reply_back_bar`, `bev_voice_wire_dart3`, `bev_voice_inside_halve`, `bev_voice_odd_leave`, `bev_voice_miss_honest`, `bev_voice_breath_pin`, `bev_voice_kev_frosties`, `bev_voice_kev_jumper`, `kev_reply_mum_regulars`, `bev_voice_kev_t14`, and updated solo-Trev `intro_menu_tour`).
+  - Features Bev's **Marbella goldfish-bowl G&T** handover with Trev's sangria comeback, warm tilt-rescue flipping Trev's *"fetch Bev"* into taking the player's side (*"hovering like a seagull over a chip shop!"*), Bev's proud-mum Frosties & `T14`-on-Tuesday banter, and Kev's *"Muuuum, not in front of the regulars!"* reply inside Level 7 Theater.
+
+### Phase 11 Verification
+- `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `75` exports from `./src/engine.mjs?v=12`, **221 Qwen3-TTS MP3 clips / 230 wired refs**, all 6 `resolveFinishMissStep` outcomes, staggered cast assertions).
+- `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (zero regression).
+- Live Desktop (`1440×900`) browser QA: PASS (`0` console/page/network errors; verified progressive `T` → `T | K` → `T | K | B` unlock, Level 5 Bev Marbella G&T Theater + Dart 2 handover, intentional outside miss → live `Dart 3 · Wire Retry` with `1 IN HAND` & Bev coaching + honest `0/8 Pips`, and Level 6/7 Frosties & `🔊 Hear Bev & Kev` banter).
+
+
+## Phase 11.2 — Level 3 Target-Sector Adding Combos (`20–15` + `±1`/`±2` Strays, Doubles, `MISS=0`, `25`/`BULL`, Machine or You Throw) (`exp/phase11-bev-finishing`)
+- **Outer-Ring Gold Target Highlight & Inline Level 3 Selector (`#sector-combo-bar`):** Docked cleanly inside the top-left brass plate on Level 3 (and launched directly from **Pub Ladder → Arcade Drills → `🎯 Target-Sector Combos`**): pick **`Mix`**, **`Rnd`** (random `20–15` each visit), or lock onto **`20`, `19`, `18`, `17`, `16`, or `15`** — circling the active target number in glowing gold on the 3D dartboard outer ring.
+- **True 2D Dartboard Dispersion (`getSectorSpreadMap`, `generateSectorComboVisit`, `computeSectorComboThrowDrop` in `src/engine.mjs`):**
+  - Models every real pub miss around the target wedge: target **`T`/`S`**, adjacent **`±1` wire strays** (e.g. `5`/`1` on `20`), wild **`±2` misses** (e.g. `12`/`18` on `20`, `17`/`16` on `19`), high **Doubles (`D20`/`D5`/`D12`...)**, way-too-high **off-board `MISS (0)`** darts stuck visibly in the black surround, and way-too-low **`25` Outer Bull & `BULL (50)`** hits!
+  - **Two Playable Modes:** Toggle **`🤖 Machine`** (rapid-fire 3-dart combos thrown automatically into the board for speed Croupier counting + `Snap Known Pair [Tab]`) or **`🎯 You Throw`** (aim & throw 3 live darts with wide-dispersion 3-Beat / 2-Beat / Instant physics — running total stays hidden until Dart 3 lands, then `PUB TILL` pops open so you calculate your own 3-dart combo!).
+- **223-Clip Studio Voice Pack (`?v=9`):** Added `kev_sector_combos.mp3` & `trev_sector_combos.mp3` (**223 total Qwen3-TTS clips**, `0` missing refs).
+
+### Phase 11.2 Verification
+- `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `80` verified exports from `./src/engine.mjs?v=13`, **223 MP3 clips / 233 wired refs**, 400-visit Monte Carlo check confirming all rings `T/S/D/MISS/25/BULL` + wild `±2` `12/18` on `20`, and wide `You Throw` sweep covering `T20/12/18/D20/MISS/25/BULL`).
+- `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (zero regression).
+- Live Desktop (`1440×900`) browser QA: PASS (`0` console/page/network errors; verified Arcade Drills card, zero HUD overlap with green brass oche lamp, gold outer-ring target switching `Rnd`/`20`/`19`, `Snap Known Pair [Tab]` + pip progression, and live 3-dart `You Throw` capturing real `S18` `±2` wild stray & `Miss (0)` off-board throws before opening `PUB TILL`).
