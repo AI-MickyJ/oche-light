@@ -284,15 +284,22 @@ async function run() {
     assert(aft.route2.reduce((s, c) => s + engine.bedValue(c), 0) === aft.rem1, `170 Down ${gs} 2-dart route sums to ${aft.rem1}`);
   }
 
-  // Phase 7: Interactive Chalk-Talk Intros, 3-Act 8-Pip Staircase, Complexity Par & Adaptive Auto Pace
-  for (const lvl of ['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6']) {
+  // Phase 7 & 10: Interactive Chalk-Talk Intros, 3-Act 8-Pip Staircase, 10-Level Curriculum, Complexity Par & Adaptive Auto Pace
+  assert(engine.BOARD_BASICS_ITEMS.length === 19, `Expected 19 BOARD_BASICS_ITEMS (got ${engine.BOARD_BASICS_ITEMS.length})`);
+  assert(engine.MISS_RULE_ITEMS.length === 12, `Expected 12 MISS_RULE_ITEMS (got ${engine.MISS_RULE_ITEMS.length})`);
+  for (const mr of engine.MISS_RULE_ITEMS) {
+    assert(mr.score - engine.bedValue(mr.landed) === mr.answer, `MISS_RULE_ITEM ${mr.id} arithmetic mismatch`);
+  }
+  assert(engine.RED_OUTLAW_SCORES.length === 5 && engine.RED_OUTLAW_SCORES.includes(73) && engine.RED_OUTLAW_SCORES.includes(93), 'Expected 5 RED_OUTLAW_SCORES');
+  assert(Object.keys(engine.GOLDEN_44_VISUAL_LINKS).length >= 20, 'Expected >=20 GOLDEN_44_VISUAL_LINKS');
+  for (const lvl of ['LEVEL_0', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8']) {
     const demo = engine.getLevelIntroDemo(lvl);
     assert(demo && demo.challenge && demo.challenge.isIntroDemo && demo.coachLines.length >= 2, `getLevelIntroDemo(${lvl}) valid`);
     assert(engine.getPipBandForStage(lvl, 0).act === 1, `${lvl} pip 0 -> Act 1`);
     assert(engine.getPipBandForStage(lvl, 3).act === 2, `${lvl} pip 3 -> Act 2`);
     assert(engine.getPipBandForStage(lvl, 6).act === 3, `${lvl} pip 6 -> Act 3`);
   }
-  assert(engine.getLevelIntroDemo('LEVEL_7') === null, 'LEVEL_7 has no 1-shot intro demo');
+  assert(engine.getLevelIntroDemo('LEVEL_9') === null, 'LEVEL_9 (Championship 501) has no 1-shot intro demo');
   const parEasySub = engine.computeComplexityParMs({ kind: 'countdown301', phase: 'chalk_rem', startScore: 301, visitTotal: 60, chalkSpeedMs: 13500 }, true);
   const parBorrowSub = engine.computeComplexityParMs({ kind: 'countdown301', phase: 'chalk_rem', startScore: 243, visitTotal: 87, chalkSpeedMs: 13500 }, true);
   assert(parBorrowSub > parEasySub + 4000, `Complex borrow subtraction (${parBorrowSub}ms) should get more fair par than round -60 (${parEasySub}ms)`);
@@ -315,28 +322,28 @@ async function run() {
   assert(nvHot.active && nvHot.bpm >= 112 && nvHot.tremorAmp > 0.08 && nvHot.speedMult > 1.1 && nvHot.zoneMult < 0.9, `Match-dart nerves scale cleanly (got ${JSON.stringify(nvHot)})`);
   const nvCalm = engine.computeMatchDartNerves({ isMatchDart: true, rivalLow: true, missedPrevDouble: true, calmed: true });
   assert(nvCalm.active && nvCalm.calmed && nvCalm.bpm === 74 && nvCalm.tremorAmp <= 0.015 && nvCalm.speedMult < 1.0 && nvCalm.zoneMult > 1.0, `Deep Breath calms nerves cleanly (got ${JSON.stringify(nvCalm)})`);
-  for (const lid of ['MENU_TOUR', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7']) {
+  for (const lid of ['MENU_TOUR', 'LEVEL_0', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9']) {
     const les = engine.TREV_THEATER_LESSONS[lid];
     assert(les && les.title && les.quote && les.purpose && les.clipId && les.speaker && Array.isArray(les.cards) && les.cards.length >= 2, `TREV_THEATER_LESSONS[${lid}] complete`);
   }
   assert(/bounce/i.test(engine.TREV_THEATER_LESSONS.MENU_TOUR.quote), 'MENU_TOUR explains dart bounce-outs upfront');
-  assert(engine.TREV_THEATER_LESSONS.LEVEL_5.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_6.speaker === 'kev', 'Kev hosts Level 5 (Golden 44/FDIs) & Level 6 (+40/+43)');
+  assert(engine.TREV_THEATER_LESSONS.LEVEL_0.speaker === 'trev' && engine.TREV_THEATER_LESSONS.LEVEL_5.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_6.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_7.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_8.speaker === 'kev', 'Kev hosts Levels 5-8 (@yourdarts methods) & Trev hosts Level 0');
   assert(idxHtml.includes('over seven quid a pop in London'), 'London pint inflation line updated to >£7');
 
-  // East London Pub Family Voice Pack verification (159 Qwen3-TTS clips: Trev, Bev & Kev!)
+  // East London Pub Family Voice Pack verification (205 Qwen3-TTS clips: Trev, genuine Essex Bev & Kev!)
   const voiceDir = path.join(ROOT, 'assets', 'trev_voice');
   const manifestPath = path.join(voiceDir, 'manifest.json');
   assert(fs.existsSync(manifestPath), 'Missing assets/trev_voice/manifest.json');
   const voiceManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const clipIds = Object.keys(voiceManifest.clips || {});
-  assert(clipIds.length >= 159, `Expected >=159 Trev/Bev/Kev studio clips (got ${clipIds.length})`);
+  assert(clipIds.length >= 205, `Expected >=205 Trev/Bev/Kev studio clips (got ${clipIds.length})`);
   const bevClips = clipIds.filter(id => id.startsWith('bev_'));
   const kevClips = clipIds.filter(id => id.startsWith('kev_'));
   assert(bevClips.length >= 28, `Expected >=28 Bev banter & voice clips (got ${bevClips.length})`);
-  assert(kevClips.length >= 18, `Expected >=18 Kev boffin voice clips (got ${kevClips.length})`);
-  const phase8Clips = ['intro_menu_tour', 'lesson_l1', 'lesson_l2', 'kev_lesson_l3', 'kev_lesson_l4', 'kev_lesson_l5', 'kev_lesson_l6', 'lesson_l7', 'nerve_breathe', 'nerve_wire_gasp', 'trev_stick_bev_1', 'bev_voice_scold_1', 'bev_voice_cardigan', 'kev_why_memorise_d', 'kev_g44_glint'];
-  for (const p8 of phase8Clips) {
-    assert(p8 in voiceManifest.clips, `Missing family clip "${p8}" in manifest.json`);
+  assert(kevClips.length >= 30, `Expected >=30 Kev boffin voice clips (got ${kevClips.length})`);
+  const phase10Clips = ['intro_menu_tour', 'lesson_l0', 'lesson_l1', 'lesson_l2', 'kev_lesson_l3_croupier', 'kev_lesson_l4', 'kev_lesson_l5_below60', 'kev_lesson_l6_g44', 'kev_lesson_l7_bridges', 'kev_lesson_l8_tactics', 'lesson_l7', 'stage_0', 'stage_8', 'stage_9', 'kev_tip_comp10', 'kev_tip_red5', 'kev_tip_safe_wedge', 'kev_tip_miss20', 'kev_tip_two_t19', 'kev_tip_board0', 'nerve_breathe', 'nerve_wire_gasp', 'trev_stick_bev_1', 'bev_voice_scold_1', 'bev_voice_cardigan', 'kev_why_memorise_d', 'kev_g44_glint'];
+  for (const p10 of phase10Clips) {
+    assert(p10 in voiceManifest.clips, `Missing family clip "${p10}" in manifest.json`);
   }
   for (const cid of clipIds) {
     const fp = path.join(voiceDir, `${cid}.mp3`);

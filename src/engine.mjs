@@ -190,7 +190,80 @@ export const GOLDEN_44 = [
 ];
 export const G44_BY_SCORE = Object.fromEntries(GOLDEN_44.map(x => [x.score, x]));
 
+export const RED_OUTLAW_SCORES = [73, 81, 83, 86, 93];
+
+// Creator's @yourdarts Visual Board "Links" — surfaced by Kev on cues & misses!
+export const GOLDEN_44_VISUAL_LINKS = {
+  61: 'Adjacent beds: 11 sits right next to 14 (T11 D14)',
+  62: 'Consecutive step UP: 12 → 13 (T12 D13)',
+  63: 'Consecutive step DOWN: 13 → 12 (T13 D12)',
+  64: 'Adjacent beds: 14 sits right next to 11 (T14 D11)',
+  65: 'Adjacent beds: 15 sits right next to 10 (T15 D10)',
+  66: 'Flip 6 upside down → 9! (T16 D9)',
+  67: 'Consecutive step UP: 17 → 8 (7 up to 8 · T17 D8)',
+  68: 'Opposite ends of the SAME wheel spoke: T18 ↔ D7!',
+  69: 'Quarter Past on the clock = 6! (T19 D6, or flip 9 → 6)',
+  70: 'Zero-ending adjacent pair: 20 sits right next to 5 (T20 D5)',
+  72: '10-to / 10-past mirror across the top: T12 ↔ D18 (10−2=8 → D18)',
+  74: 'Even step UP (14 → 16): T14 D16 — safer than T18! (10−4=6 → D16)',
+  75: '"All the 15s"! T15 + D15 (15 + 15 = 30)',
+  76: 'Even step DOWN (16 → 14): T16 D14 (10−6=4 → D14)',
+  78: '10-past / 10-to mirror across the top: T18 ↔ D12 (10−8=2 → D12)',
+  79: 'Quarter To on the clock = 11! (T19 D11 · 10−9=1 → D11)',
+  85: 'Big 15s into Tops: T15 (45) + D20 (40)',
+  87: 'Consecutive step UP: 17 → 18 (T17 D18)',
+  89: 'One slice (7) separates 19 and 16 on the board (T19 D16 · flip 9→6)',
+  90: 'Zero-ending Rule of 35: T20 (60) + D15 (30)',
+  93: 'Red Outlaw step DOWN: 19 → 18 (T19 D18)',
+  95: 'Promoted FDI (Jan 2026): T15 (45) + Bull (50) — miss S15 leaves 80!',
+  98: 'Step DOWN at the top: 20 → 19 (T20 D19)',
+};
+
 export const FDI_SCORES = [61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 74, 75, 76, 78, 79, 85, 87, 89, 90];
+
+// Level 0 (Pure Beginner · Skippable): Meet the Board — Ring Anatomy, Clock Geography & Odd->Even Double-Out Basics!
+export const BOARD_BASICS_ITEMS = [
+  // Act 1: Ring Anatomy (0 mental maths — just reading the rings!)
+  { id: 'BB_D20',  act: 1, mode: 'exact',  prompt: 'Click Double 20 (Tops)', target: 'D20', accept: ['D20'], cue: 'Double = thin OUTER ring! Double 20 sits right at 12 o\'clock (worth 2 × 20 = 40).' },
+  { id: 'BB_T20',  act: 1, mode: 'exact',  prompt: 'Click Treble 20 (Lipstick)', target: 'T20', accept: ['T20'], cue: 'Treble = thin INNER ring! Treble 20 is the highest scoring bed on the board (60).' },
+  { id: 'BB_BULL', act: 1, mode: 'exact',  prompt: 'Click the Inner Red Bullseye (50)', target: 'BULL', accept: ['BULL'], cue: 'Inner Red Bull = 50 points — counts as a Double so it can win any leg!' },
+  { id: 'BB_25',   act: 1, mode: 'exact',  prompt: 'Click the Green Outer Bull (25)', target: '25', accept: ['25'], cue: 'Green Outer Bull = 25 points (Single — does NOT finish a Double-Out leg!).' },
+  { id: 'BB_D16',  act: 1, mode: 'exact',  prompt: 'Click Double 16 (outer ring at 8 o\'clock)', target: 'D16', accept: ['D16'], cue: 'Double 16 (32) sits on the outer thin ring at 8 o\'clock — the pros\' favourite!' },
+  { id: 'BB_T19',  act: 1, mode: 'exact',  prompt: 'Click Treble 19 (inner ring at 7 o\'clock)', target: 'T19', accept: ['T19'], cue: 'Treble 19 (57) is the thin inner ring down at 7 o\'clock — main cover bed for T20!' },
+  { id: 'BB_S20',  act: 1, mode: 'exact',  prompt: 'Click Single 20 (fat black slice at 12 o\'clock)', target: 'S20', accept: ['S20'], cue: 'Fat black/cream wedges are Singles (1×). Great for safe setups without busting!' },
+  { id: 'BB_D18',  act: 1, mode: 'exact',  prompt: 'Click Double 18 (outer ring at 1 o\'clock)', target: 'D18', accept: ['D18'], cue: 'Double 18 (36) sits on the outer thin ring at 1 o\'clock!' },
+
+  // Act 2: Clock Geography & Wire Neighbors (why Kev's visual links & splash traps work!)
+  { id: 'BB_GEO_16',  act: 2, mode: 'sector', prompt: 'Find the 16 slice (8 o\'clock — click anywhere in 16)', target: 'S16', acceptSectors: [16], cue: '16 sits at 8 o\'clock, flanked by 7 and 8!' },
+  { id: 'BB_GEO_11',  act: 2, mode: 'sector', prompt: 'Find 11 ("Quarter To" · 9 o\'clock)', target: 'S11', acceptSectors: [11], cue: '11 sits dead-left at 9 o\'clock ("Quarter To") — right next to 14!' },
+  { id: 'BB_GEO_6',   act: 2, mode: 'sector', prompt: 'Find 6 ("Quarter Past" · 3 o\'clock)', target: 'S6', acceptSectors: [6], cue: '6 sits dead-right at 3 o\'clock ("Quarter Past") — key for 69 = T19 D6!' },
+  { id: 'BB_GEO_N20', act: 2, mode: 'sector', prompt: 'Click a wire neighbor next to 20 (5 or 1)', target: 'S5', acceptSectors: [5, 1], cue: '5 (left) and 1 (right) guard 20 — that\'s why stray darts make a 26 Breakfast!' },
+  { id: 'BB_GEO_N19', act: 2, mode: 'sector', prompt: 'Click a wire neighbor next to 19 (7 or 3)', target: 'S7', acceptSectors: [7, 3], cue: '7 (left) and 3 (right) flank 19 at the bottom of the board!' },
+  { id: 'BB_GEO_18',  act: 2, mode: 'sector', prompt: 'Find 18 (1 o\'clock — guarded by 1 & 4)', target: 'S18', acceptSectors: [18], cue: '18 sits at 1 o\'clock between 1 and 4 — opposite 7 on the wheel spoke!' },
+
+  // Act 3: Double-Out & Odd -> Even Basics (bridges pure beginners into Level 1 Doubles!)
+  { id: 'BB_OE_15',  act: 3, mode: 'odd_even', score: 15, prompt: '15 left! Odd scores can\'t finish in 1 dart — click an odd single (e.g. S7 → D4)!', target: 'S7', cue: 'Hit any odd single smaller than 15 (like S7 → leaves 8 = D4, or S3 → D6) to turn it EVEN!' },
+  { id: 'BB_OE_19',  act: 3, mode: 'odd_even', score: 19, prompt: '19 left! Hit an odd single (e.g. S3 → D8) to leave an even Double!', target: 'S3', cue: 'S3 leaves 16 (D8)! Any odd single (S3, S7, S11, S15) leaves a clean even double.' },
+  { id: 'BB_OE_25',  act: 3, mode: 'odd_even', score: 25, prompt: '25 left! Turn it even for a Double (e.g. S9 → D8 or S5 → D10)!', target: 'S9', cue: 'S9 leaves 16 (D8) and S5 leaves 20 (D10) — never bust by going over 25!' },
+  { id: 'BB_OE_D1',  act: 3, mode: 'exact', score: 2, prompt: 'Leaving 1 is a BUST! Click the smallest Double on the board (D1 = 2)!', target: 'D1', accept: ['D1'], cue: 'Double 1 (2) is "The Madhouse" — the smallest possible finish, which is why leaving 1 busts!' },
+  { id: 'BB_OE_D16', act: 3, mode: 'exact', score: 32, prompt: '32 left! Click the Double that wins the leg in 1 dart (D16)!', target: 'D16', accept: ['D16'], cue: '32 ÷ 2 = 16 → click Double 16 on the outer thin ring to check out!' },
+];
+
+// Level 7 Act 1 (@yourdarts Stage 3): Dedicated Miss-Rule (-20, +add-back) & 90-95 Bull/25 Shortcut Drills!
+export const MISS_RULE_ITEMS = [
+  { id: 'MR_116_S19', score: 116, aimed: 'T19', landed: 'S19', answer: 97, kind: 'minus20', cue: 'Drop 20, add 1: 116 − 20 = 96, + 1 = 97 (T19 D20)!' },
+  { id: 'MR_104_S18', score: 104, aimed: 'T18', landed: 'S18', answer: 86, kind: 'minus20', cue: 'Drop 20, add 2: 104 − 20 = 84, + 2 = 86 (T18 D16)!' },
+  { id: 'MR_91_S17',  score: 91,  aimed: 'T17', landed: 'S17', answer: 74, kind: 'minus20', cue: 'Drop 20, add 3: 91 − 20 = 71, + 3 = 74 (T14 D16)!' },
+  { id: 'MR_84_S16',  score: 84,  aimed: 'T16', landed: 'S16', answer: 68, kind: 'minus20', cue: 'Drop 20, add 4: 84 − 20 = 64, + 4 = 68 (T18 D7)!' },
+  { id: 'MR_77_S15',  score: 77,  aimed: 'T15', landed: 'S15', answer: 62, kind: 'minus20', cue: 'Drop 20, add 5: 77 − 20 = 57, + 5 = 62 (T12 D13)!' },
+  { id: 'MR_126_S19', score: 126, aimed: 'T19', landed: 'S19', answer: 107, kind: 'minus20', cue: 'Drop 20, add 1: 126 − 20 = 106, + 1 = 107 (T19 Bull)!' },
+  { id: 'MR_86_S18',  score: 86,  aimed: 'T18', landed: 'S18', answer: 68, kind: 'minus20', cue: 'Drop 20, add 2: 86 − 20 = 66, + 2 = 68 (60s FDI)!' },
+  { id: 'MR_83_S17',  score: 83,  aimed: 'T17', landed: 'S17', answer: 66, kind: 'minus20', cue: 'Drop 20, add 3: 83 − 20 = 63, + 3 = 66 (T16 D9)!' },
+  { id: 'MR_93_25',   score: 93,  aimed: 'BULL', landed: '25', answer: 68, kind: 'bull90', cue: '90–95 Outer Bull (25): add +5 to last digit → 68 (60s FDI)!' },
+  { id: 'MR_94_25',   score: 94,  aimed: 'BULL', landed: '25', answer: 69, kind: 'bull90', cue: '90–95 Outer Bull (25): add +5 to last digit → 69 (T19 D6)!' },
+  { id: 'MR_91_25',   score: 91,  aimed: 'BULL', landed: '25', answer: 66, kind: 'bull90', cue: '90–95 Outer Bull (25): add +5 to last digit → 66 (T16 D9)!' },
+  { id: 'MR_93_BULL', score: 93,  aimed: 'BULL', landed: 'BULL', answer: 43, kind: 'bull90', cue: '90–95 Inner Bull (50): leaves 40–45 with the EXACT same last digit → 43!' },
+];
 
 export function getFdiRule(score) {
   if (score >= 61 && score <= 69) {
@@ -229,9 +302,9 @@ export const HALVING_CHAINS = [
 // Stage 1: Below-60 Double Smiths
 export const BELOW_60_ITEMS = [
   { id: 'B60_38_D16', score: 38, targetD: 'D16', setup: ['S6'], tier: 'core', cue: 'D16 (-2): 8 - 2 = 6 (lower half) -> S6 D16' },
-  { id: 'B60_41_D16', score: 41, targetD: 'D16', setup: ['S9'], tier: 'core', cue: 'D16 (-2): 1 - 2 wraps to 9 (lower half 33-41) -> S9 D16' },
-  { id: 'B60_45_D16', score: 45, targetD: 'D16', setup: ['S13'], tier: 'core', cue: 'D16 (-2): 5 - 2 = 3 (upper half 42-51) -> S13 D16' },
-  { id: 'B60_49_D16', score: 49, targetD: 'D16', setup: ['S17'], tier: 'core', cue: 'D16 (-2): 9 - 2 = 7 (upper half 42-51) -> S17 D16' },
+  { id: 'B60_41_D16', score: 41, targetD: 'D16', setup: ['S9'], tier: 'core', no25Trap: true, cue: 'D16 (-2): 1 - 2 wraps to 9 (lower half 33-41) -> S9 D16 (NEVER aim 25: Bull busts!)' },
+  { id: 'B60_45_D16', score: 45, targetD: 'D16', setup: ['S13'], tier: 'core', no25Trap: true, cue: 'D16 (-2): 5 - 2 = 3 (upper half 42-51) -> S13 D16 (NEVER aim 25: Bull busts!)' },
+  { id: 'B60_49_D16', score: 49, targetD: 'D16', setup: ['S17'], tier: 'core', no25Trap: true, cue: 'D16 (-2): 9 - 2 = 7 (upper half 42-51) -> S17 D16 (NEVER aim 25: Bull busts!)' },
   { id: 'B60_51_D16', score: 51, targetD: 'D16', setup: ['S19'], tier: 'core', cue: 'D16 (-2): 1 - 2 wraps to 9 (upper half) -> S19 D16' },
   { id: 'B60_52_D16', score: 52, targetD: 'D16', setup: ['S20'], tier: 'core', aimHigh: true, cue: 'D16 ceiling (52): Aim high S20 -> D16 (no single for 53+!)' },
   { id: 'B60_39_D18', score: 39, targetD: 'D18', setup: ['S3'], tier: 'core', cue: 'D18 (+4): 9 + 4 -> 3 (lower half 37-45) -> S3 D18' },
@@ -1802,6 +1875,23 @@ export function build170GauntletStep(score) {
    ============================================================================ */
 
 export function getLevelIntroDemo(stageId) {
+  if (stageId === 'LEVEL_0') {
+    return {
+      stageId,
+      title: 'Chalk-Talk · Meet the Board',
+      hook: 'The thin outer ring is Double (2×), thin inner ring is Treble (3×), green center is 25, red bull is 50! Tap Double 20 (Tops) right at 12 o\'clock!',
+      coachLines: [
+        'Outer thin ring = Double (2×) · Inner = Treble (3×)',
+        'Green center = 25 · Red Bullseye = 50',
+        'Untimed warm-up: click Double 20 at 12 o\'clock!',
+      ],
+      challenge: {
+        kind: 'board_basics',
+        item: BOARD_BASICS_ITEMS[0],
+        speedMs: 12000, isIntroDemo: true,
+      },
+    };
+  }
   if (stageId === 'LEVEL_1') {
     return {
       stageId,
@@ -1877,32 +1967,62 @@ export function getLevelIntroDemo(stageId) {
   if (stageId === 'LEVEL_5') {
     return {
       stageId,
-      title: 'Chalk-Talk · Rule of 25 (60s FDI)',
-      hook: 'On any 60s finish, your Treble + Double ALWAYS add to 25! For 65, 19 + 6 = 25 (T19 D6)!',
+      title: 'Chalk-Talk · Below-60 Double Smiths',
+      hook: 'No subtraction needed! For D16, subtract 2 from the last digit — on 38: 8 − 2 = 6 → tap Single 6 to leave D16!',
       coachLines: [
-        '60s Rule of 25: Treble + Double = 25',
-        'On 65, T19 is ringed in gold → find partner 6!',
-        'Untimed warm-up: tap outer number 6 now!',
+        'D16 formula: last digit − 2 (lower half = 1–9)',
+        '38 → 8 − 2 = 6 → Single 6 leaves 32 (D16)!',
+        'Untimed warm-up: click S6 on the board!',
       ],
       challenge: {
-        kind: 'fdi_pair', id: 'INTRO_L5', score: 65, variant: 'partner',
-        speedMs: 10000, isIntroDemo: true,
+        kind: 'below60', item: BELOW_60_ITEMS[0], speedMs: 10000, isIntroDemo: true,
       },
     };
   }
   if (stageId === 'LEVEL_6') {
+    return {
+      stageId,
+      title: 'Chalk-Talk · Rule of 25 (60s FDI)',
+      hook: 'On any 60s finish, Step 1: last digit + 10 = Treble (69 → T19). Step 2: partner to 25 = Double (19 + 6 = 25 → D6)!',
+      coachLines: [
+        '1. Last digit + 10 → T19 (gold circle)',
+        '2. 19 + ? = 25 → partner is 6 (D6)!',
+        'Untimed warm-up: click outer number 6 now!',
+      ],
+      challenge: {
+        kind: 'fdi_pair', id: 'INTRO_L6', score: 69, variant: 'partner',
+        speedMs: 10000, isIntroDemo: true,
+      },
+    };
+  }
+  if (stageId === 'LEVEL_7') {
     const item124 = TON_PLUS_BY_SCORE[124] || TON_PLUS_ITEMS[0];
     return {
       stageId,
       title: 'Chalk-Talk · Rule of 40 Bridge',
-      hook: 'Drop the leading 1 and add +40 for T20! On 124: 24 + 40 = 64 → T16 (48) + D8 (16)!',
+      hook: 'Drop the leading 1 and add +40 for T20! On 124: 24 + 40 = 64 → Rule of 25 FDI (T14 D11)!',
       coachLines: [
         'Rule of 40 (T20): drop the 1, add +40',
-        '124 → 24 + 40 = 64 → 60s FDI (16 + 8 = 24)',
-        'Untimed warm-up: tap T20 → T16 → D8!',
+        '124 → 24 + 40 = 64 → T14 (42) + D11 (22)!',
+        'Untimed warm-up: tap T20 → T14 → D11!',
       ],
       challenge: {
         kind: 'tonplus', item: item124, speedMs: 10000, isIntroDemo: true,
+      },
+    };
+  }
+  if (stageId === 'LEVEL_8') {
+    return {
+      stageId,
+      title: 'Chalk-Talk · 1-Dart Sod\'s Law Switch',
+      hook: 'Down to 1 dart on 62? Abandon the 2-dart FDI (T12 D13) — switch to the T10 Hub to leave crisp D16 (32)!',
+      coachLines: [
+        '2 darts on 62 = T12 D13 (FDI)',
+        '1 dart left on 62 → bin FDI, go T10 (30) → D16!',
+        'Untimed warm-up: click T10 on the board!',
+      ],
+      challenge: {
+        kind: 'sods', item: SODS_LAW_ITEMS[0], speedMs: 10000, isIntroDemo: true,
       },
     };
   }
@@ -1910,18 +2030,23 @@ export function getLevelIntroDemo(stageId) {
 }
 
 const PIP_ACT_META = {
+  LEVEL_0: [
+    { act: 1, tag: 'ACT 1/3 · BOARD RINGS', short: 'Doubles, Trebles & Bulls', focus: 'Learn outer Double, inner Treble, 25 & Bull' },
+    { act: 2, tag: 'ACT 2/3 · CLOCK MAP', short: 'Numbers & Wire Neighbors', focus: 'Where 20/19/18/16/11/6 & neighbors live' },
+    { act: 3, tag: 'ACT 3/3 · DOUBLE-OUT', short: 'Odd → Even & Bust Basics', focus: 'Turn odd scores even + why 1 left busts' },
+  ],
   LEVEL_1: [
     { act: 1, tag: 'ACT 1/3 · FOUNDATION', short: 'Top Doubles (D20–D15)', focus: 'Core match doubles 20 down to 15 & Bull' },
     { act: 2, tag: 'ACT 2/3 · PUB TWIST', short: 'Halving Escapes & Neighbors', focus: 'Inside-miss halving + wire neighbors' },
     { act: 3, tag: 'ACT 3/3 · COLD MIX', short: 'Full Clock Cold Mix', focus: 'All doubles + trouble beds before Trial' },
   ],
   LEVEL_2: [
-    { act: 1, tag: 'ACT 1/3 · FOUNDATION', short: 'Power Trebles (T20–T15)', focus: 'High-frequency scoring trebles 20–15' },
+    { act: 1, tag: 'ACT 1/3 · FOUNDATION', short: '10 Essential Trebles', focus: 'T10 & T12–T20 cold (<2s both ways)' },
     { act: 2, tag: 'ACT 2/3 · PUB TWIST', short: 'Wire Neighbors & T14/T13', focus: 'Stray wire trebles (T5,T1,T7,T3,T14)' },
     { act: 3, tag: 'ACT 3/3 · COLD MIX', short: 'Full Clock Cold Mix', focus: 'All T1–T20 fast recall before Trial' },
   ],
   LEVEL_3: [
-    { act: 1, tag: 'ACT 1/3 · FOUNDATION', short: 'Matched Core Pairs', focus: 'Spot 2-dart pairs (4×–9× on 20/19/18/17)' },
+    { act: 1, tag: 'ACT 1/3 · CORE SHAPES', short: '4×–9× Core & 16 Cross Batches', focus: '19/18/17 shapes + 54–57, 117/114/111, 97/95/93' },
     { act: 2, tag: 'ACT 2/3 · PUB TWIST', short: 'Stray Misses & Bull/25', focus: 'Real pub drifts (1,5,3,7) + Bull (50)/25' },
     { act: 3, tag: 'ACT 3/3 · COLD MIX', short: 'Cold Pub Visits', focus: 'Unscripted 3-dart totals at match pace' },
   ],
@@ -1931,14 +2056,24 @@ const PIP_ACT_META = {
     { act: 3, tag: 'ACT 3/3 · COLD MIX', short: 'Live 260 Countdown', focus: 'Full throw-and-chalk rhythm before Trial' },
   ],
   LEVEL_5: [
-    { act: 1, tag: 'ACT 1/3 · FOUNDATION', short: 'Fav Double & 60s (Rule 25)', focus: 'Below-60 setups + 60s Rule of 25 pairs' },
-    { act: 2, tag: 'ACT 2/3 · PUB TWIST', short: '70s/80s FDIs & Sod\'s Law', focus: 'Rule of 30/35 No-Peek + single-miss saves' },
-    { act: 3, tag: 'ACT 3/3 · COLD MIX', short: 'Full 2-Dart Blend', focus: 'All ≤110 outs + tricky red outlaws' },
+    { act: 1, tag: 'ACT 1/3 · CORE FORMULAS', short: 'D20, D16 (−2) & D18 (+4)', focus: 'Last-digit setups + lower/upper-half split' },
+    { act: 2, tag: 'ACT 2/3 · PUB PLAYBOOK', short: '50 Playbook, 46/48 & Aim High', focus: 'T10 D10, 10/6 & 16/8 wedges + Bull bust traps' },
+    { act: 3, tag: 'ACT 3/3 · ALL DOUBLES', short: 'D14/D4 (+2), D12 (+6) & Cold Mix', focus: 'All below-60 setups cold before Trial' },
   ],
   LEVEL_6: [
-    { act: 1, tag: 'ACT 1/3 · FOUNDATION', short: 'Rule of 40 & 43 Bridges', focus: 'Drop the 1, +40 (T20) or +43 (T19)' },
-    { act: 2, tag: 'ACT 2/3 · PUB TWIST', short: '5-Treble Audits & Bogeys', focus: '101–109 splash traps + teen covers' },
-    { act: 3, tag: 'ACT 3/3 · COLD MIX', short: 'Full 101–170 Mix', focus: 'Bridges, traps & bogeys cold before Trial' },
+    { act: 1, tag: 'ACT 1/3 · RED 5 & RULE 25', short: '5 Red Outlaws + 60s FDIs', focus: '73/81/83/86/93 first + Rule of 25 (T+D=25)' },
+    { act: 2, tag: 'ACT 2/3 · RULES 30 & 35', short: '70s (Comp-10) & 80s FDIs', focus: 'Rule of 30 / 10−d + Rule of 35 + 95 FDI' },
+    { act: 3, tag: 'ACT 3/3 · GOLDEN 44 MIX', short: 'Green Quick Wins & Full 44', focus: 'Say-60, Bull Staircase & full Golden 44 cold' },
+  ],
+  LEVEL_7: [
+    { act: 1, tag: 'ACT 1/3 · MISS RULE', short: '−20 Add-Back & 90–95 Bull/25', focus: 'Instant single-miss leaves & center-board math' },
+    { act: 2, tag: 'ACT 2/3 · +40 & +43', short: 'Rule of 40 & Rule of 43', focus: 'Drop the 1: T20 (+40, incl. 101–119) & T19 (+43)' },
+    { act: 3, tag: 'ACT 3/3 · TWO-T19 & 170', short: 'Two-T19 (−14) & T18 Starts', focus: '114/−14 double finder, 122/128 & full 101–170' },
+  ],
+  LEVEL_8: [
+    { act: 1, tag: 'ACT 1/3 · DARTS IN HAND', short: 'Sod\'s Law & <70 Safety', focus: '1-dart T10 hub, <70 rule & 76/64 bottom-wire' },
+    { act: 2, tag: 'ACT 2/3 · SPLASH TRAPS', short: '5-Treble Audits (101–129)', focus: 'Check both wire neighbors on 101–109 & 119–129' },
+    { act: 3, tag: 'ACT 3/3 · BOGEY WARFARE', short: '7 Bogeys & Teen Covers', focus: '147 snooker trick + 220s/260s/300s (no 25 on *8!)' },
   ],
 };
 
@@ -1985,6 +2120,11 @@ export function computeComplexityParMs(ch, isMathPhase = false) {
       if (hasOddTreble) base += 950;
       if (hasBullMix) base += 900;
     }
+  } else if (ch.kind === 'miss_rule' && ch.item) {
+    const start = ch.item.score;
+    const sub = bedValue(ch.item.landed);
+    if (sub === 25 || sub === 50 || sub % 10 === 0) base -= 900;
+    else if ((start % 10) < (sub % 10)) base += 800;
   } else if (isMathPhase && (ch.phase === 'chalk_rem' || ch.phase === 'miss_check' || ch.missPrompt)) {
     const start = ch.phase === 'chalk_rem' ? ch.startScore
       : ch.phase === 'miss_check' ? (ch.afterOpen ? ch.afterOpen.rem1 : ch.missPromptFrom)
@@ -2093,7 +2233,7 @@ export function computeMatchDartNerves({
   };
 }
 
-// Structured Full-Screen Pub Family Chalk-Talk Theater Scripts (Trev, Bev & Kev — Menu Tour + Levels 1–7 Explainers & Reminders)
+// Structured Full-Screen Pub Family Chalk-Talk Theater Scripts (Trev, Bev & Kev — Menu Tour + 10-Level Career: Levels 0–9)
 export const TREV_THEATER_LESSONS = {
   MENU_TOUR: {
     id: 'MENU_TOUR',
@@ -2101,12 +2241,12 @@ export const TREV_THEATER_LESSONS = {
     tag: 'WELCOME TO THE OCHE · QUICK TOUR',
     title: 'Welcome to the Boozer (Meet Trev, Bev & Kev)',
     clipId: 'intro_menu_tour',
-    quote: "Alright mate! I'm Trev — quick heads-up before you chuck: pick the wrong bed or route and your dart'll ping off the wire and bounce right out! Click the Levels menu top-left anytime to pick your round, and keep an eye out for me missus Bev and our little darts boffin Kev!",
-    purpose: 'Learn how the board gives instant feedback (wrong choices bounce out!), navigate any level freely, and meet the family.',
+    quote: "Alright mate! I'm Trev — quick heads-up before you chuck: pick the wrong bed or route and your dart'll ping off the wire and bounce right out! Click the Levels menu top-left anytime to jump from Level 0 Meet the Board all the way up to Level 9 Championship 501!",
+    purpose: 'Learn how the board gives instant feedback (wrong choices bounce out!), navigate all 10 levels freely, and meet the family.',
     cards: [
-      { icon: '💥', title: 'Wrong Pick = Dart Bounces Out!', body: 'Heads-up before you throw: if you click the wrong bed or pick a dead route, your dart pings off the wire and bounces right out! Don\'t panic — that\'s just the board telling you to have another think (hit Cue [H] anytime for a nudge).' },
-      { icon: '📋', title: 'Levels Menu (Top-Left) & 8 Pips', body: 'Click the dropdown top-left to switch between Career (Levels 1–7), Arcade Drills (Weak-Spot Warm-Up, 170 Down, FDI Pairs, 5-Treble Audits), and Match Night (501). Light 8 brass pips to unlock each Pub Trial & Brass Stars (★)!' },
-      { icon: '🍻', title: 'Meet the Family: Trev, Bev & Kev', body: 'Trev runs the oche, Kev (11-year-old maths boffin) explains why memorising beds, counting fast, FDIs & the Golden 44 statistically win legs — and if something isn\'t sticking, Trev will stick Bev on ya!' },
+      { icon: '💥', title: 'Wrong Pick = Dart Bounces Out!', body: 'Heads-up before you throw: if you click the wrong bed or pick a dead route, your dart pings off the wire and bounces right out! Don\'t panic — that\'s just the board telling you to have another think (hit Cue [H] anytime).' },
+      { icon: '📋', title: '10-Level Career (0–9) & 60s Placement', body: 'Brand new? Start at Level 0 (Meet the Board)! Already play darts? Jump straight to any level via the Levels menu top-left or take the 60s Placement Check. Light 8 brass pips to unlock each Pub Trial & Brass Stars (★)!' },
+      { icon: '🍻', title: 'Meet the Family: Trev, Bev & Kev', body: 'Trev runs the oche, proud-dad Trev brings in Kev (11-year-old boffin) to explain every @yourdarts method before you use it — and if something isn\'t sticking, Trev sticks Bev on ya!' },
     ],
     banter: {
       who: 'kev',
@@ -2117,10 +2257,32 @@ export const TREV_THEATER_LESSONS = {
     ctaLabel: 'Got It — Start Playing! →',
     skipLabel: 'Already Played — Skip Tour',
   },
+  LEVEL_0: {
+    id: 'LEVEL_0',
+    speaker: 'trev',
+    tag: 'LEVEL 0 · PURE BEGINNER WARM-UP (SKIPPABLE)',
+    title: 'Meet the Board: Rings, Clock Map & Double-Out',
+    clipId: 'lesson_l0',
+    quote: "Brand new to the oche, mate? Pull up a stool, you're in the right place! We'll learn the rings, where the numbers live around the clock, and why odd scores need an odd single before you finish on a double — or hit Skip to jump straight to Level 1!",
+    purpose: 'Learn dartboard ring anatomy, clock-face number geography, and basic Double-Out odd→even logic with zero mental maths pressure.',
+    cards: [
+      { icon: '⭕', title: 'Act 1 · Know the 4 Rings', body: 'Outer thin ring = Double (2×). Inner thin ring = Treble (3×). Fat wedges = Single (1×). Green center = Outer Bull (25). Red center = Inner Bull (50, counts as a Double!).' },
+      { icon: '🧭', title: 'Act 2 · Clock Map & Wire Neighbors', body: '20 sits at 12 o\'clock (guarded by 5 & 1), 19 at 7 o\'clock (7 & 3), 16 at 8 o\'clock, 11 at 9 o\'clock ("Quarter To"), 6 at 3 o\'clock ("Quarter Past")!' },
+      { icon: '⚖️', title: 'Act 3 · Odd → Even & Double-Out', body: 'You MUST finish on a Double (or Red Bull). Leaving 1 busts because D1 (2) is the smallest double! On an odd score like 15, hit an odd single (S7) first to leave an even double (D4)!' },
+    ],
+    banter: {
+      who: 'kev',
+      label: '🧠 Kev\'s Beginner Tip',
+      clipId: 'kev_tip_board0',
+      text: "Quick board check! The thin outer ring is Double (×2), thin inner ring is Treble (×3), green center is 25, red bullseye is 50! On an odd score, hit an odd single first to make it even!",
+    },
+    ctaLabel: 'Start Level 0 (Meet the Board) →',
+    skipLabel: 'I Know the Board — Skip to Level 1 →',
+  },
   LEVEL_1: {
     id: 'LEVEL_1',
     speaker: 'trev',
-    tag: 'LEVEL 1 · DOUBLES MASTERY',
+    tag: 'LEVEL 1 · DOUBLES BY HEART',
     title: 'Doubles Both Ways: Learn Every Double by Heart',
     clipId: 'lesson_l1',
     quote: "Gotta know your doubles in your sleep, mate! I'll test you BOTH ways — finding the double on the board AND typing what a lit double is worth in the number box. Remember: wrong bed = wire bounce-out!",
@@ -2142,15 +2304,15 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_2: {
     id: 'LEVEL_2',
     speaker: 'trev',
-    tag: 'LEVEL 2 · TREBLES MASTERY',
+    tag: 'LEVEL 2 · TREBLES BY HEART',
     title: 'Trebles Both Ways: Learn Every Treble by Heart',
     clipId: 'lesson_l2',
     quote: "Trebles all round the clock, pal! Just like doubles, you'll be tested both ways — clicking the treble for a called score, OR entering a lit treble's total in the number box. Watch out for T14 = 42!",
-    purpose: 'Learn the value of every treble (T1–T20) off by heart so 3-dart counting and 2-dart finishes happen without ever pausing to multiply.',
+    purpose: 'Learn the 10 Essential Trebles (T10, T12–T20) and full T1–T20 off by heart so 3-dart counting and checkouts happen without pausing to multiply.',
     cards: [
       { icon: '🎯', title: 'Test 1 · Find the Treble on the Board', body: 'I call a treble total (e.g. 57 or 51) → click the matching inner treble ring (T19 or T17) directly on the 3D board!' },
       { icon: '🔢', title: 'Test 2 · Enter the Total in the Number Box', body: 'A treble glows on the board (e.g. T14) → type its value (42) into the 3×4 Number Box (keyboard digits or click keys)!' },
-      { icon: '🧠', title: 'Kev\'s Rule: Learn ALL Trebles by Heart!', body: 'Memorise T1–T20 cold: T20=60, T19=57, T18=54, T17=51, T16=48, T15=45, T14=42, T13=39, T12=36! Knowing trebles by heart is the foundation of every checkout.' },
+      { icon: '🧠', title: 'Kev\'s Rule: 10 Essential Trebles First!', body: 'Act 1 locks in the 10 Essential Trebles cold: T20=60, T19=57, T18=54, T17=51, T16=48, T15=45, T14=42, T13=39, T12=36, T10=30 — then wire neighbors & full clock!' },
     ],
     banter: {
       who: 'kev',
@@ -2169,14 +2331,14 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud',
       text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!",
     },
-    tag: 'LEVEL 3 · TREV INTRODUCES KEV · CROUPIER SNAP',
-    title: '3-Dart Adding Like a Pub Croupier',
-    clipId: 'kev_lesson_l3',
-    quote: "Cheers Dad — though Mum knows I learnt this myself! Statistically, fast counting gives you way better board management because you spot finish routes two darts early. Never add 1+2+3 — snap two easy darts first, then slap the 3rd on top!",
-    purpose: 'Learn Croupier Snap BEFORE counting 3-dart visits — so your brain stays ahead of the scoreboard and ready for checkouts.',
+    tag: 'LEVEL 3 · TREV INTRODUCES KEV · CROUPIER ADDING',
+    title: '3-Dart Adding Like a Casino Croupier',
+    clipId: 'kev_lesson_l3_croupier',
+    quote: "Cheers Dad — though Mum knows I learnt this myself! Never add 1+2+3 — learn the 4×–9× Core Four shapes on 19, 18, 17 plus the four tiny cross-segment batches, and snap two familiar darts together first!",
+    purpose: 'Master the @yourdarts Casino Croupier visual shapes BEFORE counting random pub visits — freeing your brain for board management.',
     cards: [
-      { icon: '👀', title: 'The Method: "What Do I Know?" Snap Pairs', body: 'Never add Dart 1 + Dart 2 + Dart 3. Snap 2 familiar darts first (e.g. T20+S20=80, T19+S19=76, T18+S18=72, T17+S17=68) — press [Tab] anytime to highlight the easy pair!' },
-      { icon: '📊', title: 'Why Memorising Beds + Counting Wins Legs', body: 'Learning all doubles & trebles by heart plus instant grouping frees up working memory at the oche — cutting calculation slips and letting you switch cover beds smoothly!' },
+      { icon: '👀', title: 'Core Four Shapes (4×–9× on 19 / 18 / 17)', body: '4× (T+S): 76 / 72 / 68 · 5× (T+2S): 95 / 90 / 85 · 6× (2T): 114 / 108 / 102 · 7×: 133 / 126 / 119! Press [Tab] anytime to snap the familiar pair!' },
+      { icon: '🧩', title: '4 Tiny Cross-Segment Batches (16 Shapes)', body: '1. Three-Singles (Pivot 17): 54/55/56/57 · 2. T20+50s (Steal Last Digit): 117/114/111 · 3. Non-20 Trebles (Add Units): 111/108/105 · 4. Top-3 Mixed (Skip-by-2): 97/95/93 & 135/133/131!' },
     ],
     banter: {
       who: 'trev',
@@ -2195,14 +2357,14 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud_2',
       text: "Oi Kev, step up to the oche, son! Honestly mate, sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows! Show 'em how the sums work, boy!",
     },
-    tag: 'LEVEL 4 · TREV INTRODUCES KEV · ROUND-HOP & BOGEYS',
-    title: '301 Countdown: Round-Hop Subtract & Bogey Watch',
+    tag: 'LEVEL 4 · TREV INTRODUCES KEV · ROUND-HOP SUBTRACTION',
+    title: '301 Countdown: Round-Hop Subtract & Chalk Flow',
     clipId: 'kev_lesson_l4',
-    quote: "Haha, nice try Dad! Level 4 is Round-Hop Subtraction and Bogey Watch. Never borrow digits in your head — knock a clean 100 or 60 off first, then add the spare back on! And from 179–189, chuck Teen Cover to land on 170!",
-    purpose: 'Learn Round-Hop Subtraction and Bogey Watch BEFORE stepping up to 301 — unlocking ⚡ IN FLOW aim boosts for fast mental maths.',
+    quote: "Haha, nice try Dad! Level 4 is Round-Hop Subtraction and Bogey Watch. Never borrow digits in your head — knock a clean 100 or 60 off first, then add the spare back on! Faster chalking earns ⚡ IN FLOW wider sweet spots!",
+    purpose: 'Master round-hop chalkboard subtraction BEFORE stepping into checkouts — earning ⚡ IN FLOW aim boosts for quick mental maths.',
     cards: [
-      { icon: '➖', title: 'Method 1: −100, +? / −60, +? Round Hop', body: 'Example: 241 − 85 → knock 100 off first (141), you took 15 too much, so add +15 back → 156! Press [Tab] on the Number Box to practise the hop live!' },
-      { icon: '🚧', title: 'Method 2: Bogey Watch (179–189 → Teen Cover)', body: 'Never leave dead bogeys (169, 168, 166, 165, 163, 162, 159)! On 187, hit Teen Cover S17 to leave 170 (Big Fish). Faster chalking earns ⚡ IN FLOW (+18% wider sweet spots)!' },
+      { icon: '➖', title: 'The Method: −100, +? / −60, +? Round Hop', body: 'Example: 241 − 85 → knock 100 off first (141), you took 15 too much, so add +15 back → 156! Press [Tab] on the Number Box to practise the hop live!' },
+      { icon: '⚡', title: 'Maths Flow → Wider Aim Sweet Spots', body: 'Fast, clean chalking keeps your arm in rhythm and unlocks ⚡ IN FLOW (+18% wider sweet spots on 3-Beat aim bars). Plus watch 179–189 for Teen Cover to leave 170!' },
     ],
     banter: {
       who: 'trev',
@@ -2221,23 +2383,23 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud',
       text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!",
     },
-    tag: 'LEVEL 5 · KEV EXPLAINS RULE OF 25 / 30 / 35 & GOLDEN 44',
-    title: 'The Golden 44: Rule of 25, Rule of 30 & Rule of 35',
-    clipId: 'kev_lesson_l5',
-    quote: "Thanks Dad — though you still mix up 68! Level 5 is the Golden 44! Take the last digit + 10 for your Treble, then add to 25 (60s), 30 (70s), or 35 (80s) for your Double! Even a single slip leaves 50, 60, or 70 — proper board management!",
-    purpose: 'Learn Below-60 Double Smiths and the Rule of 25 / 30 / 35 FDIs BEFORE throwing — so you get statistically more darts at doubles with zero peeking.',
+    tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 DOUBLE SMITHS',
+    title: 'Below-60 Double Formulas, 50 Playbook & Safe Wedges',
+    clipId: 'kev_lesson_l5_below60',
+    quote: "Thanks Dad — though you still count on your fingers below 60! Don't subtract in your head — use the last-digit formulas (D16 −2, D18/D8 +4, D14/D4 +2, D12 +6), plus the 50 Playbook and 46/48 safe wedges!",
+    purpose: 'Master every single-to-double setup below 60 (pure @yourdarts Stage 1) BEFORE moving up to 2-dart Golden 44 checkouts.',
     cards: [
-      { icon: '🟡', title: 'Rule of 25 · The 60s (61–70)', body: 'Step 1: Put a 1 in front of the last digit for your Treble (68 → T18, 69 → T19; 70 → T20). Step 2: Partner to 25 = Double (18+7=25 → D7, 19+6=25 → D6)! Slip into the Single? You ALWAYS leave 50 (Bull)!' },
-      { icon: '🟢', title: 'Rule of 30 · The 70s (72–79)', body: 'Step 1: Last digit + 10 = Treble (78 → T18, 75 → T15). Step 2: Partner to 30 = Double (18+12=30 → D12; 75 is "All the 15s" → T15 D15)! Single miss? You ALWAYS leave 60 (S20 → Tops)!' },
-      { icon: '🔵', title: 'Rule of 35 · The 80s (85–90) & Below-60', body: 'Step 1: Last digit + 10 = Treble (87 → T17, 90 → T20). Step 2: Partner to 35 = Double (17+18=35 → D18, 20+15=35 → D15)! Single miss = 70! Below 60: D16 (−2), D18 (+4), D20 off 40. Down to 1 dart in 60s → T10!' },
+      { icon: '🔧', title: 'Last-Digit Formulas & Lower/Upper-Half Split', body: 'D20: read off 40 · D16: −2 (cap 52!) · All the 8s (D18 & D8): +4 (42 → S6, NOT S16!) · All the 4s (D14 & D4): +2 · D12: +6! Lower half = 1–9, upper half = 10–19!' },
+      { icon: '🍕', title: 'The 50 Playbook & 46 / 48 Safe Wedges', body: 'On 50 (2–3 darts): T10 D10 (single 10 leaves Tops!) or aim-high S18 D16. On 46: 10/6 "Slice of Pizza" (S10→D18, S6→D20). On 48: 16/8 Real Estate (S8→D20, S16→D16)!' },
+      { icon: '⚠️', title: '"Aim High" Anti-Bust & Bull/25 Traps', body: 'On 60, 56, 52 (S20) & 50 (S18), AIM HIGH above the treble wire so muscle memory doesn\'t bust you! And NEVER aim 25 on 41, 45, or 49 — hitting Bull busts!' },
     ],
     banter: {
       who: 'bev',
-      label: 'Bev (Proud Mum — Proper Cockney!)',
-      clipId: 'bev_voice_g44',
-      text: "Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love — he's got more brains in his little finger than his dad's got in his whole head!",
+      label: 'Bev chimes in from the bar',
+      clipId: 'bev_voice_roast_trev_2',
+      text: "Leave your dad alone, Kevin! Although the boy's not wrong, Trevor — you still owe me a gin and tonic from Tuesday night!",
     },
-    ctaLabel: 'Step Up to the Golden 44 →',
+    ctaLabel: 'Step Up to Below-60 Setups →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_6: {
@@ -2248,32 +2410,87 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud_2',
       text: "Oi Kev, step up to the oche, son! Honestly mate, sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows! Show 'em how the sums work, boy!",
     },
-    tag: 'LEVEL 6 · TREV INTRODUCES KEV · +40 / +43 BRIDGES',
-    title: 'Ton-Plus Bridges (+40 / +43) into the Golden 44',
-    clipId: 'kev_lesson_l6',
-    quote: "Cheers Dad — I definitely didn't get this from you! On 101–170, drop the leading 1 and add +40 after T20, or +43 after T19, to land straight inside the Golden 44! And on 101–109, always check BOTH neighbouring wires!",
-    purpose: 'Learn the +40 / +43 bridges and 5-Treble Splash-Trap Audit BEFORE facing 101–170 checkouts.',
+    tag: 'LEVEL 6 · KEV EXPLAINS THE GOLDEN 44 & 25/30/35 FDIS',
+    title: 'The Golden 44: 5 Red Outlaws + Rules of 25, 30 & 35',
+    clipId: 'kev_lesson_l6_g44',
+    quote: "Cheers Dad — though you still mix up 68! First we knock out the 5 Red Outlaws (73, 81, 83, 86, 93), then use last digit + 10 for your Treble and add to 25 (60s), 30 / Complement-to-10 (70s), or 35 (80s) for your Double!",
+    purpose: 'Master all 44 essential 2-dart checkouts (The Golden 44: 60–110 excl. 99) using the creator\'s Red / Yellow FDI / Green system & visual board links.',
     cards: [
-      { icon: '🌉', title: 'Method 1: Rule of 40 (+40) & Rule of 43 (+43)', body: 'Drop the leading 1! T20 → +40 (147 → 47+40 = 87 → T17 D18) · T19 → +43 (126 → 26+43 = 69 → T19 D6) · Two T19s = 114 (−14 trick) — straight into the Golden 44!' },
-      { icon: '📊', title: 'Method 2: 5-Treble Splash Audit (101–109)', body: 'On 101–109 with 3 darts, stray singles into dead leaves (like S1→103 on 104, or S3→99) cost you an entire visit! Always check both neighbouring singles before throwing!' },
+      { icon: '🔴', title: 'Knock Out the 5 Red Outlaws First!', body: 'No pattern — learn these 5 cold first so the rest feel easy: 73 (T19 D8) · 81 (T19 D12) · 83 (T17 D16) · 86 (T18 D16) · 93 (T19 D18)!' },
+      { icon: '🟡', title: 'Rule of 25 (60s) & Rule of 30 / Comp-10 (70s)', body: '60s (+70): last digit+10 = T, T+D = 25 (68 → T18 D7; single miss = 50 Bull!). 70s (72,74,75,76,78,79): T+D = 30 OR "10 − last digit" with a 1 in front (74 → 10−4=6 → D16; miss = 60)!' },
+      { icon: '🟢', title: 'Rule of 35 (80s), 95 FDI & Green Quick Wins', body: '80s (85,87,89,90): T+D = 35 (87 → T17 D18; miss = 70!). 95 = T15 Bull (miss 80)! Green: "Say 60" for T20 (84–98) & Bull Staircase (101/104/107/110)!' },
     ],
     banter: {
-      who: 'trev',
-      label: 'Proud Dad (Trev) introduces Kev',
-      clipId: 'trev_intro_kev_proud_2',
-      text: "Oi Kev, step up to the oche, son! Sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows!",
+      who: 'bev',
+      label: 'Bev (Proud Mum)',
+      clipId: 'bev_voice_g44',
+      text: "Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love — he's got more brains in his little finger than his dad's got in his whole head!",
     },
-    ctaLabel: 'Step Up to Ton-Plus Finishes →',
+    ctaLabel: 'Step Up to the Golden 44 →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_7: {
     id: 'LEVEL_7',
+    speaker: 'kev',
+    introLead: {
+      who: 'trev',
+      clipId: 'trev_intro_kev_proud',
+      text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!",
+    },
+    tag: 'LEVEL 7 · KEV EXPLAINS MISS RULES & +40/+43 BRIDGES',
+    title: 'The Miss Rule (−20 Add-Back) & 101–170 Bridges',
+    clipId: 'kev_lesson_l7_bridges',
+    quote: "Haha, nice try Dad! First we nail the Miss Rule (drop 20 & add back, plus 90–95 Bull/25) — then drop the leading 1 and add +40 (T20), +43 (T19), or −14 after Two-T19 to land straight inside the Golden 44!",
+    purpose: 'Master single-miss recovery and collapse any 3-digit score (101–170) straight into a familiar Golden 44 or Below-60 finish.',
+    cards: [
+      { icon: '🎯', title: 'Act 1 · Miss Rule (−20 Add-Back & 90–95 Bull)', body: 'Big singles 15–19: drop 20 & add back (−19 = −20,+1; −18 = −20,+2; −17 = −20,+3)! On 90–95: Bull leaves 40–45 (same last digit), Outer 25 adds +5 → instant 60s FDI!' },
+      { icon: '🌉', title: 'Act 2 · Rule of 40 (+40) & Rule of 43 (+43)', body: 'Drop the leading 1! T20 → +40 works on ALL 101–170 (147 → 87, 115 → 55)! T19 → +43 (split as +40, then +3: 126 → 69)! Drops straight into the Golden 44!' },
+      { icon: '⚡', title: 'Act 3 · Two-T19 (114 / −14) & 3 T18 Starts', body: '"Two T19s = 114!" On 130, 134, 138, 142, 146, 150, 154, 164: subtract 14 from last 2 digits for your Double (146 − 14 = 32 → D16)! Learn T18 starts 122, 128, 108 cold!' },
+    ],
+    banter: {
+      who: 'trev',
+      label: 'Proud Dad (Trev) introduces Kev',
+      clipId: 'trev_intro_kev_proud',
+      text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows!",
+    },
+    ctaLabel: 'Step Up to Miss Rules & 101–170 →',
+    skipLabel: 'Skip Lesson (Already Learnt)',
+  },
+  LEVEL_8: {
+    id: 'LEVEL_8',
+    speaker: 'kev',
+    introLead: {
+      who: 'trev',
+      clipId: 'trev_intro_kev_proud_2',
+      text: "Oi Kev, step up to the oche, son! Honestly mate, sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows! Show 'em how the sums work, boy!",
+    },
+    tag: 'LEVEL 8 · KEV EXPLAINS BOARD MANAGEMENT & BOGEYS',
+    title: 'Board Management: Darts-in-Hand, Splash Traps & Bogeys',
+    clipId: 'kev_lesson_l8_tactics',
+    quote: "Right, boss prep before 501! Track your darts in hand, audit all five big trebles on 101–109 so stray wires never strand you, know the 7 bogeys with the 147 snooker trick, and throw Teen Cover in the middle game!",
+    purpose: 'Master tactical matchcraft BEFORE Championship 501 so you never waste a visit on a dead leave, stray splash trap, or bogey number.',
+    cards: [
+      { icon: '✋', title: 'Act 1 · Darts-in-Hand (Sod\'s Law) & <70 Rule', body: '1 dart left on 62–70? Bin the FDI → T10 Hub (62→D16, 66→D18, 70→D20)! Always drop <70 (88/129 1d → T20). Bottom-wire double-double on 76 (D18 D20) & 64 (D16 D16)!' },
+      { icon: '🛡️', title: 'Act 2 · 5-Treble Splash Audits (101–129)', body: 'Mandatory T20 exceptions: 129/126/123/119 → T19; 128/122 → T18! On 101–109 (3 darts), check BOTH neighboring singles (104 → T19/T16, NEVER T18 S1→103; 101 → T20, NEVER T17 S2→99)!' },
+      { icon: '🚧', title: 'Act 3 · 7 Bogeys (147 Trick) & Teen Cover', body: 'In the 160s, 147 snooker break = 161, 164, 167 (+160/170) are sweet; 159, 162, 163, 165, 166, 168, 169 are BOGEYS! On 220s/260s/300s, throw Teen Cover S(10+d) → 170 (NEVER 25 on 228/268/308 → 163)!' },
+    ],
+    banter: {
+      who: 'bev',
+      label: 'Bev from the bar',
+      clipId: 'bev_voice_roast_trev_1',
+      text: "Don't listen to Trevor acting big, love — he couldn't hit double one with a shovel! You're doing lovely, sweetheart!",
+    },
+    ctaLabel: 'Step Up to Board Management →',
+    skipLabel: 'Skip Lesson (Already Learnt)',
+  },
+  LEVEL_9: {
+    id: 'LEVEL_9',
     speaker: 'trev',
-    tag: 'FINAL LEVEL 7 · CHAMPIONSHIP 501',
+    tag: 'FINAL LEVEL 9 · CHAMPIONSHIP 501',
     title: 'Full 501 Match, Board IQ & Match-Dart Nerves',
     clipId: 'lesson_l7',
     quote: "Match night at the oche, mate! Chalk your throws, mark your rival on the slate, hit Deep Breath [S] when the knees start knocking on a winning double — me, Bev and Kev are all watching!",
-    purpose: 'Put memorised doubles/trebles, fast counting, the Golden 44, and board management to work under real 501 match pressure.',
+    purpose: 'Put every level (0–8) together under real 501 match pressure — memorised beds, fast Croupier counting, the Golden 44, and pro board management.',
     cards: [
       { icon: '📝', title: 'Chalk, Mark Rival & Pre-Calc', body: 'Add your visit, subtract with round hops, mark your rival\'s 3 darts for ⚡ MARKER FLOW, and pre-calc 101–170 checkouts off the oche!' },
       { icon: '🫁', title: 'Hold Your Nerve on Final Doubles', body: 'Going for a winning double or 180? Feel the heartbeat & tunnel vision kick in — tap 🫁 Deep Breath [S] once per visit to exhale, drop your BPM to 74, and pin the double!' },
