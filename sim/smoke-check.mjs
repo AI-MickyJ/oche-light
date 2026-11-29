@@ -177,7 +177,7 @@ async function run() {
   for (const domId of ['aim-row-focus', 'aim-row-horiz', 'aim-row-vert', 'aim-f-needle', 'aim-h-needle', 'aim-v-needle', 'aim-flow-pill', 'aim-low-lbl', 'aim-high-lbl', 'aim-tac-row', 'aim-lie-pill', 'aim-bias-btn', 'aim-nerve-pill', 'aim-breath-btn', 'mfinish-pill', 'hand-darts', 'hand-darts-fan', 'trev-theater', 'theater-trev-img', 'theater-hero-badge', 'theater-banter', 'theater-banter-btn', 'theater-go', 'theater-skip', 'trev-speaker-name', 'w-tour', 'chalk-assist', 'chalk-assist-btn', 'np-eq', 'np-val', 'np-autocall-btn', 'intro-skip-btn', 'briefing-demo']) {
     assert(idxHtml.includes(`id="${domId}"`), `Missing DOM element #${domId}`);
   }
-  assert(!idxHtml.includes('dartRackGroup') && !idxHtml.includes('matRound') && !idxHtml.includes('matSquare'), 'Weird glowing cabinet dart rack & unreadable white beer mats should remain removed');
+  assert(!idxHtml.includes('dartRackGroup') && !idxHtml.includes('matRound') && !idxHtml.includes('matSquare') && !idxHtml.includes('brassCup') && !idxHtml.includes('pintGlass') && !idxHtml.includes('pintFoam'), 'Legacy cabinet dart rack, beer mats & stray bottom cups should remain removed');
   assert(idxHtml.includes('recordsPlaqueMesh') && idxHtml.includes('function renderHandDarts'), 'Missing 3D brass records plaque or Darts-in-Hand widget');
   assert(idxHtml.includes('playGolden44Chime') && idxHtml.includes('formatRichPubText') && idxHtml.includes('golden-44-glint'), 'Missing Golden 44 highlight & chime system');
   assert(fs.existsSync(path.join(ROOT, 'assets', 'hand_cradle.png')), 'Missing assets/hand_cradle.png anatomical 5-digit hand sprite');
@@ -376,20 +376,37 @@ async function run() {
   assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, 0.0, 0.99, mCfg).bed.code === 'MISS', 'Sector Combo throw way high -> MISS (0)');
   assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, 0.0, -0.92, mCfg).bed.code === '25', 'Sector Combo throw low -> 25');
   assert(engine.computeSectorComboThrowDrop(t20Bed, t20Pt, fGreen, 0.0, -0.99, mCfg).bed.code === 'BULL', 'Sector Combo throw way low -> BULL');
-  assert(idxHtml.includes('id="sector-combo-bar"') && idxHtml.includes('id="sc-throw-row"'), 'Missing Target-Sector Combo HUD controls');
+  assert(idxHtml.includes('id="sector-combo-bar"') && idxHtml.includes('id="sc-throw-row"') && idxHtml.includes('data-sct="switch"'), 'Missing Target-Sector & Cover-Shot Switch Combo HUD controls');
 
-  // East London Pub Family Voice Pack verification (223 Qwen3-TTS clips: Trev, genuine Essex Bev & Kev!)
+  // Phase 12: Cover-Shot Switch Combos (20 -> 19 -> 18 / 17 High-to-Low Switching!)
+  assert(engine.SWITCH_COMBO_ROUTES.length === 4 && engine.SWITCH_COMBO_ROUTES[0].route.join(',') === '20,19,18', 'Expected 4 SWITCH_COMBO_ROUTES led by 20->19->18');
+  const swRng = engine.createSeededRng(20261201);
+  const swSeenRoutes = new Set();
+  const swSeenRings = new Set();
+  for (let i = 0; i < 300; i++) {
+    const sv = engine.generateSwitchComboVisit({ rng: swRng });
+    assert(sv.isSwitch && sv.route.length === 3 && sv.darts.length === 3 && sv.dartCoords.length === 3, 'Switch combo visit shape');
+    assert(sv.darts.reduce((s, c) => s + engine.bedValue(c), 0) === sv.total, `Switch combo total mismatch on ${sv.darts.join('+')}`);
+    swSeenRoutes.add(sv.route.join('->'));
+    for (const c of sv.darts) swSeenRings.add(engine.parseBedCode(c).ring);
+  }
+  assert(swSeenRoutes.has('20->19->18') && swSeenRoutes.has('20->19->17') && swSeenRoutes.has('19->18->17'), `Expected switch routes incl. 17 variants (got ${[...swSeenRoutes].join(', ')})`);
+  for (const r of ['T', 'S', 'D', 'MISS', '25', 'BULL']) {
+    assert(swSeenRings.has(r), `Switch Combo generator must produce ring "${r}"`);
+  }
+
+  // East London Pub Family Voice Pack verification (225 Qwen3-TTS clips: Trev, genuine Essex Bev & Kev!)
   const voiceDir = path.join(ROOT, 'assets', 'trev_voice');
   const manifestPath = path.join(voiceDir, 'manifest.json');
   assert(fs.existsSync(manifestPath), 'Missing assets/trev_voice/manifest.json');
   const voiceManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const clipIds = Object.keys(voiceManifest.clips || {});
-  assert(clipIds.length >= 223, `Expected >=223 Trev/Bev/Kev studio clips (got ${clipIds.length})`);
+  assert(clipIds.length >= 225, `Expected >=225 Trev/Bev/Kev studio clips (got ${clipIds.length})`);
   const bevClips = clipIds.filter(id => id.startsWith('bev_'));
   const kevClips = clipIds.filter(id => id.startsWith('kev_'));
   assert(bevClips.length >= 38, `Expected >=38 Bev banter & voice clips (got ${bevClips.length})`);
-  assert(kevClips.length >= 42, `Expected >=42 Kev boffin voice clips (got ${kevClips.length})`);
-  const phase11Clips = ['intro_menu_tour', 'lesson_l0', 'lesson_l1', 'lesson_l2', 'kev_lesson_l3_croupier', 'kev_lesson_l4', 'kev_lesson_l5_below60', 'kev_lesson_l6_g44', 'kev_lesson_l7_bridges', 'kev_lesson_l8_tactics', 'lesson_l7', 'trev_handover_nervous', 'bev_voice_marbella_gt', 'trev_reply_sangria', 'bev_reply_straw', 'trev_call_bev_calm', 'bev_voice_tilt_seagull', 'trev_reply_back_bar', 'bev_voice_wire_dart3', 'bev_voice_inside_halve', 'bev_voice_odd_leave', 'bev_voice_miss_honest', 'bev_voice_breath_pin', 'bev_voice_kev_frosties', 'bev_voice_kev_jumper', 'kev_reply_mum_regulars', 'bev_voice_kev_t14', 'kev_sector_combos', 'trev_sector_combos'];
+  assert(kevClips.length >= 43, `Expected >=43 Kev boffin voice clips (got ${kevClips.length})`);
+  const phase11Clips = ['intro_menu_tour', 'lesson_l0', 'lesson_l1', 'lesson_l2', 'kev_lesson_l3_croupier', 'kev_lesson_l4', 'kev_lesson_l5_below60', 'kev_lesson_l6_g44', 'kev_lesson_l7_bridges', 'kev_lesson_l8_tactics', 'lesson_l7', 'trev_handover_nervous', 'bev_voice_marbella_gt', 'trev_reply_sangria', 'bev_reply_straw', 'trev_call_bev_calm', 'bev_voice_tilt_seagull', 'trev_reply_back_bar', 'bev_voice_wire_dart3', 'bev_voice_inside_halve', 'bev_voice_odd_leave', 'bev_voice_miss_honest', 'bev_voice_breath_pin', 'bev_voice_kev_frosties', 'bev_voice_kev_jumper', 'kev_reply_mum_regulars', 'bev_voice_kev_t14', 'kev_sector_combos', 'trev_sector_combos', 'kev_switch_combos', 'trev_switch_champagne'];
   for (const p11 of phase11Clips) {
     assert(p11 in voiceManifest.clips, `Missing family clip "${p11}" in manifest.json`);
   }

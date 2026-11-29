@@ -1224,6 +1224,18 @@
       "text": "Proper pub visit that, mate \u2014 strays, doubles, wire misses and bullseyes all in the mix! Counted it like a seasoned East End marker!",
       "speaker": "trev",
       "bytes": 50540
+    },
+    "kev_switch_combos": {
+      "file": "assets/trev_voice/kev_switch_combos.mp3",
+      "text": "Cover-Shot Switches! Twenty down to nineteen, then eighteen or seventeen! Follow the gold circle around the clock \u2014 snap the two biggest darts together first, like treble twenty plus treble nineteen equals one-one-seven, and use plus twenty minus two or three for those sneaky eighteens and seventeens!",
+      "speaker": "kev",
+      "bytes": 133100
+    },
+    "trev_switch_champagne": {
+      "file": "assets/trev_voice/trev_switch_champagne.mp3",
+      "text": "Lovely cover shooting, mate \u2014 high to low right across the board and counted it without breaking sweat! Proper league player stuff!",
+      "speaker": "trev",
+      "bytes": 51308
     }
   },
   "cast": {

@@ -195,3 +195,19 @@
 - `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `80` verified exports from `./src/engine.mjs?v=13`, **223 MP3 clips / 233 wired refs**, 400-visit Monte Carlo check confirming all rings `T/S/D/MISS/25/BULL` + wild `±2` `12/18` on `20`, and wide `You Throw` sweep covering `T20/12/18/D20/MISS/25/BULL`).
 - `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (zero regression).
 - Live Desktop (`1440×900`) browser QA: PASS (`0` console/page/network errors; verified Arcade Drills card, zero HUD overlap with green brass oche lamp, gold outer-ring target switching `Rnd`/`20`/`19`, `Snap Known Pair [Tab]` + pip progression, and live 3-dart `You Throw` capturing real `S18` `±2` wild stray & `Miss (0)` off-board throws before opening `PUB TILL`).
+
+
+## Phase 12 — Level 3 Cover-Shot Switch Combos (`20 → 19 → 18` / `17`) & Clean Lower Cabinet Framing (`exp/phase12-switch-combos`)
+- **Clean Lower Cabinet Framing (Removed Stray Bottom Cups):** Removed the unused `pubShelf`, `brassCup`, `pintGlass`, and `pintFoam` 3D meshes that poked half-cropped behind the bottom HUD/feedback bar, leaving clean Victorian brick wall and unobstructed framing around the brass **`THE OCHE LIGHT · PUB RECORDS · EST. 1894`** plaque.
+- **High-to-Low Cover-Shot Switch Combos (`SWITCH_COMBO_ROUTES`, `pickSwitchComboRoute`, `generateSwitchComboVisit` in `src/engine.mjs`):**
+  - Models real high-to-low board-switching visits across 4 weighted routes: **`65%` `20 → 19 → 18`**, **`15%` `20 → 19 → 17`**, **`10%` `20 → 18 → 17`**, and **`10%` `19 → 18 → 17`**, applying full 2D dispersion (`T`/`S`, `±1`/`±2` wild strays, Doubles, off-board `MISS=0`, `25` Outer Bull, `BULL`) independently to each of the 3 target stops.
+  - Added the **`20→18`** inline pill inside Level 3's `#sector-combo-bar` (`Mix | Rnd | 20→18 | 20 | 19 | 18 | 17 | 16 | 15`), a top-of-list **Arcade Drills** shortcut (**`🔀 Cover-Shot Switch Combos (20 → 19 → 18 / 17)`**), `High Singles Pair` (`17..20`) recognition in `buildCroupierSnap()`, and `22%` interleaving into Level 3 Act 3 Cold Mix.
+  - **Both Playable Modes:**
+    - **`🤖 Machine`:** Throws 3 staggered darts across the 3 beds, circles all 3 outer-ring numbers (`Gold` Stop 1, `Copper` Stop 2, `Blue` Stop 3), and pairs with `PUB TILL` + `Snap Known Pair [Tab]`.
+    - **`🎯 You Throw`:** Always switches Dart 1 → Dart 2 → Dart 3 across the route — a pulsing gold circle hops live from Stop 1 → Stop 2 → Stop 3 with dim preview rings on remaining stops, **`Aim T19 Next [Space]`** / **`Aim T18 Next [Space]`** / **`Aim T17 Next [Space]`** auto-locks each next target treble, the running total stays hidden while throwing, and **`PUB TILL`** pops open automatically once Dart 3 lands.
+- **225-Clip Studio Voice Pack (`?v=10`):** Added `kev_switch_combos.mp3` & `trev_switch_champagne.mp3` (**225 total Qwen3-TTS clips**, `0` missing refs).
+
+### Phase 12 Verification
+- `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `83` verified exports from `./src/engine.mjs?v=14`, **225 MP3 clips / 236 wired refs**, zero `brassCup`/`pintGlass`/`pintFoam` meshes, 300-visit Monte Carlo check confirming `20->19->18`, `20->19->17`, `19->18->17` routes & all rings `T/S/D/MISS/25/BULL`).
+- `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (1,200 bot matches + 7,200 human-sim legs + 10,800 match-dart nerve throws, zero regression).
+- Live Desktop (`1440×900`) browser QA: PASS (`0` console/page/network errors; verified `225 Qwen3-TTS Studio clips!` in Career, Arcade Drills `🔀 Cover-Shot Switch Combos` card jump-in, `20→18` Machine mode with 3 outer-ring circles + `Snap Known Pair [Tab]` + pip progression, `🎯 You Throw` live gold-ring hopping `20 → 19 → 18` + `Aim T19/T18 Next [Space]` + automatic `PUB TILL` grading, and clean lower cabinet framing with zero stray bottom cups).
