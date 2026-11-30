@@ -621,8 +621,8 @@
   /* Coach Trev's Optional 6-Step Interactive Tutorial Banner & Live UI Spotlights */
   body.tut-active .prompt-plate { display: none !important; }
   .tut-banner {
-    display: none; flex-direction: column; align-items: center; gap: 5px;
-    padding: 7px 14px 8px; text-align: center; min-width: 310px; max-width: min(650px, 53vw);
+    display: none; flex-direction: column; align-items: center; gap: 4px;
+    padding: 6px 13px 7px; text-align: center; min-width: 240px; flex: 0 0 auto; width: min(640px, 52vw); max-width: min(640px, 52vw);
     border-color: rgba(250, 212, 122, 0.85);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.78), 0 0 24px rgba(242, 192, 88, 0.30);
     background:
@@ -633,6 +633,16 @@
       linear-gradient(180deg, rgba(44, 29, 16, 0.97) 0%, rgba(24, 16, 11, 0.98) 100%);
   }
   body.tut-active .tut-banner { display: flex; }
+  /* Keep Double Top (D20) 100% unobstructed on shorter or narrower windows during interactive board steps! */
+  @media (max-width: 1180px), (max-height: 760px) {
+    .tut-banner { padding: 5px 10px 5px; gap: 3px; }
+    .tut-headline { font-size: 11.4px; line-height: 1.2; }
+    .tut-btn { padding: 3px 9px; font-size: 9.8px; }
+    body.tut-step-board #brand-plate,
+    body.tut-step-board .right-stack { display: none !important; }
+    body.tut-step-board .hud-top { justify-content: center; }
+    body.tut-step-board .tut-banner { flex: 0 0 auto; width: min(540px, 94vw); max-width: min(540px, 94vw); height: auto; }
+  }
   .tut-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; flex-wrap: wrap; font-family: var(--font-mono); font-size: 9.5px; }
   .tut-badge {
     padding: 2px 7px; border-radius: 99px; font-weight: 800; letter-spacing: 0.45px; text-transform: uppercase;
@@ -1601,9 +1611,14 @@
     .prompt-plate { min-width: 0; max-width: none; width: 100%; padding: 6px 10px 6px; }
     .kev-demo-banner { min-width: 0; max-width: none; width: 100%; padding: 6px 10px 6px; }
     .kev-demo-headline { font-size: 11.5px; }
-    .tut-banner { min-width: 0; max-width: none; width: 100%; padding: 6px 10px 6px; }
-    .tut-headline { font-size: 11.5px; }
+    .tut-banner { flex: 0 0 auto; min-width: 0; max-width: none; width: 100%; height: auto; padding: 5px 9px 5px; gap: 3px; }
+    .tut-headline { font-size: 11px; line-height: 1.22; }
     .tut-pin { display: none !important; }
+    /* On mobile tutorial (except Step 2 Controls spotlight), collapse top-left/right chrome so Double Top (D20) is 100% unobstructed! */
+    body.tut-active:not(.tut-step-controls) #brand-plate,
+    body.tut-active:not(.tut-step-controls) .right-stack { display: none !important; }
+    body.tut-step-board .trev-bubble { max-height: 62px; font-size: 10.5px; padding: 5px 8px; }
+    body.tut-step-board .trev-stage { width: 58px; height: 64px; }
     .score-big { font-size: 25px; }
     .prompt-task { font-size: 12px; max-width: none; }
     .right-stack { flex-direction: column; align-items: stretch; width: 100%; gap: 4px; }
@@ -5624,7 +5639,7 @@ class StudioClipEngine {
       try {
         if (!audio.ctx) audio.unlock();
         if (!audio.ctx) return null;
-        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=12`);
+        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=13`);
         if (!resp.ok) return null;
         const ab = await resp.arrayBuffer();
         const buf = await audio.ctx.decodeAudioData(ab.slice(0));
@@ -8178,6 +8193,8 @@ function renderTutorialStep(idx) {
   if (state.tutorialTimer) { clearTimeout(state.tutorialTimer); state.tutorialTimer = null; }
   state.tutorialIdx = idx;
   state.tutorialStep = step;
+  document.body.classList.toggle('tut-step-controls', step.id === 'controls');
+  document.body.classList.toggle('tut-step-board', step.mode === 'click_bed' || step.mode === 'numpad' || step.mode === 'aim_throw');
   cancelAimGauge();
   showNumpad(false);
   applyTutorialSpotlights(step);
@@ -8329,7 +8346,7 @@ function stopTrevTutorial(targetStage = null, { skipReload = false } = {}) {
   if (state.tutorialTimer) { clearTimeout(state.tutorialTimer); state.tutorialTimer = null; }
   state.tutorialActive = false;
   state.tutorialStep = null;
-  document.body.classList.remove('tut-active');
+  document.body.classList.remove('tut-active', 'tut-step-controls', 'tut-step-board');
   clearTutorialSpotlights();
   cancelAimGauge();
   showNumpad(false);
@@ -13583,6 +13600,17 @@ canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
     if (aimGauge.active) { releaseAimGauge(); return; }
+    if (e.pointerType === 'touch') {
+      state.isTouch = true;
+      touchAim.active = true;
+      touchAim.pointerId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      const hit = raycastBoard(e.clientX, e.clientY);
+      touchAim.hit = hit;
+      updateHoverBed(hit ? hit.bed : null);
+      updateTouchAimPill(e.clientX, e.clientY, hit);
+      return;
+    }
     const hit = raycastBoard(e.clientX, e.clientY);
     if (hit && hit.bed) handleTutorialBoardClick(hit.bed, hit.pt);
     return;
@@ -13635,7 +13663,8 @@ canvas.addEventListener('pointerup', (e) => {
   const finalHit = raycastBoard(e.clientX, e.clientY) || touchAim.hit;
   hideTouchAimPill();
   if (finalHit && finalHit.bed) {
-    handleBoardClick(finalHit.bed, finalHit.pt);
+    if (state.tutorialActive) handleTutorialBoardClick(finalHit.bed, finalHit.pt);
+    else handleBoardClick(finalHit.bed, finalHit.pt);
   }
 });
 
@@ -14555,12 +14584,12 @@ function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
   if (w <= 780 || camera.aspect < 0.95) {
-    // Portrait / stacked-HUD viewport: fit board cleanly inside the vertical gap between top HUD & bottom controls!
-    const zByWidth = 8.25 / Math.max(0.41, camera.aspect);
-    const zMinVert = w <= 780 ? 12.8 : 11.4;
-    const zPortrait = Math.max(zMinVert, Math.min(20.5, zByWidth));
-    BASE_CAM.set(0.0, 0.42, zPortrait);
-    BASE_LOOK.set(0.0, 0.30, 0);
+    // Portrait / stacked-HUD viewport: fit board cleanly inside the vertical gap between top HUD & bottom controls (with extra top clearance for Double 20!)
+    const zByWidth = 8.45 / Math.max(0.41, camera.aspect);
+    const zMinVert = w <= 780 ? 13.4 : 11.6;
+    const zPortrait = Math.max(zMinVert, Math.min(21.0, zByWidth));
+    BASE_CAM.set(0.0, 0.62, zPortrait);
+    BASE_LOOK.set(0.0, 0.48, 0);
   } else {
     // Landscape / Desktop: symmetrical framing showing glowing green brass oche lamp below top HUD, Left Coaching Slate, 3D Dartboard, Right Score Slate & bottom Brass Pub Records Plaque!
     const aspectPad = Math.max(0, 1.62 - camera.aspect) * 3.8;
