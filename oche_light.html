@@ -7325,12 +7325,14 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
       on180Dart ? '❤️ 180 DART! BREATHE!' : rivalLow ? '❤️ MATCH DART · RIVAL SITTING!' : '❤️ MATCH DART! BREATHE!',
       { x: pt.x, y: pt.y + 0.25, style: 'gold' }
     );
-    if (!state.ghostMode && mode === 'finish' && !mastery.data.bevFinishingIntroDone) {
+    const strugglingDoubles = (state.missedDoubleStreak || 0) >= 2;
+    if (!state.ghostMode && onMatchDart && strugglingDoubles && !mastery.data.bevFinishingIntroDone) {
       state.lastNerveVoiceAt = now;
       trev.triggerBevFinishingHandover();
     } else if (!state.ghostMode && now - (state.lastNerveVoiceAt || 0) > 14000) {
       state.lastNerveVoiceAt = now;
-      if (mastery.data.metBev && Math.random() < 0.75) {
+      if (onMatchDart && strugglingDoubles) {
+        trev.unlockCast('bev');
         trev.say("Deep breath, darling! Ignore the noisy lot at the bar — steady hand, pin that double, and the next gin's on Trevor!", {
           speaker: 'bev', mood: 'cheer', holdMs: 2800, speak: true, clipId: 'bev_voice_nerves',
         });
@@ -11047,19 +11049,40 @@ function completeMissedFinish(ch, res, routeLabel = 'Route') {
     state.sessionLog.push({ ok: false, label: `${formatShotLogEntry(ch)} (${res.outcome === 'bust' ? 'BUST' : 'Left ' + res.remLeft})` });
     if (state.sessionLog.length > 12) state.sessionLog.shift();
   }
-  state.missedDoubleStreak = Math.min(3, (state.missedDoubleStreak || 0) + 1);
+  state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+  const strugglingDoubles = state.missedDoubleStreak >= 2;
   if (res.outcome === 'bust') {
     audio.playPubGroan();
     spawnCallout('💥 BUST! (ROUTE ✓)', { x: 0, y: 0.30, style: 'warn' });
-    trev.say("Oh, busted! Don't look at Trevor, love — he busted forty-two on our anniversary! Shake it off and smash the next visit!", {
-      speaker: 'bev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, clipId: 'bev_voice_bust',
-    });
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Oh, busted! Don't look at Trevor, love — he busted forty-two on our anniversary! Shake it off and smash the next visit!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, clipId: 'bev_voice_bust',
+        });
+      }
+    } else {
+      trev.sayDeck('bust', { speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true });
+    }
   } else {
     audio.playPubGasp();
     spawnCallout(`ROUTE ✓ · LEFT ${res.remLeft}`, { x: 0, y: 0.30, style: 'warn' });
-    trev.say("Unlucky, love — your maths route was spot-on, the wire just didn't play fair this visit. Shake it off, next one's yours!", {
-      speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_miss_honest',
-    });
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Unlucky, love — your maths route was spot-on, the wire just didn't play fair this visit. Shake it off, next one's yours!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_miss_honest',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
   }
   renderChalkboard({
     header: res.outcome === 'bust' ? 'ROUTE ✓ · BUST!' : 'ROUTE ✓ · MISSED DOUBLE',
@@ -11079,6 +11102,7 @@ function completeMissedFinish(ch, res, routeLabel = 'Route') {
 // Unified Live Real-Darts Follow-Through for Match-Finish Throw (Dart 2 -> Dart 3 Retry / Live Halve / Odd Leave / Pin / Honest Miss!)
 function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, onPinned }) {
   if (res.outcome === 'pinned') {
+    const wasStruggling = (state.missedDoubleStreak || 0) >= 2;
     state.missedDoubleStreak = 0;
     mastery.data.xp = (mastery.data.xp || 0) + 15;
     mastery.save();
@@ -11086,7 +11110,7 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
     spawnBurst(dropXY.x, dropXY.y, 'gold');
     spawnCallout(`🎯 PINNED ${res.landedCode}! +15 XP`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'gold' });
     onPinned();
-    if (usedBreath && mastery.data.metBev) {
+    if (wasStruggling && mastery.data.metBev) {
       trev.say("Yes! Look at that — cool as a cucumber! See, Trevor? Calm and steady — not waving your arms about like a man directing traffic at Heathrow!", {
         speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_breath_pin',
       });
@@ -11095,7 +11119,8 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
   }
 
   if (res.outcome === 'outside_retry') {
-    state.missedDoubleStreak = Math.min(3, (state.missedDoubleStreak || 0) + 1);
+    state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+    const strugglingDoubles = state.missedDoubleStreak >= 2;
     ch.recoveryMode = 'live_double';
     audio.playPubGasp();
     spawnCallout(`😱 WIRED ${res.nextTarget} · DART 3 LEFT!`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'warn' });
@@ -11111,15 +11136,27 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
       ],
     });
     setFeedback(`Right on the wire! 1 dart still in hand — click ${res.nextTarget} to go again!`, 'warn');
-    trev.say("Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Hit Deep Breath, straight glass, steady hand — go again!", {
-      speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
-    });
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Hit Deep Breath, straight glass, steady hand — go again!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
     updateHudStats();
     return;
   }
 
   if (res.outcome === 'live_halve') {
-    state.missedDoubleStreak = Math.min(3, (state.missedDoubleStreak || 0) + 1);
+    state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+    const strugglingDoubles = state.missedDoubleStreak >= 2;
     state.remainingScore = res.remLeft;
     ch.recoveryMode = 'live_double';
     ch.usedFdi = false;
@@ -11139,15 +11176,27 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
       ],
     });
     setFeedback(`Dropped inside into ${res.landedCode}! Halve cleanly to ${res.nextTarget} (${res.remLeft}) with Dart 3!`, 'warn');
-    trev.say("Dropped inside, no drama at all, sweetheart! Half it cleanly — you've still got your third dart in hand to pin the new double!", {
-      speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_inside_halve',
-    });
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Dropped inside, no drama at all, sweetheart! Half it cleanly — you've still got your third dart in hand to pin the new double!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_inside_halve',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
     updateHudStats();
     return;
   }
 
   if (res.outcome === 'odd_setup') {
-    state.missedDoubleStreak = Math.min(3, (state.missedDoubleStreak || 0) + 1);
+    state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+    const strugglingDoubles = state.missedDoubleStreak >= 2;
     state.remainingScore = res.remLeft;
     ch.recoveryMode = 'odd_setup';
     ch.usedFdi = false;
@@ -11167,9 +11216,20 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
       ],
     });
     setFeedback(`Dropped into ${res.landedCode} (${res.remLeft} odd) — tap an odd single with Dart 3 to save a double!`, 'warn');
-    trev.say("Ooh, dropped inside to an odd number — no panic, love! Tap an odd single with your last dart to leave a lovely fat double for when you come back!", {
-      speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_odd_leave',
-    });
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Ooh, dropped inside to an odd number — no panic, love! Tap an odd single with your last dart to leave a lovely fat double for when you come back!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_odd_leave',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
     updateHudStats();
     return;
   }
@@ -11356,7 +11416,7 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     elRelockPill.classList.remove('visible');
     ch.noPeekFdi = null;
     if (wasMatchDoubleAttempt) {
-      state.missedDoubleStreak = Math.min(3, (state.missedDoubleStreak || 0) + 1);
+      state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
       audio.playPubGasp();
     } else {
       audio.playPubGroan();
@@ -11367,11 +11427,20 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     m.playerRows = m.playerRows || [{ scored: null, rem: 501 }];
     m.playerRows.push({ scored: 'BUST', rem: ch.startScore });
     setFeedback(`BUST! ${bedPretty(landed.code)} on ${remBefore} — score stays ${ch.startScore}!`, 'warn');
-    if (wasMatchDoubleAttempt) {
+    if (wasMatchDoubleAttempt && state.missedDoubleStreak >= 2) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Oh, busted! Don't look at Trevor, love — he busted forty-two on our anniversary! Shake it off and smash the next visit!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, clipId: 'bev_voice_bust',
+        });
+      }
+    } else if (wasMatchDoubleAttempt) {
       trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
-        mood: 'wince', holdMs: 2600, speak: true, clipId: 'nerve_wire_gasp',
+        speaker: 'trev', mood: 'wince', holdMs: 2600, speak: true, clipId: 'nerve_wire_gasp',
       });
-    } else if (Math.random() < 0.45) {
+    } else if (mastery.data.metBev && Math.random() < 0.35) {
       trev.sayExchange([
         { who: 'bev', mood: 'wince', holdMs: 3200, clipId: 'bev_voice_bust', txt: "Oh, busted! Don't look at Trevor, love — he busted 42 on our anniversary! Shake it off and smash the next visit!" },
         { who: 'trev', mood: 'wince', holdMs: 2400, clipId: 'trev_reply_bev', txt: "Oi, watch it Bev! That 42 bust on our anniversary was a dodgy dart flight and you know it!" },
@@ -11434,12 +11503,23 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
 
   // Match-Dart Wire Agony: missed a winning double without busting (outside wire or inside single)!
   if (wasMatchDoubleAttempt) {
-    state.missedDoubleStreak = Math.min(3, (state.missedDoubleStreak || 0) + 1);
+    state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
     audio.playPubGasp();
     spawnCallout(landed.code === 'MISS' ? '😱 OOOOOH! OUTSIDE WIRE!' : `😱 OOOOOH! INSIDE ${landed.code}!`, { x: dartPt.x, y: dartPt.y + 0.24, style: 'warn' });
-    trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
-      mood: 'wince', holdMs: 2600, speak: true, clipId: 'nerve_wire_gasp',
-    });
+    if (state.missedDoubleStreak >= 2) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Right on the wire, love — don't snatch at it! Hit Deep Breath, straight glass, steady hand — go again!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
   }
 
   // Clear prior No-Peek lock if player threw at double and missed without busting
