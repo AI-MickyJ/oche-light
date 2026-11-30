@@ -2613,6 +2613,7 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_0: {
     id: 'LEVEL_0',
     speaker: 'trev',
+    boardDemoId: 'kev_tip_board0',
     tag: 'LEVEL 0 · PURE BEGINNER WARM-UP (SKIPPABLE)',
     title: 'Meet the Board: Rings, Clock Map & Double-Out',
     clipId: 'lesson_l0',
@@ -2629,6 +2630,7 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_1: {
     id: 'LEVEL_1',
     speaker: 'trev',
+    boardDemoId: 'kev_memorise_doubles_heart',
     tag: 'LEVEL 1 · DOUBLES BY HEART',
     title: 'Doubles Both Ways: Learn Every Double by Heart',
     clipId: 'lesson_l1',
@@ -2651,21 +2653,22 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_2: {
     id: 'LEVEL_2',
     speaker: 'trev',
+    boardDemoId: 'kev_memorise_trebles_heart',
     tag: 'LEVEL 2 · TREBLES BY HEART',
-    title: 'Trebles Both Ways: Learn Every Treble by Heart',
+    title: 'Trebles Both Ways: The 10 Essential Trebles First',
     clipId: 'lesson_l2',
     quote: "Trebles all round the clock, pal! Just like doubles, you'll be tested both ways — clicking the treble for a called score, OR entering a lit treble's total in the number box. Watch out for T14 = 42!",
-    purpose: 'Learn the 10 Essential Trebles (T10, T12–T20) and full T1–T20 off by heart so 3-dart counting and checkouts happen without pausing to multiply.',
+    purpose: 'Master the 10 Essential Trebles (T10, T12–T20) BOTH ways in under 2 seconds first, then build out wire neighbors & the full clock.',
     cards: [
       { icon: '🎯', title: 'Test 1 · Find the Treble on the Board', body: 'I call a treble total (e.g. 57 or 51) → click the matching inner treble ring (T19 or T17) directly on the 3D board!' },
       { icon: '🔢', title: 'Test 2 · Enter the Total in the Number Box', body: 'A treble glows on the board (e.g. T14) → type its value (42) into the 3×4 Number Box (keyboard digits or click keys)!' },
-      { icon: '🧠', title: 'Kev\'s Rule: 10 Essential Trebles First!', body: 'Act 1 locks in the 10 Essential Trebles cold: T20=60, T19=57, T18=54, T17=51, T16=48, T15=45, T14=42, T13=39, T12=36, T10=30 — then wire neighbors & full clock!' },
+      { icon: '🧠', title: 'Kev\'s Rule: 10 Essential Trebles (<2s Both Ways!)', body: 'Start with just 10 trebles cold: T10=30, T12=36, T13=39, T14=42 (#1 tripwire!), T15=45, T16=48, T17=51, T18=54, T19=57, T20=60 — both T17→51 AND 51→T17!' },
     ],
     banter: {
       who: 'kev',
-      label: '🧠 Kev (Age 11) — Learn Trebles by Heart!',
+      label: '🧠 Kev (Age 11) — 10 Essential Trebles First!',
       clipId: 'kev_memorise_trebles_heart',
-      text: "Same rule for trebles — learn every treble from T1 to T20 off by heart! Knowing T17 = 51 and T14 = 42 instantly keeps your throwing rhythm unbroken and makes every 2-dart and 3-dart finish way easier! Even Dad tries... sort of!",
+      text: "Don't panic about all 20 trebles on day one! Start with the 10 Essential Trebles (T10, T12–T20) and know them BOTH ways in under 2 seconds — T17 ↔ 51 and T14 ↔ 42, the #1 tripwire!",
     },
     ctaLabel: 'Step Up to Level 2 →',
     skipLabel: 'Skip Intro (I Know Trebles)',
@@ -2673,6 +2676,7 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_3: {
     id: 'LEVEL_3',
     speaker: 'kev',
+    boardDemoId: 'kev_tip_croupier',
     introLead: {
       who: 'trev',
       clipId: 'trev_intro_kev_proud',
@@ -2699,6 +2703,7 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_4: {
     id: 'LEVEL_4',
     speaker: 'kev',
+    boardDemoId: 'kev_bogey_stat',
     introLead: {
       who: 'trev',
       clipId: 'trev_intro_kev_proud_2',
@@ -2707,11 +2712,11 @@ export const TREV_THEATER_LESSONS = {
     tag: 'LEVEL 4 · TREV INTRODUCES KEV · ROUND-HOP SUBTRACTION',
     title: '301 Countdown: Round-Hop Subtract & Chalk Flow',
     clipId: 'kev_lesson_l4',
-    quote: "Haha, nice try Dad! Level 4 is Round-Hop Subtraction and Bogey Watch. Never borrow digits in your head — knock a clean 100 or 60 off first, then add the spare back on! Faster chalking earns ⚡ IN FLOW wider sweet spots!",
+    quote: "Haha, nice try Dad! Level 4 is Round-Hop Subtraction and Bogey Watch. Never borrow digits in your head — knock a clean 100 or 60 off first, then add the spare back on! And from 179–189, throw Teen Cover to land on 170 (or 160 from 179)!",
     purpose: 'Master round-hop chalkboard subtraction BEFORE stepping into checkouts — earning ⚡ IN FLOW aim boosts for quick mental maths.',
     cards: [
       { icon: '➖', title: 'The Method: −100, +? / −60, +? Round Hop', body: 'Example: 241 − 85 → knock 100 off first (141), you took 15 too much, so add +15 back → 156! Press [Tab] on the Number Box to practise the hop live!' },
-      { icon: '⚡', title: 'Maths Flow → Wider Aim Sweet Spots', body: 'Fast, clean chalking keeps your arm in rhythm and unlocks ⚡ IN FLOW (+18% wider sweet spots on 3-Beat aim bars). Plus watch 179–189 for Teen Cover to leave 170!' },
+      { icon: '⚡', title: 'Maths Flow & Teen Cover Bogey Watch (179–189)', body: 'Fast chalking unlocks ⚡ IN FLOW (+18% wider sweet spots)! Plus watch 179–189: throw Teen Cover S(10+d) to land cleanly on 170 (182–189) or 160 (179 − S19 = 160)!' },
     ],
     banter: {
       who: 'trev',
@@ -2725,6 +2730,7 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_5: {
     id: 'LEVEL_5',
     speaker: 'kev',
+    boardDemoId: 'kev_tip_below60',
     introLead: {
       who: 'trev',
       clipId: 'trev_intro_kev_proud',
@@ -2733,10 +2739,10 @@ export const TREV_THEATER_LESSONS = {
     tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 DOUBLE SMITHS',
     title: 'Below-60 Double Formulas, 50 Playbook & Safe Wedges',
     clipId: 'kev_lesson_l5_below60',
-    quote: "Thanks Dad — though you still count on your fingers below 60! Don't subtract in your head — use the last-digit formulas (D16 −2, D18/D8 +4, D14/D4 +2, D12 +6), plus the 50 Playbook and 46/48 safe wedges!",
+    quote: "Thanks Dad — though you still count on your fingers below 60! Use the last-digit formulas (D16 −2 up to 52, D18/D8 +4, D14/D4 +2, D12 +6): Lower Half throws single 1–9, Upper Half sticks a 1 in front for 10–19!",
     purpose: 'Master every single-to-double setup below 60 (pure @yourdarts Stage 1) BEFORE moving up to 2-dart Golden 44 checkouts.',
     cards: [
-      { icon: '🔧', title: 'Last-Digit Formulas & Lower/Upper-Half Split', body: 'D20: read off 40 · D16: −2 (cap 52!) · All the 8s (D18 & D8): +4 (42 → S6, NOT S16!) · All the 4s (D14 & D4): +2 · D12: +6! Lower half = 1–9, upper half = 10–19!' },
+      { icon: '🔧', title: 'Last-Digit Formulas & Lower/Upper-Half Split', body: 'D20: off 40 · D16: −2 (hard cap 52! 33–41→1–9, 42–51→10–19) · All the 8s (D18/D8): +4 (watch 42 → S6, NOT S16!) · All the 4s (D14/D4): +2 · D12: +6!' },
       { icon: '🍕', title: 'The 50 Playbook & 46 / 48 Safe Wedges', body: 'On 50 (2–3 darts): T10 D10 (single 10 leaves Tops!) or aim-high S18 D16. On 46: 10/6 "Slice of Pizza" (S10→D18, S6→D20). On 48: 16/8 Real Estate (S8→D20, S16→D16)!' },
       { icon: '⚠️', title: '"Aim High" Anti-Bust & Bull/25 Traps', body: 'On 60, 56, 52 (S20) & 50 (S18), AIM HIGH above the treble wire so muscle memory doesn\'t bust you! And NEVER aim 25 on 41, 45, or 49 — hitting Bull busts!' },
     ],
@@ -2752,6 +2758,7 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_6: {
     id: 'LEVEL_6',
     speaker: 'kev',
+    boardDemoId: 'kev_rule_25',
     introLead: {
       who: 'trev',
       clipId: 'trev_intro_kev_proud_2',
@@ -2760,12 +2767,12 @@ export const TREV_THEATER_LESSONS = {
     tag: 'LEVEL 6 · KEV EXPLAINS THE GOLDEN 44 & 25/30/35 FDIS',
     title: 'The Golden 44: 5 Red Outlaws + Rules of 25, 30 & 35',
     clipId: 'kev_lesson_l6_g44',
-    quote: "Cheers Dad — though you still mix up 68! First we knock out the 5 Red Outlaws (73, 81, 83, 86, 93), then use last digit + 10 for your Treble and add to 25 (60s), 30 / Complement-to-10 (70s), or 35 (80s) for your Double!",
-    purpose: 'Master all 44 essential 2-dart checkouts (The Golden 44: 60–110 excl. 99) using the creator\'s Red / Yellow FDI / Green system & visual board links.',
+    quote: "Cheers Dad — though you still mix up 68! The Golden 44 is 60–100 minus 99 (only 2-digit 3-dart score!) plus 101/104/107/110! Knock out the 5 Red Outlaws first, then put a 1 in front of digits 1–9 — OR start on T20 for zero-endings like 70 & 90!",
+    purpose: 'Master all 44 essential 2-dart checkouts (The Golden 44) using Red Outlaws, Yellow FDIs (1–9 vs Zero-Ending Rule), Green "Say 60" wins & visual board links.',
     cards: [
-      { icon: '🔴', title: 'Knock Out the 5 Red Outlaws First!', body: 'No pattern — learn these 5 cold first so the rest feel easy: 73 (T19 D8) · 81 (T19 D12) · 83 (T17 D16) · 86 (T18 D16) · 93 (T19 D18)!' },
-      { icon: '🟡', title: 'Rule of 25 (60s) & Rule of 30 / Comp-10 (70s)', body: '60s (+70): last digit+10 = T, T+D = 25 (68 → T18 D7; single miss = 50 Bull!). 70s (72,74,75,76,78,79): T+D = 30 OR "10 − last digit" with a 1 in front (74 → 10−4=6 → D16; miss = 60)!' },
-      { icon: '🟢', title: 'Rule of 35 (80s), 95 FDI & Green Quick Wins', body: '80s (85,87,89,90): T+D = 35 (87 → T17 D18; miss = 70!). 95 = T15 Bull (miss 80)! Green: "Say 60" for T20 (84–98) & Bull Staircase (101/104/107/110)!' },
+      { icon: '🔴', title: 'Knock Out the 5 Red Outlaws First!', body: 'No formula — learn these 5 cold first: 73 (T19 D8) · 81 (T19 D12) · 83 (T17 D16) · 86 (T18 D16) · 93 (T19 D18)! Also note 71, 73 & 77 are NOT 70s FDIs!' },
+      { icon: '🟡', title: 'Rule of 25 (60s) & Rule of 30 / Comp-10 (70s)', body: 'Digits 1–9: put 1 in front for Treble (68→T18 D7, T+D=25, miss 50). Zero-Ending Rule (70/80/90/100/110, NOT 60): always start T20 (70→T20 D5, 20+5=25)! 70s (72,74,75,76,78,79): T+D=30 OR "10−d" + 1 in front (74→D16, 75=T15 D15, miss 60)!' },
+      { icon: '🟢', title: 'Rule of 35 (80s), 95 FDI & Green "Say 60"', body: '85/87/89 (put 1 in front) + Zero-Ending 90 (T20 D15): T+D=35, miss 70! 95 = T15 Bull (miss 80)! Green: "Say 60" for T20 (84/88/92/96/98) & Bull Staircase (101/104/107/110)!' },
     ],
     banter: {
       who: 'bev',
@@ -2779,6 +2786,7 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_7: {
     id: 'LEVEL_7',
     speaker: 'kev',
+    boardDemoId: 'kev_rule40_43',
     introLead: {
       who: 'trev',
       clipId: 'trev_intro_kev_proud',
@@ -2787,11 +2795,11 @@ export const TREV_THEATER_LESSONS = {
     tag: 'LEVEL 7 · KEV EXPLAINS MISS RULES & +40/+43 BRIDGES',
     title: 'The Miss Rule (−20 Add-Back) & 101–170 Bridges',
     clipId: 'kev_lesson_l7_bridges',
-    quote: "Haha, nice try Dad! First we nail the Miss Rule (drop 20 & add back, plus 90–95 Bull/25) — then drop the leading 1 and add +40 (T20), +43 (T19), or −14 after Two-T19 to land straight inside the Golden 44!",
+    quote: "Haha, nice try Dad! First we nail the Miss Rule (drop 20 & add back, plus 90–95 Bull/25) — then drop the leading 1 and add +40 (T20), +43 (+40 then +3 for T19), or −14 after Two-T19 to land straight inside the Golden 44!",
     purpose: 'Master single-miss recovery and collapse any 3-digit score (101–170) straight into a familiar Golden 44 or Below-60 finish.',
     cards: [
       { icon: '🎯', title: 'Act 1 · Miss Rule (−20 Add-Back & 90–95 Bull)', body: 'Big singles 15–19: drop 20 & add back (−19 = −20,+1; −18 = −20,+2; −17 = −20,+3)! On 90–95: Bull leaves 40–45 (same last digit), Outer 25 adds +5 → instant 60s FDI!' },
-      { icon: '🌉', title: 'Act 2 · Rule of 40 (+40) & Rule of 43 (+43)', body: 'Drop the leading 1! T20 → +40 works on ALL 101–170 (147 → 87, 115 → 55)! T19 → +43 (split as +40, then +3: 126 → 69)! Drops straight into the Golden 44!' },
+      { icon: '🌉', title: 'Act 2 · Rule of 40 (+40) & Rule of 43 (+40, +3)', body: 'Drop the leading 1! T20 → +40 works on ALL 101–170 (147 → 87, 115 → 55)! T19 → +43 (split as +40, then +3: 126 → 69)! Drops straight into the Golden 44!' },
       { icon: '⚡', title: 'Act 3 · Two-T19 (114 / −14) & 3 T18 Starts', body: '"Two T19s = 114!" On 130, 134, 138, 142, 146, 150, 154, 164: subtract 14 from last 2 digits for your Double (146 − 14 = 32 → D16)! Learn T18 starts 122, 128, 108 cold!' },
     ],
     banter: {
@@ -2811,6 +2819,7 @@ export const TREV_THEATER_LESSONS = {
   LEVEL_8: {
     id: 'LEVEL_8',
     speaker: 'kev',
+    boardDemoId: 'kev_tip_board_audit',
     introLead: {
       who: 'trev',
       clipId: 'trev_intro_kev_proud_2',
@@ -2824,7 +2833,7 @@ export const TREV_THEATER_LESSONS = {
     cards: [
       { icon: '✋', title: 'Act 1 · Darts-in-Hand (Sod\'s Law) & <70 Rule', body: '1 dart left on 62–70? Bin the FDI → T10 Hub (62→D16, 66→D18, 70→D20)! Always drop <70 (88/129 1d → T20). Bottom-wire double-double on 76 (D18 D20) & 64 (D16 D16)!' },
       { icon: '🛡️', title: 'Act 2 · 5-Treble Splash Audits (101–129)', body: 'Mandatory T20 exceptions: 129/126/123/119 → T19; 128/122 → T18! On 101–109 (3 darts), check BOTH neighboring singles (104 → T19/T16, NEVER T18 S1→103; 101 → T20, NEVER T17 S2→99)!' },
-      { icon: '🚧', title: 'Act 3 · 7 Bogeys (147 Trick) & Teen Cover', body: 'In the 160s, 147 snooker break = 161, 164, 167 (+160/170) are sweet; 159, 162, 163, 165, 166, 168, 169 are BOGEYS! On 220s/260s/300s, throw Teen Cover S(10+d) → 170 (NEVER 25 on 228/268/308 → 163)!' },
+      { icon: '🚧', title: 'Act 3 · 7 Bogeys (147 Trick) & Teen Cover', body: 'In the 160s, 147 snooker break = 161, 164, 167 (+160/170) are sweet; 159, 162, 163, 165, 166, 168, 169 are BOGEYS! On 220s/260s/300s, throw Teen Cover S(10+d) → 170 (179/219/259 → 160; NEVER 25 on 228/268/308 → 163)!' },
     ],
     banter: {
       who: 'bev',
@@ -2857,5 +2866,1247 @@ export const TREV_THEATER_LESSONS = {
     skipLabel: 'Skip Briefing — Throw Now',
   },
 };
+
+// Synchronized Live 3D Dartboard Walkthroughs ("Kev Shows It on the Board!")
+// Each beat fires at normalized progress `at` (0..1) of Kev's spoken studio clip (or defaultDurSec when muted).
+export const KEV_DEMO_GROUPS = {
+  LEVEL_0: [{ id: 'kev_tip_board0', label: 'Board Rings' }],
+  LEVEL_1: [{ id: 'kev_memorise_doubles_heart', label: 'Doubles & Halving' }],
+  LEVEL_2: [{ id: 'kev_memorise_trebles_heart', label: '10 Essential Trebles' }],
+  LEVEL_3: [
+    { id: 'kev_tip_croupier', label: 'Croupier Snap' },
+    { id: 'kev_switch_combos', label: '20→19→18 Switch' },
+  ],
+  LEVEL_4: [{ id: 'kev_bogey_stat', label: 'Bogeys & Teen Cover' }],
+  LEVEL_5: [
+    { id: 'kev_tip_below60', label: 'Below-60 Formulas' },
+    { id: 'kev_tip_safe_wedge', label: '46 / 48 / 50 Gems' },
+  ],
+  LEVEL_6: [
+    { id: 'kev_rule_25', label: 'Rule of 25' },
+    { id: 'kev_rule_30', label: 'Rule of 30 / Comp-10' },
+    { id: 'kev_rule_35', label: 'Rule of 35' },
+    { id: 'kev_tip_red5', label: '5 Red Outlaws' },
+  ],
+  LEVEL_7: [
+    { id: 'kev_tip_miss20', label: 'Miss Rule (−20)' },
+    { id: 'kev_rule40_43', label: '+40 / +43 Bridges' },
+    { id: 'kev_tip_two_t19', label: 'Two-T19 (−14)' },
+  ],
+  LEVEL_8: [
+    { id: 'kev_tip_sods', label: "Sod's Law (T10)" },
+    { id: 'kev_tip_board_audit', label: '5-Treble Traps' },
+    { id: 'kev_bogey_stat', label: '7 Bogeys' },
+  ],
+};
+
+export const KEV_BOARD_DEMOS = {
+  kev_rule_25: {
+    id: 'kev_rule_25',
+    title: 'Rule of 25 (61–69 + Zero-Ending 70)',
+    shortLabel: 'Rule of 25',
+    clipId: 'kev_rule_25',
+    defaultDurSec: 31.45,
+    captionText: "Rule of 25: On 61–69, put a 1 in front of the last digit for your Treble (68 → T18), then add to 25 for your Double (18+7=25 → D7)! On Zero-Ending 70 (any 0-ending except 60), start straight on T20 → D5 (20+5=25)! Single miss ALWAYS leaves 50 (Bull)!",
+    beats: [
+      {
+        at: 0.00, clear: true,
+        stepLabel: 'RULE OF 25 · 61–69 + 70',
+        headline: 'Digits 1–9: put a 1 in front · Zero-endings (70): start T20!',
+        overlays: {
+          numberRings: [11, 12, 13, 14, 15, 16, 17, 18, 19].map(s => ({ sector: s, color: 0xffd76a, opacity: 0.52, pulse: false })),
+        },
+        slate: {
+          header: 'KEV SHOWS · RULE OF 25',
+          big: 'T + D = 25',
+          sub: '61–69 (put 1 in front) + 70 (Zero Rule)',
+          lines: [
+            '1. 61–69: stick a 1 in front of last digit -> T11–T19',
+            '2. Partner to 25 -> your Double!',
+            '3. Zero-Ending Rule (70): ALWAYS starts T20!',
+          ],
+          footer: 'Watch the 3D board!',
+        },
+      },
+      {
+        at: 0.14, clear: true,
+        stepLabel: 'STEP 1/4 · 68 → T18',
+        headline: '68: last digit is 8 → put a 1 in front → T18 (54)!',
+        darts: [{ bed: 'T18', ringHex: 0xffd76a }],
+        overlays: {
+          numberRings: [{ sector: 18, color: 0xffd76a, opacity: 0.98, pulse: true }],
+          highlights: [{ code: 'T18', color: 0xffd76a, opacity: 0.56, pulse: true }],
+        },
+        callout: { text: '68 → 8 → T18 (54)', bed: 'T18', style: 'gold' },
+        slate: {
+          header: 'RULE OF 25 · EXAMPLE 68',
+          big: '68 → T18',
+          sub: 'Step 1: put 1 in front of 8 = 18',
+          lines: [
+            '• Works for digits 1–9 (61 → T11 ... 69 → T19)',
+            '• 68 ends in 8 -> open on T18 (54)',
+            '• Now find the partner to 25...',
+          ],
+        },
+      },
+      {
+        at: 0.36, clear: false,
+        stepLabel: 'STEP 2/4 · 18 + 7 = 25',
+        headline: '18 + 7 = 25 → Double 7 right across the wheel spoke!',
+        darts: [{ bed: 'D7', ringHex: 0x7ae09f }],
+        overlays: {
+          numberRings: [
+            { sector: 18, color: 0xffd76a, opacity: 0.96, pulse: false },
+            { sector: 7, color: 0x7ae09f, opacity: 0.98, pulse: true },
+          ],
+          highlights: [
+            { code: 'T18', color: 0xffd76a, opacity: 0.44 },
+            { code: 'D7', color: 0x7ae09f, opacity: 0.58, pulse: true },
+          ],
+          link: ['T18', 'D7'],
+          numberLink: { a: 18, b: 7, color: 0x9ed4f5 },
+        },
+        callout: { text: '18 + 7 = 25 → D7!', bed: 'D7', style: 'ok' },
+        slate: {
+          header: 'RULE OF 25 · 68 COMPLETE',
+          big: 'T18 · D7',
+          sub: '18 + 7 = 25 (54 + 14 = 68 ✓)',
+          lines: [
+            '• Visual link: T18 & D7 sit opposite on the SAME spoke!',
+            '• Next up: why 70 opens on T20 (Zero-Ending Rule)...',
+          ],
+        },
+      },
+      {
+        at: 0.60, clear: true,
+        stepLabel: 'STEP 3/4 · ZERO-ENDING 70',
+        headline: 'Ends in 0 (except 60) → ALWAYS starts T20! 20 + 5 = 25 → D5!',
+        darts: [{ bed: 'T20', ringHex: 0xffd76a }, { bed: 'D5', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: {
+          numberRings: [
+            { sector: 20, color: 0xffd76a, opacity: 0.98, pulse: true },
+            { sector: 5, color: 0x7ae09f, opacity: 0.98, pulse: true },
+          ],
+          highlights: [
+            { code: 'T20', color: 0xffd76a, opacity: 0.52 },
+            { code: 'D5', color: 0x7ae09f, opacity: 0.56 },
+          ],
+          link: ['T20', 'D5'],
+          numberLink: { a: 20, b: 5, color: 0x9ed4f5 },
+        },
+        callout: { text: '70 (0-Rule) → T20 D5!', bed: 'T20', style: 'gold' },
+        slate: {
+          header: 'ZERO-ENDING RULE (70/80/90/100/110)',
+          big: '70 → T20 D5',
+          sub: 'NOT "1 in front of 0" — Zero Rule!',
+          lines: [
+            '• Any finish ending in 0 (except 60) opens on T20!',
+            '• 70 -> T20 (60) + D5 (10) · 20 + 5 = 25 ✓',
+            '• Adjacent visual pair: 20 sits right next to 5!',
+          ],
+        },
+      },
+      {
+        at: 0.83, clear: true,
+        stepLabel: 'STEP 4/4 · MISS RULE = 50',
+        headline: 'Single slip (S18 or S20) ALWAYS leaves 50 (Bull) — zero peeking!',
+        darts: [{ bed: 'S18', ringHex: 0xf3cc7d }],
+        overlays: {
+          numberRings: [{ sector: 18, color: 0xf3cc7d, opacity: 0.85 }],
+          highlights: [
+            { code: 'S18', color: 0xf3cc7d, opacity: 0.44 },
+            { code: 'BULL', color: 0x7ae09f, opacity: 0.72, pulse: true },
+          ],
+          link: ['S18', 'BULL'],
+        },
+        callout: { text: '68 − S18 = 50 BULL!', bed: 'BULL', style: 'ok' },
+        slate: {
+          header: 'RULE OF 25 · SAFETY NET',
+          big: 'MISS → 50',
+          sub: '68 − 18 = 50 · 70 − 20 = 50',
+          lines: [
+            '• Every single slip on 61–70 leaves exact 50 (Bull)!',
+            '• Never pause to subtract mid-visit!',
+          ],
+          footer: 'Ready to try it live!',
+        },
+      },
+    ],
+  },
+
+  kev_rule_30: {
+    id: 'kev_rule_30',
+    title: 'Rule of 30 / Complement-to-10 (72–79)',
+    shortLabel: 'Rule of 30',
+    clipId: 'kev_rule_30',
+    defaultDurSec: 29.49,
+    captionText: "Rule of 30 & Complement-to-10 (72, 74, 75, 76, 78, 79 — NEVER 71, 73, 77!): Put 1 in front for Treble (74 → T14), then ask what last digit needs to make 10 & stick 1 in front (4→6 → D16; 14+16=30)! 75 = All the 15s (T15 D15)! Single miss ALWAYS leaves 60!",
+    beats: [
+      {
+        at: 0.00, clear: true,
+        stepLabel: 'RULE OF 30 · 72, 74, 75, 76, 78, 79',
+        headline: 'Works on even 70s + 75 & 79 — NEVER 71, 73, or 77!',
+        overlays: {
+          numberRings: [12, 14, 15, 16, 18, 19].map(s => ({ sector: s, color: 0xffd76a, opacity: 0.70, pulse: true })),
+        },
+        slate: {
+          header: 'KEV SHOWS · RULE OF 30',
+          big: 'T + D = 30',
+          sub: '72, 74, 75, 76, 78, 79 ONLY!',
+          lines: [
+            '• NOT FDIs: 71, 73, 77 (avoid odd D19/D17/D13!)',
+            '• Shortcut: "Complement to 10" + stick a 1 in front!',
+          ],
+        },
+      },
+      {
+        at: 0.25, clear: true,
+        stepLabel: 'STEP 1/4 · 74 → T14',
+        headline: '74: put a 1 in front of 4 → T14 (42)!',
+        darts: [{ bed: 'T14', ringHex: 0xffd76a }],
+        overlays: {
+          numberRings: [{ sector: 14, color: 0xffd76a, opacity: 0.98, pulse: true }],
+          highlights: [{ code: 'T14', color: 0xffd76a, opacity: 0.56, pulse: true }],
+        },
+        callout: { text: '74 → 4 → T14 (42)', bed: 'T14', style: 'gold' },
+        slate: {
+          header: 'RULE OF 30 · EXAMPLE 74',
+          big: '74 → T14',
+          sub: 'Step 1: put 1 in front of 4 = 14',
+          lines: [
+            '• Safer than T18 (S1→73)!',
+            '• Now ask: what does 4 need to make 10?',
+          ],
+        },
+      },
+      {
+        at: 0.45, clear: false,
+        stepLabel: 'STEP 2/4 · COMPLEMENT TO 10',
+        headline: '4 needs 6 to make 10 → stick a 1 in front → D16! (14 + 16 = 30)',
+        darts: [{ bed: 'D16', ringHex: 0x7ae09f }],
+        overlays: {
+          numberRings: [
+            { sector: 14, color: 0xffd76a, opacity: 0.95 },
+            { sector: 16, color: 0x7ae09f, opacity: 0.98, pulse: true },
+          ],
+          highlights: [
+            { code: 'T14', color: 0xffd76a, opacity: 0.42 },
+            { code: 'D16', color: 0x7ae09f, opacity: 0.58, pulse: true },
+          ],
+          link: ['T14', 'D16'],
+          numberLink: { a: 14, b: 16, color: 0x9ed4f5 },
+        },
+        callout: { text: '4→6 → D16 (14+16=30!)', bed: 'D16', style: 'ok' },
+        slate: {
+          header: 'COMPLEMENT TO 10 TRICK',
+          big: 'T14 · D16',
+          sub: '10 − 4 = 6 -> stick 1 in front = D16!',
+          lines: [
+            '• 72 (2→8): T12 D18 · 74 (4→6): T14 D16',
+            '• 76 (6→4): T16 D14 · 78 (8→2): T18 D12',
+          ],
+        },
+      },
+      {
+        at: 0.68, clear: true,
+        stepLabel: 'STEP 3/4 · 75 "ALL THE 15s"',
+        headline: '75: 5 needs 5 → T15 + D15 ("All the 15s" · 15 + 15 = 30)!',
+        darts: [{ bed: 'T15', ringHex: 0xffd76a }, { bed: 'D15', ringHex: 0x7ae09f, delay: 0.3 }],
+        overlays: {
+          numberRings: [{ sector: 15, color: 0xffd76a, doubleRing: 0x7ae09f, opacity: 0.98, pulse: true }],
+          highlights: [
+            { code: 'T15', color: 0xffd76a, opacity: 0.54 },
+            { code: 'D15', color: 0x7ae09f, opacity: 0.54 },
+          ],
+        },
+        callout: { text: '75 = T15 + D15!', bed: 'T15', style: 'gold' },
+        slate: {
+          header: '75 · "ALL THE 15s"',
+          big: 'T15 · D15',
+          sub: '45 + 30 = 75 · 15 + 15 = 30 ✓',
+          lines: [
+            '• Stay right in the 15 bed for both darts!',
+            '• Miss into S15 -> leaves clean 60!',
+          ],
+        },
+      },
+      {
+        at: 0.84, clear: true,
+        stepLabel: 'STEP 4/4 · MISS RULE = 60',
+        headline: 'Single slip ALWAYS leaves 60 → Aim High S20, D20!',
+        darts: [{ bed: 'S14', ringHex: 0xf3cc7d }],
+        overlays: {
+          aimHigh: 'S20',
+          highlights: [
+            { code: 'S14', color: 0xf3cc7d, opacity: 0.42 },
+            { code: 'D20', color: 0x7ae09f, opacity: 0.58, pulse: true },
+          ],
+        },
+        callout: { text: 'Miss → Leaves 60 (S20 D20)!', bed: 'D20', style: 'ok' },
+        slate: {
+          header: 'RULE OF 30 · SAFETY NET',
+          big: 'MISS → 60',
+          sub: '74−14=60 · 75−15=60 · 78−18=60',
+          lines: [
+            '• Aim high above T20 on 60 -> S20 leaves Tops!',
+          ],
+          footer: 'Ready to nail the 70s!',
+        },
+      },
+    ],
+  },
+
+  kev_rule_35: {
+    id: 'kev_rule_35',
+    title: 'Rule of 35 (85, 87, 89 + Zero-Ending 90)',
+    shortLabel: 'Rule of 35',
+    clipId: 'kev_rule_35',
+    defaultDurSec: 26.32,
+    captionText: "Rule of 35 (85, 87, 89 + Zero-Ending 90): Put a 1 in front on 85/87/89 (87 → T17), then add to 35 for your Double (17+18=35 → D18)! On Zero-Ending 90, start on T20 → D15 (20+15=35)! Single miss ALWAYS leaves 70!",
+    beats: [
+      {
+        at: 0.00, clear: true,
+        stepLabel: 'RULE OF 35 · 85, 87, 89 + 90',
+        headline: 'Odd mid-80s (85/87/89) + Zero-Ending 90 → T + D = 35!',
+        overlays: {
+          numberRings: [15, 17, 19, 20].map(s => ({ sector: s, color: 0xffd76a, opacity: 0.72, pulse: true })),
+        },
+        slate: {
+          header: 'KEV SHOWS · RULE OF 35',
+          big: 'T + D = 35',
+          sub: '85, 87, 89 (put 1 in front) + 90 (Zero Rule)',
+          lines: [
+            '• 85 -> T15 D20 · 87 -> T17 D18 · 89 -> T19 D16',
+            '• 90 (Zero-Ending Rule) -> T20 D15!',
+          ],
+        },
+      },
+      {
+        at: 0.14, clear: true,
+        stepLabel: 'STEP 1/4 · 87 → T17',
+        headline: '87: put a 1 in front of 7 → T17 (51)!',
+        darts: [{ bed: 'T17', ringHex: 0xffd76a }],
+        overlays: {
+          numberRings: [{ sector: 17, color: 0xffd76a, opacity: 0.98, pulse: true }],
+          highlights: [{ code: 'T17', color: 0xffd76a, opacity: 0.56, pulse: true }],
+        },
+        callout: { text: '87 → 7 → T17 (51)', bed: 'T17', style: 'gold' },
+        slate: {
+          header: 'RULE OF 35 · EXAMPLE 87',
+          big: '87 → T17',
+          sub: 'Step 1: put 1 in front of 7 = 17',
+          lines: [
+            '• T17 = 51 (10 Essential Trebles!)',
+            '• Now what adds to 35?',
+          ],
+        },
+      },
+      {
+        at: 0.36, clear: false,
+        stepLabel: 'STEP 2/4 · 17 + 18 = 35',
+        headline: '17 + 18 = 35 → Double 18 (consecutive step UP: 17 → 18)!',
+        darts: [{ bed: 'D18', ringHex: 0x7ae09f }],
+        overlays: {
+          numberRings: [
+            { sector: 17, color: 0xffd76a, opacity: 0.95 },
+            { sector: 18, color: 0x7ae09f, opacity: 0.98, pulse: true },
+          ],
+          highlights: [
+            { code: 'T17', color: 0xffd76a, opacity: 0.42 },
+            { code: 'D18', color: 0x7ae09f, opacity: 0.58, pulse: true },
+          ],
+          link: ['T17', 'D18'],
+          numberLink: { a: 17, b: 18, color: 0x9ed4f5 },
+        },
+        callout: { text: '17 + 18 = 35 → D18!', bed: 'D18', style: 'ok' },
+        slate: {
+          header: 'RULE OF 35 · 87 COMPLETE',
+          big: 'T17 · D18',
+          sub: '51 + 36 = 87 · 17 + 18 = 35 ✓',
+          lines: [
+            '• Visual link: consecutive step UP (17 -> 18)!',
+            '• Next: Zero-Ending 90...',
+          ],
+        },
+      },
+      {
+        at: 0.60, clear: true,
+        stepLabel: 'STEP 3/4 · ZERO-ENDING 90',
+        headline: '90 ends in 0 → Zero-Ending Rule starts T20! 20 + 15 = 35 → D15!',
+        darts: [{ bed: 'T20', ringHex: 0xffd76a }, { bed: 'D15', ringHex: 0x7ae09f, delay: 0.32 }],
+        overlays: {
+          numberRings: [
+            { sector: 20, color: 0xffd76a, opacity: 0.98, pulse: true },
+            { sector: 15, color: 0x7ae09f, opacity: 0.98, pulse: true },
+          ],
+          highlights: [
+            { code: 'T20', color: 0xffd76a, opacity: 0.52 },
+            { code: 'D15', color: 0x7ae09f, opacity: 0.56 },
+          ],
+          link: ['T20', 'D15'],
+          numberLink: { a: 20, b: 15, color: 0x9ed4f5 },
+        },
+        callout: { text: '90 (0-Rule) → T20 D15!', bed: 'D15', style: 'gold' },
+        slate: {
+          header: 'ZERO-ENDING RULE · 90',
+          big: '90 → T20 D15',
+          sub: '60 + 30 = 90 · 20 + 15 = 35 ✓',
+          lines: [
+            '• 90 ends in 0 -> ALWAYS starts on T20!',
+            '• 20 + 15 = 35 -> D15 (or alt T18 D18)!',
+          ],
+        },
+      },
+      {
+        at: 0.83, clear: true,
+        stepLabel: 'STEP 4/4 · MISS RULE = 70',
+        headline: 'Single slip ALWAYS leaves 70 — still a live 2-dart finish!',
+        darts: [{ bed: 'S17', ringHex: 0xf3cc7d }],
+        overlays: {
+          numberRings: [
+            { sector: 20, color: 0x7ae09f, opacity: 0.85, pulse: true },
+            { sector: 5, color: 0x7ae09f, opacity: 0.72 },
+          ],
+          highlights: [{ code: 'S17', color: 0xf3cc7d, opacity: 0.44 }],
+        },
+        callout: { text: '87 − S17 = 70 (T20 D5!)', bed: 'S17', style: 'ok' },
+        slate: {
+          header: 'RULE OF 35 · SAFETY NET',
+          big: 'MISS → 70',
+          sub: '85−15=70 · 87−17=70 · 89−19=70 · 90−20=70',
+          lines: [
+            '• Every single slip leaves exact 70 (live 2-dart out)!',
+          ],
+          footer: 'Ready to pin the 80s!',
+        },
+      },
+    ],
+  },
+
+  kev_tip_red5: {
+    id: 'kev_tip_red5',
+    title: 'The 5 Red Outlaws (Learn Cold First!)',
+    shortLabel: '5 Red Outlaws',
+    clipId: 'kev_tip_red5',
+    defaultDurSec: 17.5,
+    captionText: "The 5 Red Outlaws (no formula — knock these 5 out cold FIRST!): 73 = T19 D8 · 81 = T19 D12 · 83 = T17 D16 · 86 = T18 D16 · 93 = T19 D18!",
+    beats: [
+      {
+        at: 0.00, clear: true,
+        stepLabel: 'RED OUTLAWS · 5 NO-PATTERN SCORES',
+        headline: 'Knock out these 5 cold first — the other 39 feel dead easy!',
+        overlays: { numberRings: [19, 18, 17].map(s => ({ sector: s, color: 0xf0685e, opacity: 0.80, pulse: true })) },
+        slate: {
+          header: 'THE 5 RED OUTLAWS',
+          big: '73·81·83·86·93',
+          sub: 'No formula — learn parrot fashion first!',
+          lines: ['73=T19 D8 · 81=T19 D12 · 83=T17 D16', '86=T18 D16 · 93=T19 D18'],
+        },
+      },
+      {
+        at: 0.28, clear: true,
+        stepLabel: '1/5 · 73 = T19 D8',
+        headline: '73 = T19 (57) + D8 (16) · Miss S19 → 54',
+        darts: [{ bed: 'T19', ringHex: 0xf0685e }, { bed: 'D8', ringHex: 0x7ae09f, delay: 0.25 }],
+        overlays: {
+          numberRings: [{ sector: 19, color: 0xf0685e, pulse: true }, { sector: 8, color: 0x7ae09f, pulse: true }],
+          link: ['T19', 'D8'],
+        },
+        callout: { text: '73 → T19 D8', bed: 'T19', style: 'gold' },
+      },
+      {
+        at: 0.44, clear: true,
+        stepLabel: '2/5 · 81 = T19 D12',
+        headline: '81 = T19 (57) + D12 (24) · Miss S19 → 62',
+        darts: [{ bed: 'T19', ringHex: 0xf0685e }, { bed: 'D12', ringHex: 0x7ae09f, delay: 0.25 }],
+        overlays: {
+          numberRings: [{ sector: 19, color: 0xf0685e, pulse: true }, { sector: 12, color: 0x7ae09f, pulse: true }],
+          link: ['T19', 'D12'],
+        },
+        callout: { text: '81 → T19 D12', bed: 'D12', style: 'gold' },
+      },
+      {
+        at: 0.58, clear: true,
+        stepLabel: '3/5 · 83 = T17 D16',
+        headline: '83 = T17 (51) + D16 (32) · Miss S17 → 66',
+        darts: [{ bed: 'T17', ringHex: 0xf0685e }, { bed: 'D16', ringHex: 0x7ae09f, delay: 0.25 }],
+        overlays: {
+          numberRings: [{ sector: 17, color: 0xf0685e, pulse: true }, { sector: 16, color: 0x7ae09f, pulse: true }],
+          link: ['T17', 'D16'],
+        },
+        callout: { text: '83 → T17 D16', bed: 'T17', style: 'gold' },
+      },
+      {
+        at: 0.72, clear: true,
+        stepLabel: '4/5 · 86 = T18 D16',
+        headline: '86 = T18 (54) + D16 (32) · Miss S18 → 68',
+        darts: [{ bed: 'T18', ringHex: 0xf0685e }, { bed: 'D16', ringHex: 0x7ae09f, delay: 0.25 }],
+        overlays: {
+          numberRings: [{ sector: 18, color: 0xf0685e, pulse: true }, { sector: 16, color: 0x7ae09f, pulse: true }],
+          link: ['T18', 'D16'],
+        },
+        callout: { text: '86 → T18 D16', bed: 'T18', style: 'gold' },
+      },
+      {
+        at: 0.85, clear: true,
+        stepLabel: '5/5 · 93 = T19 D18',
+        headline: '93 = T19 (57) + D18 (36) · 19 down to 18 · Miss S19 → 74',
+        darts: [{ bed: 'T19', ringHex: 0xf0685e }, { bed: 'D18', ringHex: 0x7ae09f, delay: 0.25 }],
+        overlays: {
+          numberRings: [{ sector: 19, color: 0xf0685e, pulse: true }, { sector: 18, color: 0x7ae09f, pulse: true }],
+          link: ['T19', 'D18'],
+        },
+        callout: { text: '93 → T19 D18', bed: 'D18', style: 'ok' },
+      },
+    ],
+  },
+
+  kev_tip_below60: {
+    id: 'kev_tip_below60',
+    title: 'Below-60 Double Formulas + Lower/Upper Half',
+    shortLabel: 'Below-60 Formulas',
+    clipId: 'kev_tip_below60',
+    defaultDurSec: 30.72,
+    captionText: "Below-60 Formulas: D16 = −2 (Lower Half 33–41 → 1–9 like 38→S6; Upper Half 42–51 → 10–19 like 49→S17; hard cap 52!). D18 & D8 = +4 (watch 42: Lower Half → S6 D18, NOT S16!). D14 & D4 = +2 · D12 = +6 · D20 = read off 40!",
+    beats: [
+      {
+        at: 0.00, clear: true,
+        stepLabel: 'BELOW-60 · LAST-DIGIT TRICK',
+        headline: 'Lower Half = single 1–9 · Upper Half = stick a 1 in front (10–19)!',
+        overlays: { highlights: ['D20', 'D18', 'D16', 'D14', 'D10'].map(c => ({ code: c, color: 0x7ae09f, opacity: 0.45 })) },
+        slate: {
+          header: 'KEV SHOWS · BELOW-60',
+          big: 'LOWER vs UPPER',
+          sub: '"The Only Wrinkle in This Road"',
+          lines: [
+            '• Lower Half -> single 1–9',
+            '• Upper Half -> stick a 1 in front (10–19)',
+            '• D16 (−2) · D18/D8 (+4) · D14/D4 (+2) · D12 (+6)',
+          ],
+        },
+      },
+      {
+        at: 0.14, clear: true,
+        stepLabel: '1/4 · D16 (−2) LOWER HALF',
+        headline: '38 for D16 (33–41 Lower Half): 8 − 2 = 6 → S6 D16!',
+        darts: [{ bed: 'S6', ringHex: 0xffd76a }, { bed: 'D16', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: {
+          highlights: [{ code: 'S6', color: 0xffd76a, opacity: 0.48 }, { code: 'D16', color: 0x7ae09f, opacity: 0.56 }],
+          link: ['S6', 'D16'],
+        },
+        callout: { text: '38 (Lower) → S6 D16!', bed: 'S6', style: 'gold' },
+        slate: {
+          header: 'D16 (−2) · LOWER HALF (33–41)',
+          big: '38 → S6 D16',
+          sub: 'Last digit 8 − 2 = 6 (single 1–9)',
+          lines: ['• 38 − 6 = 32 (D16 ✓)', '• Now compare the Upper Half (42–51)...'],
+        },
+      },
+      {
+        at: 0.36, clear: true,
+        stepLabel: '2/4 · D16 (−2) UPPER HALF',
+        headline: '49 for D16 (42–51 Upper Half): 9 − 2 = 7 → S17 D16! (Hard cap 52!)',
+        darts: [{ bed: 'S17', ringHex: 0xffd76a }, { bed: 'D16', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: {
+          highlights: [{ code: 'S17', color: 0xffd76a, opacity: 0.48 }, { code: 'D16', color: 0x7ae09f, opacity: 0.56 }],
+          link: ['S17', 'D16'],
+        },
+        callout: { text: '49 (Upper) → S17 D16!', bed: 'S17', style: 'gold' },
+        slate: {
+          header: 'D16 (−2) · UPPER HALF (42–51)',
+          big: '49 → S17 D16',
+          sub: '9 − 2 = 7 -> stick 1 in front = S17!',
+          lines: ['• 49 − 17 = 32 (D16 ✓)', '• Hard ceiling = 52 (S20 D16; no 1-dart setup for 53+!)'],
+        },
+      },
+      {
+        at: 0.60, clear: true,
+        stepLabel: '3/4 · D18 (+4) WATCH 42!',
+        headline: 'All the 8s (D18/D8) = +4! 42 is Lower Half (37–45) → S6 D18 (NOT S16!)',
+        darts: [{ bed: 'S6', ringHex: 0xffd76a }, { bed: 'D18', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: {
+          highlights: [{ code: 'S6', color: 0xffd76a, opacity: 0.48 }, { code: 'D18', color: 0x7ae09f, opacity: 0.56 }],
+          trapBeds: ['S16'],
+          link: ['S6', 'D18'],
+        },
+        callout: { text: '42 → S6 D18 (NOT S16!)', bed: 'D18', style: 'ok' },
+        slate: {
+          header: 'ALL THE 8s (+4) · WATCH 42!',
+          big: '42 → S6 D18',
+          sub: '2 + 4 = 6 (Lower Half 37–45 -> S6!)',
+          lines: ['• Classic trap: S16 would leave 26 (D13), NOT D18!', '• D8 uses the exact same +4 formula!'],
+        },
+      },
+      {
+        at: 0.82, clear: true,
+        stepLabel: '4/4 · ALL CORE DOUBLES',
+        headline: 'All the 4s (D14/D4) = +2 · D12 = +6 · D20 = read off 40!',
+        overlays: {
+          highlights: [
+            { code: 'D20', color: 0xffd76a, opacity: 0.56 },
+            { code: 'D14', color: 0x7ae09f, opacity: 0.52 },
+            { code: 'D4', color: 0x7ae09f, opacity: 0.44 },
+            { code: 'D12', color: 0x9ed4f5, opacity: 0.52 },
+          ],
+        },
+        callout: { text: 'D14/D4 (+2) · D12 (+6) · D20', bed: 'D20', style: 'ok' },
+      },
+    ],
+  },
+
+  kev_tip_safe_wedge: {
+    id: 'kev_tip_safe_wedge',
+    title: '46 / 48 Safe Wedges & The 50 Playbook',
+    shortLabel: '46 / 48 / 50 Gems',
+    clipId: 'kev_tip_safe_wedge',
+    defaultDurSec: 22.96,
+    captionText: "Board-management gems: On 46 aim the 10/6 pizza slice (S10→D18, S6→D20); on 48 aim 16/8 (S16→D16, S8→D20); on 50 with 2–3 darts go T10 D10 (S10 leaves Tops!) or Aim High S18 above T18!",
+    beats: [
+      {
+        at: 0.06, clear: true,
+        stepLabel: '1/3 · 46 "10/6 PIZZA SLICE"',
+        headline: '46: aim the 10/6 wire → S10 leaves D18 · S6 leaves D20!',
+        darts: [{ bed: 'S10', ringHex: 0xffd76a }],
+        overlays: {
+          highlights: [
+            { code: 'S10', color: 0xffd76a, opacity: 0.48 },
+            { code: 'S6', color: 0xffd76a, opacity: 0.48 },
+            { code: 'D18', color: 0x7ae09f, opacity: 0.52 },
+            { code: 'D20', color: 0x7ae09f, opacity: 0.52 },
+          ],
+          numberRings: [{ sector: 10, color: 0xffd76a, pulse: true }, { sector: 6, color: 0xffd76a, pulse: true }],
+        },
+        callout: { text: '46 → 10/6 Safe Wedge!', bed: 'S10', style: 'gold' },
+        slate: {
+          header: '46 · "10/6 SLICE OF PIZZA"',
+          big: '10 / 6 WIRE',
+          sub: 'Double the target area — zero bust!',
+          lines: ['• S10 -> 36 (D18) · S6 -> 40 (D20)', '• Even T10 -> D8 and T6 -> D14!'],
+        },
+      },
+      {
+        at: 0.36, clear: true,
+        stepLabel: '2/3 · 48 "16/8 REAL ESTATE"',
+        headline: '48: aim the 16/8 wire → S16 leaves D16 · S8 leaves D20!',
+        darts: [{ bed: 'S8', ringHex: 0xffd76a }],
+        overlays: {
+          highlights: [
+            { code: 'S16', color: 0xffd76a, opacity: 0.48 },
+            { code: 'S8', color: 0xffd76a, opacity: 0.48 },
+            { code: 'D16', color: 0x7ae09f, opacity: 0.52 },
+            { code: 'D20', color: 0x7ae09f, opacity: 0.52 },
+          ],
+          numberRings: [{ sector: 16, color: 0xffd76a, pulse: true }, { sector: 8, color: 0xffd76a, pulse: true }],
+        },
+        callout: { text: '48 → 16/8 Safe Wedge!', bed: 'S8', style: 'gold' },
+        slate: {
+          header: '48 · "16/8 REAL ESTATE"',
+          big: '16 / 8 WIRE',
+          sub: 'S16 -> D16 · S8 -> D20 (T8 -> D12!)',
+          lines: ['• Only T16 busts — huge double-bed safety margin!'],
+        },
+      },
+      {
+        at: 0.62, clear: true,
+        stepLabel: '3/3 · THE 50 PLAYBOOK',
+        headline: '50 (2–3 darts): T10 D10 (S10 leaves Tops!) OR Aim High S18 above T18!',
+        darts: [{ bed: 'T10', ringHex: 0xffd76a }, { bed: 'D10', ringHex: 0x7ae09f, delay: 0.3 }],
+        overlays: {
+          aimHigh: 'S18',
+          highlights: [
+            { code: 'T10', color: 0xffd76a, opacity: 0.52 },
+            { code: 'D10', color: 0x7ae09f, opacity: 0.52 },
+            { code: 'D20', color: 0x7ae09f, opacity: 0.44 },
+          ],
+          link: ['T10', 'D10'],
+        },
+        callout: { text: '50 → T10 D10 (or Aim High S18!)', bed: 'T10', style: 'ok' },
+        slate: {
+          header: 'THE 50 PLAYBOOK',
+          big: 'T10 · D10',
+          sub: 'S10 miss still leaves 40 (Tops!)',
+          lines: ['• Prefer D16? Aim HIGH in S18 above T18 (54 busts!)', '• Only throw Bull with 1 dart left & rival close!'],
+        },
+      },
+    ],
+  },
+
+  kev_tip_miss20: {
+    id: 'kev_tip_miss20',
+    title: 'Miss Rule (−20 Add-Back) & 90–95 Bull/25',
+    shortLabel: 'Miss Rule (−20)',
+    clipId: 'kev_tip_miss20',
+    defaultDurSec: 16.5,
+    captionText: "Miss Rule shortcut: Drop 20 & add back (−19 = −20,+1; −18 = −20,+2; −17 = −20,+3)! And on 90–95, Bull leaves 40–45 same last digit, while 25 adds +5 for an instant 60s FDI!",
+    beats: [
+      {
+        at: 0.05, clear: true,
+        stepLabel: '1/3 · DROP 20, ADD BACK',
+        headline: '116 − S19: drop 20 (96), add +1 → 97 (T19 D20)!',
+        darts: [{ bed: 'S19', ringHex: 0xf3cc7d }],
+        overlays: {
+          highlights: [{ code: 'S19', color: 0xf3cc7d, opacity: 0.50 }, { code: 'T19', color: 0xffd76a, opacity: 0.42 }, { code: 'D20', color: 0x7ae09f, opacity: 0.50 }],
+          numberRings: [{ sector: 19, color: 0xf3cc7d, pulse: true }],
+        },
+        callout: { text: '116 − 20 + 1 = 97!', bed: 'S19', style: 'gold' },
+        slate: {
+          header: 'MISS RULE · DROP 20 + ADD BACK',
+          big: '−19 = −20, +1',
+          sub: '−18 = −20,+2 · −17 = −20,+3',
+          lines: ['• 116 − S19 -> 96 + 1 = 97!', '• 104 − S18 -> 84 + 2 = 86!', '• Never borrow digits mid-visit!'],
+        },
+      },
+      {
+        at: 0.42, clear: true,
+        stepLabel: '2/3 · 104 − S18 = 86',
+        headline: '104 − S18: drop 20 (84), add +2 → 86 (T18 D16)!',
+        darts: [{ bed: 'S18', ringHex: 0xf3cc7d }],
+        overlays: {
+          highlights: [{ code: 'S18', color: 0xf3cc7d, opacity: 0.50 }, { code: 'D16', color: 0x7ae09f, opacity: 0.48 }],
+          numberRings: [{ sector: 18, color: 0xf3cc7d, pulse: true }],
+        },
+        callout: { text: '104 − 20 + 2 = 86!', bed: 'S18', style: 'gold' },
+      },
+      {
+        at: 0.65, clear: true,
+        stepLabel: '3/3 · 90–95 BULL & 25 SHORTCUT',
+        headline: 'On 93: Bull (50) → 43 (same last digit!) · Outer 25 → 68 (+5 → 60s FDI!)',
+        darts: [{ bed: 'BULL', ringHex: 0x7ae09f }, { bed: '25', ringHex: 0xffd76a, delay: 0.4 }],
+        overlays: {
+          highlights: [
+            { code: 'BULL', color: 0x7ae09f, opacity: 0.65, pulse: true },
+            { code: '25', color: 0xffd76a, opacity: 0.58, pulse: true },
+          ],
+          numberRings: [{ sector: 18, color: 0xffd76a, opacity: 0.85 }, { sector: 7, color: 0x7ae09f, opacity: 0.85 }],
+        },
+        callout: { text: '93 → Bull=43 · 25=68!', bed: 'BULL', style: 'ok' },
+        slate: {
+          header: '90–95 CENTER-BOARD SHORTCUT',
+          big: 'BULL=43 · 25=68',
+          sub: 'Bull keeps last digit · 25 adds +5!',
+          lines: ['• 91→66 · 92→67 · 93→68 · 94→69 · 95→70', '• Stops at 95 (96→71 forces a treble!)'],
+        },
+      },
+    ],
+  },
+
+  kev_rule40_43: {
+    id: 'kev_rule40_43',
+    title: 'Rule of 40 (+40) & Rule of 43 (+40, +3)',
+    shortLabel: '+40 / +43 Bridges',
+    clipId: 'kev_rule40_43',
+    defaultDurSec: 22.05,
+    captionText: "Drop the leading 1: after T20 add +40 (147 → 87 → T17 D18)! After T19 add +43 (split as +40 then +3: 126 → 69 → T19 D6) — straight into the Golden 44!",
+    beats: [
+      {
+        at: 0.08, clear: true,
+        stepLabel: '1/2 · RULE OF 40 (T20 → +40)',
+        headline: '147: drop the 1 → 47 + 40 = 87 → T17 D18 (Rule of 35)!',
+        darts: [
+          { bed: 'T20', ringHex: 0xffd76a },
+          { bed: 'T17', ringHex: 0xf3a85b, delay: 0.45 },
+          { bed: 'D18', ringHex: 0x7ae09f, delay: 0.90 },
+        ],
+        overlays: {
+          numberRings: [
+            { sector: 20, color: 0xffd76a, pulse: true },
+            { sector: 17, color: 0xf3a85b, pulse: true },
+            { sector: 18, color: 0x7ae09f, pulse: true },
+          ],
+          highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.52 }, { code: 'T17', color: 0xf3a85b, opacity: 0.48 }, { code: 'D18', color: 0x7ae09f, opacity: 0.54 }],
+          link: ['T17', 'D18'],
+        },
+        callout: { text: '147 → T20 (+40) → 87!', bed: 'T20', style: 'gold' },
+        slate: {
+          header: 'RULE OF 40 · T20 BRIDGE',
+          big: '147 → 87',
+          sub: 'Drop 1, add +40: 47 + 40 = 87!',
+          lines: ['• 87 = T17 D18 (Rule of 35!)', '• Works across ALL 101–170 (115 → 55)!'],
+        },
+      },
+      {
+        at: 0.52, clear: true,
+        stepLabel: '2/2 · RULE OF 43 (T19 → +40, +3)',
+        headline: '126: drop the 1 → 26 + 40 (66) + 3 = 69 → T19 D6 (Rule of 25)!',
+        darts: [
+          { bed: 'T19', ringHex: 0xffd76a },
+          { bed: 'T19', ringHex: 0xf3a85b, delay: 0.45, offsetX: 0.05 },
+          { bed: 'D6', ringHex: 0x7ae09f, delay: 0.90 },
+        ],
+        overlays: {
+          numberRings: [
+            { sector: 19, color: 0xffd76a, pulse: true },
+            { sector: 6, color: 0x7ae09f, pulse: true },
+          ],
+          highlights: [{ code: 'T19', color: 0xffd76a, opacity: 0.52 }, { code: 'D6', color: 0x7ae09f, opacity: 0.56 }],
+          link: ['T19', 'D6'],
+        },
+        callout: { text: '126 → T19 (+43) → 69!', bed: 'T19', style: 'ok' },
+        slate: {
+          header: 'RULE OF 43 · T19 BRIDGE',
+          big: '126 → 69',
+          sub: 'Split +43 as +40, then +3!',
+          lines: ['• 26 + 40 = 66, + 3 = 69 (T19 D6!)', '• Lands straight inside the Golden 44!'],
+        },
+      },
+    ],
+  },
+
+  kev_tip_two_t19: {
+    id: 'kev_tip_two_t19',
+    title: 'Two-T19 (114) & Minus-14 Double Finder',
+    shortLabel: 'Two-T19 (−14)',
+    clipId: 'kev_tip_two_t19',
+    defaultDurSec: 16.0,
+    captionText: "Two treble 19s = 114! On 130, 134, 138, 142, 146, 150, 154 & 164, subtract 14 from the last two digits for your Double (146 − 14 = 32 → D16)!",
+    beats: [
+      {
+        at: 0.04, clear: true,
+        stepLabel: '1/2 · TWO T19s = 114',
+        headline: 'Anchor: 2 × T19 = 114! Works on 130..154 (+4 steps) + 164!',
+        darts: [
+          { bed: 'T19', ringHex: 0xffd76a, offsetX: -0.04 },
+          { bed: 'T19', ringHex: 0xffd76a, delay: 0.35, offsetX: 0.05 },
+        ],
+        overlays: {
+          numberRings: [{ sector: 19, color: 0xffd76a, pulse: true }],
+          highlights: [{ code: 'T19', color: 0xffd76a, opacity: 0.58, pulse: true }],
+        },
+        callout: { text: 'T19 + T19 = 114!', bed: 'T19', style: 'gold' },
+        slate: {
+          header: 'TWO-T19 SEQUENCE (+4 STEPS)',
+          big: '2×T19 = 114',
+          sub: '130·134·138·142·146·150·154·164',
+          lines: ['• Drop the leading 1, then subtract 14!', '• Watch 146 right on the board...'],
+        },
+      },
+      {
+        at: 0.56, clear: false,
+        stepLabel: '2/2 · 146 → 46 − 14 = 32 (D16)',
+        headline: '146: drop 1 → 46 − 14 = 32 → Double 16!',
+        darts: [{ bed: 'D16', ringHex: 0x7ae09f }],
+        overlays: {
+          numberRings: [{ sector: 19, color: 0xffd76a }, { sector: 16, color: 0x7ae09f, pulse: true }],
+          highlights: [{ code: 'T19', color: 0xffd76a, opacity: 0.44 }, { code: 'D16', color: 0x7ae09f, opacity: 0.60, pulse: true }],
+          link: ['T19', 'D16'],
+        },
+        callout: { text: '46 − 14 = 32 → D16!', bed: 'D16', style: 'ok' },
+        slate: {
+          header: 'MINUS-14 DOUBLE FINDER',
+          big: '146 → D16',
+          sub: 'T19 (57) + T19 (57) + D16 (32) = 146 ✓',
+          lines: ['• 154−14=40 (D20) · 164−14=50 (Bull)!'],
+        },
+      },
+    ],
+  },
+
+  kev_tip_board_audit: {
+    id: 'kev_tip_board_audit',
+    title: '5-Treble Splash Trap Audit (104 Example)',
+    shortLabel: '5-Treble Traps',
+    clipId: 'kev_tip_board_audit',
+    defaultDurSec: 17.84,
+    captionText: "5-Treble Trap Check (104 with 3 darts): T18 is a trap because stray S1 leaves dead 103! Switch to T19 — S3 leaves 101 and S7 leaves 97, zero dead wires on either side!",
+    beats: [
+      {
+        at: 0.08, clear: true,
+        stepLabel: '1/2 · 104 TRAP: T18 → S1 = 103!',
+        headline: 'On 104 (3 darts): T18 sits next to S1 → 104 − 1 = 103 (NO 2-DART OUT!)',
+        darts: [{ bed: 'S1', ringHex: 0xf0685e }],
+        overlays: {
+          highlights: [{ code: 'T18', color: 0xf0685e, opacity: 0.48 }],
+          trapBeds: ['S1', 'S5'],
+          numberRings: [{ sector: 18, color: 0xf0685e, pulse: true }, { sector: 1, color: 0xf0685e, pulse: true }],
+        },
+        callout: { text: 'TRAP! S1 → 103 DEAD!', bed: 'S1', style: 'warn' },
+        slate: {
+          header: '5-TREBLE AUDIT · 104 (3 DARTS)',
+          big: 'T18 = TRAP!',
+          sub: 'Always check BOTH neighboring singles!',
+          lines: ['• T20 has DOUBLE trap: S1→103 & S5→99!', '• T18 fails too: stray S1 -> 103 (dead!)'],
+        },
+      },
+      {
+        at: 0.50, clear: true,
+        stepLabel: '2/2 · SAFE WINNER: T19!',
+        headline: 'T19 on 104: S3 → 101 (T17 Bull) · S7 → 97 (T19 D20) — ZERO TRAPS!',
+        darts: [{ bed: 'T19', ringHex: 0x7ae09f }],
+        overlays: {
+          highlights: [
+            { code: 'T19', color: 0x7ae09f, opacity: 0.62, pulse: true },
+            { code: 'S3', color: 0x7ae09f, opacity: 0.34 },
+            { code: 'S7', color: 0x7ae09f, opacity: 0.34 },
+          ],
+          numberRings: [{ sector: 19, color: 0x7ae09f, pulse: true }, { sector: 3, color: 0x7ae09f, opacity: 0.65 }, { sector: 7, color: 0x7ae09f, opacity: 0.65 }],
+        },
+        callout: { text: 'SAFE! S3→101 · S7→97 ✓', bed: 'T19', style: 'ok' },
+        slate: {
+          header: '104 SAFE CORRIDOR · T19',
+          big: 'T19 SAFE ✓',
+          sub: 'S3 → 101 · S7 → 97 · S19 → 85!',
+          lines: ['• T16 also stays safe on 16s (56/88/72)!', '• T18 Bull is ONLY for 2 darts in hand!'],
+        },
+      },
+    ],
+  },
+
+  kev_bogey_stat: {
+    id: 'kev_bogey_stat',
+    title: '7 Bogeys (147 Trick) & Middle-Game Teen Cover',
+    shortLabel: '7 Bogeys',
+    clipId: 'kev_bogey_stat',
+    defaultDurSec: 23.28,
+    captionText: "7 Bogeys (147 Snooker Trick): In the 160s only 161, 164, 167 (+160/170) finish! On 189 hit S19 → 170; on 179 hit S19 → 160; NEVER throw 25 on 228/268/308 or it leaves bogey 163!",
+    beats: [
+      {
+        at: 0.04, clear: true,
+        stepLabel: '1/3 · 147 SNOOKER BREAK TRICK',
+        headline: '160s Checkouts = 161, 164, 167 (+160, 170) · ALL others + 159 = BOGEYS!',
+        overlays: {
+          numberRings: [{ sector: 19, color: 0xffd76a, pulse: true }],
+          highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.45 }, { code: 'BULL', color: 0x7ae09f, opacity: 0.55 }],
+        },
+        slate: {
+          header: 'THE 7 BOGEY NUMBERS',
+          big: '159·162·163·165',
+          sub: 'plus 166 · 168 · 169 (147 Trick!)',
+          lines: ['• Valid 160s: 160, 161, 164, 167, 170', '• Everything else + 159 is a dead bogey!'],
+        },
+      },
+      {
+        at: 0.48, clear: true,
+        stepLabel: '2/3 · TEEN COVER S(10+d)',
+        headline: '189 → S19 leaves 170 · 179 → S19 leaves 160 (dodges bogey 159!)',
+        darts: [{ bed: 'S19', ringHex: 0x7ae09f }],
+        overlays: {
+          numberRings: [{ sector: 19, color: 0x7ae09f, pulse: true }],
+          highlights: [{ code: 'S19', color: 0x7ae09f, opacity: 0.56, pulse: true }],
+        },
+        callout: { text: '189→170 · 179→160 ✓', bed: 'S19', style: 'ok' },
+        slate: {
+          header: 'UNIVERSAL TEEN COVER',
+          big: 'S(10 + d)',
+          sub: '189→S19=170 · 188→S18=170 · 179→S19=160',
+          lines: ['• Same rule in 220s, 260s & 300s!'],
+        },
+      },
+      {
+        at: 0.76, clear: true,
+        stepLabel: '3/3 · NEVER 25 ON *28!',
+        headline: 'CRITICAL EXCEPTION: NEVER throw 25 on 228 / 268 / 308 → leaves bogey 163!',
+        darts: [{ bed: '25', ringHex: 0xf0685e }],
+        overlays: {
+          trapBeds: ['25'],
+          highlights: [{ code: 'S18', color: 0x7ae09f, opacity: 0.52 }],
+        },
+        callout: { text: '228−25 = 163 BOGEY!', bed: '25', style: 'warn' },
+      },
+    ],
+  },
+
+  kev_tip_sods: {
+    id: 'kev_tip_sods',
+    title: "Sod's Law: 1 Dart Left in the 60s → T10 Hub!",
+    shortLabel: "Sod's Law (T10)",
+    clipId: 'kev_tip_sods',
+    defaultDurSec: 11.5,
+    captionText: "Sod's Law check: Always count darts in hand! Down to 1 dart left on 62–70? Bin the 2-dart FDI and go T10 Hub (62→D16, 66→D18, 70→D20)!",
+    beats: [
+      {
+        at: 0.05, clear: true,
+        stepLabel: '1/2 · 1 DART LEFT ON 62–70',
+        headline: 'Down to 1 dart left on 70 / 66 / 62? BIN the 2-dart FDI!',
+        overlays: { trapBeds: ['T20'], highlights: [{ code: 'T10', color: 0xffd76a, opacity: 0.60, pulse: true }] },
+        slate: {
+          header: "SOD'S LAW · DARTS IN HAND",
+          big: 'T10 HUB!',
+          sub: '1 dart left on 62 / 66 / 70',
+          lines: ['• T20 on 70 leaves ugly D5!', '• Switch to T10 Hub instead...'],
+        },
+      },
+      {
+        at: 0.45, clear: true,
+        stepLabel: '2/2 · T10 LEAVES CLEAN DOUBLES',
+        headline: 'T10 (30) turns 70 → D20 · 66 → D18 · 62 → D16 for when you return!',
+        darts: [{ bed: 'T10', ringHex: 0x7ae09f }],
+        overlays: {
+          numberRings: [{ sector: 10, color: 0xffd76a, pulse: true }, { sector: 20, color: 0x7ae09f }, { sector: 18, color: 0x7ae09f }, { sector: 16, color: 0x7ae09f }],
+          highlights: [{ code: 'T10', color: 0xffd76a, opacity: 0.56 }, { code: 'D20', color: 0x7ae09f, opacity: 0.48 }, { code: 'D16', color: 0x7ae09f, opacity: 0.48 }],
+          link: ['T10', 'D20'],
+        },
+        callout: { text: 'T10 → D20 / D18 / D16!', bed: 'T10', style: 'ok' },
+      },
+    ],
+  },
+
+  kev_tip_croupier: {
+    id: 'kev_tip_croupier',
+    title: 'Croupier Snap: Group 2 Familiar Darts First',
+    shortLabel: 'Croupier Snap',
+    clipId: 'kev_tip_croupier',
+    defaultDurSec: 12.0,
+    captionText: "Croupier Snap! Never add 1+2+3 — snap two familiar darts together first (T20 + S20 = 80 ringed gold), then slap the odd 3rd dart (S5 ringed blue) on top → 85!",
+    beats: [
+      {
+        at: 0.05, clear: true,
+        stepLabel: '1/2 · SPOT THE 2 FAMILIAR DARTS',
+        headline: 'NEVER add 1 + 2 + 3! Snap T20 + S20 = 80 (4× shape) in one glance!',
+        darts: [
+          { bed: 'T20', ringHex: 0xffd76a },
+          { bed: 'S20', ringHex: 0xffd76a, delay: 0.22 },
+          { bed: 'S5', ringHex: 0x8cc9f0, delay: 0.44 },
+        ],
+        overlays: {
+          highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.52 }, { code: 'S20', color: 0xffd76a, opacity: 0.40 }],
+          numberRings: [{ sector: 20, color: 0xffd76a, pulse: true }],
+        },
+        callout: { text: 'Snap T20 + S20 = 80!', bed: 'T20', style: 'gold' },
+        slate: {
+          header: 'CROUPIER SNAP · 2 + 1',
+          big: '80 + 5 = 85',
+          sub: 'Group familiar shape first, odd dart last!',
+          lines: ['• Press [Tab] anytime to circle the 2 easy darts!', '• Works on 19s/18s/17s Core Four shapes too!'],
+        },
+      },
+      {
+        at: 0.55, clear: false,
+        stepLabel: '2/2 · SLAP THE ODD 3RD ON TOP',
+        headline: '80 + S5 (5) = 85! Press [Tab] anytime for live Snap Rings!',
+        overlays: {
+          highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.44 }, { code: 'S20', color: 0xffd76a, opacity: 0.34 }, { code: 'S5', color: 0x8cc9f0, opacity: 0.54, pulse: true }],
+          numberRings: [{ sector: 20, color: 0xffd76a }, { sector: 5, color: 0x8cc9f0, pulse: true }],
+        },
+        callout: { text: '80 + S5 = 85!', bed: 'S5', style: 'ok' },
+      },
+    ],
+  },
+
+  kev_switch_combos: {
+    id: 'kev_switch_combos',
+    title: 'Cover-Shot Switch Combos (20 → 19 → 18 / 17)',
+    shortLabel: '20→19→18 Switch',
+    clipId: 'kev_switch_combos',
+    defaultDurSec: 16.5,
+    captionText: "Cover-Shot Switches (20 → 19 → 18 / 17): Follow the gold circle around the clock — snap the 2 biggest darts first (T20 + T19 = 117), then use +20 minus 2 or 3 for 18s and 17s!",
+    beats: [
+      {
+        at: 0.05, clear: true,
+        stepLabel: '1/3 · HIGH → LOW ROUTE (20 → 19 → 18)',
+        headline: 'Dart 1 on 20 → Dart 2 switches to 19 → Dart 3 switches to 18 (or 17)!',
+        darts: [
+          { bed: 'T20', ringHex: 0xffd76a },
+          { bed: 'T19', ringHex: 0xf3a85b, delay: 0.35 },
+          { bed: 'S18', ringHex: 0x8cc9f0, delay: 0.70 },
+        ],
+        overlays: {
+          numberRings: [
+            { sector: 20, color: 0xffd76a, pulse: true },
+            { sector: 19, color: 0xf3a85b, pulse: true },
+            { sector: 18, color: 0x8cc9f0, pulse: true },
+          ],
+        },
+        callout: { text: '20 → 19 → 18 Switch!', bed: 'T20', style: 'gold' },
+        slate: {
+          header: 'COVER-SHOT SWITCH · 20→19→18',
+          big: '117 + 18 = 135',
+          sub: 'Steal last digit (117), then +20, −2!',
+          lines: ['• T20 (60) + T19 (57) = 117!', '• + S18: 117 + 20 = 137, − 2 = 135!'],
+        },
+      },
+      {
+        at: 0.48, clear: false,
+        stepLabel: '2/3 · SNAP BIGGEST PAIR (117)',
+        headline: 'T20 (60) + T19 (57) = 117 ("Steal the Last Digit"!)!',
+        overlays: {
+          highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.56 }, { code: 'T19', color: 0xffd76a, opacity: 0.56 }],
+          numberRings: [{ sector: 20, color: 0xffd76a, pulse: true }, { sector: 19, color: 0xffd76a, pulse: true }, { sector: 18, color: 0x8cc9f0 }],
+          link: ['T20', 'T19'],
+        },
+        callout: { text: 'T20 + T19 = 117!', bed: 'T19', style: 'gold' },
+      },
+      {
+        at: 0.74, clear: false,
+        stepLabel: '3/3 · +20 MINUS 2 (OR 3)',
+        headline: '117 + S18 → +20 (137), −2 = 135! (Or +S17: +20, −3 = 134!)',
+        overlays: {
+          highlights: [{ code: 'S18', color: 0x8cc9f0, opacity: 0.58, pulse: true }],
+          numberRings: [{ sector: 20, color: 0xffd76a }, { sector: 19, color: 0xf3a85b }, { sector: 18, color: 0x8cc9f0, pulse: true }],
+        },
+        callout: { text: '+20, −2 → 135!', bed: 'S18', style: 'ok' },
+      },
+    ],
+  },
+
+  kev_memorise_trebles_heart: {
+    id: 'kev_memorise_trebles_heart',
+    title: 'The 10 Essential Trebles (<2s Both Ways!)',
+    shortLabel: '10 Essential Trebles',
+    clipId: 'kev_memorise_trebles_heart',
+    defaultDurSec: 19.42,
+    captionText: "Start with the 10 Essential Trebles (T10, T12–T20) BOTH ways in under 2 seconds! T17 ↔ 51, and watch the #1 tripwire: T14 ↔ 42!",
+    beats: [
+      {
+        at: 0.08, clear: true,
+        stepLabel: '1/3 · THE 10 ESSENTIAL TREBLES',
+        headline: 'Lock in T10 & T12–T20 cold FIRST (30, 36, 39, 42, 45, 48, 51, 54, 57, 60)!',
+        overlays: {
+          highlights: ['T10', 'T12', 'T13', 'T14', 'T15', 'T16', 'T17', 'T18', 'T19', 'T20'].map(c => ({ code: c, color: 0xffd76a, opacity: 0.52, pulse: true })),
+          numberRings: [10, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(s => ({ sector: s, color: 0xffd76a, opacity: 0.72 })),
+        },
+        slate: {
+          header: 'LESSON #1 · 10 ESSENTIAL TREBLES',
+          big: 'T10, T12–T20',
+          sub: 'Both ways in <2 seconds!',
+          lines: ['• T10=30 · T12=36 · T13=39 · T14=42 · T15=45', '• T16=48 · T17=51 · T18=54 · T19=57 · T20=60'],
+        },
+      },
+      {
+        at: 0.50, clear: true,
+        stepLabel: '2/3 · BOTH WAYS: T17 ↔ 51',
+        headline: 'Hear T17 → snap 51! Hear 51 → snap T17!',
+        darts: [{ bed: 'T17', ringHex: 0xffd76a }],
+        overlays: {
+          highlights: [{ code: 'T17', color: 0xffd76a, opacity: 0.66, pulse: true }],
+          numberRings: [{ sector: 17, color: 0xffd76a, pulse: true }],
+        },
+        callout: { text: 'T17 ↔ 51!', bed: 'T17', style: 'gold' },
+      },
+      {
+        at: 0.74, clear: true,
+        stepLabel: '3/3 · #1 TRIPWIRE: T14 ↔ 42',
+        headline: 'Watch T14 = 42 (key for 74 = T14 D16 & 82 = T14 D20)!',
+        darts: [{ bed: 'T14', ringHex: 0x7ae09f }],
+        overlays: {
+          highlights: [{ code: 'T14', color: 0x7ae09f, opacity: 0.66, pulse: true }],
+          numberRings: [{ sector: 14, color: 0x7ae09f, pulse: true }],
+        },
+        callout: { text: 'T14 ↔ 42 (#1 Tripwire!)', bed: 'T14', style: 'ok' },
+      },
+    ],
+  },
+
+  kev_memorise_doubles_heart: {
+    id: 'kev_memorise_doubles_heart',
+    title: 'Doubles by Heart & Inside-Miss Halving Chains',
+    shortLabel: 'Doubles & Halving',
+    clipId: 'kev_memorise_doubles_heart',
+    defaultDurSec: 14.5,
+    captionText: "Learn every double cold (D18 = 36, D14 = 28 in half a second) — and chain inside misses straight down: D16 → D8 → D4 → D2 → D1!",
+    beats: [
+      {
+        at: 0.08, clear: true,
+        stepLabel: '1/2 · INSTANT DOUBLE RECALL',
+        headline: 'Memorise cold: D18 = 36 · D14 = 28 · D16 = 32 · D20 = 40!',
+        darts: [{ bed: 'D18', ringHex: 0xffd76a }, { bed: 'D14', ringHex: 0x7ae09f, delay: 0.4 }],
+        overlays: {
+          highlights: [{ code: 'D18', color: 0xffd76a, opacity: 0.58 }, { code: 'D14', color: 0x7ae09f, opacity: 0.58 }],
+          numberRings: [{ sector: 18, color: 0xffd76a, pulse: true }, { sector: 14, color: 0x7ae09f, pulse: true }],
+        },
+        callout: { text: 'D18 = 36 · D14 = 28!', bed: 'D18', style: 'gold' },
+        slate: {
+          header: 'DOUBLES BY HEART',
+          big: 'D1 – D20',
+          sub: 'No dividing at the oche!',
+          lines: ['• D20=40 · D18=36 · D16=32 · D14=28', '• Inside miss? Halve immediately!'],
+        },
+      },
+      {
+        at: 0.56, clear: true,
+        stepLabel: '2/2 · HALVING CHAIN: D16 → D8 → D4 → D2 → D1',
+        headline: 'Miss D16 inside (S16) → halve straight down: D8 → D4 → D2 → D1!',
+        darts: [{ bed: 'D16', ringHex: 0xffd76a }, { bed: 'D8', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: {
+          highlights: ['D16', 'D8', 'D4', 'D2', 'D1'].map((c, i) => ({ code: c, color: i === 0 ? 0xffd76a : 0x7ae09f, opacity: 0.56 })),
+          numberRings: [16, 8, 4, 2, 1].map((s, i) => ({ sector: s, color: i === 0 ? 0xffd76a : 0x7ae09f, pulse: i < 2 })),
+          link: ['D16', 'D8'],
+        },
+        callout: { text: 'D16 → D8 → D4 → D2 → D1!', bed: 'D8', style: 'ok' },
+      },
+    ],
+  },
+
+  kev_tip_board0: {
+    id: 'kev_tip_board0',
+    title: 'Meet the Board: Rings & Odd→Even Double-Out',
+    shortLabel: 'Board Rings',
+    clipId: 'kev_tip_board0',
+    defaultDurSec: 13.0,
+    captionText: "Outer thin ring = Double (×2), inner thin ring = Treble (×3), green center = 25, red Bull = 50! On an odd score, hit an odd single first to leave an even Double!",
+    beats: [
+      {
+        at: 0.05, clear: true,
+        stepLabel: '1/3 · OUTER DOUBLE & INNER TREBLE',
+        headline: 'Outer thin ring = Double (×2) · Inner thin ring = Treble (×3)!',
+        darts: [{ bed: 'D20', ringHex: 0x7ae09f }, { bed: 'T20', ringHex: 0xffd76a, delay: 0.4 }],
+        overlays: {
+          highlights: [{ code: 'D20', color: 0x7ae09f, opacity: 0.62 }, { code: 'T20', color: 0xffd76a, opacity: 0.62 }],
+          numberRings: [{ sector: 20, color: 0xffd76a, pulse: true }],
+        },
+        callout: { text: 'Outer = D20 (40) · Inner = T20 (60)', bed: 'D20', style: 'gold' },
+      },
+      {
+        at: 0.42, clear: true,
+        stepLabel: '2/3 · GREEN 25 & RED BULL (50)',
+        headline: 'Green Outer Bull = 25 (Single) · Red Inner Bull = 50 (Double!)',
+        darts: [{ bed: '25', ringHex: 0xffd76a }, { bed: 'BULL', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: {
+          highlights: [{ code: '25', color: 0xffd76a, opacity: 0.56 }, { code: 'BULL', color: 0x7ae09f, opacity: 0.72, pulse: true }],
+        },
+        callout: { text: 'Green 25 · Red Bull = 50!', bed: 'BULL', style: 'ok' },
+      },
+      {
+        at: 0.72, clear: true,
+        stepLabel: '3/3 · ODD SCORE → ODD SINGLE → EVEN DOUBLE',
+        headline: 'On 15 (odd): hit S7 (odd!) → leaves 8 = Double 4!',
+        darts: [{ bed: 'S7', ringHex: 0xffd76a }, { bed: 'D4', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: {
+          highlights: [{ code: 'S7', color: 0xffd76a, opacity: 0.50 }, { code: 'D4', color: 0x7ae09f, opacity: 0.60, pulse: true }],
+          link: ['S7', 'D4'],
+        },
+        callout: { text: '15 − S7 = 8 (D4!)', bed: 'D4', style: 'ok' },
+      },
+    ],
+  },
+};
+
+export function getKevDemoForContext(ch, stage = 'LEVEL_6') {
+  if (ch) {
+    if (ch.kind === 'board_basics') return 'kev_tip_board0';
+    if (ch.kind === 'double_find' || ch.kind === 'double_val' || ch.kind === 'halving') return 'kev_memorise_doubles_heart';
+    if (ch.kind === 'treble_find' || ch.kind === 'treble_val') return 'kev_memorise_trebles_heart';
+    if (ch.kind === 'sector_combo' && ch.isSwitch) return 'kev_switch_combos';
+    if (ch.kind === 'marking' || ch.kind === 'sector_combo') return 'kev_tip_croupier';
+    if (ch.kind === 'below60') {
+      const sc = ch.item && ch.item.score;
+      return (sc === 46 || sc === 48 || sc === 50) ? 'kev_tip_safe_wedge' : 'kev_tip_below60';
+    }
+    if (ch.kind === 'fdi_pair') {
+      const fdi = ch.fdi || getFdiRule(ch.score);
+      if (fdi && fdi.sum === 30) return 'kev_rule_30';
+      if (fdi && fdi.sum === 35) return 'kev_rule_35';
+      return 'kev_rule_25';
+    }
+    if (ch.kind === 'g44') {
+      const sc = ch.item && ch.item.score;
+      if (RED_OUTLAW_SCORES.includes(sc)) return 'kev_tip_red5';
+      const fdi = getFdiRule(sc);
+      if (fdi && fdi.sum === 30) return 'kev_rule_30';
+      if (fdi && fdi.sum === 35) return 'kev_rule_35';
+      return 'kev_rule_25';
+    }
+    if (ch.kind === 'miss_rule') return 'kev_tip_miss20';
+    if (ch.kind === 'tonplus' || ch.kind === 'gauntlet170') {
+      return (ch.item && ch.item.twoT19) ? 'kev_tip_two_t19' : 'kev_rule40_43';
+    }
+    if (ch.kind === 'sods') return 'kev_tip_sods';
+    if (ch.kind === 'board_audit') return 'kev_tip_board_audit';
+    if (ch.kind === 'bogey') return 'kev_bogey_stat';
+  }
+  const lesson = TREV_THEATER_LESSONS[stage];
+  if (lesson && lesson.boardDemoId && KEV_BOARD_DEMOS[lesson.boardDemoId]) return lesson.boardDemoId;
+  return 'kev_rule_25';
+}
+
 
 
