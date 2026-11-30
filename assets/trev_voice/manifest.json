@@ -669,9 +669,9 @@
     },
     "kev_lesson_l4": {
       "file": "assets/trev_voice/kev_lesson_l4.mp3",
-      "text": "Haha, nice try Dad! Level four is Round-Hop Subtraction and Bogey Watch. Never borrow digits in your head, knock off a clean hundred or sixty first, then add the spare back on! And from one-seventy-nine to one-eighty-nine, throw Teen Cover to land cleanly on one-seventy instead of a dead bogey like one-six-nine!",
+      "text": "Haha, nice try Dad! Level four is Round-Hop Subtraction and Bogey Watch. Never borrow digits in your head \u2014 knock off a clean hundred or sixty first, then add the spare back on! And from one-seventy-nine to one-eighty-nine, throw Teen Cover to dodge dead bogeys like one-sixty-nine and land cleanly on one-seventy \u2014 or one-sixty from one-seventy-nine!",
       "speaker": "kev",
-      "bytes": 151148
+      "bytes": 173612
     },
     "kev_lesson_l5": {
       "file": "assets/trev_voice/kev_lesson_l5.mp3",
@@ -699,9 +699,9 @@
     },
     "kev_rule40_43": {
       "file": "assets/trev_voice/kev_rule40_43.mp3",
-      "text": "Classic bridge! Drop the leading one, add forty after treble twenty, or forty-three after treble nineteen, and you land straight inside the Golden 44! Way better odds than winging it!",
+      "text": "Watch these two bridges on the board! Drop the leading one: after treble twenty, add forty \u2014 so one-forty-seven drops straight to eighty-seven, treble seventeen double eighteen! After treble nineteen, add forty-three \u2014 split it as plus forty then plus three, so one-twenty-six drops straight to sixty-nine, treble nineteen double six! Straight into the Golden 44!",
       "speaker": "kev",
-      "bytes": 106796
+      "bytes": 177068
     },
     "kev_stats_memorise": {
       "file": "assets/trev_voice/kev_stats_memorise.mp3",
@@ -747,9 +747,9 @@
     },
     "kev_bogey_stat": {
       "file": "assets/trev_voice/kev_bogey_stat.mp3",
-      "text": "Smart bogey dodge! Leaving one-seven-oh instead of a dead bogey like one-six-nine statistically keeps your leg alive for an extra dart at double!",
+      "text": "Watch the seven bogeys! Use the one-four-seven snooker break: in the one-sixties only one-sixty-one, one-sixty-four, one-sixty-seven, plus one-sixty and one-seventy finish! So on one-eighty-nine hit single nineteen for one-seventy, on one-seventy-nine hit single nineteen for one-sixty, and NEVER throw twenty-five on two-two-eight or it leaves bogey one-sixty-three!",
       "speaker": "kev",
-      "bytes": 78188
+      "bytes": 186860
     },
     "kev_miss_tip": {
       "file": "assets/trev_voice/kev_miss_tip.mp3",
@@ -975,33 +975,33 @@
     },
     "kev_memorise_trebles_heart": {
       "file": "assets/trev_voice/kev_memorise_trebles_heart.mp3",
-      "text": "Same rule for trebles, learn every treble from treble one to treble twenty off by heart! Knowing treble seventeen is fifty-one and treble fourteen is forty-two instantly keeps your throwing rhythm unbroken and makes every two-dart and three-dart finish way easier! Even Dad tries... sort of!",
+      "text": "Don't panic about all twenty trebles on day one! Start with the ten essential trebles \u2014 treble ten, and treble twelve right up to treble twenty \u2014 and know them BOTH ways in under two seconds! Hearing treble seventeen should snap fifty-one, and hearing forty-two should snap treble fourteen \u2014 that's the one that trips everyone up, including Dad!",
       "speaker": "kev",
-      "bytes": 142124
+      "bytes": 156140
     },
     "kev_rule_25": {
       "file": "assets/trev_voice/kev_rule_25.mp3",
-      "text": "Here's how the Rule of 25 works for the sixties, from sixty-one to seventy! Step one: put a one in front of the last digit for your treble, so on sixty-eight go treble eighteen, and on seventy go treble twenty. Step two: what adds to twenty-five? Eighteen plus seven is twenty-five, so treble eighteen, double seven! Best bit statistically: even if you hit single eighteen, you still leave fifty for the bull, zero peeking!",
+      "text": "Watch the board for the Rule of twenty-five! From sixty-one to sixty-nine, step one: put a one in front of the last digit for your treble \u2014 so sixty-eight starts on treble eighteen! Step two: what adds to twenty-five? Eighteen plus seven is twenty-five, so double seven, right across the wheel spoke! What about seventy? Any finish ending in zero except sixty uses the Zero-Ending Rule \u2014 straight to treble twenty, and twenty plus five is twenty-five, so double five! Best bit: miss the treble into a single and you ALWAYS leave fifty for the bull!",
       "speaker": "kev",
-      "bytes": 232364
+      "bytes": 252332
     },
     "kev_rule_30": {
       "file": "assets/trev_voice/kev_rule_30.mp3",
-      "text": "Here's the Rule of 30 for the seventies, like seventy-two to seventy-nine! Step one: put a one in front of the last digit for your treble, so seventy-eight is treble eighteen, and seventy-five is treble fifteen. Step two: either add to thirty, OR use the super-fast Complement to ten shortcut \u2014 ask what the last digit needs to make ten and stick a one in front! Eight needs two so double twelve; four needs six so double sixteen! Single miss ALWAYS leaves sixty!",
+      "text": "Watch the board for the seventies \u2014 Rule of thirty and Complement to ten! This works on seventy-two, seventy-four, seventy-five, seventy-six, seventy-eight, and seventy-nine \u2014 NEVER seventy-one, seventy-three, or seventy-seven! Take seventy-four: put a one in front of four for treble fourteen! Now ask what four needs to make ten \u2014 six! Stick a one in front for double sixteen! Fourteen plus sixteen equals thirty! Seventy-five is all the fifteens \u2014 treble fifteen, double fifteen! And hit the single? You ALWAYS leave sixty for single twenty, tops!",
       "speaker": "kev",
-      "bytes": 237548
+      "bytes": 236588
     },
     "kev_rule_35": {
       "file": "assets/trev_voice/kev_rule_35.mp3",
-      "text": "Here's how the Rule of 35 works for the eighties, eighty-five, eighty-seven, eighty-nine, and ninety! Step one: last digit plus ten for your treble, so eighty-seven is treble seventeen and ninety is treble twenty. Step two: what adds to thirty-five? Seventeen plus eighteen is thirty-five, so treble seventeen, double eighteen! Statistically, even if you hit the single, you ALWAYS leave seventy, still a live two-dart finish!",
+      "text": "Watch the board for the Rule of thirty-five \u2014 eighty-five, eighty-seven, eighty-nine, plus ninety! On eighty-seven, put a one in front of seven for treble seventeen! Now what adds to thirty-five? Seventeen plus eighteen equals thirty-five, so double eighteen \u2014 seventeen straight up to eighteen! And ninety ends in zero, so by the Zero-Ending Rule it starts on treble twenty \u2014 twenty plus fifteen is thirty-five, so double fifteen! Miss into the single and you ALWAYS leave seventy, still a live two-dart finish!",
       "speaker": "kev",
-      "bytes": 218924
+      "bytes": 211244
     },
     "kev_tip_below60": {
       "file": "assets/trev_voice/kev_tip_below60.mp3",
-      "text": "Quick Below-60 trick from me! Use the last digit of your score: minus two for double sixteen, plus four for double eighteen and double eight, or read straight off forty for tops! Learn your doubles by heart and this becomes instant!",
+      "text": "Watch how the Below-60 formulas work on the board! For double sixteen, take two off the last digit \u2014 lower half hits single one to nine, like thirty-eight into single six, double sixteen! Upper half sticks a one in front, so forty-nine is single seventeen, double sixteen \u2014 and remember fifty-two is the hard ceiling! For all the eights, double eighteen and double eight, add four \u2014 watch forty-two, that's lower half, single six double eighteen, NOT sixteen! Plus two for all the fours, plus six for double twelve, and read straight off forty for tops!",
       "speaker": "kev",
-      "bytes": 106220
+      "bytes": 246380
     },
     "kev_tip_sods": {
       "file": "assets/trev_voice/kev_tip_sods.mp3",
@@ -1023,9 +1023,9 @@
     },
     "kev_tip_board_audit": {
       "file": "assets/trev_voice/kev_tip_board_audit.mp3",
-      "text": "Five-Treble Trap check! On one-oh-one to one-oh-nine, check both neighbouring singles before throwing, never risk a stray single leaving ninety-nine or a dead bogey like one-oh-three!",
+      "text": "Five-Treble Trap check \u2014 look at one-oh-four with three darts! Aiming treble eighteen is a trap because a stray single one leaves dead one-oh-three! Switch to treble nineteen instead: single three leaves one-oh-one, single seven leaves ninety-seven \u2014 zero dead wires on either side!",
       "speaker": "kev",
-      "bytes": 99308
+      "bytes": 143468
     },
     "lesson_l0": {
       "file": "assets/trev_voice/lesson_l0.mp3",
@@ -1059,15 +1059,15 @@
     },
     "kev_lesson_l5_below60": {
       "file": "assets/trev_voice/kev_lesson_l5_below60.mp3",
-      "text": "Thanks Dad, though you still count on your fingers below sixty! Level five is pure Below-60 Double Smiths! Instead of subtracting in your head, use the last-digit trick: read off forty for tops, minus two for double sixteen, plus four for double eighteen and double eight, and plus two for double fourteen and double four! Plus we'll drill the fifty playbook, the forty-six and forty-eight safe wedges, and aiming high so you never bust!",
+      "text": "Thanks Dad, though you still count on your fingers below sixty! Level five is pure Below-60 Double Smiths! Use the last-digit rules: minus two for double sixteen up to fifty-two, plus four for double eighteen and double eight, plus two for double fourteen and double four, plus six for double twelve, or read straight off forty for tops \u2014 lower half throws single one to nine, upper half sticks a one in front! Plus we'll drill the fifty playbook and the forty-six and forty-eight safe wedges!",
       "speaker": "kev",
-      "bytes": 209900
+      "bytes": 234284
     },
     "kev_lesson_l6_g44": {
       "file": "assets/trev_voice/kev_lesson_l6_g44.mp3",
-      "text": "Cheers Dad, though you still mix up sixty-eight! Level six is the Golden 44 and the 25, 30, 35 FDIs! First we knock out the five patternless Red Outlaws \u2014 seventy-three, eighty-one, eighty-three, eighty-six, and ninety-three \u2014 so the rest feel dead easy! Then use last digit plus ten for your treble, and add to twenty-five in the sixties, thirty or Complement to ten in the seventies, and thirty-five in the eighties!",
+      "text": "Cheers Dad, though you still mix up sixty-eight! Level six is the Golden 44 \u2014 every finish from sixty to a hundred minus ninety-nine, plus one-oh-one, one-oh-four, one-oh-seven, and one-ten! First we knock out the five Red Outlaws cold! Then use the FDI rules: put a one in front of digits one to nine, or treble twenty on zero-endings like seventy and ninety, adding to twenty-five, thirty or Complement to ten, and thirty-five \u2014 watching out that seventy-one, seventy-three, and seventy-seven are NOT FDIs! Plus say sixty for treble twenty on green finishes!",
       "speaker": "kev",
-      "bytes": 207212
+      "bytes": 243308
     },
     "kev_lesson_l7_bridges": {
       "file": "assets/trev_voice/kev_lesson_l7_bridges.mp3",
@@ -1095,9 +1095,9 @@
     },
     "kev_tip_safe_wedge": {
       "file": "assets/trev_voice/kev_tip_safe_wedge.mp3",
-      "text": "Brilliant board management trick! On forty-six, aim at the ten-six slice of pizza \u2014 single ten leaves double eighteen, single six leaves tops! On forty-eight, aim sixteen-eight! And on fifty with two darts, go treble ten double ten so a single ten still leaves tops!",
+      "text": "Watch these three board-management gems! On forty-six, aim at the ten-six slice of pizza \u2014 single ten leaves double eighteen, single six leaves tops! On forty-eight, aim between sixteen and eight \u2014 single sixteen leaves double sixteen, single eight leaves tops! And on fifty with two or three darts, go treble ten double ten so a single ten still leaves tops \u2014 or aim high above treble eighteen on single eighteen so you never bust!",
       "speaker": "kev",
-      "bytes": 133676
+      "bytes": 184364
     },
     "kev_tip_miss20": {
       "file": "assets/trev_voice/kev_tip_miss20.mp3",
