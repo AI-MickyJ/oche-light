@@ -564,9 +564,9 @@
     },
     "intro_menu_tour": {
       "file": "assets/trev_voice/intro_menu_tour.mp3",
-      "text": "Alright mate! I'm Trev, welcome to the boozer! Quick heads-up before you chuck: if you click the wrong bed or pick the wrong route, your dart will ping off the wire and bounce right out \u2014 don't panic, that's just the board telling you to have another think! Click the Levels menu top-left anytime to jump from Level zero Meet the Board all the way up to Level nine five-oh-one. Later on you'll meet our boy Kev for the clever maths tricks, and me missus Bev when it's time to keep your cool on the finishing doubles!",
+      "text": "Alright mate, welcome to Oche Light! I'm Coach Trev \u2014 nothing flies on this board until YOU throw it! Take my quick sixty-second interactive tutorial and I'll show you the cabinet slates, your darts in hand, the controls, and your first throws \u2014 or jump straight in if you're ready!",
       "speaker": "trev",
-      "bytes": 191276
+      "bytes": 102380
     },
     "lesson_l1": {
       "file": "assets/trev_voice/lesson_l1.mp3",
@@ -1236,6 +1236,48 @@
       "text": "Lovely cover shooting, mate \u2014 high to low right across the board and counted it without breaking sweat! Proper league player stuff!",
       "speaker": "trev",
       "bytes": 51308
+    },
+    "tut_step1_cabinet": {
+      "file": "assets/trev_voice/tut_step1_cabinet.mp3",
+      "text": "First, get your bearings round the cabinet, mate! I'm parked right down here bottom-left whenever you want a tip, and later on our boy Kev and me missus Bev pop up beside me! On the left cabinet door is your live coaching slate with formulas and hints; on the right door is your live score, brass pips, and five-oh-one chalkboard! And look bottom-right at your off-hand \u2014 that always shows how many darts you've got left in hand!",
+      "speaker": "trev",
+      "bytes": 145772
+    },
+    "tut_step2_controls": {
+      "file": "assets/trev_voice/tut_step2_controls.mp3",
+      "text": "Now check out the top bar! Up top-left is your Levels menu \u2014 click it anytime to jump anywhere from Level zero Meet the Board right up to Championship five-oh-one, Arcade Drills, and Match Night! Light all eight brass pips to unlock each level's Pub Trial and Brass Stars! And up top-right are your pub tools: hit Rules anytime to read the formulas, Cue for a live board hint, Pace to adjust the clock, Ledger for your stats, or question mark for full help!",
+      "speaker": "trev",
+      "bytes": 180908
+    },
+    "tut_step3_board": {
+      "file": "assets/trev_voice/tut_step3_board.mp3",
+      "text": "Now it's your turn \u2014 no darts fly in this boozer until YOU throw 'em! Look up top for what's asked, then click glowing Double twenty, Tops, right on the thin outer ring at twelve o'clock!",
+      "speaker": "trev",
+      "bytes": 74924
+    },
+    "tut_bounce_nudge": {
+      "file": "assets/trev_voice/tut_bounce_nudge.mp3",
+      "text": "Ping! Hear that wire bounce-out? Wrong beds ping right off the wire so you learn straight away \u2014 aim for the thin outer ring right at twelve o'clock, Double twenty!",
+      "speaker": "trev",
+      "bytes": 61292
+    },
+    "tut_step4_till": {
+      "file": "assets/trev_voice/tut_step4_till.mp3",
+      "text": "Lovely arrow, mate \u2014 notice your off-hand bottom-right dropped from three darts down to two! Sometimes the board lights up a bed or three darts and asks what it's worth, like treble twenty here! Type sixty on the Pub Till or your keyboard \u2014 Auto-Call snaps exact right scores straight in!",
+      "speaker": "trev",
+      "bytes": 116780
+    },
+    "tut_step5_meter": {
+      "file": "assets/trev_voice/tut_step5_meter.mp3",
+      "text": "Bang on! Now try a real live throw! In three-oh-one, five-oh-one, and finishing doubles, clicking a bed opens your three-beat oche rhythm bars! Click treble twenty, then click or press Space three times to lock your Focus, your Line, and your Height!",
+      "speaker": "trev",
+      "bytes": 97004
+    },
+    "tut_step6_ready": {
+      "file": "assets/trev_voice/tut_step6_ready.mp3",
+      "text": "Proper darts player already, mate! You know both cabinet slates, your darts in hand, the Levels menu, Rules, Cue, and how to throw! Pick where you fancy kicking off \u2014 Level zero Meet the Board if you're brand-new, Level one Doubles, or the sixty-second Placement Check!",
+      "speaker": "trev",
+      "bytes": 103148
     }
   },
   "cast": {

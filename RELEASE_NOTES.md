@@ -228,6 +228,26 @@
 - **Updated Kev Portrait (`assets/kev_cutout.png?v=2`):** Replaced Kev's level-specific `+40` mini chalkboard with an **open squared-paper darts stats notebook** (sketched dartboard, tallies, bar chart & stat ticks — matching Trev & Kev's *"notebook"* voice lines across every level!) and posed his other hand holding a **stubby yellow pencil** (clean chroma-key transparent cutout with zero green fringe).
 - **Struggle-Gated Finishing Coach Bev (`missedDoubleStreak >= 2`):** Bev no longer jumps in on every routine double shot — Trev handles normal match darts and first-miss wire gasps, while Bev steps in with her calm Marbella straight-glass G&T handover, Dart 3 composure coaching, and slump-breaker celebration **only when a player is genuinely struggling on doubles (`2+` consecutive missed finishing doubles)**!
 
+
+## Phase 14 — Zero Auto-Play by Default & Coach Trev's Optional 6-Step Interactive Tutorial (`exp/phase14-trev-tutorial`)
+- **Zero Auto-Play & Zero Random Darts by Default (`index.html` / `oche_light.html`):**
+  - Changed startup defaults to `ghostMode: false` and `autoGhostEnabled: false` — on load, the 3D dartboard sits cleanly lit with **0 stray darts** and the countdown paused until the player acts, and pausing to think will **never** trigger an 18-second inactivity Ghost hijack.
+  - Added an explicit off-by-default **`Attract Demo (Auto-Play): Off ✓ | On (Demo)`** toggle inside Pub Ladder so hands-free demo mode is strictly opt-in.
+- **Scannable Start Screen & Optional 6-Step Interactive Coach Trev Tutorial (`TREV_TUTORIAL_STEPS` in `src/engine.mjs`, `#tut-banner` & `#tut-pins` in `index.html`):**
+  - Upgraded the opening Welcome Card (`MENU_TOUR`) with 3 clear "How It Works" cards and emerald **`🎯 Take Trev's 60s Interactive Tutorial`**, gold **`Jump Straight In (Level 0) →`**, and **`Skip to Level 1 (Doubles)`** buttons — plus replay buttons in Pub Ladder (`🎯 Start Tutorial`), `?` How to Play, and the Quick-Start banner.
+  - **Step 1/6 · Cabinet, Trev & Darts in Hand:** Spotlights **both sides of the darts cabinet** (Left Slate = Coaching Steps & Formulas, Right Slate = Score, 8 Brass Pips & 501 Chalkboard), **Coach Trev bottom-left** (where Kev & Bev also join), and **Darts in Hand bottom-right** (`3 → 2 → 1`).
+  - **Step 2/6 · Levels Menu & Pub Tools:** Spotlights **top-left Levels Menu** (`Level 0–9`, Arcade Drills, 501 & 8 Brass Pips) and **top-right Pub Tools** (`Rules [R]`, `Cue [H]`, `Pace`, `Ledger [L]`, `?`).
+  - **Step 3/6 · Hands-On Board Pick (`D20` Tops):** Player throws their own first dart (`3 IN HAND → 2 IN HAND`; wrong beds bounce off the wire with Trev's friendly nudge).
+  - **Step 4/6 · Hands-On Pub Till (`T20 = 60`):** Player types `60` on the `3×4` keypad or keyboard to experience `Auto-Call`.
+  - **Step 5/6 · Hands-On 3-Beat Oche Bars (`T20`):** Player clicks `T20` and locks `Focus → Line → Height` (`2 IN HAND → 1 IN HAND`) at relaxed tutorial speed.
+  - **Step 6/6 · Pick Your Starting Oche:** One-click launch into **`Level 0 · Meet the Board`**, **`Level 1 · Doubles by Heart`**, or **`⚡ 60s Placement Check`** (`[Esc]` exits cleanly at any step).
+- **232-Clip Studio Voice Pack (`?v=12`):** Recorded 7 new Coach Trev tutorial clips (`tut_step1_cabinet`, `tut_step2_controls`, `tut_step3_board`, `tut_bounce_nudge`, `tut_step4_till`, `tut_step5_meter`, `tut_step6_ready`) + updated `intro_menu_tour` (with authentic *"Ocky Light"* pronunciation) — **232 total Qwen3-TTS clips**, `0` missing refs.
+
+### Phase 14 Verification
+- `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `87` verified exports from `./src/engine.mjs?v=16`, **232 Qwen3-TTS MP3 clips / 266 wired refs**, `ghostMode: false` & `autoGhostEnabled: false` default guards, all 6 `TREV_TUTORIAL_STEPS` & pins verified).
+- `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (zero regression).
+- Live Desktop (`1440×900`) browser QA: PASS (`0` console/page/network errors; verified true first-time boot with `Your Throw` & zero random darts, complete 6-step hands-on tutorial walkthrough including `D20` board click, `60` Auto-Call Pub Till, 3-Beat Oche Bars throw, Pub Ladder `232` clips + `Attract Demo: Off ✓`, and fixed `.tut-spotlight` anchor positioning on `#hand-darts` & `#trev-dock`).
+
 ### Phase 13 Verification
 - `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `86` verified exports from `./src/engine.mjs?v=15`, **225 Qwen3-TTS MP3 clips / 253 wired refs**, all 17 `KEV_BOARD_DEMOS` beds/clipIds/monotonic beats & `@yourdarts` accuracy guards verified).
 - `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (1,200 bot matches + 7,200 human-sim legs + 10,800 match-dart nerve throws, zero regression).

@@ -174,7 +174,7 @@ async function run() {
   assert(d6Lbls.right === 'OUT' && d6Lbls.high === '13' && d6Lbls.low === '10', `D6 axis labels mismatch: ${JSON.stringify(d6Lbls)}`);
   assert(engine.subtractionMethodInfo(301, 85).badge === 'Method: -100, +?', 'Round-100 subtraction method badge');
   assert(engine.subtractionMethodInfo(301, 57).badge === 'Method: -60, +?', 'Round-up tens subtraction method badge');
-  for (const domId of ['aim-row-focus', 'aim-row-horiz', 'aim-row-vert', 'aim-f-needle', 'aim-h-needle', 'aim-v-needle', 'aim-flow-pill', 'aim-low-lbl', 'aim-high-lbl', 'aim-tac-row', 'aim-lie-pill', 'aim-bias-btn', 'aim-nerve-pill', 'aim-breath-btn', 'mfinish-pill', 'hand-darts', 'hand-darts-fan', 'trev-theater', 'theater-trev-img', 'theater-hero-badge', 'theater-banter', 'theater-banter-btn', 'theater-go', 'theater-demo', 'theater-skip', 'kev-demo-banner', 'kev-demo-step', 'kev-demo-headline', 'kev-demo-dots', 'kev-demo-fill', 'kev-demo-pills', 'kev-demo-replay', 'kev-demo-done', 'trev-speaker-name', 'w-tour', 'chalk-assist', 'chalk-assist-btn', 'np-eq', 'np-val', 'np-autocall-btn', 'intro-skip-btn', 'briefing-demo']) {
+  for (const domId of ['aim-row-focus', 'aim-row-horiz', 'aim-row-vert', 'aim-f-needle', 'aim-h-needle', 'aim-v-needle', 'aim-flow-pill', 'aim-low-lbl', 'aim-high-lbl', 'aim-tac-row', 'aim-lie-pill', 'aim-bias-btn', 'aim-nerve-pill', 'aim-breath-btn', 'mfinish-pill', 'hand-darts', 'hand-darts-fan', 'trev-theater', 'theater-trev-img', 'theater-hero-badge', 'theater-banter', 'theater-banter-btn', 'theater-go', 'theater-demo', 'theater-skip', 'kev-demo-banner', 'kev-demo-step', 'kev-demo-headline', 'kev-demo-dots', 'kev-demo-fill', 'kev-demo-pills', 'kev-demo-replay', 'kev-demo-done', 'tut-banner', 'tut-tag', 'tut-headline', 'tut-foot', 'tut-skip', 'tut-pins', 'tut-pin-left-slate', 'tut-pin-right-slate', 'tut-pin-trev', 'tut-pin-hand', 'tut-pin-levels', 'tut-pin-tools', 'brand-plate', 'controls-row', 'trev-speaker-name', 'w-tour', 'chalk-assist', 'chalk-assist-btn', 'np-eq', 'np-val', 'np-autocall-btn', 'intro-skip-btn', 'briefing-demo']) {
     assert(idxHtml.includes(`id="${domId}"`), `Missing DOM element #${domId}`);
   }
   assert(!idxHtml.includes('dartRackGroup') && !idxHtml.includes('matRound') && !idxHtml.includes('matSquare') && !idxHtml.includes('brassCup') && !idxHtml.includes('pintGlass') && !idxHtml.includes('pintFoam'), 'Legacy cabinet dart rack, beer mats & stray bottom cups should remain removed');
@@ -420,6 +420,8 @@ async function run() {
     ...Object.values(engine.TREV_THEATER_LESSONS).map(l => l.clipId),
     ...Object.values(engine.TREV_THEATER_LESSONS).filter(l => l.banter?.clipId).map(l => l.banter.clipId),
     ...Object.values(engine.KEV_BOARD_DEMOS).map(d => d.clipId),
+    ...engine.TREV_TUTORIAL_STEPS.map(s => s.clipId),
+    ...engine.TREV_TUTORIAL_STEPS.filter(s => s.bounceClipId).map(s => s.bounceClipId),
   ];
   assert(usedClipIds.length >= 130, `Expected >=130 wired clipId/deck/theater references (got ${usedClipIds.length})`);
   for (const cid of usedClipIds) {
@@ -462,7 +464,13 @@ async function run() {
   assert(voiceManifest.clips.kev_rule_30.text.includes('seventy-seven'), 'kev_rule_30 must flag 71/73/77 as non-FDIs');
   assert(voiceManifest.clips.kev_tip_below60.text.toLowerCase().includes('lower half') && voiceManifest.clips.kev_tip_below60.text.toLowerCase().includes('upper half'), 'kev_tip_below60 must explain lower/upper half');
   assert(voiceManifest.clips.kev_memorise_trebles_heart.text.toLowerCase().includes('ten essential trebles'), 'kev_memorise_trebles_heart must highlight 10 essential trebles');
-  console.log(`PASS: Phase 13 Kev @yourdarts accuracy & ${demoIds.length} Live Synchronized 3D Board Demos verified`);
+  // Phase 14: Zero auto-play default & Coach Trev's 6-Step Interactive Tutorial assertions
+  assert(Array.isArray(engine.TREV_TUTORIAL_STEPS) && engine.TREV_TUTORIAL_STEPS.length === 6, `Expected 6 TREV_TUTORIAL_STEPS (got ${engine.TREV_TUTORIAL_STEPS?.length})`);
+  assert(engine.TREV_TUTORIAL_STEPS[0].pins.includes('left-slate') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('right-slate') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('trev') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('hand'), 'Tutorial Step 1 must highlight Left Slate, Right Slate, Trev & Darts-in-Hand');
+  assert(engine.TREV_TUTORIAL_STEPS[1].pins.includes('levels') && engine.TREV_TUTORIAL_STEPS[1].pins.includes('tools'), 'Tutorial Step 2 must highlight Levels menu & Pub Tools (Rules/Cue)');
+  assert(idxHtml.includes('ghostMode: false,') && idxHtml.includes('autoGhostEnabled: false,'), 'Auto-play Ghost mode must be OFF by default');
+  assert(clipIds.length >= 232, `Expected >=232 studio clips including Trev tutorial (got ${clipIds.length})`);
+  console.log(`PASS: Phase 13 Kev @yourdarts accuracy, ${demoIds.length} Live 3D Demos & Phase 14 6-Step Trev Tutorial (zero auto-play) verified`);
   console.log(`PASS: East London Pub Family voice pack (${clipIds.length} MP3 clips: Trev, ${bevClips.length} Bev + ${kevClips.length} Kev clips, ${usedClipIds.length} wired refs)`);
   console.log('PASS: Curriculum, auditor, 3-beat physics, subtraction method, maths-flow, FDI outer-ring & Phase 6 mechanics assertions (all green)');
 
