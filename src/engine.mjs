@@ -699,6 +699,8 @@ export function buildCroupierSnap(darts) {
       sc += 5; tag = 'Both 50s (+Units)';
     } else if ((va + vb) % 10 === 0 && (va + vb) > 0) {
       sc += 4; tag = 'Clean-10 Pair';
+    } else if (va >= 17 && va <= 20 && vb >= 17 && vb <= 20 && va !== vb) {
+      sc += 3; tag = 'High Singles Pair';
     }
     if (va + vb >= 50) sc += 1;
     if (sc > bestScore) { bestScore = sc; g = [a, b]; odd = c; bestTag = tag; }
@@ -1384,6 +1386,65 @@ export function generateSectorComboVisit(targetSector = 20, opts = {}) {
     id: `SC_${sec}_${darts.join('_')}`,
     targetSector: sec,
     spreadMap,
+    darts,
+    dartCoords,
+    total: snap.total,
+    oddIdx: snap.oddIdx,
+    shapeTag: snap.shapeTag,
+    cue: snap.cue,
+  };
+}
+
+// High-to-Low Cover-Shot Switch Routes: 65% classic 20->19->18, 25% odd-17 variants, 10% lower 19->18->17
+export const SWITCH_COMBO_ROUTES = [
+  { id: 'SW_20_19_18', route: [20, 19, 18], weight: 0.65, label: '20 → 19 → 18' },
+  { id: 'SW_20_19_17', route: [20, 19, 17], weight: 0.15, label: '20 → 19 → 17' },
+  { id: 'SW_20_18_17', route: [20, 18, 17], weight: 0.10, label: '20 → 18 → 17' },
+  { id: 'SW_19_18_17', route: [19, 18, 17], weight: 0.10, label: '19 → 18 → 17' },
+];
+
+export function pickSwitchComboRoute(rng = Math.random) {
+  const r = rng();
+  let acc = 0;
+  for (const item of SWITCH_COMBO_ROUTES) {
+    acc += item.weight;
+    if (r <= acc) return { ...item, route: item.route.slice() };
+  }
+  const fallback = SWITCH_COMBO_ROUTES[0];
+  return { ...fallback, route: fallback.route.slice() };
+}
+
+export function generateSwitchComboVisit(opts = {}) {
+  const rng = opts.rng || Math.random;
+  const spec = opts.route
+    ? { id: `SW_${opts.route.join('_')}`, route: opts.route.slice(), label: opts.route.join(' → ') }
+    : pickSwitchComboRoute(rng);
+  const picked = [];
+  let missCount = 0;
+  for (let i = 0; i < 3; i++) {
+    const targetSec = spec.route[i] ?? 20;
+    const d = generateSectorComboDart(targetSec, rng, { allowMiss: missCount < 1 });
+    if (d.code === 'MISS') missCount++;
+    picked.push({ ...d, aimedSector: targetSec });
+  }
+  // Guarantee at least 1 dart lands cleanly on its aimed sector or ±1 wire neighbor
+  if (!picked.some(d => {
+    const m = getSectorSpreadMap(d.aimedSector);
+    return d.sector === m.center || m.adj.includes(d.sector);
+  })) {
+    const anchor = generateSectorComboDart(spec.route[0], () => rng() * 0.50, { allowMiss: false });
+    picked[0] = { ...anchor, aimedSector: spec.route[0] };
+  }
+  const darts = picked.map(d => d.code);
+  const dartCoords = picked.map(d => ({ code: d.code, x: d.x, y: d.y, spread: d.spread, aimedSector: d.aimedSector }));
+  const snap = buildCroupierSnap(darts);
+  return {
+    id: `SW_${spec.route.join('_')}_${darts.join('_')}`,
+    isSwitch: true,
+    route: spec.route,
+    routeLabel: spec.label,
+    targetSector: spec.route[0],
+    spreadMap: getSectorSpreadMap(spec.route[0]),
     darts,
     dartCoords,
     total: snap.total,
