@@ -254,6 +254,31 @@
 - Live Desktop (`1440×900`) & Mobile Portrait (`390×844`) browser QA: PASS (`0` console/page/network errors; verified true first-time boot with `Your Throw` & zero random darts, complete 6-step hands-on tutorial walkthrough including `D20` board click, `60` Auto-Call Pub Till, 3-Beat Oche Bars throw, Pub Ladder `232` clips + `Attract Demo: Off ✓`, fixed `.tut-spotlight` anchor positioning on `#hand-darts` & `#trev-dock`, and confirmed `#tut-banner` at `105.4px` height on `390×844` with `229.6px` of clear headroom above `D20` and verified direct `D20` tap advancing to Step 4/6).
 - Audio spot-check via `read_file`: PASS (`rival_bust_2`, `tut_step5_meter`, `trev_reply_sangria`, `bev_voice_scold_1`, `bev_voice_marbella_gt`, `bev_voice_wire_dart3`, `bev_voice_kev_frosties`, `bev_voice_praise_1` all verified crisp, zero artifacts, accurate *"ocky"* / *"Marbaya"* phonics, and natural flowing London cadence).
 
+
+## Phase 15 — Full-Game QA Polish, Mobile UX Fixes & Deeper Learning Upgrades (`exp/phase15-qa-ux-upgrades`)
+- **All 10 Audited P1 + P2 Blips Fixed (`index.html` / `oche_light.html`, `assets/trev_voice/manifest.json`):**
+  1. **Zero Dead `READY` State on Drawer Peek:** `openDrawer()` / `closeDrawer()` now cleanly pause and resume an active Tutorial or Kev 3D Demo (and auto-recover if closed with no challenge loaded) instead of stranding new players on a blank board.
+  2. **Clean Arcade Flag Hygiene (`clearArcadeSubmodes`):** Switching away from `170 Down Blitz`, `FDI Pair Hunter`, `5-Treble Trap Audit`, or `Cover-Shot Switch Combos` via any button — or starting a Pub Trial / Weak-Spot Warm-Up — cleanly resets all Arcade submode flags so they never leak into normal career levels.
+  3. **Top-Bar Guards During Tutorial & Kev 3D Demo:** `Rules`, `Cue`, and `Skip` safely guide or cleanly exit active overlays instead of firing live gameplay behind them.
+  4. **Mobile Level 3 Single-Row `#sector-combo-bar` (`390×844`):** Compacted into a `27px` horizontal-scrolling pill bar (down from `81px` wrapped) with zero page overflow and `>65px` clearance above `D20`.
+  5. **True Elapsed-Time Pause on Overlays:** Opening `Rules`, `Pub Ladder`, or `Ledger` now freezes elapsed time (`challengeStartMs += dt * 1000`) instead of resetting the clock back to `0.0s`.
+  6. **5 Hardcoded `"Level 7 ·"` Prompt Subtitles Fixed → `"Level 9 ·"`** across 501 Visit Chalking, Subtraction, Slip Recovery, Rival Marking, and Pre-Calc.
+  7. **Speech Bubble & Tutorial Pin Polish:** Expanded desktop `#trev-bubble` `max-height` (`236px`) to eliminate mid-line clipping on Step 2, hid lingering tutorial bubbles cleanly on exit, repositioned `#tut-pin-trev` after quote render, and hid `#trev-dock` / `#hand-darts` cleanly behind open Theater modals.
+  8. **Tutorial `Exit [Esc]` & Level 0 Darts Reset:** Returning from Tutorial now restores your previous stage (`tutorialReturnStage`) instead of forcing `LEVEL_0`, and Level 0 resets to a clean `3 IN HAND`.
+  9. **Copy, Touch & Manifest Hygiene:** Updated stale auto-play & single-bot copy in `How to Play`, prevented `"501 Wins"` line-wrap in Mastery Ledger, made Level 4 & Level 9 left slates dynamically reflect `3-Beat` / `2-Beat` / `Instant` throw mode, preserved `= XX` totals on Level 3 right-slate Recent Shots, fixed fast-flick off-board touch cancel, guarded `closeTrevTheater` against rapid double-clicks, and tagged `speaker: "trev"` on all 119 previously untagged Trev clips in `manifest.json`.
+- **7 High-Impact Game Experience & Deeper Learning Upgrades:**
+  1. **Resume Last Played Level (`mastery.data.lastStage`):** Returning players pick up right where they left off instead of being reset to Level 1 on every reload.
+  2. **Sticky Theater CTA Footer (Desktop & Mobile):** All primary Theater action buttons stay pinned above the fold (`bottom <= 790px` on `390×844` phones, zero scrolling required).
+  3. **Touch-Native Prompts & Subtle Haptics (`triggerHaptic`):** Adaptive `[Tap]` aim labels on phones/narrow viewports plus subtle `navigator.vibrate()` cues on throws, wire bounces, double pins, and 180s.
+  4. **Split `Voices: On / Off` Pill (`#voice-pill`):** Mute or unmute spoken Trev/Kev/Bev commentary independently of bristle dartboard SFX (persisted in `localStorage`).
+  5. **Desktop `#hand-darts` Auto-Tuck + `Enter` Banner Confirm:** Keeps `#hand-darts` cleanly tucked under `Pub Till` and lets keyboard players press `Enter` to confirm post-leg/trial banners.
+  6. **Career Header `🔥 Warm Up Stumpers` Pill:** Surfaces spaced-repetition review of missed/slow beds right at the top of Career.
+  7. **Post-501 "Trev & Kev Pint Report" + 1-Click Live Kev Route Replay:** Tracks per-leg **Doubles (`hits/attempts`)**, **3-Dart Avg**, **Board IQ Grade**, and your **#1 checkout/bogey slip**, with a 1-click **`🎬 Watch Kev: <Route>`** button right on the post-leg banner that flies the exact optimal route live on the 3D board!
+
+### Phase 15 Verification
+- `node sim/smoke-check.mjs`, `node sim/run-matches.mjs --legs 80`, `node sim/run-human-sim.mjs`: PASS (`index.html === oche_light.html`, `87` engine exports, `232/232` clips tagged with `speaker`, zero physics regressions).
+- Live Desktop (`1440×900`) & Mobile Portrait (`390×844`) browser QA: PASS (`0` console/page/network errors; verified sticky Theater footers above the fold on both viewports, zero Level 0 overlap on fresh-boot Tutorial launch, Tutorial Step 2 → `Ledger` → Close cleanly resuming Tutorial, Level 3 single-row `27px` mobile combo bar with `0px` overflow, split `#voice-pill`, `🔥 Stumpers` Career pill, Level 9 labels & Instant left slate, true overlay timer pause, and reload resuming directly into Level 9).
+
 ### Phase 13 Verification
 - `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `86` verified exports from `./src/engine.mjs?v=15`, **225 Qwen3-TTS MP3 clips / 253 wired refs**, all 17 `KEV_BOARD_DEMOS` beds/clipIds/monotonic beats & `@yourdarts` accuracy guards verified).
 - `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (1,200 bot matches + 7,200 human-sim legs + 10,800 match-dart nerve throws, zero regression).
