@@ -301,7 +301,7 @@
     transition: opacity 0.24s ease, transform 0.24s ease;
     filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.78));
   }
-  .hand-darts.hidden, body.numpad-open .hand-darts { opacity: 0; transform: translateY(14px); }
+  .hand-darts.hidden, body.numpad-open .hand-darts { opacity: 0 !important; transform: translateY(14px); pointer-events: none !important; }
   .hand-darts-fan {
     width: 196px; height: 112px; display: block; position: relative;
   }
@@ -445,10 +445,12 @@
   }
   .trev-theater.open { opacity: 1; pointer-events: auto; }
   .trev-theater.leaving { opacity: 0; pointer-events: none; }
+  body:has(.trev-theater.open) #trev-dock,
+  body:has(.trev-theater.open) #hand-darts { opacity: 0 !important; pointer-events: none !important; }
   .theater-card {
-    width: min(880px, 100%); max-height: min(92vh, 720px); overflow-y: auto;
-    display: grid; grid-template-columns: 236px 1fr; gap: 18px; align-items: center;
-    padding: 20px 22px 18px; border-radius: 12px;
+    width: min(880px, 100%); max-height: min(92vh, 740px); overflow: hidden;
+    display: grid; grid-template-columns: 236px 1fr; gap: 18px; align-items: stretch;
+    padding: 18px 22px 16px; border-radius: 12px;
     background: linear-gradient(162deg, rgba(36, 23, 15, 0.98) 0%, rgba(18, 12, 8, 0.99) 100%);
     border: 2px solid rgba(224, 180, 98, 0.74);
     box-shadow:
@@ -482,7 +484,11 @@
     font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.7px;
     text-transform: uppercase; color: var(--brass-bright);
   }
-  .theater-main { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+  .theater-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; max-height: calc(min(92vh, 740px) - 38px); }
+  .theater-scroll {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px; padding-right: 3px;
+  }
   .theater-top {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.8px;
@@ -519,8 +525,10 @@
   }
   .t-card-body { font-size: 11.8px; line-height: 1.4; color: #ebe1cc; }
   .theater-foot {
+    flex: 0 0 auto;
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    margin-top: 2px; padding-top: 10px; border-top: 1px solid rgba(207, 162, 85, 0.25);
+    margin-top: 2px; padding-top: 10px; border-top: 1px solid rgba(207, 162, 85, 0.32);
+    background: linear-gradient(180deg, rgba(22, 14, 9, 0.72), rgba(18, 12, 8, 0.98));
   }
   .theater-replay-btn {
     padding: 3px 9px; border-radius: 5px; cursor: pointer;
@@ -692,18 +700,25 @@
   #tut-pin-levels      { left: 16px; top: 132px; text-align: left; }
   #tut-pin-tools       { right: 16px; top: 100px; text-align: right; }
   @media (max-width: 780px) {
-    .trev-theater { padding: 10px; }
-    .theater-card { grid-template-columns: 1fr; gap: 10px; padding: 13px 13px 12px; max-height: 94vh; }
-    .theater-hero { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0; }
-    .theater-hero::before { width: 105px; height: 105px; left: -6px; }
-    .theater-trev-img { width: 88px; height: 98px; }
-    .theater-quote { font-size: 11.8px; padding: 8px 10px; }
-    .theater-purpose { font-size: 11px; padding: 6px 9px; }
-    .theater-cards { grid-template-columns: 1fr; gap: 7px; }
-    .t-card { padding: 7px 9px; }
-    .t-card-body { font-size: 11px; }
-    .theater-foot { flex-direction: column-reverse; align-items: stretch; }
-    .theater-go, .theater-skip { width: 100%; text-align: center; }
+    .trev-theater { padding: 8px; }
+    .theater-card {
+      display: flex; flex-direction: column; gap: 8px; padding: 11px 12px 11px;
+      max-height: 94vh; overflow: hidden;
+    }
+    .theater-hero { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0; }
+    .theater-hero::before { width: 88px; height: 88px; left: -6px; }
+    .theater-trev-img { width: 70px; height: 78px; }
+    .theater-main { flex: 1 1 auto; min-height: 0; max-height: none; gap: 7px; }
+    .theater-scroll { gap: 7px; }
+    .theater-title { font-size: 18px; }
+    .theater-quote { font-size: 11.5px; padding: 7px 9px; line-height: 1.36; }
+    .theater-purpose { font-size: 10.8px; padding: 6px 8px; }
+    .theater-cards { grid-template-columns: 1fr; gap: 6px; }
+    .t-card { padding: 6px 8px; }
+    .t-card-body { font-size: 10.8px; }
+    .theater-foot { flex-direction: column-reverse; align-items: stretch; gap: 6px; padding-top: 8px; }
+    .theater-foot > div { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+    .theater-go, .theater-skip, .theater-demo-btn { width: 100%; text-align: center; justify-content: center; padding: 8px 12px; font-size: 11px; }
   }
   .flow-plate {
     padding: 6px 13px; display: flex; align-items: center; gap: 10px;
@@ -800,6 +815,7 @@
     display: flex; align-items: flex-end; justify-content: space-between;
     gap: 12px; width: 100%;
   }
+  .audio-pills { display: inline-flex; align-items: center; gap: 5px; pointer-events: none; flex-shrink: 0; }
   .sound-pill {
     pointer-events: auto;
     background: linear-gradient(180deg, rgba(34, 22, 15, 0.9), rgba(18, 12, 8, 0.94));
@@ -1309,14 +1325,14 @@
   .trev-dock:has(.mood-crown) { gap: 34px; }
   .trev-bubble {
     pointer-events: auto; position: relative;
-    max-width: 274px; min-width: 246px; max-height: 152px; overflow-y: auto;
+    max-width: 288px; min-width: 248px; max-height: 236px; overflow-y: auto;
     background: linear-gradient(168deg, #f6ead0 0%, #e9d6ae 100%);
     border: 1.5px solid #c9a362;
     box-shadow:
       0 11px 28px rgba(0, 0, 0, 0.76),
       inset 0 0 0 3px #f4e8cd,
       inset 0 0 0 4.5px rgba(142, 46, 36, 0.56);
-    border-radius: 10px; padding: 10px 12px 11px;
+    border-radius: 10px; padding: 10px 12px 12px;
     color: var(--ink-dark); font-size: 12px; line-height: 1.4;
     transform-origin: 28px bottom;
     transition: opacity 0.22s ease, transform 0.22s ease;
@@ -1608,6 +1624,18 @@
     .stage-btn { padding: 4px 7px; font-size: 11px; min-width: 0; flex: 1; max-width: 52vw; }
     .stage-btn span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pip-row { flex: 1 0 100%; margin-top: 1px; padding-top: 4px; font-size: 9.5px; }
+    /* Single-row horizontal pill strip on mobile so Level 3 combos stay cleanly above the green lamp & D20! */
+    .sector-combo-bar {
+      flex: 1 0 100%; flex-direction: row; align-items: center; gap: 4px;
+      margin-top: 2px; padding-top: 4px; overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sector-combo-bar::-webkit-scrollbar { display: none; }
+    .sc-pill-row { flex-wrap: nowrap; flex-shrink: 0; gap: 3px; }
+    .sc-pill-lbl { display: none; }
+    .sc-pill { padding: 2px 5px; font-size: 9.5px; white-space: nowrap; }
+    .sc-throw-row { flex-shrink: 0; gap: 3px; }
+    .sc-mode-btn { flex: 0 0 auto; padding: 2px 6px; font-size: 9.5px; white-space: nowrap; }
     .prompt-plate { min-width: 0; max-width: none; width: 100%; padding: 6px 10px 6px; }
     .kev-demo-banner { min-width: 0; max-width: none; width: 100%; padding: 6px 10px 6px; }
     .kev-demo-headline { font-size: 11.5px; }
@@ -1629,7 +1657,8 @@
     .flow-plate .hide-sm { display: none; }
     .hud-bottom { gap: 6px; }
     .feedback-strip { font-size: 10.5px; padding: 4px 8px; min-height: 32px; max-height: 46px; line-height: 1.18; overflow: hidden; }
-    .sound-pill { padding: 5px 8px; font-size: 9.5px; white-space: nowrap; }
+    .audio-pills { gap: 4px; }
+    .sound-pill { padding: 5px 7px; font-size: 9px; white-space: nowrap; }
     .hover-bed { display: none; }
     .numpad-panel {
       left: 50%; right: auto; transform: translateX(-50%);
@@ -1782,9 +1811,12 @@
   </div>
 
   <div class="hud-bottom">
-    <button id="sound-pill" class="sound-pill">Click for Sound</button>
+    <div class="audio-pills">
+      <button id="sound-pill" class="sound-pill" type="button" title="Toggle all pub audio &amp; SFX">Click for Sound</button>
+      <button id="voice-pill" class="sound-pill on" type="button" title="Toggle spoken Trev, Kev &amp; Bev commentary independently of dartboard SFX">Voices: On</button>
+    </div>
     <div id="feedback-strip" class="plate feedback-strip cue">
-      Oche Ghost playing — click or tap any bed on the 3D dartboard to take over.
+      Welcome to Oche Light — click or tap any bed on the 3D dartboard when you're ready to throw!
     </div>
     <div class="plate hover-bed">
       <span>Aiming At</span>
@@ -1910,17 +1942,19 @@
           <button id="theater-x" class="chip-x" type="button" aria-label="Close">×</button>
         </div>
       </div>
-      <h2 id="theater-title" class="theater-title">Welcome to the Boozer</h2>
-      <div id="theater-quote" class="theater-quote"></div>
-      <div id="theater-purpose" class="theater-purpose"></div>
-      <div id="theater-cards" class="theater-cards"></div>
-      <div id="theater-banter" class="theater-banter">
-        <img id="theater-banter-avatar" class="theater-banter-avatar" alt="Family cameo" />
-        <div class="theater-banter-copy">
-          <span id="theater-banter-lbl" class="theater-banter-lbl"></span>
-          <span id="theater-banter-txt"></span>
+      <div class="theater-scroll">
+        <h2 id="theater-title" class="theater-title">Welcome to the Boozer</h2>
+        <div id="theater-quote" class="theater-quote"></div>
+        <div id="theater-purpose" class="theater-purpose"></div>
+        <div id="theater-cards" class="theater-cards"></div>
+        <div id="theater-banter" class="theater-banter">
+          <img id="theater-banter-avatar" class="theater-banter-avatar" alt="Family cameo" />
+          <div class="theater-banter-copy">
+            <span id="theater-banter-lbl" class="theater-banter-lbl"></span>
+            <span id="theater-banter-txt"></span>
+          </div>
+          <button id="theater-banter-btn" class="theater-banter-btn" type="button">🔊 Hear</button>
         </div>
-        <button id="theater-banter-btn" class="theater-banter-btn" type="button">🔊 Hear</button>
       </div>
       <div class="theater-foot">
         <button id="theater-skip" class="theater-skip" type="button">Already Played — Skip</button>
@@ -4008,8 +4042,19 @@ function renderProgressSlate() {
       if (y > 642) break;
       const col = item.ok ? '#b5f4ca' : '#f6aba4';
       const mark = item.ok ? '✓' : '✗';
-      ctx.font = `700 30px ${CHALK_FONT}`;
-      drawChalkText(ctx, `${mark} ${item.label}`.slice(0, 30), 44, y, col, 0.2);
+      ctx.font = `700 28px ${CHALK_FONT}`;
+      const rawLine = `${mark} ${item.label}`;
+      let dispLine = rawLine;
+      if (rawLine.length > 29) {
+        const eqIdx = rawLine.lastIndexOf(' = ');
+        if (eqIdx > 0) {
+          const suffix = rawLine.slice(eqIdx);
+          dispLine = rawLine.slice(0, Math.max(10, 28 - suffix.length)) + '…' + suffix;
+        } else {
+          dispLine = rawLine.slice(0, 28) + '…';
+        }
+      }
+      drawChalkText(ctx, dispLine, 44, y, col, 0.2);
       y += 46;
     }
   }
@@ -5925,6 +5970,9 @@ class CoachTrev {
     if (this.elTheaterImg) this.elTheaterImg.src = TREV_IMG_URI;
 
     this.voiceOn = true;
+    try {
+      if (localStorage.getItem('oche_trev_voice_on') === '0') this.voiceOn = false;
+    } catch (_) {}
     this.voiceMode = 'cockney'; // 'cockney' (Chatterbox studio MP3 clips) | 'kokoro' | 'browser'
     this.kokoroOn = false;
     this.kokoroVoice = 'bm_george';
@@ -5953,6 +6001,35 @@ class CoachTrev {
     this.initVoice();
     this.bindUI();
     this.updateHdButton();
+    this.syncVoiceToggleUI();
+  }
+  syncVoiceToggleUI() {
+    if (this.elVoiceBtn) {
+      this.elVoiceBtn.textContent = this.voiceOn ? '🔊' : '🔇';
+      this.elVoiceBtn.classList.toggle('on', this.voiceOn);
+    }
+    const elVP = document.getElementById('voice-pill');
+    if (elVP) {
+      elVP.textContent = this.voiceOn ? 'Voices: On' : 'Voices: Off';
+      elVP.classList.toggle('on', this.voiceOn);
+    }
+  }
+  toggleVoice(announce = true) {
+    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    this.voiceOn = !this.voiceOn;
+    try { localStorage.setItem('oche_trev_voice_on', this.voiceOn ? '1' : '0'); } catch (_) {}
+    this.syncVoiceToggleUI();
+    if (!this.voiceOn) {
+      trevClips.cancelPending();
+      kokoro.cancelPending();
+      audio.stopVoice();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      this._setTalking(false);
+    } else if (announce) {
+      this.say("Alright mate, Trev's loud and clear — let's put some arrows in the board!", {
+        mood: 'cheer', holdMs: 1500, speak: true, allowInGhost: true, clipId: 'voice_on',
+      });
+    }
   }
   onKokoroState(status, pct) {
     this.updateHdButton();
@@ -6178,19 +6255,7 @@ class CoachTrev {
     }
     this.elVoiceBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
-      this.voiceOn = !this.voiceOn;
-      this.elVoiceBtn.textContent = this.voiceOn ? '🔊' : '🔇';
-      this.elVoiceBtn.classList.toggle('on', this.voiceOn);
-      if (!this.voiceOn) {
-        trevClips.cancelPending();
-        kokoro.cancelPending();
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      } else {
-        this.say("Alright mate, Trev's loud and clear — let's put some arrows in the board!", {
-          mood: 'cheer', holdMs: 1500, speak: true, allowInGhost: true, clipId: 'voice_on',
-        });
-      }
+      this.toggleVoice(true);
     });
     this.elHideBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -6875,12 +6940,14 @@ const state = {
   theaterCtx: null,
   theaterClosing: false,
   theaterVoiceSeq: 0,
+  theaterCloseSeq: 0,
   kevDemoActive: false,
   kevDemo: null,
   tutorialActive: false,
   tutorialIdx: 0,
   tutorialStep: null,
   tutorialTimer: null,
+  tutorialReturnStage: 'LEVEL_0',
   missedDoubleStreak: 0,
   nerveBeatAcc: 0,
   lastNerveVoiceAt: 0,
@@ -6995,7 +7062,12 @@ function resetLeg301(startScore = null) {
   state.leg301 = { score: nextStart, startMode: nextStart, visitsDone: 0, nextMode: 'throw', rows: [{ scored: null, rem: nextStart }] };
 }
 
-function resetMatch501(keepSeries = false) {
+  const elAimThrowWord = () => (state.isTouch ? 'Tap' : 'Click');
+  function triggerHaptic(pattern) {
+    try { if (state.isTouch && navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch (_) {}
+  }
+
+  function resetMatch501(keepSeries = false) {
   const rv = currentRival();
   const prev = state.match501 || {};
   const legsYou = keepSeries ? (prev.legsYou || 0) : 0;
@@ -7003,6 +7075,7 @@ function resetMatch501(keepSeries = false) {
   const legNum = keepSeries ? ((prev.legNum || 1) + 1) : 1;
   state.match501 = {
     playerScore: 501, rivalScore: 501, dartsThrown: 0, totalScored: 0,
+    doubleAttempts: 0, doubleHits: 0, worstSlip: null,
     chalkOk: 0, chalkAttempts: 0, auditGood: 0, auditTotal: 0, auditNotes: [],
     visitNum: 1, lastDaveNote: `${rv.name} (${rv.avgLabel}): 501`, finished: false,
     legsYou, legsRival, legNum, rivalD1Darts: 0,
@@ -7335,7 +7408,7 @@ function applyAimCorridorBars() {
 }
 
 function syncAimRowClasses() {
-  const act = state.isTouch ? 'Tap' : 'Click / Space';
+  const act = (state.isTouch || window.innerWidth <= 780) ? 'Tap' : 'Click / Space';
   if (aimGauge.is2Beat) {
     elAimRowFocus.className = 'aim-row hidden-row';
     if (aimGauge.step === 'horiz') {
@@ -7848,6 +7921,7 @@ function closeTrevTheater(action = 'go') {
   if (!state.theaterOpen || state.theaterClosing || !elTheater) return;
   state.theaterClosing = true;
   state.theaterVoiceSeq++;
+  const closeSeq = ++state.theaterCloseSeq;
   const ctx = state.theaterCtx;
   trevClips.cancelPending();
   kokoro.cancelPending();
@@ -7855,11 +7929,11 @@ function closeTrevTheater(action = 'go') {
   trev._setTalking(false);
   elTheater.classList.add('leaving');
   setTimeout(() => {
+    if (state.theaterCloseSeq !== closeSeq) return;
     elTheater.classList.remove('open', 'leaving');
     state.theaterOpen = false;
     state.theaterClosing = false;
     state.theaterCtx = null;
-    state.challengeStartMs = performance.now();
     state.lastPlayerInputAt = performance.now();
     updateRelockPill();
     if (ctx) {
@@ -8129,6 +8203,16 @@ function clearTutorialSpotlights() {
   }
 }
 
+function positionTrevTutorialPin() {
+  const trevPin = document.getElementById('tut-pin-trev');
+  const trevDockEl = document.getElementById('trev-dock');
+  if (!trevPin || !trevDockEl || !trevPin.classList.contains('visible')) return;
+  const r = trevDockEl.getBoundingClientRect();
+  if (r.top > 84) {
+    trevPin.style.bottom = `${Math.round(window.innerHeight - r.top + 14)}px`;
+  }
+}
+
 function applyTutorialSpotlights(step) {
   clearTutorialSpotlights();
   if (!step) return;
@@ -8140,25 +8224,15 @@ function applyTutorialSpotlights(step) {
     const pin = document.getElementById(`tut-pin-${key}`);
     if (pin) pin.classList.add('visible');
   }
-  // Keep Coach Trev's callout pin cleanly above his speech bubble regardless of quote height!
-  const trevPin = document.getElementById('tut-pin-trev');
-  const trevDockEl = document.getElementById('trev-dock');
-  if (trevPin && trevDockEl && trevPin.classList.contains('visible')) {
-    requestAnimationFrame(() => {
-      const r = trevDockEl.getBoundingClientRect();
-      if (r.top > 90) {
-        trevPin.style.bottom = `${Math.round(window.innerHeight - r.top + 12)}px`;
-      }
-    });
-  }
+  requestAnimationFrame(positionTrevTutorialPin);
 }
 
 function startTrevTutorial(startIdx = 0) {
+  state.theaterCloseSeq++;
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   stopSpectatorMode();
   cancelAimGauge();
   dismissWelcome();
-  closeDrawer();
   elLevelUp.classList.remove('show');
   trev.cancelExchange();
   trevClips.cancelPending();
@@ -8166,10 +8240,12 @@ function startTrevTutorial(startIdx = 0) {
   if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
   if (state.tutorialTimer) { clearTimeout(state.tutorialTimer); state.tutorialTimer = null; }
 
+  state.tutorialReturnStage = (state.challenge && state.stage && state.stage !== 'CALIBRATION') ? state.stage : 'LEVEL_0';
   state.ghostMode = false;
   state.inTrial = false;
   state.inIntroDemo = false;
   state.tutorialActive = true;
+  closeDrawer(true);
   state.tutorialIdx = Math.max(0, Math.min(TREV_TUTORIAL_STEPS.length - 1, startIdx));
   state.dartsLeft = 3;
   clearDarts();
@@ -8277,6 +8353,9 @@ function renderTutorialStep(idx) {
     allowInGhost: true,
     clipId: step.clipId,
   });
+  // Reposition Trev's callout pin AFTER his updated quote text renders & expands the speech bubble!
+  requestAnimationFrame(() => requestAnimationFrame(positionTrevTutorialPin));
+  setTimeout(positionTrevTutorialPin, 90);
 }
 
 function handleTutorialBoardClick(bed, rawXY) {
@@ -8355,17 +8434,21 @@ function stopTrevTutorial(targetStage = null, { skipReload = false } = {}) {
   if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
   audio.stopVoice();
   trev._setTalking(false);
+  if (trev.elBubble) trev.elBubble.classList.add('hidden');
   clearDarts();
   clearGroup(overlayGroup);
   mastery.data.seenMenuTour = true;
   mastery.data.welcomed = true;
   mastery.save();
   state.ghostMode = false;
+  state.dartsLeft = 3;
+  if (typeof renderHandDarts === 'function') renderHandDarts();
   state.lastPlayerInputAt = performance.now();
   state.challengeStartMs = performance.now();
   if (skipReload) return;
-  if (targetStage) {
-    selectStage(targetStage, true, false);
+  const destStage = targetStage || state.tutorialReturnStage || 'LEVEL_0';
+  if (destStage && (!state.challenge || destStage !== state.stage || targetStage)) {
+    selectStage(destStage, true, false);
   } else if (state.challenge) {
     loadChallenge(state.challenge);
   } else {
@@ -8479,10 +8562,7 @@ function closeStageBriefing() {
   if (!state.briefingOpen) return;
   state.briefingOpen = false;
   elBriefBg.classList.remove('open');
-  // Fresh start for the countdown timer once player steps up to the oche!
-  state.challengeStartMs = performance.now();
   state.lastPlayerInputAt = performance.now();
-  state.bellChimed = false;
   updateRelockPill();
 }
 
@@ -8571,12 +8651,18 @@ function syncX01LeftSlate(mode = '501') {
         lines,
       });
     } else {
+      const verb = state.isTouch ? 'Tap' : 'Click';
+      const aimHint301 = state.aimMode === 'scatter'
+        ? `1. ${verb} any bed for an instant pub throw.`
+        : state.aimMode === '2beat'
+          ? `1. ${verb} any bed to open the 2-Beat aim bezel.`
+          : `1. ${verb} any bed to open the 3-Beat aim bezel.`;
       renderLeftSlate({
         header: 'LEVEL 4 · 301 GUIDE',
         big: 'THROW & CHALK',
         sub: 'Score down & dodge Bogeys (159-169)',
         lines: [
-          '1. Click any bed to open the 3-Beat aim bezel.',
+          aimHint301,
           '2. After 3 darts, add your visit & subtract it.',
           '3. On 179-189, cover teens to dodge bogeys!',
         ],
@@ -8709,12 +8795,18 @@ function syncX01LeftSlate(mode = '501') {
       ],
     });
   } else {
+    const verb = state.isTouch ? 'Tap' : 'Click';
+    const aimHint501 = state.aimMode === 'scatter'
+      ? `1. ${verb} any bed for an instant pub throw.`
+      : state.aimMode === '2beat'
+        ? `1. ${verb} a bed to open the 2-Beat aim bezel.`
+        : `1. ${verb} a bed to open the 3-Beat aim bezel.`;
     renderLeftSlate({
       header: `501 vs ${rv.short.toUpperCase()}`,
       big: 'DOUBLE OUT',
       sub: `Fav Double: ${state.favDouble} · Board IQ Live`,
       lines: [
-        '1. Click a bed to open the 3-Beat aim bezel.',
+        aimHint501,
         '2. Watch for Blocked Bed -> T19 Cover or Guide Dart!',
         '3. Fast chalking builds ⚡ IN FLOW (+18% sweet spot).',
       ],
@@ -8897,8 +8989,21 @@ function buildTrialQueue(levelId) {
   return [];
 }
 
+function clearArcadeSubmodes() {
+  state.weakSpotMode = false;
+  state.auditOnly = false;
+  state.fdiPairsOnly = false;
+  state.fdiBridgesOnly = false;
+  state.gauntlet170Mode = false;
+  state.sectorComboTarget = 'off';
+}
+
 function startLevelTrial(levelId = state.stage) {
   if (levelId === 'CALIBRATION' || levelId === 'LEVEL_9') return;
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  clearArcadeSubmodes();
   claimPlayerControl();
   elLevelUp.classList.remove('show');
   state.stage = levelId;
@@ -8972,7 +9077,8 @@ function finishLevelTrial(passed) {
   updateHudStats();
 }
 
-function selectStage(stageId, startAsPlayer = true, forceBriefing = false) {
+function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { keepArcade = false } = {}) {
+  state.theaterCloseSeq++;
   if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   stopSpectatorMode();
@@ -8984,9 +9090,17 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false) {
   state.trialQueue = [];
   state.inIntroDemo = false;
   state.introDemo = null;
-  state.weakSpotMode = false;
-  state.auditOnly = false;
+  if (!keepArcade) {
+    clearArcadeSubmodes();
+  } else {
+    state.weakSpotMode = false;
+    state.auditOnly = false;
+  }
   state.stage = stageId;
+  if (startAsPlayer && !keepArcade && LEVEL_FLOW_ORDER.includes(stageId)) {
+    mastery.data.lastStage = stageId;
+    mastery.save();
+  }
   if (['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(stageId)) {
     trev.unlockCast('kev');
   }
@@ -10033,7 +10147,8 @@ function loadChallenge(ch) {
   // Configure per challenge type
   if (ch.kind === 'board_basics') {
     const it = ch.item;
-    state.dartsLeft = 1;
+    state.dartsLeft = 3;
+    if (typeof renderHandDarts === 'function') renderHandDarts();
     elPromptSub.textContent = `${modeTag || 'Level 0'} · Meet the Board (Act ${it.act || 1}/3)`;
     elScoreBig.textContent = it.score ? String(it.score) : it.target;
     elPromptTask.textContent = it.prompt;
@@ -10865,6 +10980,8 @@ function stopSpectatorMode() {
 }
 
 function startSpectatorMatch(botAId = null, botBId = null) {
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   stopSpectatorMode();
   if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
   cancelAimGauge();
@@ -11121,7 +11238,7 @@ function runBigDaveTurn() {
       state.challengeStartMs = performance.now();
       state.bellChimed = false;
       setMethodBadge("You're on the Slate!", 'fdi-60');
-      elPromptSub.textContent = `Level 7 · Mark ${rv.name}'s Visit`;
+      elPromptSub.textContent = `Level 9 · Mark ${rv.name}'s Visit`;
       elScoreBig.textContent = `${rv.short} ?`;
       elPromptTask.textContent = `${rv.short}: ${landedCodes.join(' + ')} — call the total!`;
       showNumpad(true);
@@ -11178,7 +11295,7 @@ function runBigDaveTurn() {
       state.challengeStartMs = performance.now();
       state.bellChimed = false;
       setMethodBadge(`OCHE PREP · ${ochePrep.formulaName}`, 'fdi-70');
-      elPromptSub.textContent = `Level 7 · Pre-Calc Off the Oche`;
+      elPromptSub.textContent = `Level 9 · Pre-Calc Off the Oche`;
       elScoreBig.textContent = `${ochePrep.score} -> ${ochePrep.openBed}`;
       elPromptTask.textContent = `You're on ${ochePrep.score}! ${ochePrep.openBed} (${ochePrep.formulaName}) leaves what?`;
       showBoardOverlays({ highlights: [{ code: ochePrep.openBed, color: 0xf3cc7d, opacity: 0.45, pulse: true }] });
@@ -11214,9 +11331,23 @@ function runBigDaveTurn() {
   }, 1650);
 }
 
+function pickPintReportDemoId(score, tag = '') {
+  const t = String(tag || '').toUpperCase();
+  if (t.includes('BOGEY') || (score >= 159 && score <= 189)) return 'kev_bogey_stat';
+  if (t.includes('SPLASH') || (score >= 101 && score <= 129)) return 'kev_tip_board_audit';
+  if (t.includes('1-DART') || t.includes('SOD')) return 'kev_tip_sods';
+  if (score >= 101 && score <= 170) return 'kev_rule40_43';
+  if (score >= 81 && score <= 90) return 'kev_rule_35';
+  if (score >= 72 && score <= 79) return 'kev_rule_30';
+  if (score >= 61 && score <= 70) return 'kev_rule_25';
+  if (score >= 2 && score <= 59) return 'kev_tip_below60';
+  return 'kev_rule_25';
+}
+
 function finish501Leg(playerWon) {
   const m = state.match501;
   const rv = currentRival();
+  if (m.finished) return;
   m.finished = true;
   state.busy = true;
   elRelockPill.classList.remove('visible');
@@ -11224,6 +11355,17 @@ function finish501Leg(playerWon) {
   const chalkPct = m.chalkAttempts ? Math.round((m.chalkOk / m.chalkAttempts) * 100) : 100;
   const iqPct = m.auditTotal ? Math.round((m.auditGood / m.auditTotal) * 100) : 100;
   const iqGrade = iqPct >= 90 ? 'S' : iqPct >= 75 ? 'A' : iqPct >= 55 ? 'B' : 'C';
+  const dblAtt = m.doubleAttempts || 0;
+  const dblHits = m.doubleHits || 0;
+  const dblTxt = dblAtt > 0 ? `${dblHits}/${dblAtt} (${Math.round((dblHits / dblAtt) * 100)}%)` : '—';
+  const slip = m.worstSlip || null;
+  const pintDemoId = slip && slip.demoId && KEV_BOARD_DEMOS[slip.demoId]
+    ? slip.demoId
+    : pickPintReportDemoId(m.playerScore > 0 ? m.playerScore : 68, '');
+  const pintDemoMeta = KEV_BOARD_DEMOS[pintDemoId];
+  const pintTakeaway = slip
+    ? `Kev's Pint Note (${slip.score}): ${slip.msg}`
+    : (m.auditTotal > 0 ? "Kev's Pint Note: Spotless board management all leg!" : "Kev's Pint Note: Clean scoring — keep drilling 25/30/35 FDIs!");
 
   // Best-of-3 Pub Night series handling
   if (state.matchFormat === 'bo3') {
@@ -11234,6 +11376,7 @@ function finish501Leg(playerWon) {
       if (playerWon) {
         mastery.record501Win(m.dartsThrown);
         audio.playCrowdRoar(1.15);
+        triggerHaptic([20, 40, 35]);
         spawnBurst(0, 0.2, 'gold');
         spawnCallout(`LEG ${m.legNum} TO YOU! (${m.legsYou}-${m.legsRival})`, { center: true, style: 'big' });
         trev.say(`Lovely jubbly! That's Leg ${m.legNum} in the bag — ${m.legsYou} to ${m.legsRival} up in this Best-of-3! One more leg for the Pub Night Cup!`, {
@@ -11247,17 +11390,24 @@ function finish501Leg(playerWon) {
         });
       }
       const nextLegNum = (m.legNum || 1) + 1;
+      const bo3Acts = [
+        { label: `Start Leg ${nextLegNum} →`, onClick: () => {
+          resetMatch501(true);
+          loadChallenge(nextChallengeForStage('LEVEL_9'));
+          if (nextLegNum === 2) runBigDaveTurn(); // alternate throw-first in Leg 2!
+        } },
+      ];
+      if (pintDemoMeta) {
+        bo3Acts.push({ label: `🎬 Watch Kev: ${pintDemoMeta.shortLabel || 'Route'}`, ghost: true, onClick: () => {
+          elLevelUp.classList.remove('show');
+          startKevBoardDemo(pintDemoId);
+        } });
+      }
+      bo3Acts.push({ label: 'Pub Ladder', ghost: true, onClick: () => openDrawer('stages') });
       showLevelUpBanner(
         playerWon ? `Leg ${m.legNum} Won! (Best of 3: ${m.legsYou}–${m.legsRival})` : `${rv.name} Wins Leg ${m.legNum} (Best of 3: ${m.legsYou}–${m.legsRival})`,
-        `Board IQ: ${iqGrade} (${iqPct}%) · 3-Dart Avg: ${avg3} · Chalk ${chalkPct}%. Ready for Leg ${nextLegNum}?`,
-        [
-          { label: `Start Leg ${nextLegNum} →`, onClick: () => {
-            resetMatch501(true);
-            loadChallenge(nextChallengeForStage('LEVEL_9'));
-            if (nextLegNum === 2) runBigDaveTurn(); // alternate throw-first in Leg 2!
-          } },
-          { label: 'Pub Ladder', ghost: true, onClick: () => openDrawer('stages') },
-        ]
+        `Pint Report · Avg ${avg3} · Doubles ${dblTxt} · Board IQ ${iqGrade} (${iqPct}%) · Chalk ${chalkPct}%. ${pintTakeaway}`,
+        bo3Acts
       );
       updateHudStats();
       return;
@@ -11274,6 +11424,7 @@ function finish501Leg(playerWon) {
     mastery.data.xp = (mastery.data.xp || 0) + 100 + bo3Bonus;
     mastery.save();
     audio.playCrowdRoar(1.35);
+    triggerHaptic([25, 35, 25, 35, 50]);
     spawnBurst(0, 0.2, 'gold');
     const cupTxt = state.matchFormat === 'bo3' ? `PUB NIGHT CUP (${m.legsYou}-${m.legsRival})!!` : 'GAME SHOT & THE LEG!!';
     spawnCallout(cupTxt, { center: true, style: 'big' });
@@ -11283,7 +11434,7 @@ function finish501Leg(playerWon) {
       trev.sayDeck('pint', { mood: 'pint', holdMs: 9500, forceOpen: true, speak: true });
     }
     draw501Slate({
-      footer: `GAME SHOT! ${m.dartsThrown}d · Avg ${avg3}`,
+      footer: `GAME SHOT! ${m.dartsThrown}d · Avg ${avg3} · Dbl ${dblTxt}`,
       footer2: `Board IQ ${iqGrade} (${iqPct}%) · Chalk ${chalkPct}%`,
     });
     const rIdx = RIVAL_LADDER.indexOf(rv.id);
@@ -11292,23 +11443,40 @@ function finish501Leg(playerWon) {
     if (nextRivalId) {
       acts.push({ label: `Challenge ${BOT_PROFILES[nextRivalId].name} →`, onClick: () => { state.rivalId = nextRivalId; selectStage('LEVEL_9', true, false); } });
     }
+    if (pintDemoMeta) {
+      acts.push({ label: `🎬 Watch Kev: ${pintDemoMeta.shortLabel || 'Route'}`, ghost: true, onClick: () => {
+        elLevelUp.classList.remove('show');
+        startKevBoardDemo(pintDemoId);
+      } });
+    }
     acts.push({ label: 'View Pub Ladder', ghost: true, onClick: () => openDrawer('stages') });
     showLevelUpBanner(
       `${state.matchFormat === 'bo3' ? `MATCH WON ${m.legsYou}–${m.legsRival}!` : 'GAME SHOT & THE LEG!'} (Board IQ: ${iqGrade}) ${formatStars(stars)}`,
-      `You beat ${rv.name} in ${m.dartsThrown} darts (${avg3} 3-dart avg) · Chalk ${chalkPct}% · Board Management ${iqPct}% (${m.auditGood}/${m.auditTotal}) · +${100 + bo3Bonus} XP!`,
+      `Pint Report: ${m.dartsThrown}d (${avg3} avg) · Doubles ${dblTxt} · Chalk ${chalkPct}% · Board IQ ${iqPct}% (+${100 + bo3Bonus} XP). ${pintTakeaway}`,
       acts
     );
   } else {
+    draw501Slate({
+      footer: `${rv.short} WINS · Avg ${avg3} · Dbl ${dblTxt}`,
+      footer2: `Board IQ ${iqGrade} (${iqPct}%) · Chalk ${chalkPct}%`,
+    });
     trev.say(`Unlucky, sunshine — ${rv.name} nicked that ${state.matchFormat === 'bo3' ? 'match' : 'leg'}! Your Board IQ was Grade ${iqGrade} (${iqPct}%) — av' a rematch an' send 'em back to the bar!`, {
       mood: 'wince', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_match_loss',
     });
+    const lossActs = [
+      { label: `Rematch ${rv.name}!`, onClick: () => selectStage('LEVEL_9', true, false) },
+    ];
+    if (pintDemoMeta) {
+      lossActs.push({ label: `🎬 Watch Kev: ${pintDemoMeta.shortLabel || 'Route'}`, ghost: true, onClick: () => {
+        elLevelUp.classList.remove('show');
+        startKevBoardDemo(pintDemoId);
+      } });
+    }
+    lossActs.push({ label: 'Practice Checkouts (Level 7)', ghost: true, onClick: () => selectStage('LEVEL_7', true) });
     showLevelUpBanner(
       `${rv.name} Takes the ${state.matchFormat === 'bo3' ? `Match (${m.legsRival}–${m.legsYou})` : 'Leg'} (Board IQ: ${iqGrade})`,
-      `You reached ${m.playerScore} (${avg3} 3-dart avg) · Chalk ${chalkPct}% · Board Management ${iqPct}% (${m.auditGood}/${m.auditTotal}).`,
-      [
-        { label: `Rematch ${rv.name}!`, onClick: () => selectStage('LEVEL_9', true, false) },
-        { label: 'Practice Checkouts (Level 7)', ghost: true, onClick: () => selectStage('LEVEL_7', true) },
-      ]
+      `Pint Report: Left ${m.playerScore} (${avg3} avg) · Doubles ${dblTxt} · Chalk ${chalkPct}% · Board IQ ${iqPct}%. ${pintTakeaway}`,
+      lossActs
     );
   }
   updateHudStats();
@@ -11831,7 +11999,18 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
   if (audit) {
     m.auditTotal++;
     if (audit.grade === 'great') m.auditGood++;
-    else m.auditNotes.push(audit.msg);
+    else {
+      m.auditNotes.push(audit.msg);
+      if (!m.worstSlip || audit.grade === 'bad') {
+        m.worstSlip = {
+          score: remBefore,
+          aimed: aimedBed.code,
+          tag: audit.tag || '',
+          msg: audit.msg,
+          demoId: pickPintReportDemoId(remBefore, audit.tag),
+        };
+      }
+    }
   }
 
   let landed = landedBed;
@@ -11851,6 +12030,9 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     (remBefore === 50 && aimedBed.code === 'BULL') ||
     (remBefore >= 2 && remBefore <= 40 && remBefore % 2 === 0 && aimedBed.ring === 'D' && aimedBed.value === remBefore)
   );
+  if (wasMatchDoubleAttempt) m.doubleAttempts = (m.doubleAttempts || 0) + 1;
+  if (isWin) m.doubleHits = (m.doubleHits || 0) + 1;
+  triggerHaptic(isWin ? [25, 35, 45] : isBust ? [18, 28, 12] : 12);
 
   if (isBust) {
     elRelockPill.classList.remove('visible');
@@ -12038,7 +12220,7 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     state.challengeStartMs = performance.now();
     state.bellChimed = false;
     setMethodBadge(slip.badge, slip.kind === 'neighbor_treble' ? 'fdi-80' : 'fdi-70');
-    elPromptSub.textContent = `Level 7 · ${slip.headline}`;
+    elPromptSub.textContent = `Level 9 · ${slip.headline}`;
     elScoreBig.textContent = `${remBefore} - ${landed.code}`;
     elPromptTask.textContent = `${aimedBed.code} slipped into ${bedPretty(landed.code)}! Call what's left for Dart ${ch.darts.length + 1}!`;
     showNumpad(true);
@@ -12086,7 +12268,7 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
       state.bellChimed = false;
       setMethodBadge('Method: Group 2 Known Darts + 3rd', 'fdi-60');
       elScoreBig.textContent = String(ch.startScore);
-      elPromptSub.textContent = `Level 7 · Chalk Visit #${m.visitNum}`;
+      elPromptSub.textContent = `Level 9 · Chalk Visit #${m.visitNum}`;
       elPromptTask.textContent = `Darts: ${dartList} — add them & press CALL!`;
       showNumpad(true);
       draw501Slate({
@@ -13335,7 +13517,7 @@ function submitNumericAnswer(rawStr) {
         const method = subtractionMethodInfo(ch.startScore, ch.visitTotal);
         ch.subMethod = method;
         setMethodBadge(method.badge, 'fdi-70');
-        elPromptSub.textContent = `Level 7 · Subtract from ${ch.startScore}`;
+        elPromptSub.textContent = `Level 9 · Subtract from ${ch.startScore}`;
         elScoreBig.textContent = `${ch.startScore} - ${ch.visitTotal}`;
         elPromptTask.textContent = `Take ${ch.visitTotal} off ${ch.startScore} & press CALL!`;
         syncChalkAssistUI();
@@ -13660,7 +13842,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointerup', (e) => {
   if (e.pointerType !== 'touch' || !touchAim.active || e.pointerId !== touchAim.pointerId) return;
   e.preventDefault();
-  const finalHit = raycastBoard(e.clientX, e.clientY) || touchAim.hit;
+  const finalHit = raycastBoard(e.clientX, e.clientY);
   hideTouchAimPill();
   if (finalHit && finalHit.bed) {
     if (state.tutorialActive) handleTutorialBoardClick(finalHit.bed, finalHit.pt);
@@ -13675,10 +13857,16 @@ canvas.addEventListener('pointercancel', () => {
 // Keyboard support (Digits, Enter, Backspace, H=Cue, N=Next, L=Ledger, S=Deep Breath)
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (state.tutorialActive) { stopTrevTutorial('LEVEL_0'); return; }
+    if (elDrawerBg.classList.contains('open')) { closeDrawer(); return; }
+    if (state.tutorialActive) { stopTrevTutorial(state.tutorialReturnStage || 'LEVEL_0'); return; }
     if (state.kevDemoActive) { stopKevBoardDemo({ restoreChallenge: true }); return; }
     if (state.theaterOpen) { closeTrevTheater('skip'); return; }
-    cancelAimGauge(); closeDrawer(); closeStageBriefing(); return;
+    cancelAimGauge(); closeStageBriefing(); return;
+  }
+  if (elDrawerBg.classList.contains('open')) return;
+  if (elLevelUp.classList.contains('show') && e.key === 'Enter') {
+    const primaryBtn = elLevelUpActs && elLevelUpActs.querySelector('button');
+    if (primaryBtn) { e.preventDefault(); primaryBtn.click(); return; }
   }
   if (state.tutorialActive) {
     if (aimGauge.active && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); releaseAimGauge(); return; }
@@ -13778,7 +13966,14 @@ document.getElementById('pace-btn').addEventListener('click', () => {
   const next = DIFFICULTY_ORDER[(DIFFICULTY_ORDER.indexOf(state.difficulty) + 1) % DIFFICULTY_ORDER.length];
   setDifficulty(next, true);
 });
-document.getElementById('rules-btn').addEventListener('click', () => { claimPlayerControl(); openStageBriefing(state.stage); });
+document.getElementById('rules-btn').addEventListener('click', () => {
+  if (state.tutorialActive) {
+    setFeedback('Rules [R] opens formulas & worked tips during play — finish or Exit [Esc] the tutorial first!', 'cue');
+    return;
+  }
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: true });
+  claimPlayerControl(); openStageBriefing(state.stage);
+});
 if (elIntroSkipBtn) elIntroSkipBtn.addEventListener('click', () => { elIntroSkipBtn.blur(); claimPlayerControl(); skipLevelIntro(); });
 if (elBriefDemoBtn) elBriefDemoBtn.addEventListener('click', () => {
   const sid = elBriefDemoBtn.dataset.stageId || state.stage;
@@ -13788,8 +13983,24 @@ if (elBriefDemoBtn) elBriefDemoBtn.addEventListener('click', () => {
 document.getElementById('briefing-start').addEventListener('click', closeStageBriefing);
 document.getElementById('briefing-x').addEventListener('click', closeStageBriefing);
 elBriefBg.addEventListener('click', (e) => { if (e.target === elBriefBg) closeStageBriefing(); });
-document.getElementById('hint-btn').addEventListener('click', () => { claimPlayerControl(); applyChallengeHint(false); });
+document.getElementById('hint-btn').addEventListener('click', () => {
+  if (state.tutorialActive) {
+    setFeedback('Cue [H] lights up live board hints during play — finish or Exit [Esc] the tutorial first!', 'cue');
+    return;
+  }
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: true });
+  claimPlayerControl(); applyChallengeHint(false);
+});
 document.getElementById('skip-btn').addEventListener('click', () => {
+  if (state.tutorialActive) {
+    renderTutorialStep(state.tutorialIdx + 1);
+    return;
+  }
+  if (state.kevDemoActive) {
+    stopKevBoardDemo({ restoreChallenge: false });
+    loadChallenge(nextChallengeForStage(state.stage));
+    return;
+  }
   claimPlayerControl();
   if (state.inTrial) { setFeedback("No skipping in a Pub Trial — finish the shot, sunshine!", 'warn'); return; }
   loadChallenge(nextChallengeForStage(state.stage));
@@ -13835,7 +14046,7 @@ if (elKevDemoDone)   elKevDemoDone.addEventListener('click', (e) => {
 });
 if (elTutSkip) elTutSkip.addEventListener('click', (e) => {
   e.stopPropagation();
-  stopTrevTutorial('LEVEL_0');
+  stopTrevTutorial(state.tutorialReturnStage || 'LEVEL_0');
 });
 if (elTheaterReplay) elTheaterReplay.addEventListener('click', () => {
   const ctx = state.theaterCtx;
@@ -13925,6 +14136,10 @@ elSoundPill.addEventListener('click', () => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 });
+const elVoicePill = document.getElementById('voice-pill');
+if (elVoicePill) {
+  elVoicePill.addEventListener('click', () => trev.toggleVoice(true));
+}
 
 let drawerTab = 'stages';
 document.querySelectorAll('.dtab').forEach(tab => {
@@ -13936,16 +14151,19 @@ document.querySelectorAll('.dtab').forEach(tab => {
 });
 
 function openDrawer(tab = 'stages') {
-  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
-  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   cancelAimGauge();
   drawerTab = tab;
   document.querySelectorAll('.dtab').forEach(t => t.classList.toggle('active', t.dataset.tab === drawerTab));
   elDrawerBg.classList.add('open');
   renderDrawer();
 }
-function closeDrawer() {
+function closeDrawer(skipFallback = false) {
+  const wasOpen = elDrawerBg.classList.contains('open');
   elDrawerBg.classList.remove('open');
+  if (wasOpen && !skipFallback && !state.tutorialActive && !state.kevDemoActive && !state.challenge && !state.spectator.active) {
+    selectStage(state.stage || 'LEVEL_0', true, false);
+    return;
+  }
   updateRelockPill();
 }
 
@@ -13972,6 +14190,8 @@ function countWeakSpotItems() {
 }
 
 function startWeakSpotWarmUp() {
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   stopSpectatorMode();
   cancelAimGauge();
   claimPlayerControl();
@@ -13980,10 +14200,7 @@ function startWeakSpotWarmUp() {
   state.inTrial = false;
   state.inIntroDemo = false;
   state.introDemo = null;
-  state.auditOnly = false;
-  state.fdiPairsOnly = false;
-  state.fdiBridgesOnly = false;
-  state.gauntlet170Mode = false;
+  clearArcadeSubmodes();
   state.weakSpotMode = true;
   closeDrawer();
   const n = countWeakSpotItems();
@@ -14083,11 +14300,12 @@ function renderDrawer() {
         </div>
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
-            <div><span>Coach Trev Guided Tutorial</span></div>
-            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Optional 6-step hands-on tour of both cabinet slates, darts in hand, levels, rules &amp; throwing</div>
+            <div><span>Coach Trev Guided Tutorial &amp; Daily Warm-Up</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Take Trev's 60s interactive tour, or drill your ${weakCount > 0 ? `${weakCount} slowest/missed beds` : 'classic pub stumpers'} right away</div>
           </div>
-          <div class="seg-group">
+          <div class="seg-group" style="flex-wrap:wrap">
             <button class="seg-btn active" id="drawer-tutorial-btn">🎯 Start Tutorial</button>
+            <button class="seg-btn" id="drawer-stumpers-btn">🔥 ${weakCount > 0 ? `Warm Up ${Math.min(5, weakCount)} Stumpers` : '5 Pub Stumpers'}</button>
             <button class="seg-btn" id="drawer-tour-btn">🎬 Welcome Card</button>
           </div>
         </div>
@@ -14331,7 +14549,7 @@ function renderDrawer() {
       if (mode === 'switchcombo') {
         state.sectorComboTarget = 'switch';
         closeDrawer();
-        selectStage('LEVEL_3', true, false);
+        selectStage('LEVEL_3', true, false, { keepArcade: true });
         state.inIntroDemo = false;
         state.introDemo = null;
         if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
@@ -14341,7 +14559,7 @@ function renderDrawer() {
       if (mode === 'sectorcombo') {
         state.sectorComboTarget = 'random';
         closeDrawer();
-        selectStage('LEVEL_3', true, false);
+        selectStage('LEVEL_3', true, false, { keepArcade: true });
         state.inIntroDemo = false;
         state.introDemo = null;
         if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
@@ -14354,18 +14572,18 @@ function renderDrawer() {
         state.gauntlet170Idx = 0;
         state.gauntlet170Streak = 0;
         closeDrawer();
-        selectStage('LEVEL_7', true, false);
+        selectStage('LEVEL_7', true, false, { keepArcade: true });
         return;
       }
       if (mode === 'fdipairs') {
         state.fdiPairsOnly = true;
         closeDrawer();
-        selectStage('LEVEL_6', true, false);
+        selectStage('LEVEL_6', true, false, { keepArcade: true });
         return;
       }
       if (mode === 'audit101') {
         closeDrawer();
-        selectStage('LEVEL_8', true, false);
+        selectStage('LEVEL_8', true, false, { keepArcade: true });
         state.auditOnly = true;
         state.inIntroDemo = false;
         loadChallenge(nextChallengeForStage('LEVEL_8'));
@@ -14447,6 +14665,8 @@ function renderDrawer() {
     }));
     const elDrawerTut = document.getElementById('drawer-tutorial-btn');
     if (elDrawerTut) elDrawerTut.addEventListener('click', () => { closeDrawer(); startTrevTutorial(0); });
+    const elDrawerStump = document.getElementById('drawer-stumpers-btn');
+    if (elDrawerStump) elDrawerStump.addEventListener('click', () => { startWeakSpotWarmUp(); });
     const elDrawerTour = document.getElementById('drawer-tour-btn');
     if (elDrawerTour) elDrawerTour.addEventListener('click', () => { closeDrawer(); openMenuTour(false); });
     elDrawerBody.querySelectorAll('[data-autoghost]').forEach(b => b.addEventListener('click', () => {
@@ -14477,7 +14697,7 @@ function renderDrawer() {
       <div class="howto-card">
         <h4>1. How to Play (Desktop &amp; Phone)</h4>
         <ul>
-          <li><strong>Oche Ghost Demo:</strong> Plays automatically on load so you can watch worked shots. Click or tap the board anytime to grab the darts!</li>
+          <li><strong>Your Oche, Zero Auto-Play:</strong> Nothing flies on the board until YOU throw it! Take <strong>Trev's 60s Interactive Tutorial</strong> anytime from Pub Ladder, or opt in to <em>Attract Demo (Auto-Play)</em> if you want to watch worked shots.</li>
           <li><strong>Desktop / Mouse:</strong> Hover any segment on the 3D dartboard to preview it (e.g., <em>T14 · 42</em>), then click to throw.</li>
           <li><strong>Phone / Touch:</strong> <strong>Press and slide your finger</strong> across the dartboard — a floating fingertip badge previews the exact bed. <strong>Lift to throw</strong> (slide off board to cancel).</li>
           <li><strong>3-Beat Oche Rhythm (Levels 4 &amp; 9):</strong> Click/tap a bed to anchor your target, then lock <strong>1·Focus/Grip</strong> (green widens &amp; slows your throw; red snatches it!), <strong>2·Horizontal Line</strong> (stay inside the spider wire or stray into neighbouring <code>5</code>/<code>1</code>!), and <strong>3·Vertical Height</strong> (LOW &harr; HI) via click or <strong>Space</strong>! Prefer faster darts? Switch to <strong>2-Beat Line+Ht</strong> or <strong>Instant Scatter</strong> in the Pub Ladder. Press <strong>Space</strong> (or tap the quick re-aim pill) between darts to re-lock your last bed!</li>
@@ -14506,7 +14726,7 @@ function renderDrawer() {
         <h4>3. Practice Pips, Pub Trials &amp; Brass Stars</h4>
         <ul>
           <li><strong>8 Pips &rarr; Pub Trial:</strong> Fill 8 Practice Pips on Levels 0–8 to light up <strong>Take Trial &rarr;</strong> (hints locked off!).</li>
-          <li><strong>Earn 1–3 Brass Stars (Up to 30 ★):</strong> Pass a Trial (or beat Big Dave in 501) on <strong>Relaxed = 1★</strong>, <strong>Pub League = 2★</strong>, or <strong>Pro Oche = 3★</strong> — replay anytime to upgrade!</li>
+          <li><strong>Earn 1–3 Brass Stars (Up to 30 ★):</strong> Pass a Trial (or beat any of the 5 pub bots in 501) on <strong>Relaxed = 1★</strong>, <strong>Pub League = 2★</strong>, or <strong>Pro Oche = 3★</strong> — replay anytime to upgrade!</li>
           <li><strong>Jump Freely Anytime:</strong> Start at Level 0 (or skip straight to Level 1), pick any level in the Pub Ladder, or run the <strong>60s Placement Check</strong>!</li>
         </ul>
       </div>
@@ -14546,7 +14766,7 @@ function renderDrawer() {
         <div class="sc-bar" style="margin:5px 0 7px"><div class="sc-fill" style="width:${rkPct}%"></div></div>
         <strong>Stats:</strong> ${mastery.data.totalCorrect}/${mastery.data.totalAttempts} hits (${acc}%) ·
         Best Flow: <strong>${mastery.data.bestStreak}</strong> · Avg Speed: <strong>${avg ? (avg/1000).toFixed(2)+'s' : '—'}</strong><br/>
-        <strong>Pub Records:</strong> Best Visit <strong>${rec.bestVisit || '—'}</strong> · 180s <strong>${rec.count180 || 0}</strong> · Tons (100+) <strong>${rec.tonPlusVisits || 0}</strong> · Fastest <strong>${rec.fastestMs < 90000 ? (rec.fastestMs / 1000).toFixed(2) + 's' : '—'}</strong> · 501 Wins <strong>${rec.legsWon501 || 0}${rec.bestLegDarts < 999 ? ` (${rec.bestLegDarts}d)` : ''}</strong><br/>
+        <strong>Pub Records:</strong> Best Visit <strong>${rec.bestVisit || '—'}</strong> · 180s <strong>${rec.count180 || 0}</strong> · Tons (100+) <strong>${rec.tonPlusVisits || 0}</strong> · Fastest <strong>${rec.fastestMs < 90000 ? (rec.fastestMs / 1000).toFixed(2) + 's' : '—'}</strong> · <span style="white-space:nowrap">501 Wins <strong>${rec.legsWon501 || 0}${rec.bestLegDarts < 999 ? ` (${rec.bestLegDarts}d)` : ''}</strong></span><br/>
         <span style="opacity:0.75">Dim Chalk = Unseen · Warm Amber = Learning · Burnished Brass = Mastered</span>
       </div>
       <div class="ledger-section-title"><span>All Doubles &amp; Bull (Level 1)</span><span>1.4× on 20–15 + neighbors</span></div>
@@ -14646,8 +14866,13 @@ if (!mastery.data.seenMenuTour) {
     if (!state.theaterOpen && !state.tutorialActive) openMenuTour(true);
   }, 320);
 } else {
-  state.stage = 'LEVEL_1';
-  loadChallenge(nextChallengeForStage('LEVEL_1'));
+  const resumeStage = (mastery.data.lastStage && LEVEL_FLOW_ORDER.includes(mastery.data.lastStage))
+    ? mastery.data.lastStage
+    : 'LEVEL_1';
+  state.stage = resumeStage;
+  if (resumeStage === 'LEVEL_4') resetLeg301(301);
+  if (resumeStage === 'LEVEL_9') resetMatch501(false);
+  loadChallenge(nextChallengeForStage(resumeStage));
 }
 
 function animate(now) {
@@ -14658,7 +14883,13 @@ function animate(now) {
 
   // Pause inactivity return, hint-on-pause, and countdown clock cleanly while Theater, Tutorial, Kev Live Demo, Briefing, Drawer or Level-Up Banner is open!
   const pausedByOverlay = state.theaterOpen || state.tutorialActive || state.kevDemoActive || state.briefingOpen || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show');
-  if (state.kevDemoActive) tickKevBoardDemo(now);
+  if (state.kevDemoActive) {
+    if (elDrawerBg.classList.contains('open') || state.briefingOpen) {
+      if (state.kevDemo) state.kevDemo.startedAt += dt * 1000;
+    } else {
+      tickKevBoardDemo(now);
+    }
+  }
 
   // Only enter Oche Ghost attract demo when player explicitly opts in via Pub Ladder -> Attract Demo (OFF by default!)
   if (state.autoGhostEnabled && !state.ghostMode && !state.inTrial && !aimGauge.active && !state.spectator.active && state.stage !== 'LEVEL_9' && !touchAim.active && !pausedByOverlay && now - state.lastPlayerInputAt > 18000) {
@@ -14717,7 +14948,10 @@ function animate(now) {
         trev.onBellTimeout();
       }
     }
-  } else if (pausedByOverlay || aimGauge.active) {
+  } else if (pausedByOverlay) {
+    // True pause: shift challengeStartMs forward by dt so elapsed time freezes cleanly (no free 0.0s timer resets!)
+    if (state.challengeStartMs > 0) state.challengeStartMs += dt * 1000;
+  } else if (aimGauge.active) {
     state.challengeStartMs = now;
   }
 
