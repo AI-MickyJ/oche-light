@@ -2737,15 +2737,15 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud',
       text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!",
     },
-    tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 DOUBLE SMITHS',
-    title: 'Below-60 Double Formulas, 50 Playbook & Safe Wedges',
+    tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 SETUPS',
+    title: 'Below-60 Double Setups, 50 Playbook & Safe Wedges',
     clipId: 'kev_lesson_l5_below60',
-    quote: "Thanks Dad — though you still count on your fingers below 60! Use the last-digit formulas (D16 −2 up to 52, D18/D8 +4, D14/D4 +2, D12 +6): Lower Half throws single 1–9, Upper Half sticks a 1 in front for 10–19!",
-    purpose: 'Master every single-to-double setup below 60 (pure @yourdarts Stage 1) BEFORE moving up to 2-dart Golden 44 checkouts.',
+    quote: "Thanks Dad — though you still count on your fingers below 60! In Level 5, you learn one simple trick to turn any awkward score below 60 straight into your favourite double, with zero messy subtracting! Hit Watch Kev and I'll show your exact double live on the board!",
+    purpose: 'Turn any score below 60 straight into your favourite double in one glance — then practise it hands-on with Kev on the 3D board.',
     cards: [
-      { icon: '🔧', title: 'Last-Digit Formulas & Lower/Upper-Half Split', body: 'D20: off 40 · D16: −2 (hard cap 52! 33–41→1–9, 42–51→10–19) · All the 8s (D18/D8): +4 (watch 42 → S6, NOT S16!) · All the 4s (D14/D4): +2 · D12: +6!' },
-      { icon: '🍕', title: 'The 50 Playbook & 46 / 48 Safe Wedges', body: 'On 50 (2–3 darts): T10 D10 (single 10 leaves Tops!) or aim-high S18 D16. On 46: 10/6 "Slice of Pizza" (S10→D18, S6→D20). On 48: 16/8 Real Estate (S8→D20, S16→D16)!' },
-      { icon: '⚠️', title: '"Aim High" Anti-Bust & Bull/25 Traps', body: 'On 60, 56, 52 (S20) & 50 (S18), AIM HIGH above the treble wire so muscle memory doesn\'t bust you! And NEVER aim 25 on 41, 45, or 49 — hitting Bull busts!' },
+      { icon: '🔧', title: 'One Simple Last-Digit Trick Per Double', body: 'D20: read straight off 40 (57 → S17 D20) · D16: −2 (Lower Half 33–41 → 1–9; Upper Half 42–51 → stick 1 in front, max 52!) · D18: +4 (watch 42 → S6, NOT S16!) · D14: +2 · D12: +6.' },
+      { icon: '🍕', title: 'Safe Wedges (46 / 48) & The 50 Playbook', body: '46: aim the 10/6 wire (S10→D18, S6→D20) · 48: aim 16/8 (S16→D16, S8→D20) · 50 (2–3 darts): T10 D10 (S10 leaves Tops!) or Aim High S18 above T18.' },
+      { icon: '⚠️', title: 'Aim High & Dodge Bull Traps', body: 'On 60, 56, 52 (S20) & 50 (S18), aim HIGH above the treble wire so you never bust! Never aim 25 on 41, 45, or 49 — hitting Bull busts.' },
     ],
     banter: {
       who: 'bev',
@@ -2765,15 +2765,15 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud_2',
       text: "Oi Kev, step up to the oche, son! Honestly mate, sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows! Show 'em how the sums work, boy!",
     },
-    tag: 'LEVEL 6 · KEV EXPLAINS THE GOLDEN 44 & 25/30/35 FDIS',
-    title: 'The Golden 44: 5 Red Outlaws + Rules of 25, 30 & 35',
+    tag: 'LEVEL 6 · KEV EXPLAINS THE GOLDEN 44 (2-DART OUTS)',
+    title: 'The Golden 44: 5 Rule-Breakers + 3 Simple Board Patterns',
     clipId: 'kev_lesson_l6_g44',
-    quote: "Cheers Dad — though you still mix up 68! The Golden 44 is 60–100 minus 99 (only 2-digit 3-dart score!) plus 101/104/107/110! Knock out the 5 Red Outlaws first, then put a 1 in front of digits 1–9 — OR start on T20 for zero-endings like 70 & 90!",
-    purpose: 'Master all 44 essential 2-dart checkouts (The Golden 44) using Red Outlaws, Yellow FDIs (1–9 vs Zero-Ending Rule), Green "Say 60" wins & visual board links.',
+    quote: "Cheers Dad — though you still mix up 68! Level 6 is the Golden 44: 44 two-dart finishes covering 60 right up to 110! Knock out 5 rule-breakers first, then 3 super-simple board patterns do the rest — hit Watch Kev and try one live on the board!",
+    purpose: 'Master all 44 essential 2-dart checkouts (60–100 minus 99, plus 101/104/107/110) with simple visual patterns you can tap live on the board.',
     cards: [
-      { icon: '🔴', title: 'Knock Out the 5 Red Outlaws First!', body: 'No formula — learn these 5 cold first: 73 (T19 D8) · 81 (T19 D12) · 83 (T17 D16) · 86 (T18 D16) · 93 (T19 D18)! Also note 71, 73 & 77 are NOT 70s FDIs!' },
-      { icon: '🟡', title: 'Rule of 25 (60s) & Rule of 30 / Comp-10 (70s)', body: 'Digits 1–9: put 1 in front for Treble (68→T18 D7, T+D=25, miss 50). Zero-Ending Rule (70/80/90/100/110, NOT 60): always start T20 (70→T20 D5, 20+5=25)! 70s (72,74,75,76,78,79): T+D=30 OR "10−d" + 1 in front (74→D16, 75=T15 D15, miss 60)!' },
-      { icon: '🟢', title: 'Rule of 35 (80s), 95 FDI & Green "Say 60"', body: '85/87/89 (put 1 in front) + Zero-Ending 90 (T20 D15): T+D=35, miss 70! 95 = T15 Bull (miss 80)! Green: "Say 60" for T20 (84/88/92/96/98) & Bull Staircase (101/104/107/110)!' },
+      { icon: '🔴', title: '1. Learn the 5 Red Outlaws First', body: 'No formula on these 5 — learn by sight: 73 (T19 D8) · 81 (T19 D12) · 83 (T17 D16) · 86 (T18 D16) · 93 (T19 D18). (Note: 71, 73 & 77 are NOT 70s FDIs!)' },
+      { icon: '🟡', title: '2. Stick a 1 in Front → Add to 25 / 30 / 35', body: '60s: 68 → T18 + D7 (18+7=25, miss leaves 50) · 70s (72,74,75,76,78,79): 74 → T14 + D16 (14+16=30, miss leaves 60) · 80s (85,87,89): 87 → T17 + D18 (17+18=35, miss leaves 70).' },
+      { icon: '🟢', title: '3. Zero-Endings (T20) & Green "Say 60"', body: 'Scores ending in 0 (70, 80, 90, 100, 110 — except 60) ALWAYS open on T20 (70→T20 D5, 90→T20 D15)! Plus Green "Say 60" wins (84/88/92/96/98) & 95 = T15 Bull.' },
     ],
     banter: {
       who: 'bev',
@@ -2793,15 +2793,15 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud',
       text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!",
     },
-    tag: 'LEVEL 7 · KEV EXPLAINS MISS RULES & +40/+43 BRIDGES',
-    title: 'The Miss Rule (−20 Add-Back) & 101–170 Bridges',
+    tag: 'LEVEL 7 · KEV EXPLAINS MISS SHORTCUTS & 101–170 BRIDGES',
+    title: 'Miss Rule (−20 Add-Back) & 3-Digit Bridges (101–170)',
     clipId: 'kev_lesson_l7_bridges',
-    quote: "Haha, nice try Dad! First we nail the Miss Rule (drop 20 & add back, plus 90–95 Bull/25) — then drop the leading 1 and add +40 (T20), +43 (+40 then +3 for T19), or −14 after Two-T19 to land straight inside the Golden 44!",
-    purpose: 'Master single-miss recovery and collapse any 3-digit score (101–170) straight into a familiar Golden 44 or Below-60 finish.',
+    quote: "Haha, nice try Dad! Level 7 makes big 3-digit finishes easy! First learn a quick shortcut when you miss a treble into a single, then shrink any big score from 101–170 straight down into a 2-dart finish you already know!",
+    purpose: 'Recover fast from single misses and turn any 3-digit checkout (101–170) straight into a familiar Golden 44 finish in 1 second.',
     cards: [
-      { icon: '🎯', title: 'Act 1 · Miss Rule (−20 Add-Back & 90–95 Bull)', body: 'Big singles 15–19: drop 20 & add back (−19 = −20,+1; −18 = −20,+2; −17 = −20,+3)! On 90–95: Bull leaves 40–45 (same last digit), Outer 25 adds +5 → instant 60s FDI!' },
-      { icon: '🌉', title: 'Act 2 · Rule of 40 (+40) & Rule of 43 (+40, +3)', body: 'Drop the leading 1! T20 → +40 works on ALL 101–170 (147 → 87, 115 → 55)! T19 → +43 (split as +40, then +3: 126 → 69)! Drops straight into the Golden 44!' },
-      { icon: '⚡', title: 'Act 3 · Two-T19 (114 / −14) & 3 T18 Starts', body: '"Two T19s = 114!" On 130, 134, 138, 142, 146, 150, 154, 164: subtract 14 from last 2 digits for your Double (146 − 14 = 32 → D16)! Learn T18 starts 122, 128, 108 cold!' },
+      { icon: '🎯', title: '1. Single-Miss Shortcut (−20 + Add Back)', body: 'Missed T19 into S19? Drop 20, add +1! Missed S18? Drop 20, add +2! On 90–95: Bull keeps the last digit (93→43), Outer 25 adds +5 (93→68)!' },
+      { icon: '🌉', title: '2. Shrink 101–170 With +40 & +43', body: 'Drop the leading 1! Hit T20 → add +40 (147 → 87)! Hit T19 → add +40 then +3 (126 → 69)! Drops straight into a 2-dart finish!' },
+      { icon: '⚡', title: '3. Two T19s = 114 (−14 Shortcut)', body: 'Landed two T19s (114)? Just subtract 14 from the last two digits for your double (146 − 14 = 32 → D16)! T18 starts: 122, 128, 108.' },
     ],
     banter: {
       who: 'bev',
@@ -2826,15 +2826,15 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud_2',
       text: "Oi Kev, step up to the oche, son! Honestly mate, sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows! Show 'em how the sums work, boy!",
     },
-    tag: 'LEVEL 8 · KEV EXPLAINS BOARD MANAGEMENT & BOGEYS',
-    title: 'Board Management: Darts-in-Hand, Splash Traps & Bogeys',
+    tag: 'LEVEL 8 · KEV EXPLAINS SMART BOARD MANAGEMENT',
+    title: 'Board Management: Darts in Hand, Wire Traps & 7 Bogeys',
     clipId: 'kev_lesson_l8_tactics',
-    quote: "Right, boss prep before 501! Track your darts in hand, audit all five big trebles on 101–109 so stray wires never strand you, know the 7 bogeys with the 147 snooker trick, and throw Teen Cover in the middle game!",
-    purpose: 'Master tactical matchcraft BEFORE Championship 501 so you never waste a visit on a dead leave, stray splash trap, or bogey number.',
+    quote: "Right, boss prep before 501! In Level 8 you learn three smart match habits: always count your darts left in hand, dodge stray-wire traps on 101–109, and steer well clear of the seven impossible bogey scores!",
+    purpose: 'Build three pro match habits BEFORE Championship 501 so you never waste a visit on an ugly double, stray wire trap, or dead bogey.',
     cards: [
-      { icon: '✋', title: 'Act 1 · Darts-in-Hand (Sod\'s Law) & <70 Rule', body: '1 dart left on 62–70? Bin the FDI → T10 Hub (62→D16, 66→D18, 70→D20)! Always drop <70 (88/129 1d → T20). Bottom-wire double-double on 76 (D18 D20) & 64 (D16 D16)!' },
-      { icon: '🛡️', title: 'Act 2 · 5-Treble Splash Audits (101–129)', body: 'Mandatory T20 exceptions: 129/126/123/119 → T19; 128/122 → T18! On 101–109 (3 darts), check BOTH neighboring singles (104 → T19/T16, NEVER T18 S1→103; 101 → T20, NEVER T17 S2→99)!' },
-      { icon: '🚧', title: 'Act 3 · 7 Bogeys (147 Trick) & Teen Cover', body: 'In the 160s, 147 snooker break = 161, 164, 167 (+160/170) are sweet; 159, 162, 163, 165, 166, 168, 169 are BOGEYS! On 220s/260s/300s, throw Teen Cover S(10+d) → 170 (179/219/259 → 160; NEVER 25 on 228/268/308 → 163)!' },
+      { icon: '✋', title: '1. Count Darts in Hand (T10 Hub)', body: 'Down to 1 dart left on 62–70? Switch to T10 (62→D16, 66→D18, 70→D20) instead of chasing a 2-dart route! Drop below 70 on 88/129.' },
+      { icon: '🛡️', title: '2. Dodge Wire Traps on 101–109', body: 'Check BOTH neighboring singles! On 104 (3 darts), T18 risks stray S1→103 (dead!). Switch to T19 (S3→101, S7→97) — zero traps!' },
+      { icon: '🚧', title: '3. The 7 Bogeys (147 Snooker Trick)', body: 'In the 160s, ONLY 160, 161, 164, 167, 170 finish — the other six + 159 are impossible bogeys! Cover 189→S19=170 and 179→S19=160!' },
     ],
     banter: {
       who: 'bev',
@@ -2880,8 +2880,10 @@ export const KEV_DEMO_GROUPS = {
   ],
   LEVEL_4: [{ id: 'kev_bogey_stat', label: 'Bogeys & Teen Cover' }],
   LEVEL_5: [
-    { id: 'kev_tip_below60', label: 'Below-60 Formulas' },
-    { id: 'kev_tip_safe_wedge', label: '46 / 48 / 50 Gems' },
+    { id: 'kev_below60_d20', label: 'D20 (Off 40)' },
+    { id: 'kev_tip_below60', label: 'D16 (−2)' },
+    { id: 'kev_below60_d18', label: 'D18 (+4)' },
+    { id: 'kev_tip_safe_wedge', label: '46 / 48 / 50' },
   ],
   LEVEL_6: [
     { id: 'kev_rule_25', label: 'Rule of 25' },
@@ -2907,8 +2909,8 @@ export const KEV_BOARD_DEMOS = {
     title: 'Rule of 25 (61–69 + Zero-Ending 70)',
     shortLabel: 'Rule of 25',
     clipId: 'kev_rule_25',
-    defaultDurSec: 31.45,
-    captionText: "Rule of 25: On 61–69, put a 1 in front of the last digit for your Treble (68 → T18), then add to 25 for your Double (18+7=25 → D7)! On Zero-Ending 70 (any 0-ending except 60), start straight on T20 → D5 (20+5=25)! Single miss ALWAYS leaves 50 (Bull)!",
+    defaultDurSec: 23.25,
+    captionText: "Two-second 60s trick (Rule of 25): On 61–69, stick a 1 in front of the last digit for your Treble (68 → T18), then partner to 25 for your Double (18+7=25 → D7)! On Zero-Ending 70, start straight on T20 → D5! Single miss ALWAYS leaves 50 (Bull)!",
     beats: [
       {
         at: 0.00, clear: true,
@@ -3029,10 +3031,28 @@ export const KEV_BOARD_DEMOS = {
             '• Every single slip on 61–70 leaves exact 50 (Bull)!',
             '• Never pause to subtract mid-visit!',
           ],
-          footer: 'Ready to try it live!',
+          footer: 'Now try one yourself!',
         },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 64! Put a 1 in front of 4 (T14), then partner to 25 (D11)!',
+      steps: [
+        { bed: 'T14', hint: '64 ends in 4 — stick a 1 in front for Treble 14!', nextPrompt: 'Nice! Now what adds to 14 to make 25? Tap Double 11!' },
+        { bed: 'D11', hint: '14 + 11 = 25 — tap Double 11 on the thin outer ring!' },
+      ],
+      overlays: { numberRings: [{ sector: 14, color: 0xffd76a, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · RULE OF 25',
+        big: '64',
+        sub: 'Untimed check — tap the 2 darts!',
+        lines: ['1. Last digit 4 -> stick 1 in front (T14)', '2. Partner to 25: 14 + ? = 25 (D11)'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '64 = T14 D11 ✓',
+      successText: 'Nailed it! 64 = T14 (42) + D11 (22) — Rule of 25 locked in!',
+    },
   },
 
   kev_rule_30: {
@@ -3040,8 +3060,8 @@ export const KEV_BOARD_DEMOS = {
     title: 'Rule of 30 / Complement-to-10 (72–79)',
     shortLabel: 'Rule of 30',
     clipId: 'kev_rule_30',
-    defaultDurSec: 29.49,
-    captionText: "Rule of 30 & Complement-to-10 (72, 74, 75, 76, 78, 79 — NEVER 71, 73, 77!): Put 1 in front for Treble (74 → T14), then ask what last digit needs to make 10 & stick 1 in front (4→6 → D16; 14+16=30)! 75 = All the 15s (T15 D15)! Single miss ALWAYS leaves 60!",
+    defaultDurSec: 23.60,
+    captionText: "Seventies shortcut (Rule of 30): Works on 72, 74, 75, 76, 78, 79 (skip 71, 73, 77!). Put 1 in front for Treble (74 → T14), then ask what the last digit needs to make 10 & stick 1 in front (4→6 → D16; 14+16=30)! 75 = T15 D15! Single miss ALWAYS leaves 60!",
     beats: [
       {
         at: 0.00, clear: true,
@@ -3151,10 +3171,28 @@ export const KEV_BOARD_DEMOS = {
           lines: [
             '• Aim high above T20 on 60 -> S20 leaves Tops!',
           ],
-          footer: 'Ready to nail the 70s!',
+          footer: 'Now try one yourself!',
         },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 78! Stick 1 in front of 8 (T18), then 8 needs 2 → D12!',
+      steps: [
+        { bed: 'T18', hint: '78 ends in 8 — put a 1 in front for Treble 18!', nextPrompt: 'Nice! 8 needs 2 to make 10 (18 + 12 = 30) — tap Double 12!' },
+        { bed: 'D12', hint: '18 + 12 = 30 — tap Double 12 on the thin outer ring!' },
+      ],
+      overlays: { numberRings: [{ sector: 18, color: 0xffd76a, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · RULE OF 30',
+        big: '78',
+        sub: 'Untimed check — tap the 2 darts!',
+        lines: ['1. Last digit 8 -> stick 1 in front (T18)', '2. 8 needs 2 to make 10 -> stick 1 in front (D12)'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '78 = T18 D12 ✓',
+      successText: 'Spot-on! 78 = T18 (54) + D12 (24) — 18 + 12 = 30!',
+    },
   },
 
   kev_rule_35: {
@@ -3162,8 +3200,8 @@ export const KEV_BOARD_DEMOS = {
     title: 'Rule of 35 (85, 87, 89 + Zero-Ending 90)',
     shortLabel: 'Rule of 35',
     clipId: 'kev_rule_35',
-    defaultDurSec: 26.32,
-    captionText: "Rule of 35 (85, 87, 89 + Zero-Ending 90): Put a 1 in front on 85/87/89 (87 → T17), then add to 35 for your Double (17+18=35 → D18)! On Zero-Ending 90, start on T20 → D15 (20+15=35)! Single miss ALWAYS leaves 70!",
+    defaultDurSec: 22.32,
+    captionText: "Eighties shortcut (Rule of 35 — 85, 87, 89 + Zero-Ending 90): Put 1 in front on 85/87/89 (87 → T17), then add to 35 for your Double (17+18=35 → D18)! On Zero-Ending 90, start on T20 → D15! Single miss ALWAYS leaves 70!",
     beats: [
       {
         at: 0.00, clear: true,
@@ -3278,10 +3316,28 @@ export const KEV_BOARD_DEMOS = {
           lines: [
             '• Every single slip leaves exact 70 (live 2-dart out)!',
           ],
-          footer: 'Ready to pin the 80s!',
+          footer: 'Now try one yourself!',
         },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 85! Stick 1 in front of 5 (T15), then 15 + ? = 35 (D20)!',
+      steps: [
+        { bed: 'T15', hint: '85 ends in 5 — stick a 1 in front for Treble 15!', nextPrompt: 'Nice! 15 + 20 = 35 — tap Double 20 (Tops)!' },
+        { bed: 'D20', hint: '15 + 20 = 35 — tap Double 20 right at 12 o\'clock!' },
+      ],
+      overlays: { numberRings: [{ sector: 15, color: 0xffd76a, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · RULE OF 35',
+        big: '85',
+        sub: 'Untimed check — tap the 2 darts!',
+        lines: ['1. Last digit 5 -> stick 1 in front (T15)', '2. 15 + 20 = 35 -> Double 20 (Tops!)'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '85 = T15 D20 ✓',
+      successText: 'Class! 85 = T15 (45) + D20 (40) — 15 + 20 = 35!',
+    },
   },
 
   kev_tip_red5: {
@@ -3289,7 +3345,7 @@ export const KEV_BOARD_DEMOS = {
     title: 'The 5 Red Outlaws (Learn Cold First!)',
     shortLabel: '5 Red Outlaws',
     clipId: 'kev_tip_red5',
-    defaultDurSec: 17.5,
+    defaultDurSec: 19.35,
     captionText: "The 5 Red Outlaws (no formula — knock these 5 out cold FIRST!): 73 = T19 D8 · 81 = T19 D12 · 83 = T17 D16 · 86 = T18 D16 · 93 = T19 D18!",
     beats: [
       {
@@ -3360,36 +3416,192 @@ export const KEV_BOARD_DEMOS = {
         callout: { text: '93 → T19 D18', bed: 'D18', style: 'ok' },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Quick memory check! Tap Red Outlaw 86 on the board (T18 then D16)!',
+      steps: [
+        { bed: 'T18', hint: 'Red Outlaw 86 starts on Treble 18 (54)!', nextPrompt: 'Lovely! 86 − 54 = 32 — tap Double 16!' },
+        { bed: 'D16', hint: 'Finish 86 on Double 16 (32)!' },
+      ],
+      overlays: { numberRings: [{ sector: 18, color: 0xf0685e, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · RED OUTLAW 86',
+        big: '86',
+        sub: 'Tap the 2-dart route by sight!',
+        lines: ['• 86 = T18 (54) + D16 (32)', '• Memorise 73, 81, 83, 86, 93 first!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '86 = T18 D16 ✓',
+      successText: 'Locked in! 86 = T18 D16 — one Red Outlaw down!',
+    },
+  },
+
+  kev_below60_d20: {
+    id: 'kev_below60_d20',
+    title: 'Below-60 for Tops (D20 — Read Off 40!)',
+    shortLabel: 'D20 (Off 40)',
+    clipId: 'kev_below60_d20',
+    defaultDurSec: 16.96,
+    captionText: "Want Tops (D20) from below 60? Just read straight off 40! Need 57? That's 17 above 40 → S17 D20! On 52 or 56, aim HIGH above the treble wire so you never bust!",
+    beats: [
+      {
+        at: 0.00, clear: true,
+        stepLabel: '1/3 · READ STRAIGHT OFF 40!',
+        headline: 'For D20 (40): just read how far above 40 you are — zero maths!',
+        overlays: { highlights: [{ code: 'D20', color: 0x7ae09f, opacity: 0.62, pulse: true }], numberRings: [{ sector: 20, color: 0x7ae09f, pulse: true }] },
+        slate: {
+          header: 'BELOW-60 · TOPS (D20)',
+          big: 'OFF 40!',
+          sub: 'Easiest double on the board',
+          lines: ['• 41–59: just subtract 40 visually!', '• 57 is 17 above 40 -> S17, Tops!'],
+        },
+      },
+      {
+        at: 0.34, clear: true,
+        stepLabel: '2/3 · EXAMPLE: 57 → S17 D20',
+        headline: '57 is 17 above 40 → hit Single 17, then Double 20 (Tops)!',
+        darts: [{ bed: 'S17', ringHex: 0xffd76a }, { bed: 'D20', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: { highlights: [{ code: 'S17', color: 0xffd76a, opacity: 0.48 }, { code: 'D20', color: 0x7ae09f, opacity: 0.58 }], link: ['S17', 'D20'] },
+        callout: { text: '57 − 40 = S17 → D20!', bed: 'S17', style: 'gold' },
+        slate: {
+          header: 'D20 EXAMPLE · 57',
+          big: '57 → S17 D20',
+          sub: '17 above 40 = Single 17',
+          lines: ['• 57 − 17 = 40 (Tops ✓)', '• Works all the way from 41 up to 60!'],
+        },
+      },
+      {
+        at: 0.66, clear: true,
+        stepLabel: '3/3 · AIM HIGH ON 52 & 56!',
+        headline: 'On 52 (S12) or 56 (S16): aim HIGH above the treble wire so you never bust!',
+        darts: [{ bed: 'S12', ringHex: 0xffd76a }],
+        overlays: { aimHigh: 'S12', highlights: [{ code: 'S12', color: 0xffd76a, opacity: 0.48 }, { code: 'D20', color: 0x7ae09f, opacity: 0.52 }] },
+        callout: { text: 'Aim HIGH above T12!', bed: 'S12', style: 'ok' },
+        slate: {
+          header: 'ANTI-BUST TIP · AIM HIGH',
+          big: 'AIM HIGH!',
+          sub: '52 (S12) · 56 (S16) · 60 (S20)',
+          lines: ['• Aim in the fat outer single above the treble wire!', '• Now try one yourself!'],
+        },
+      },
+    ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 53 for Tops! Read off 40 → tap S13 then D20!',
+      steps: [
+        { bed: 'S13', hint: '53 is 13 above 40 — tap Single 13!', nextPrompt: 'Nice! 53 − 13 = 40 — tap Double 20 (Tops)!' },
+        { bed: 'D20', hint: 'Tap Double 20 right at 12 o\'clock!' },
+      ],
+      overlays: { numberRings: [{ sector: 13, color: 0xffd76a, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · TOPS (D20)',
+        big: '53',
+        sub: 'Read straight off 40!',
+        lines: ['1. How far is 53 above 40? (S13)', '2. Finish on Tops (D20)!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '53 = S13 D20 ✓',
+      successText: 'Effortless! 53 − S13 = 40 (Tops)!',
+    },
+  },
+
+  kev_below60_d18: {
+    id: 'kev_below60_d18',
+    title: 'Below-60 for D18 (+4 Last-Digit Trick!)',
+    shortLabel: 'D18 (+4)',
+    clipId: 'kev_below60_d18',
+    defaultDurSec: 16.72,
+    captionText: "Want Double 18 from below 60? Add 4 to the last digit! 51 → 1+4=5 → stick 1 in front → S15 D18! Just watch 42: Lower Half → S6 D18 (never S16)!",
+    beats: [
+      {
+        at: 0.00, clear: true,
+        stepLabel: '1/3 · D18 TRICK: ADD +4!',
+        headline: 'For D18 (36): take the last digit and add +4!',
+        overlays: { highlights: [{ code: 'D18', color: 0x7ae09f, opacity: 0.62, pulse: true }], numberRings: [{ sector: 18, color: 0x7ae09f, pulse: true }] },
+        slate: {
+          header: 'BELOW-60 · D18 (+4)',
+          big: 'LAST DIGIT +4',
+          sub: 'Works for D18 (36) AND D8 (16)!',
+          lines: ['• Lower Half (37–45): single 1–9', '• Upper Half (46–55): stick 1 in front (10–19)'],
+        },
+      },
+      {
+        at: 0.30, clear: true,
+        stepLabel: '2/3 · EXAMPLE: 51 → S15 D18',
+        headline: '51 (Upper Half): 1 + 4 = 5 → stick 1 in front → S15, D18!',
+        darts: [{ bed: 'S15', ringHex: 0xffd76a }, { bed: 'D18', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: { highlights: [{ code: 'S15', color: 0xffd76a, opacity: 0.48 }, { code: 'D18', color: 0x7ae09f, opacity: 0.58 }], link: ['S15', 'D18'] },
+        callout: { text: '51: 1+4=5 → S15 D18!', bed: 'S15', style: 'gold' },
+        slate: {
+          header: 'D18 EXAMPLE · 51',
+          big: '51 → S15 D18',
+          sub: '1 + 4 = 5 -> stick 1 in front = S15',
+          lines: ['• 51 − 15 = 36 (D18 ✓)', '• Now watch the famous 42 trap...'],
+        },
+      },
+      {
+        at: 0.64, clear: true,
+        stepLabel: '3/3 · WATCH 42 (LOWER HALF!)',
+        headline: '42 is Lower Half (37–45): 2 + 4 = 6 → S6 D18 (NEVER S16!)',
+        darts: [{ bed: 'S6', ringHex: 0xffd76a }, { bed: 'D18', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: { highlights: [{ code: 'S6', color: 0xffd76a, opacity: 0.48 }, { code: 'D18', color: 0x7ae09f, opacity: 0.58 }], trapBeds: ['S16'], link: ['S6', 'D18'] },
+        callout: { text: '42 → S6 D18 (NOT S16!)', bed: 'D18', style: 'ok' },
+        slate: {
+          header: 'D18 TRAP · WATCH 42!',
+          big: '42 → S6 D18',
+          sub: 'S16 would leave 26 (D13)!',
+          lines: ['• 42 is under 46 -> Lower Half = S6!', '• Now try one yourself!'],
+        },
+      },
+    ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 48 for D18! 8 + 4 = 12 → tap S12 then D18!',
+      steps: [
+        { bed: 'S12', hint: '48 for D18: 8 + 4 = 12 — tap Single 12!', nextPrompt: 'Nice! 48 − 12 = 36 — tap Double 18!' },
+        { bed: 'D18', hint: '36 = Double 18 — tap the thin outer ring on 18!' },
+      ],
+      overlays: { numberRings: [{ sector: 12, color: 0xffd76a, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · D18 (+4)',
+        big: '48',
+        sub: 'Last digit 8 + 4 = 12!',
+        lines: ['1. Tap Single 12 (48 − 12 = 36)', '2. Pin Double 18!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '48 = S12 D18 ✓',
+      successText: 'Tidy! 48 − S12 = 36 (D18) — +4 trick locked in!',
+    },
   },
 
   kev_tip_below60: {
     id: 'kev_tip_below60',
-    title: 'Below-60 Double Formulas + Lower/Upper Half',
-    shortLabel: 'Below-60 Formulas',
+    title: 'Below-60 for D16 (−2 Trick · Lower vs Upper Half)',
+    shortLabel: 'D16 (−2)',
     clipId: 'kev_tip_below60',
-    defaultDurSec: 30.72,
-    captionText: "Below-60 Formulas: D16 = −2 (Lower Half 33–41 → 1–9 like 38→S6; Upper Half 42–51 → 10–19 like 49→S17; hard cap 52!). D18 & D8 = +4 (watch 42: Lower Half → S6 D18, NOT S16!). D14 & D4 = +2 · D12 = +6 · D20 = read off 40!",
+    defaultDurSec: 22.46,
+    captionText: "Want Double 16 from below 60? Take 2 off the last digit! Lower Half (33–41) throws single 1–9 (38 → S6 D16). Upper Half (42–51) sticks a 1 in front (49 → S17 D16). Max setup is 52!",
     beats: [
       {
         at: 0.00, clear: true,
-        stepLabel: 'BELOW-60 · LAST-DIGIT TRICK',
-        headline: 'Lower Half = single 1–9 · Upper Half = stick a 1 in front (10–19)!',
-        overlays: { highlights: ['D20', 'D18', 'D16', 'D14', 'D10'].map(c => ({ code: c, color: 0x7ae09f, opacity: 0.45 })) },
+        stepLabel: '1/3 · D16 TRICK: MINUS 2!',
+        headline: 'For D16 (32): take 2 off the last digit! Lower = 1–9 · Upper = 10–19!',
+        overlays: { highlights: [{ code: 'D16', color: 0x7ae09f, opacity: 0.62, pulse: true }], numberRings: [{ sector: 16, color: 0x7ae09f, pulse: true }] },
         slate: {
-          header: 'KEV SHOWS · BELOW-60',
-          big: 'LOWER vs UPPER',
-          sub: '"The Only Wrinkle in This Road"',
+          header: 'BELOW-60 · D16 (−2)',
+          big: 'LAST DIGIT −2',
+          sub: 'Lower Half (33–41) vs Upper Half (42–51)',
           lines: [
-            '• Lower Half -> single 1–9',
+            '• Lower Half -> throw single 1–9',
             '• Upper Half -> stick a 1 in front (10–19)',
-            '• D16 (−2) · D18/D8 (+4) · D14/D4 (+2) · D12 (+6)',
+            '• Hard ceiling = 52 (S20 D16)!',
           ],
         },
       },
       {
-        at: 0.14, clear: true,
-        stepLabel: '1/4 · D16 (−2) LOWER HALF',
-        headline: '38 for D16 (33–41 Lower Half): 8 − 2 = 6 → S6 D16!',
+        at: 0.25, clear: true,
+        stepLabel: '2/3 · LOWER HALF: 38 → S6 D16',
+        headline: '38 (Lower Half 33–41): 8 − 2 = 6 → Single 6, Double 16!',
         darts: [{ bed: 'S6', ringHex: 0xffd76a }, { bed: 'D16', ringHex: 0x7ae09f, delay: 0.35 }],
         overlays: {
           highlights: [{ code: 'S6', color: 0xffd76a, opacity: 0.48 }, { code: 'D16', color: 0x7ae09f, opacity: 0.56 }],
@@ -3399,68 +3611,54 @@ export const KEV_BOARD_DEMOS = {
         slate: {
           header: 'D16 (−2) · LOWER HALF (33–41)',
           big: '38 → S6 D16',
-          sub: 'Last digit 8 − 2 = 6 (single 1–9)',
-          lines: ['• 38 − 6 = 32 (D16 ✓)', '• Now compare the Upper Half (42–51)...'],
+          sub: '8 − 2 = 6 (single 1–9)',
+          lines: ['• 38 − 6 = 32 (D16 ✓)', '• Now compare Upper Half (42–51)...'],
         },
       },
       {
-        at: 0.36, clear: true,
-        stepLabel: '2/4 · D16 (−2) UPPER HALF',
-        headline: '49 for D16 (42–51 Upper Half): 9 − 2 = 7 → S17 D16! (Hard cap 52!)',
+        at: 0.60, clear: true,
+        stepLabel: '3/3 · UPPER HALF: 49 → S17 D16',
+        headline: '49 (Upper Half 42–51): 9 − 2 = 7 → stick 1 in front → S17 D16! (Max 52!)',
         darts: [{ bed: 'S17', ringHex: 0xffd76a }, { bed: 'D16', ringHex: 0x7ae09f, delay: 0.35 }],
         overlays: {
           highlights: [{ code: 'S17', color: 0xffd76a, opacity: 0.48 }, { code: 'D16', color: 0x7ae09f, opacity: 0.56 }],
           link: ['S17', 'D16'],
         },
-        callout: { text: '49 (Upper) → S17 D16!', bed: 'S17', style: 'gold' },
+        callout: { text: '49 (Upper) → S17 D16!', bed: 'S17', style: 'ok' },
         slate: {
           header: 'D16 (−2) · UPPER HALF (42–51)',
           big: '49 → S17 D16',
           sub: '9 − 2 = 7 -> stick 1 in front = S17!',
-          lines: ['• 49 − 17 = 32 (D16 ✓)', '• Hard ceiling = 52 (S20 D16; no 1-dart setup for 53+!)'],
+          lines: ['• 49 − 17 = 32 (D16 ✓)', '• Max setup = 52 (S20 D16) · Now try one!'],
         },
-      },
-      {
-        at: 0.60, clear: true,
-        stepLabel: '3/4 · D18 (+4) WATCH 42!',
-        headline: 'All the 8s (D18/D8) = +4! 42 is Lower Half (37–45) → S6 D18 (NOT S16!)',
-        darts: [{ bed: 'S6', ringHex: 0xffd76a }, { bed: 'D18', ringHex: 0x7ae09f, delay: 0.35 }],
-        overlays: {
-          highlights: [{ code: 'S6', color: 0xffd76a, opacity: 0.48 }, { code: 'D18', color: 0x7ae09f, opacity: 0.56 }],
-          trapBeds: ['S16'],
-          link: ['S6', 'D18'],
-        },
-        callout: { text: '42 → S6 D18 (NOT S16!)', bed: 'D18', style: 'ok' },
-        slate: {
-          header: 'ALL THE 8s (+4) · WATCH 42!',
-          big: '42 → S6 D18',
-          sub: '2 + 4 = 6 (Lower Half 37–45 -> S6!)',
-          lines: ['• Classic trap: S16 would leave 26 (D13), NOT D18!', '• D8 uses the exact same +4 formula!'],
-        },
-      },
-      {
-        at: 0.82, clear: true,
-        stepLabel: '4/4 · ALL CORE DOUBLES',
-        headline: 'All the 4s (D14/D4) = +2 · D12 = +6 · D20 = read off 40!',
-        overlays: {
-          highlights: [
-            { code: 'D20', color: 0xffd76a, opacity: 0.56 },
-            { code: 'D14', color: 0x7ae09f, opacity: 0.52 },
-            { code: 'D4', color: 0x7ae09f, opacity: 0.44 },
-            { code: 'D12', color: 0x9ed4f5, opacity: 0.52 },
-          ],
-        },
-        callout: { text: 'D14/D4 (+2) · D12 (+6) · D20', bed: 'D20', style: 'ok' },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 47 for D16! Upper Half: 7 − 2 = 5 → stick 1 in front (S15), then D16!',
+      steps: [
+        { bed: 'S15', hint: '47 is Upper Half (42–51): 7 − 2 = 5, stick 1 in front → Single 15!', nextPrompt: 'Spot-on! 47 − 15 = 32 — tap Double 16!' },
+        { bed: 'D16', hint: '32 = Double 16 — tap the thin outer ring on 16!' },
+      ],
+      overlays: { numberRings: [{ sector: 15, color: 0xffd76a, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · D16 (−2)',
+        big: '47',
+        sub: 'Upper Half (42–51): last digit −2 + 1 in front',
+        lines: ['1. 7 − 2 = 5 -> Single 15', '2. Finish on Double 16 (32)!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '47 = S15 D16 ✓',
+      successText: 'Nailed it! 47 − S15 = 32 (D16) — minus-2 trick locked in!',
+    },
   },
 
   kev_tip_safe_wedge: {
     id: 'kev_tip_safe_wedge',
     title: '46 / 48 Safe Wedges & The 50 Playbook',
-    shortLabel: '46 / 48 / 50 Gems',
+    shortLabel: '46 / 48 / 50',
     clipId: 'kev_tip_safe_wedge',
-    defaultDurSec: 22.96,
+    defaultDurSec: 18.64,
     captionText: "Board-management gems: On 46 aim the 10/6 pizza slice (S10→D18, S6→D20); on 48 aim 16/8 (S16→D16, S8→D20); on 50 with 2–3 darts go T10 D10 (S10 leaves Tops!) or Aim High S18 above T18!",
     beats: [
       {
@@ -3530,6 +3728,23 @@ export const KEV_BOARD_DEMOS = {
         },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 46! Tap EITHER slice of the 10/6 pizza (S10 or S6) to leave a favourite double!',
+      steps: [
+        { bed: 'S10', anyOf: ['S10', 'S6'], hint: 'On 46, tap Single 10 (leaves D18) OR Single 6 (leaves D20)!' },
+      ],
+      overlays: { numberRings: [{ sector: 10, color: 0xffd76a, opacity: 0.72, pulse: true }, { sector: 6, color: 0xffd76a, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · 46 SAFE WEDGE',
+        big: '46',
+        sub: 'Tap S10 (→ D18) OR S6 (→ D20)!',
+        lines: ['• Aim the wire between 10 & 6!', '• Both leave a fat favourite double!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '46 SAFE WEDGE ✓',
+      successText: 'Smart darts! Both S10 (D18) and S6 (D20) leave a clean double!',
+    },
   },
 
   kev_tip_miss20: {
@@ -3589,6 +3804,24 @@ export const KEV_BOARD_DEMOS = {
         },
       },
     ],
+    practice: {
+      mode: 'numpad',
+      prompt: 'Your turn! You were on 84 and hit Single 18 — drop 20 (64), add +2 = ?',
+      expected: 66,
+      eqLabel: '84 − S18 =',
+      hint: 'Drop 20 from 84 (= 64), then add +2 back → 66!',
+      darts: [{ bed: 'S18', ringHex: 0xf3cc7d }],
+      overlays: { numberRings: [{ sector: 18, color: 0xf3cc7d, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · MISS RULE (−20)',
+        big: '84 − 18',
+        sub: 'Drop 20, add +2 back!',
+        lines: ['1. 84 − 20 = 64', '2. + 2 back = ? (Type on Pub Till!)'],
+        footer: 'Untimed check · Esc to play',
+      },
+      successCallout: '84 − 18 = 66 ✓',
+      successText: 'Instant! 84 − 20 = 64, +2 = 66 (T10 D18)!',
+    },
   },
 
   kev_rule40_43: {
@@ -3596,7 +3829,7 @@ export const KEV_BOARD_DEMOS = {
     title: 'Rule of 40 (+40) & Rule of 43 (+40, +3)',
     shortLabel: '+40 / +43 Bridges',
     clipId: 'kev_rule40_43',
-    defaultDurSec: 22.05,
+    defaultDurSec: 21.60,
     captionText: "Drop the leading 1: after T20 add +40 (147 → 87 → T17 D18)! After T19 add +43 (split as +40 then +3: 126 → 69 → T19 D6) — straight into the Golden 44!",
     beats: [
       {
@@ -3651,6 +3884,24 @@ export const KEV_BOARD_DEMOS = {
         },
       },
     ],
+    practice: {
+      mode: 'numpad',
+      prompt: 'Your turn! On 145 you hit T20 — drop the 1 (45) and add +40 = ?',
+      expected: 85,
+      eqLabel: '145 − T20 =',
+      hint: 'Drop the leading 1 from 145 (= 45), then 45 + 40 = 85!',
+      darts: [{ bed: 'T20', ringHex: 0xffd76a }],
+      overlays: { numberRings: [{ sector: 20, color: 0xffd76a, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · RULE OF 40 (+40)',
+        big: '145 − T20',
+        sub: 'Drop the leading 1, add +40!',
+        lines: ['1. Drop 1 from 145 -> 45', '2. 45 + 40 = ? (Type on Pub Till!)'],
+        footer: 'Untimed check · Esc to play',
+      },
+      successCallout: '145 → 85 (T15 D20) ✓',
+      successText: 'Boom! 45 + 40 = 85 (Rule of 35: T15 D20)!',
+    },
   },
 
   kev_tip_two_t19: {
@@ -3658,7 +3909,7 @@ export const KEV_BOARD_DEMOS = {
     title: 'Two-T19 (114) & Minus-14 Double Finder',
     shortLabel: 'Two-T19 (−14)',
     clipId: 'kev_tip_two_t19',
-    defaultDurSec: 16.0,
+    defaultDurSec: 17.71,
     captionText: "Two treble 19s = 114! On 130, 134, 138, 142, 146, 150, 154 & 164, subtract 14 from the last two digits for your Double (146 − 14 = 32 → D16)!",
     beats: [
       {
@@ -3700,6 +3951,24 @@ export const KEV_BOARD_DEMOS = {
         },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 138! Two T19s hit (114) — 38 − 14 = 24 → tap Double 12!',
+      steps: [
+        { bed: 'D12', hint: '38 − 14 = 24 — tap Double 12 on the thin outer ring!' },
+      ],
+      darts: [{ bed: 'T19', ringHex: 0xffd76a, offsetX: -0.04 }, { bed: 'T19', ringHex: 0xffd76a, offsetX: 0.05 }],
+      overlays: { numberRings: [{ sector: 12, color: 0x7ae09f, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · TWO-T19 (−14)',
+        big: '138 → ?',
+        sub: 'Two T19s = 114 already in the board!',
+        lines: ['1. Drop 1 -> 38 − 14 = 24', '2. Tap the winning Double (D12)!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '138 = T19 T19 D12 ✓',
+      successText: 'Class! 38 − 14 = 24 (Double 12)!',
+    },
   },
 
   kev_tip_board_audit: {
@@ -3750,6 +4019,23 @@ export const KEV_BOARD_DEMOS = {
         },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 104 (3 darts)! Tap a SAFE opening treble (T19 or T16) — dodge T18!',
+      steps: [
+        { bed: 'T19', anyOf: ['T19', 'T16'], hint: 'Avoid T18 (stray S1 leaves dead 103)! Tap T19 or T16 instead!' },
+      ],
+      overlays: { trapBeds: ['S1', 'S5'], numberRings: [{ sector: 19, color: 0x7ae09f, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · 104 TRAP AUDIT',
+        big: '104 (3d)',
+        sub: 'Dodge T18 (S1→103) & T20 (S5→99)!',
+        lines: ['• Tap T19 (S3→101, S7→97) or T16!', '• Zero dead neighboring wires!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '104 TRAP DODGED ✓',
+      successText: 'Pro matchcraft! Zero dead wires on either side of T19!',
+    },
   },
 
   kev_bogey_stat: {
@@ -3757,7 +4043,7 @@ export const KEV_BOARD_DEMOS = {
     title: '7 Bogeys (147 Trick) & Middle-Game Teen Cover',
     shortLabel: '7 Bogeys',
     clipId: 'kev_bogey_stat',
-    defaultDurSec: 23.28,
+    defaultDurSec: 19.54,
     captionText: "7 Bogeys (147 Snooker Trick): In the 160s only 161, 164, 167 (+160/170) finish! On 189 hit S19 → 170; on 179 hit S19 → 160; NEVER throw 25 on 228/268/308 or it leaves bogey 163!",
     beats: [
       {
@@ -3804,6 +4090,23 @@ export const KEV_BOARD_DEMOS = {
         callout: { text: '228−25 = 163 BOGEY!', bed: '25', style: 'warn' },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn on 179 (1 dart left)! Tap S19 to leave 160 — dodge bogey 159!',
+      steps: [
+        { bed: 'S19', hint: 'S20 would leave bogey 159! Tap Single 19 to leave 160!' },
+      ],
+      overlays: { numberRings: [{ sector: 19, color: 0x7ae09f, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · DODGE BOGEY 159',
+        big: '179 (1d)',
+        sub: 'S20 leaves dead 159!',
+        lines: ['• Tap Single 19 -> leaves 160 (T20 T20 D20)!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '179 − S19 = 160 ✓',
+      successText: 'Nailed it! S19 leaves 160 instead of dead bogey 159!',
+    },
   },
 
   kev_tip_sods: {
@@ -3839,6 +4142,23 @@ export const KEV_BOARD_DEMOS = {
         callout: { text: 'T10 → D20 / D18 / D16!', bed: 'T10', style: 'ok' },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn! 1 dart left on 66 — bin the FDI and tap T10 to leave D18!',
+      steps: [
+        { bed: 'T10', hint: 'With 1 dart left on 66, tap Treble 10 (30) to leave 36 (D18)!' },
+      ],
+      overlays: { numberRings: [{ sector: 10, color: 0xffd76a, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: "YOUR TURN · SOD'S LAW",
+        big: '66 (1d)',
+        sub: '1 dart left -> T10 Hub!',
+        lines: ['• Tap T10 (30) -> leaves D18 (36)!', '• S10 still leaves 56 (easy next visit)!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '66 − T10 = D18 ✓',
+      successText: 'Proper board management! T10 leaves D18 for your return!',
+    },
   },
 
   kev_tip_croupier: {
@@ -3881,6 +4201,24 @@ export const KEV_BOARD_DEMOS = {
         callout: { text: '80 + S5 = 85!', bed: 'S5', style: 'ok' },
       },
     ],
+    practice: {
+      mode: 'numpad',
+      prompt: 'Your turn! Board shows T20 + S20 + S14 — snap 80 + 14 on the Pub Till!',
+      expected: 94,
+      eqLabel: 'T20 + S20 + S14 =',
+      hint: 'Snap T20 (60) + S20 (20) = 80 first, then + 14 = 94!',
+      darts: [{ bed: 'T20', ringHex: 0xffd76a }, { bed: 'S20', ringHex: 0xffd76a }, { bed: 'S14', ringHex: 0x8cc9f0 }],
+      overlays: { numberRings: [{ sector: 20, color: 0xffd76a, pulse: true }, { sector: 14, color: 0x8cc9f0, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · CROUPIER SNAP',
+        big: '80 + 14',
+        sub: 'Snap the 2 gold darts (T20+S20=80) first!',
+        lines: ['• T20 + S20 = 80', '• + S14 (14) = ? (Type on Pub Till!)'],
+        footer: 'Untimed check · Esc to play',
+      },
+      successCallout: '80 + 14 = 94 ✓',
+      successText: 'Rapid! Snapping 2 familiar darts first makes 94 instant!',
+    },
   },
 
   kev_switch_combos: {
@@ -3937,6 +4275,24 @@ export const KEV_BOARD_DEMOS = {
         callout: { text: '+20, −2 → 135!', bed: 'S18', style: 'ok' },
       },
     ],
+    practice: {
+      mode: 'numpad',
+      prompt: 'Your turn! Board shows T20 + T19 + S18 — snap 117, then +20 − 2 = ?',
+      expected: 135,
+      eqLabel: 'T20 + T19 + S18 =',
+      hint: 'T20 (60) + T19 (57) = 117; +20 = 137, minus 2 = 135!',
+      darts: [{ bed: 'T20', ringHex: 0xffd76a }, { bed: 'T19', ringHex: 0xf3a85b }, { bed: 'S18', ringHex: 0x8cc9f0 }],
+      overlays: { numberRings: [{ sector: 20, color: 0xffd76a }, { sector: 19, color: 0xf3a85b }, { sector: 18, color: 0x8cc9f0, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · COVER SWITCH',
+        big: '117 + 18',
+        sub: 'Snap 117 first, then +20, −2!',
+        lines: ['• T20 + T19 = 117', '• 117 + 20 = 137, − 2 = ?'],
+        footer: 'Untimed check · Esc to play',
+      },
+      successCallout: '117 + 18 = 135 ✓',
+      successText: 'Class counting! 117 + 20 − 2 = 135!',
+    },
   },
 
   kev_memorise_trebles_heart: {
@@ -3985,6 +4341,24 @@ export const KEV_BOARD_DEMOS = {
         callout: { text: 'T14 ↔ 42 (#1 Tripwire!)', bed: 'T14', style: 'ok' },
       },
     ],
+    practice: {
+      mode: 'numpad',
+      prompt: 'Quick check on the #1 tripwire! What is Treble 14 (3 × 14) on the Pub Till?',
+      expected: 42,
+      eqLabel: 'T14 (3 × 14) =',
+      hint: '3 × 14 = 30 + 12 = 42! Type 42 on the Pub Till!',
+      darts: [{ bed: 'T14', ringHex: 0x7ae09f }],
+      overlays: { highlights: [{ code: 'T14', color: 0x7ae09f, opacity: 0.65, pulse: true }], numberRings: [{ sector: 14, color: 0x7ae09f, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · #1 TRIPWIRE',
+        big: 'T14 = ?',
+        sub: 'Key for 74 (T14 D16) & 82 (T14 D20)!',
+        lines: ['• Type T14\'s value on the Pub Till!'],
+        footer: 'Untimed check · Esc to play',
+      },
+      successCallout: 'T14 = 42 ✓',
+      successText: 'Locked in! T14 = 42 in half a second!',
+    },
   },
 
   kev_memorise_doubles_heart: {
@@ -4025,6 +4399,24 @@ export const KEV_BOARD_DEMOS = {
         callout: { text: 'D16 → D8 → D4 → D2 → D1!', bed: 'D8', style: 'ok' },
       },
     ],
+    practice: {
+      mode: 'numpad',
+      prompt: 'Quick check! What is Double 18 (2 × 18) on the Pub Till?',
+      expected: 36,
+      eqLabel: 'D18 (2 × 18) =',
+      hint: '2 × 18 = 36 — type 36 on the Pub Till!',
+      darts: [{ bed: 'D18', ringHex: 0xffd76a }],
+      overlays: { highlights: [{ code: 'D18', color: 0xffd76a, opacity: 0.65, pulse: true }], numberRings: [{ sector: 18, color: 0xffd76a, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · DOUBLE BY HEART',
+        big: 'D18 = ?',
+        sub: 'No dividing at the oche!',
+        lines: ['• Type D18\'s value (2 × 18) on the Pub Till!'],
+        footer: 'Untimed check · Esc to play',
+      },
+      successCallout: 'D18 = 36 ✓',
+      successText: 'Bang on! D18 = 36 cold!',
+    },
   },
 
   kev_tip_board0: {
@@ -4068,10 +4460,27 @@ export const KEV_BOARD_DEMOS = {
         callout: { text: '15 − S7 = 8 (D4!)', bed: 'D4', style: 'ok' },
       },
     ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn! Tap Double 16 on the thin outer ring at 10 o\'clock!',
+      steps: [
+        { bed: 'D16', hint: 'Find 16 on the left side of the board and tap its thin OUTER ring (D16)!' },
+      ],
+      overlays: { numberRings: [{ sector: 16, color: 0x7ae09f, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · FIND DOUBLE 16',
+        big: 'D16 (32)',
+        sub: 'Outer thin ring = Double (×2)',
+        lines: ['• Find 16 on the left side -> tap thin outer ring!'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: 'DOUBLE 16 = 32 ✓',
+      successText: 'Lovely arrow! Thin outer ring = Double (D16 = 32)!',
+    },
   },
 };
 
-export function getKevDemoForContext(ch, stage = 'LEVEL_6') {
+export function getKevDemoForContext(ch, stage = 'LEVEL_6', favDouble = null) {
   if (ch) {
     if (ch.kind === 'board_basics') return 'kev_tip_board0';
     if (ch.kind === 'double_find' || ch.kind === 'double_val' || ch.kind === 'halving') return 'kev_memorise_doubles_heart';
@@ -4080,7 +4489,10 @@ export function getKevDemoForContext(ch, stage = 'LEVEL_6') {
     if (ch.kind === 'marking' || ch.kind === 'sector_combo') return 'kev_tip_croupier';
     if (ch.kind === 'below60') {
       const sc = ch.item && ch.item.score;
-      return (sc === 46 || sc === 48 || sc === 50) ? 'kev_tip_safe_wedge' : 'kev_tip_below60';
+      if (sc === 46 || sc === 48 || sc === 50) return 'kev_tip_safe_wedge';
+      if (favDouble === 'D20') return 'kev_below60_d20';
+      if (favDouble === 'D18') return 'kev_below60_d18';
+      return 'kev_tip_below60';
     }
     if (ch.kind === 'fdi_pair') {
       const fdi = ch.fdi || getFdiRule(ch.score);
@@ -4103,6 +4515,11 @@ export function getKevDemoForContext(ch, stage = 'LEVEL_6') {
     if (ch.kind === 'sods') return 'kev_tip_sods';
     if (ch.kind === 'board_audit') return 'kev_tip_board_audit';
     if (ch.kind === 'bogey') return 'kev_bogey_stat';
+  }
+  if (stage === 'LEVEL_5') {
+    if (favDouble === 'D20') return 'kev_below60_d20';
+    if (favDouble === 'D18') return 'kev_below60_d18';
+    return 'kev_tip_below60';
   }
   const lesson = TREV_THEATER_LESSONS[stage];
   if (lesson && lesson.boardDemoId && KEV_BOARD_DEMOS[lesson.boardDemoId]) return lesson.boardDemoId;
