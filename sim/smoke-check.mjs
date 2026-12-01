@@ -130,7 +130,7 @@ async function run() {
   const fGreen = engine.evaluateFocusBeat(0.05, mCfg);
   const fRed = engine.evaluateFocusBeat(0.85, mCfg);
   assert(fGreen.zone === 'green' && fGreen.speedMult < 1 && fGreen.zoneMult > 1, 'Focus green boost');
-  assert(fRed.zone === 'red' && fRed.speedMult > 1.3 && fRed.zoneMult < 0.75, 'Focus red penalty');
+  assert(fRed.zone === 'red' && fRed.speedMult >= 1.20 && fRed.zoneMult <= 0.80, 'Focus red penalty');
   assert(engine.computeMultiAxisDrop(t20, t20xy, fGreen, 0.0, 0.0, mCfg, true).bed.code === 'T20', '3-beat T20 green hit');
   assert(engine.computeMultiAxisDrop(t20, t20xy, fGreen, -0.55, 0.0, mCfg, true).bed.sector === 5, '3-beat T20 horizontal wire pull left -> 5');
   assert(engine.computeMultiAxisDrop(t20, t20xy, fGreen, 0.55, 0.0, mCfg, true).bed.sector === 1, '3-beat T20 horizontal wire pull right -> 1');
@@ -174,7 +174,7 @@ async function run() {
   assert(d6Lbls.right === 'OUT' && d6Lbls.high === '13' && d6Lbls.low === '10', `D6 axis labels mismatch: ${JSON.stringify(d6Lbls)}`);
   assert(engine.subtractionMethodInfo(301, 85).badge === 'Method: -100, +?', 'Round-100 subtraction method badge');
   assert(engine.subtractionMethodInfo(301, 57).badge === 'Method: -60, +?', 'Round-up tens subtraction method badge');
-  for (const domId of ['aim-row-focus', 'aim-row-horiz', 'aim-row-vert', 'aim-f-needle', 'aim-h-needle', 'aim-v-needle', 'aim-flow-pill', 'aim-low-lbl', 'aim-high-lbl', 'aim-tac-row', 'aim-lie-pill', 'aim-bias-btn', 'aim-nerve-pill', 'aim-breath-btn', 'mfinish-pill', 'hand-darts', 'hand-darts-fan', 'trev-theater', 'theater-trev-img', 'theater-hero-badge', 'theater-banter', 'theater-banter-btn', 'theater-go', 'theater-demo', 'theater-skip', 'kev-demo-banner', 'kev-demo-step', 'kev-demo-headline', 'kev-demo-dots', 'kev-demo-fill', 'kev-demo-pills', 'kev-demo-replay', 'kev-demo-done', 'tut-banner', 'tut-tag', 'tut-headline', 'tut-foot', 'tut-skip', 'tut-pins', 'tut-pin-left-slate', 'tut-pin-right-slate', 'tut-pin-trev', 'tut-pin-hand', 'tut-pin-levels', 'tut-pin-tools', 'brand-plate', 'controls-row', 'trev-speaker-name', 'w-tour', 'chalk-assist', 'chalk-assist-btn', 'np-eq', 'np-val', 'np-autocall-btn', 'intro-skip-btn', 'briefing-demo']) {
+  for (const domId of ['aim-row-focus', 'aim-row-horiz', 'aim-row-vert', 'aim-f-needle', 'aim-h-needle', 'aim-v-needle', 'aim-flow-pill', 'aim-flow-strip', 'aim-fs-fill', 'aim-bev-btn', 'flow-bar-fill', 'flow-pct', 'bev-bank-pill', 'aim-low-lbl', 'aim-high-lbl', 'aim-tac-row', 'aim-lie-pill', 'aim-bias-btn', 'aim-nerve-pill', 'aim-breath-btn', 'mfinish-pill', 'hand-darts', 'hand-darts-fan', 'trev-theater', 'theater-trev-img', 'theater-hero-badge', 'theater-banter', 'theater-banter-btn', 'theater-go', 'theater-demo', 'theater-skip', 'kev-demo-banner', 'kev-demo-step', 'kev-demo-headline', 'kev-demo-dots', 'kev-demo-fill', 'kev-demo-pills', 'kev-demo-replay', 'kev-demo-done', 'tut-banner', 'tut-tag', 'tut-headline', 'tut-foot', 'tut-skip', 'tut-pins', 'tut-pin-left-slate', 'tut-pin-right-slate', 'tut-pin-trev', 'tut-pin-hand', 'tut-pin-levels', 'tut-pin-tools', 'brand-plate', 'controls-row', 'trev-speaker-name', 'w-tour', 'chalk-assist', 'chalk-assist-btn', 'np-eq', 'np-val', 'np-autocall-btn', 'intro-skip-btn', 'briefing-demo']) {
     assert(idxHtml.includes(`id="${domId}"`), `Missing DOM element #${domId}`);
   }
   assert(!idxHtml.includes('dartRackGroup') && !idxHtml.includes('matRound') && !idxHtml.includes('matSquare') && !idxHtml.includes('brassCup') && !idxHtml.includes('pintGlass') && !idxHtml.includes('pintFoam'), 'Legacy cabinet dart rack, beer mats & stray bottom cups should remain removed');
@@ -208,9 +208,9 @@ async function run() {
   const mfFast = engine.computeMathFlowModifier(0.22);
   const mfSlow = engine.computeMathFlowModifier(0.92);
   const mfExpired = engine.computeMathFlowModifier(0.40, { timedOut: true });
-  assert(mfFast.tier === 'in_flow' && mfFast.speedMult < 0.88 && mfFast.zoneMult > 1.15, 'Fast maths triggers IN FLOW easier aim');
-  assert(mfSlow.tier === 'rushed' && mfSlow.speedMult > 1.1 && mfSlow.zoneMult < 0.9, 'Slow maths tightens aim');
-  assert(mfExpired.tier === 'cold' && mfExpired.speedMult > 1.25 && mfExpired.zoneMult < 0.76, 'Expired timer triggers RATTLED harder aim');
+  assert(mfFast.tier === 'in_flow' && mfFast.speedMult < 0.85 && mfFast.zoneMult > 1.20, 'Fast maths triggers IN FLOW easier aim');
+  assert(mfSlow.tier === 'rushed' && mfSlow.speedMult > 1.02 && mfSlow.zoneMult < 0.97, 'Slow maths gently tightens aim');
+  assert(mfExpired.tier === 'cold' && mfExpired.speedMult > 1.05 && mfExpired.zoneMult < 0.95, 'Expired timer triggers mild cold aim without death spiral');
   const cfgFlow = engine.applyMathFlowToConfig(mCfg, mfFast);
   const cfgCold = engine.applyMathFlowToConfig(mCfg, mfExpired);
   assert(cfgFlow.horizSpeed < mCfg.horizSpeed && cfgFlow.horizSweet > mCfg.horizSweet, 'IN FLOW slows & widens horiz corridor');
@@ -498,7 +498,31 @@ async function run() {
   assert(engine.TREV_TUTORIAL_STEPS[0].pins.includes('left-slate') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('right-slate') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('trev') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('hand'), 'Tutorial Step 1 must highlight Left Slate, Right Slate, Trev & Darts-in-Hand');
   assert(engine.TREV_TUTORIAL_STEPS[1].pins.includes('levels') && engine.TREV_TUTORIAL_STEPS[1].pins.includes('tools'), 'Tutorial Step 2 must highlight Levels menu & Pub Tools (Rules/Cue)');
   assert(idxHtml.includes('ghostMode: false,') && idxHtml.includes('autoGhostEnabled: false,'), 'Auto-play Ghost mode must be OFF by default');
-  assert(clipIds.length >= 238, `Expected >=238 studio clips including Phase 16 Kev Watch->Try It pack (got ${clipIds.length})`);
+  assert(clipIds.length >= 240, `Expected >=240 studio clips including Phase 17 Bev Bank pack (got ${clipIds.length})`);
+  // Phase 17: Oche Flow Power-Up Bar, Practice vs Match Pace, Proportional Drain & Bev in the Bank assertions
+  const p17PracticeCfg = engine.multiAxisConfigForDifficulty('league', 'practice');
+  const p17MatchCfg = engine.multiAxisConfigForDifficulty('league', 'match');
+  assert(p17PracticeCfg.horizSpeed < p17MatchCfg.horizSpeed * 0.80 && p17PracticeCfg.horizSweet > p17MatchCfg.horizSweet * 1.20, 'Practice pace must be noticeably calmer & wider than Match pace');
+  let fb = engine.createDefaultFlowBank();
+  assert(fb.meter === engine.DEFAULT_FLOW_METER && fb.bevTokens === 0, 'Default flow bank starts at 30% with 0 banked Bevs');
+  const r1 = engine.updateFlowMeter(fb, { type: 'answer_ok', ratio: 0.25, streak: 1 });
+  const r2 = engine.updateFlowMeter(r1, { type: 'answer_ok', ratio: 0.25, streak: 2 });
+  const r3 = engine.updateFlowMeter(r2, { type: 'answer_ok', ratio: 0.25, streak: 3 });
+  const r4 = engine.updateFlowMeter(r3, { type: 'answer_ok', ratio: 0.25, streak: 4 });
+  assert(r4.meter === 100 && r4.bevTokens === 1 && r4.flow.tier === 'in_flow', '4 fast right answers in a row reach 100% Zone & bank 1 Bev');
+  const w1 = engine.updateFlowMeter(r4, { type: 'wire_miss', severity: 'outside' });
+  const w2 = engine.updateFlowMeter(w1, { type: 'wire_miss', severity: 'outside' });
+  assert(w1.meter === 93 && w2.meter === 82, `Proportional wire drain should step -7 then -11 (got ${w1.meter}, ${w2.meter})`);
+  const worstCfg = engine.applyMathFlowToConfig(p17MatchCfg, engine.flowStateFromMeter(0), {
+    nerves: engine.computeMatchDartNerves({ isMatchDart: true, rivalLow: true, missedPrevDouble: true }),
+  });
+  assert(worstCfg.horizSpeed <= p17MatchCfg.horizSpeed * 1.321, 'Worst-case stacked aim speed must stay capped at <=1.32x');
+  const bevCfg = engine.applyMathFlowToConfig(p17MatchCfg, engine.flowStateFromMeter(100), { bevActive: true });
+  assert(bevCfg.horizSpeed < p17MatchCfg.horizSpeed * 0.65 && bevCfg.horizSweet > p17MatchCfg.horizSweet * 1.45, 'Zone + Bev Steady Hand must dramatically calm & widen Match 501 bars');
+  for (const bevCid of ['bev_voice_banked', 'bev_voice_match_call']) {
+    assert(bevCid in voiceManifest.clips, `Phase 17 clip "${bevCid}" missing from manifest`);
+  }
+  console.log(`PASS: Phase 17 Oche Flow Bar, Practice vs Match Pace, Proportional Drain & Bev in the Bank verified`);
   console.log(`PASS: Phase 16 Kev Watch->Try It! (${demoIds.length} interactive 3D demos, D20/D16/D18 below-60 routing) & Phase 14 6-Step Trev Tutorial verified`);
   console.log(`PASS: East London Pub Family voice pack (${clipIds.length} MP3 clips: Trev, ${bevClips.length} Bev + ${kevClips.length} Kev clips, ${usedClipIds.length} wired refs)`);
   console.log('PASS: Curriculum, auditor, 3-beat physics, subtraction method, maths-flow, FDI outer-ring & Phase 6 mechanics assertions (all green)');

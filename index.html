@@ -737,7 +737,7 @@
     .theater-go, .theater-skip, .theater-demo-btn { width: 100%; text-align: center; justify-content: center; padding: 8px 12px; font-size: 11px; }
   }
   .flow-plate {
-    padding: 6px 13px; display: flex; align-items: center; gap: 10px;
+    padding: 5px 12px; display: flex; align-items: center; gap: 9px;
     font-family: var(--font-mono); font-size: 10.5px;
     transition: border-color 0.25s, box-shadow 0.25s;
   }
@@ -745,6 +745,46 @@
     border-color: rgba(248, 214, 132, 0.88);
     box-shadow: 0 0 20px rgba(240, 188, 88, 0.42), inset 0 1px 0 rgba(255, 242, 204, 0.28);
   }
+  .flow-plate.zone {
+    border-color: rgba(126, 236, 168, 0.92);
+    box-shadow: 0 0 22px rgba(122, 224, 159, 0.48), inset 0 1px 0 rgba(230, 255, 240, 0.32);
+  }
+  .flow-meter-wrap {
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .flow-bar-track {
+    display: inline-block; position: relative;
+    width: 64px; height: 7px; border-radius: 99px; overflow: hidden;
+    background: rgba(8, 6, 4, 0.72); border: 1px solid rgba(214, 170, 92, 0.45);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+  }
+  .flow-bar-fill {
+    display: block; height: 100%; width: 30%; border-radius: 99px;
+    background: linear-gradient(90deg, #b88a3c 0%, #f0ca72 100%);
+    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s;
+  }
+  .flow-bar-fill.cold  { background: linear-gradient(90deg, #5d7e9e 0%, #8fb3d4 100%); }
+  .flow-bar-fill.steady{ background: linear-gradient(90deg, #b88a3c 0%, #f0ca72 100%); }
+  .flow-bar-fill.sharp { background: linear-gradient(90deg, #3da868 0%, #84eca8 100%); }
+  .flow-bar-fill.zone  {
+    background: linear-gradient(90deg, #54db8c 0%, #ffe07d 60%, #fff6c2 100%);
+    box-shadow: 0 0 10px rgba(132, 236, 168, 0.85);
+  }
+  .flow-pct { color: var(--brass-bright); font-weight: 800; font-size: 11px; min-width: 28px; text-align: right; }
+  .flow-pct.zone { color: #a9f7c5; text-shadow: 0 0 8px rgba(132, 236, 168, 0.65); }
+  .bev-bank-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 800;
+    background: rgba(24, 16, 12, 0.75); border: 1px solid rgba(214, 170, 92, 0.34);
+    color: rgba(240, 224, 196, 0.56); letter-spacing: 0.3px; white-space: nowrap;
+    transition: all 0.22s;
+  }
+  .bev-bank-pill.ready {
+    background: linear-gradient(135deg, rgba(196, 74, 118, 0.52), rgba(140, 42, 78, 0.66));
+    border-color: #ffb8d2; color: #fff2f7;
+    box-shadow: 0 0 12px rgba(255, 148, 190, 0.45);
+  }
+  .bev-bank-pill.pop { animation: multPop 0.38s cubic-bezier(0.22, 1.35, 0.36, 1); }
   .flow-val { color: var(--brass-bright); font-weight: 700; font-size: 13px; }
   .mult-pill {
     display: none; padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 800;
@@ -1011,7 +1051,42 @@
   .aim-flow-pill.flow-hot  { background: rgba(38, 134, 74, 0.46); border: 1px solid #84eca8; color: #deffe9; box-shadow: 0 0 9px rgba(132,236,168,0.32); }
   .aim-flow-pill.flow-warm { background: rgba(196, 148, 66, 0.28); border: 1px solid #f2d28b; color: #fff2cc; }
   .aim-flow-pill.flow-slow { background: rgba(182, 114, 28, 0.42); border: 1px solid #f2b75c; color: #ffe6bb; }
-  .aim-flow-pill.flow-cold { background: rgba(164, 44, 36, 0.5); border: 1px solid #f29088; color: #ffdedb; }
+  .aim-flow-pill.flow-cold { background: rgba(94, 130, 164, 0.45); border: 1px solid #9cc2e6; color: #e2f0ff; }
+  .aim-flow-pill.practice  { background: rgba(42, 120, 142, 0.42); border: 1px solid #88d8f0; color: #e2f8ff; }
+  .aim-flow-strip {
+    display: flex; align-items: center; gap: 7px;
+    padding: 3px 6px; border-radius: 5px;
+    background: rgba(12, 9, 7, 0.56); border: 1px solid rgba(207, 162, 85, 0.30);
+    font-family: var(--font-mono); font-size: 9.5px;
+  }
+  .aim-flow-strip .aim-fs-lbl { font-weight: 800; color: var(--brass-bright); white-space: nowrap; }
+  .aim-flow-strip .flow-bar-track { display: block; flex: 1; width: auto; height: 7px; }
+  .aim-flow-strip .aim-fs-mod { font-weight: 700; color: #e8dbb8; white-space: nowrap; }
+  .aim-flow-strip.zone { border-color: rgba(132, 236, 168, 0.72); background: rgba(24, 68, 42, 0.36); }
+  .aim-flow-strip.zone .aim-fs-mod { color: #b5fad0; }
+  .aim-bev-btn {
+    display: none; padding: 3px 9px; border-radius: 4px; cursor: pointer;
+    background: linear-gradient(180deg, #b84472 0%, #782246 100%);
+    border: 1px solid #ffc0d8; color: #fff6fa;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+    letter-spacing: 0.35px; white-space: nowrap;
+    box-shadow: 0 0 12px rgba(255, 146, 190, 0.42);
+    transition: all 0.14s;
+  }
+  .aim-bev-btn.visible { display: inline-flex; align-items: center; gap: 4px; }
+  .aim-bev-btn:hover { filter: brightness(1.14); }
+  .aim-bev-btn.active {
+    background: linear-gradient(180deg, #2d8f59 0%, #175434 100%);
+    border-color: #9af2be; color: #ecfff3; box-shadow: 0 0 12px rgba(122, 224, 159, 0.5);
+    pointer-events: none;
+  }
+  .aim-bev-btn.pulse-urgent {
+    animation: nerveBtnPulse 0.85s ease-in-out infinite;
+  }
+  @keyframes nerveBtnPulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(255, 146, 190, 0.55); transform: scale(1); }
+    50%      { box-shadow: 0 0 20px rgba(255, 186, 214, 0.95); transform: scale(1.04); }
+  }
   .aim-row {
     display: flex; align-items: center; gap: 6px;
     padding: 2.5px 5px; border-radius: 5px;
@@ -1679,7 +1754,10 @@
     .controls-row { gap: 4px; width: 100%; justify-content: space-between; }
     .kb-hint { display: none; }
     .hud-btn { padding: 5px 7px; font-size: 9.5px; flex: 1; text-align: center; white-space: nowrap; }
-    .flow-plate { padding: 4px 9px; gap: 10px; font-size: 10px; justify-content: space-between; width: 100%; }
+    .flow-plate { padding: 4px 8px; gap: 6px; font-size: 9.5px; justify-content: space-between; width: 100%; }
+    .flow-bar-track { width: 46px; height: 6px; }
+    .flow-pct { font-size: 10px; min-width: 24px; }
+    .bev-bank-pill { font-size: 9.5px; padding: 1px 5px; }
     .flow-plate .hide-sm { display: none; }
     .hud-bottom { gap: 6px; }
     .feedback-strip { font-size: 10.5px; padding: 4px 8px; min-height: 32px; max-height: 46px; line-height: 1.18; overflow: hidden; }
@@ -1700,10 +1778,12 @@
     .numpad-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; }
     .np-key { padding: 4px 0; font-size: 13.5px; line-height: 1.15; }
     .np-key.enter { font-size: 11px; letter-spacing: 0.4px; }
-    .aim-gauge-panel { bottom: 56px; width: calc(100vw - 16px); padding: 6px 9px 7px; gap: 4px; }
-    .aim-track { height: 13px; }
+    .aim-gauge-panel { bottom: 52px; width: calc(100vw - 16px); padding: 5px 8px 6px; gap: 3px; }
+    .aim-flow-strip { padding: 2px 5px; font-size: 9px; gap: 5px; }
+    .aim-track { height: 12px; }
+    .aim-row { padding: 1.5px 4px; }
     .aim-row-tag { width: 48px; font-size: 9px; }
-    .aim-throw-btn { padding: 8px 10px; font-size: 11px; }
+    .aim-throw-btn { padding: 7px 10px; font-size: 11px; }
     .relock-pill { bottom: 152px; padding: 6px 14px; font-size: 10.5px; }
     body.numpad-open .trev-dock, body.aim-open .trev-dock { opacity: 0; pointer-events: none; }
     .toast-stack { bottom: 58px; }
@@ -1725,6 +1805,135 @@
       border-right: none; border-bottom: 1.5px solid #c9a362;
       border-left: 1.5px solid #c9a362;
     }
+  }
+
+  /* Dedicated Phone Landscape Layout (wide & short, e.g. 850x360 / 915x412):
+     Keeps Top HUD ultra-slim (~48px), Trev compact bottom-left beside his bubble,
+     Pub Till & Aim Panel neatly docked in the right wing below .right-stack,
+     and the entire 3D dartboard + D20 100% unobstructed in the center! */
+  @media (max-height: 540px) and (min-width: 560px) {
+    .hud-layer { padding: 4px 8px; gap: 3px; }
+    .hud-top { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .brand-plate {
+      min-width: 0; max-width: 28vw; padding: 3px 7px; gap: 2px;
+      flex-direction: column; align-items: stretch;
+    }
+    .brand-row { gap: 5px; }
+    .brand-title { font-size: 11px; letter-spacing: 0.7px; white-space: nowrap; }
+    .ghost-pill { font-size: 8px; padding: 1px 5px; }
+    .stage-btn { padding: 2px 6px; font-size: 9.5px; max-width: none; }
+    .pip-row { margin-top: 0; padding-top: 2px; font-size: 8.5px; gap: 4px; }
+    .pip-dot { width: 6px; height: 6px; }
+    .trial-btn { padding: 1px 5px; font-size: 8px; }
+    .sector-combo-bar { margin-top: 1px; padding-top: 2px; gap: 3px; }
+    .sc-pill { padding: 1px 4px; font-size: 8.5px; }
+    .sc-mode-btn { padding: 1px 5px; font-size: 8.5px; }
+
+    .prompt-plate {
+      min-width: 0; width: auto; max-width: 40vw;
+      padding: 3px 9px 4px; gap: 2px;
+    }
+    .prompt-top { font-size: 8.5px; gap: 5px; }
+    .prompt-main { gap: 7px; }
+    .score-big { font-size: 19px; }
+    .prompt-task { font-size: 10.5px; line-height: 1.15; }
+    .timer-row { gap: 5px; }
+    .timer-track { height: 3px; }
+    .timer-sec { font-size: 9px; }
+    .mfinish-pill, .intro-skip-btn { padding: 1px 5px; font-size: 8px; }
+
+    .kev-demo-banner, .tut-banner {
+      flex: 0 0 auto; height: auto; min-width: 0; width: min(440px, 46vw); max-width: 46vw;
+      padding: 3px 8px 4px; gap: 2px;
+    }
+    .kev-demo-top, .tut-top { font-size: 8.5px; gap: 4px; }
+    .kev-demo-act { padding: 1px 5px; font-size: 8.5px; }
+    .kev-demo-headline, .tut-headline { font-size: 10px; line-height: 1.16; }
+    .kev-demo-pill { padding: 1px 5px; font-size: 8px; }
+
+    .right-stack { width: auto; max-width: 32vw; gap: 3px; align-items: flex-end; }
+    .controls-row { gap: 3px; flex-wrap: nowrap; width: auto; }
+    .kb-hint { display: none; }
+    .hud-btn { padding: 3px 6px; font-size: 8.5px; flex: 0 0 auto; white-space: nowrap; }
+    .flow-plate { padding: 2px 7px; gap: 6px; font-size: 9px; width: auto; }
+    .flow-plate .hide-sm, #rank-pill { display: none; }
+    .flow-bar-track { width: 44px; height: 6px; }
+    .flow-pct { font-size: 9.5px; min-width: 24px; }
+    .bev-bank-pill { font-size: 8.5px; padding: 1px 5px; }
+    .tier-badge { font-size: 8px; padding: 1px 5px; }
+
+    .hud-bottom { gap: 6px; }
+    .audio-pills { gap: 4px; }
+    .sound-pill { padding: 3px 7px; font-size: 8.5px; }
+    .feedback-strip { font-size: 9.5px; padding: 3px 8px; min-height: 22px; max-height: 26px; line-height: 1.15; }
+    .hover-bed { display: none !important; }
+
+    /* Compact side-by-side Coach Trev bottom-left so he NEVER collides with top-left brand plate! */
+    .trev-dock {
+      left: 6px; right: auto; bottom: 34px; max-width: 34vw;
+      flex-direction: row-reverse; align-items: flex-end; justify-content: flex-end; gap: 6px;
+    }
+    .trev-dock:has(.mood-pint), .trev-dock:has(.mood-crown) { gap: 6px; }
+    .trev-stage { width: 56px; height: 64px; flex-shrink: 0; }
+    .trev-pint-hat { width: 24px; height: 32px; top: -22px; }
+    .trev-crown { width: 26px; height: 16px; top: -11px; }
+    .trev-toast-pint { width: 20px; height: 26px; right: -7px; bottom: 5px; }
+    .trev-bubble {
+      flex: 0 1 auto; min-width: 132px; max-width: min(224px, 27vw); max-height: 98px; overflow-y: auto;
+      scrollbar-width: thin;
+      padding: 4px 10px 5px 7px; font-size: 9.5px; line-height: 1.24;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #f4e8cd, inset 0 0 0 3px rgba(142, 46, 36, 0.5);
+    }
+    .trev-bubble::-webkit-scrollbar { width: 4px; }
+    .trev-bubble::-webkit-scrollbar-thumb { background: rgba(142, 46, 36, 0.45); border-radius: 99px; }
+    .trev-bubble-top { margin-bottom: 2px; padding-bottom: 2px; font-size: 8px; gap: 3px; }
+    .trev-cast-btn { padding: 0 4px; font-size: 8px; }
+    .trev-voice-btn { padding: 1px 4px; font-size: 8px; }
+    .trev-bubble::after {
+      left: -6px; bottom: 14px; top: auto; background: #eedcb8;
+      border-right: none; border-bottom: 1.5px solid #c9a362;
+      border-left: 1.5px solid #c9a362;
+    }
+    body.aim-open .trev-dock { opacity: 0; pointer-events: none; }
+
+    /* Compact Pub Till docked neatly in the lower-right wing below .right-stack & clear of the dartboard! */
+    .numpad-panel {
+      right: 8px; left: auto; top: auto; bottom: 34px; transform: none;
+      width: 186px; padding: 4px 6px 4px; gap: 3px;
+    }
+    .numpad-meta { font-size: 8px; }
+    .np-autocall-btn { padding: 1px 5px; font-size: 8px; }
+    .chalk-assist { padding: 2px 4px; gap: 2px; }
+    .chalk-assist-btn { padding: 2px 5px; font-size: 8.5px; }
+    .chalk-assist-readout { display: none !important; }
+    .numpad-display { min-height: 22px; padding: 2px 6px; font-size: 14px; }
+    .numpad-display .np-eq { font-size: 9.5px; }
+    .numpad-display.placeholder .np-val { font-size: 10px; }
+    .numpad-grid { grid-template-columns: repeat(3, 1fr); gap: 3px; }
+    .np-key { padding: 3px 0; font-size: 12px; line-height: 1.1; }
+    .np-key.enter { font-size: 10px; letter-spacing: 0.3px; }
+
+    /* Compact 3-Beat Aim Panel docked neatly in the right wing so the full dartboard stays visible! */
+    .aim-gauge-panel {
+      right: 8px; left: auto; transform: none; bottom: 34px;
+      width: min(264px, 34vw); padding: 4px 7px 5px; gap: 2.5px;
+    }
+    .aim-top { font-size: 8.5px; gap: 4px; }
+    .aim-live-bed { font-size: 9.5px; padding: 1px 5px; }
+    .aim-flow-strip { padding: 2px 4px; font-size: 8.5px; gap: 4px; }
+    .aim-row { padding: 1px 4px; gap: 4px; }
+    .aim-row-tag { width: 42px; font-size: 8px; }
+    .aim-edge-lbl { font-size: 8.5px; min-width: 22px; padding: 0 2px; }
+    .aim-track { height: 11px; }
+    .aim-tac-row { gap: 4px; }
+    .aim-breath-btn, .aim-bev-btn, .aim-bias-btn { padding: 2px 6px; font-size: 8.5px; }
+    .aim-throw-btn { padding: 5px 8px; font-size: 10px; }
+    .aim-cancel-btn { padding: 5px 7px; font-size: 9.5px; }
+
+    #hand-darts { right: 8px; bottom: 34px; transform: scale(0.72); transform-origin: bottom right; }
+    body.numpad-open #hand-darts, body.aim-open #hand-darts { opacity: 0; pointer-events: none; }
+    .toast-stack { bottom: 36px; }
+    .theater-modal { max-height: 92vh; padding: 10px 14px; }
   }
 </style>
 </head>
@@ -1831,8 +2040,14 @@
       </div>
       <div id="flow-plate" class="plate flow-plate">
         <span id="rank-pill" class="rank-pill">Oche Rookie</span>
-        <span>FLOW <span id="flow-val" class="flow-val">0</span></span>
+        <span class="flow-meter-wrap" title="Oche Flow Power-Up Bar: right answers in a row (and fast streaks!) charge Flow to slow & widen your aim bars. Hit 100% to bank a Bev for Match Night!">
+          <span>FLOW</span>
+          <span class="flow-bar-track"><span id="flow-bar-fill" class="flow-bar-fill steady"></span></span>
+          <span id="flow-pct" class="flow-pct">30%</span>
+          <span id="flow-val" class="flow-val" style="display:none">0</span>
+        </span>
         <span id="mult-pill" class="mult-pill">×2</span>
+        <span id="bev-bank-pill" class="bev-bank-pill" title="Bev in the Bank: Hit 100% Oche Flow to earn a Bev (max 3), then press [V] or tap Call Bev during Match 501 to steady your hand on tough doubles!">🍸 0</span>
         <span class="hide-sm">AVG <span id="avg-ms" class="flow-val">—</span></span>
         <span id="tier-badge" class="tier-badge t1">Guided</span>
       </div>
@@ -2009,6 +2224,11 @@
     <span id="aim-flow-pill" class="aim-flow-pill"></span>
     <span id="aim-live-bed" class="aim-live-bed zone-green">1/3 FOCUS</span>
   </div>
+  <div id="aim-flow-strip" class="aim-flow-strip">
+    <span id="aim-fs-lbl" class="aim-fs-lbl">FLOW 30%</span>
+    <span class="flow-bar-track"><span id="aim-fs-fill" class="flow-bar-fill steady"></span></span>
+    <span id="aim-fs-mod" class="aim-fs-mod">STEADY</span>
+  </div>
   <div id="aim-row-focus" class="aim-row active-row">
     <span class="aim-row-tag">1·Focus</span>
     <span class="aim-edge-lbl neutral">SHK</span>
@@ -2048,6 +2268,7 @@
   <div id="aim-tac-row" class="aim-tac-row">
     <span id="aim-nerve-pill" class="aim-nerve-pill"></span>
     <button id="aim-breath-btn" class="aim-breath-btn" type="button" title="Exhale to calm Match-Dart nerves & steady the aim bars (1 per visit!)">🫁 Deep Breath [S]</button>
+    <button id="aim-bev-btn" class="aim-bev-btn" type="button" title="Spend 1 banked Bev to clear nerves & activate Bev's Steady Hand for this entire 501 visit! [V]">🍸 Call Bev [V]</button>
     <span id="aim-lie-pill" class="aim-flow-pill"></span>
     <button id="aim-bias-btn" class="aim-bias-btn" type="button">Bias Safe Wire [B]</button>
   </div>
@@ -2129,6 +2350,7 @@ import {
   aimConfigForDifficulty as engineAimConfigForDifficulty, getScreenSideNeighbors, getScreenAxisLabels, computeAimDrop,
   multiAxisConfigForDifficulty, evaluateFocusBeat, computeMultiAxisDrop,
   DEFAULT_MATH_FLOW, computeMathFlowModifier, applyMathFlowToConfig,
+  DEFAULT_FLOW_METER, MAX_BEV_BANK, BEV_STEADY_HAND_BUFF, createDefaultFlowBank, flowStateFromMeter, updateFlowMeter,
   resolve501Dart, clamp301Dart, audit501Decision,
   FAV_DOUBLES, preferredDoubleSetup, evaluateBedLie, getWireBiasInfo,
   buildOchePrepPrompt, BOARD_AUDIT_101_109, GAUNTLET_170_SCORES, build170GauntletStep,
@@ -2139,8 +2361,8 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './src/engine.mjs?v=17';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit } from './src/bots.mjs?v=17';
+} from './src/engine.mjs?v=18';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit } from './src/bots.mjs?v=18';
 
 /* ============================================================================
    1. 10-LEVEL PUB CAREER & CURRICULUM STAGES (Geometry & Data live in src/engine.mjs)
@@ -5713,7 +5935,7 @@ class StudioClipEngine {
       try {
         if (!audio.ctx) audio.unlock();
         if (!audio.ctx) return null;
-        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=14`);
+        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=15`);
         if (!resp.ok) return null;
         const ab = await resp.arrayBuffer();
         const buf = await audio.ctx.decodeAudioData(ab.slice(0));
@@ -6992,7 +7214,9 @@ const state = {
   rivalPressure: false,
   aimMode: '3beat', // '3beat' | '2beat' | 'scatter'
   useAimGauge: true,
-  mathFlow: { ...DEFAULT_MATH_FLOW },
+  flowBank: { ...createDefaultFlowBank(), ...(mastery.data.flowBank || {}) },
+  mathFlow: flowStateFromMeter((mastery.data.flowBank && Number.isFinite(mastery.data.flowBank.meter)) ? mastery.data.flowBank.meter : DEFAULT_FLOW_METER),
+  bevMatchVisitActive: false,
   isTouch: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0),
   lastPlayerInputAt: 0,
   ghostTimer: 0,
@@ -7143,7 +7367,7 @@ function resetLeg301(startScore = null) {
     playerRows: [{ scored: null, rem: 501 }],
     rivalRows: [{ scored: null, rem: 501 }],
   };
-  if (!keepSeries) state.mathFlow = { ...DEFAULT_MATH_FLOW };
+  state.bevMatchVisitActive = false;
   state.missedDoubleStreak = 0;
 }
 
@@ -7167,7 +7391,10 @@ const elTimerFill   = document.getElementById('timer-fill');
 const elTimerSec    = document.getElementById('timer-sec');
 const elFeedback    = document.getElementById('feedback-strip');
 const elFlowPlate   = document.getElementById('flow-plate');
+const elFlowBarFill = document.getElementById('flow-bar-fill');
+const elFlowPct     = document.getElementById('flow-pct');
 const elFlowVal     = document.getElementById('flow-val');
+const elBevBankPill = document.getElementById('bev-bank-pill');
 const elMultPill    = document.getElementById('mult-pill');
 const elAvgMs       = document.getElementById('avg-ms');
 const elRankPill    = document.getElementById('rank-pill');
@@ -7201,6 +7428,10 @@ const elBriefDemoBtn = document.getElementById('briefing-demo');
 const elAimPanel     = document.getElementById('aim-gauge-panel');
 const elAimTarget    = document.getElementById('aim-target-lbl');
 const elAimFlowPill  = document.getElementById('aim-flow-pill');
+const elAimFlowStrip = document.getElementById('aim-flow-strip');
+const elAimFsLbl     = document.getElementById('aim-fs-lbl');
+const elAimFsFill    = document.getElementById('aim-fs-fill');
+const elAimFsMod     = document.getElementById('aim-fs-mod');
 const elAimLive      = document.getElementById('aim-live-bed');
 const elAimLeft      = document.getElementById('aim-left-lbl');
 const elAimRight     = document.getElementById('aim-right-lbl');
@@ -7225,6 +7456,7 @@ const elAimLiePill   = document.getElementById('aim-lie-pill');
 const elAimBiasBtn   = document.getElementById('aim-bias-btn');
 const elAimNervePill = document.getElementById('aim-nerve-pill');
 const elAimBreathBtn = document.getElementById('aim-breath-btn');
+const elAimBevBtn    = document.getElementById('aim-bev-btn');
 const elMFinishPill  = document.getElementById('mfinish-pill');
 const elTheater       = document.getElementById('trev-theater');
 const elTheaterBadge  = document.getElementById('theater-hero-badge');
@@ -7289,22 +7521,97 @@ const aimGauge = {
   breathUsed: false,
 };
 
-function applyNervesToAimCfg(baseCfg, nerves) {
-  const cfg = { ...baseCfg };
-  if (!nerves || !nerves.active) return cfg;
-  const sm = nerves.speedMult || 1.0;
-  const zm = nerves.zoneMult || 1.0;
-  cfg.focusSpeed = +(cfg.focusSpeed * sm).toFixed(3);
-  cfg.horizSpeed = +(cfg.horizSpeed * sm).toFixed(3);
-  cfg.vertSpeed  = +(cfg.vertSpeed  * sm).toFixed(3);
-  const clampPair = (sw, am) => {
-    const nSw = Math.max(0.06, Math.min(0.42, sw * zm));
-    const nAm = Math.max(nSw + 0.10, Math.min(0.74, am * zm));
-    return [nSw, nAm];
+function renderFlowBarUI(delta = 0, bankedBevEarned = false) {
+  const fb = state.flowBank || createDefaultFlowBank();
+  const mf = flowStateFromMeter(fb.meter);
+  state.mathFlow = mf;
+  const tierKey = mf.tier === 'in_flow' ? 'zone' : mf.tier;
+
+  if (elFlowBarFill) {
+    elFlowBarFill.style.width = `${mf.meter}%`;
+    elFlowBarFill.className = 'flow-bar-fill ' + tierKey;
+  }
+  if (elFlowPct) {
+    elFlowPct.textContent = `${mf.meter}%`;
+    elFlowPct.className = 'flow-pct' + (tierKey === 'zone' ? ' zone' : '');
+  }
+  if (elFlowPlate) {
+    elFlowPlate.classList.toggle('zone', tierKey === 'zone');
+  }
+  if (elBevBankPill) {
+    const n = fb.bevTokens || 0;
+    elBevBankPill.textContent = n > 0 ? `🍸 ×${n}` : '🍸 0';
+    elBevBankPill.classList.toggle('ready', n > 0);
+    if (bankedBevEarned) {
+      elBevBankPill.classList.remove('pop');
+      void elBevBankPill.offsetWidth;
+      elBevBankPill.classList.add('pop');
+    }
+  }
+  if (elAimFlowStrip && elAimFsFill && elAimFsLbl && elAimFsMod) {
+    elAimFlowStrip.classList.toggle('zone', tierKey === 'zone' || !!state.bevMatchVisitActive);
+    elAimFsFill.style.width = `${mf.meter}%`;
+    elAimFsFill.className = 'flow-bar-fill ' + tierKey;
+    elAimFsLbl.textContent = `FLOW ${mf.meter}%`;
+    if (aimGauge.active && aimGauge.mode === '501' && state.bevMatchVisitActive) {
+      elAimFsMod.textContent = '🍸 BEV STEADY · -24% SPD · +30% AIM';
+    } else if (mf.tier === 'in_flow') {
+      elAimFsMod.textContent = '⚡ ZONE · -24% SPD · +28% AIM';
+    } else if (mf.tier === 'sharp') {
+      const sp = Math.round((1 - mf.speedMult) * 100);
+      const zm = Math.round((mf.zoneMult - 1) * 100);
+      elAimFsMod.textContent = `✦ SHARP · -${sp}% SPD · +${zm}% AIM`;
+    } else if (mf.tier === 'cold') {
+      const sp = Math.round((mf.speedMult - 1) * 100);
+      elAimFsMod.textContent = sp > 0 ? `❄ COLD · +${sp}% SPD` : '❄ COLD HAND';
+    } else {
+      elAimFsMod.textContent = 'STEADY';
+    }
+  }
+}
+
+function applyFlowEvent(event, { silent = false } = {}) {
+  if (state.ghostMode) return state.mathFlow;
+  const res = updateFlowMeter(state.flowBank, event);
+  state.flowBank = {
+    meter: res.meter,
+    bevTokens: res.bevTokens,
+    bevBankArmed: res.bevBankArmed,
+    zoneHitsAtCap: res.zoneHitsAtCap,
+    wireMissStreak: res.wireMissStreak,
+    answerMissStreak: res.answerMissStreak,
   };
-  [cfg.focusSweet, cfg.focusAmber] = clampPair(cfg.focusSweet, cfg.focusAmber);
-  [cfg.horizSweet, cfg.horizAmber] = clampPair(cfg.horizSweet, cfg.horizAmber);
-  [cfg.vertSweet,  cfg.vertAmber]  = clampPair(cfg.vertSweet,  cfg.vertAmber);
+  mastery.data.flowBank = { ...state.flowBank };
+  mastery.save();
+  state.mathFlow = res.flow;
+  renderFlowBarUI(res.delta, res.bankedBevEarned);
+
+  if (res.bankedBevEarned) {
+    audio.playSweetSpot();
+    audio.playBell('ok');
+    triggerHaptic([18, 30, 30]);
+    spawnCallout(`🍸 BEV BANKED! (${res.bevTokens}/${MAX_BEV_BANK})`, { x: 0, y: 0.56, style: 'gold' });
+    trev.unlockCast('bev');
+    if (!silent && !state.theaterOpen && !state.kevDemoActive && !state.tutorialActive) {
+      trev.say("Ooh, full flow, darling! You've banked a Bev — call me over in Match Night whenever you want a steady hand on a big double!", {
+        speaker: 'bev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'bev_voice_banked',
+      });
+    }
+  } else if (!silent && res.crossedZone) {
+    audio.playSweetSpot();
+    spawnCallout('⚡ IN THE ZONE! CALMER AIM', { x: 0, y: 0.56, style: 'gold' });
+  }
+  return res.flow;
+}
+
+function computeEffectiveAimCfg(rawBaseCfg, bedLie, flow, { nerves = null, bevActive = false } = {}) {
+  const cfg = applyMathFlowToConfig(rawBaseCfg, flow, { nerves, bevActive });
+  if (bedLie) {
+    cfg.focusSweet = Math.min(0.44, cfg.focusSweet * bedLie.focusMult);
+    cfg.horizSweet = Math.min(0.42, cfg.horizSweet * bedLie.horizMult);
+    cfg.vertSweet  = Math.min(0.40, cfg.vertSweet  * bedLie.vertMult);
+    cfg.vertAmber  = Math.min(0.72, cfg.vertAmber  * bedLie.vertMult);
+  }
   return cfg;
 }
 
@@ -7313,8 +7620,11 @@ function syncAimTacUI() {
   const hasLie = !!aimGauge.bedLie;
   const hasBias = !!aimGauge.wireBias;
   const hasNerves = Boolean(aimGauge.nerves && aimGauge.nerves.active);
-  elAimTacRow.classList.toggle('visible', hasLie || hasBias || hasNerves);
-  elAimPanel.classList.toggle('nervous', Boolean(hasNerves && !aimGauge.nerves.calmed));
+  const isMatch501 = aimGauge.mode === '501';
+  const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
+  const showBevBtn = isMatch501 && (state.bevMatchVisitActive || bankedBevs > 0);
+  elAimTacRow.classList.toggle('visible', hasLie || hasBias || hasNerves || showBevBtn);
+  elAimPanel.classList.toggle('nervous', Boolean(hasNerves && !aimGauge.nerves.calmed && !state.bevMatchVisitActive));
   if (hasLie) {
     elAimLiePill.textContent = aimGauge.bedLie.tag;
     elAimLiePill.className = 'aim-flow-pill visible ' + (aimGauge.bedLie.lie === 'guide' ? 'flow-hot' : 'flow-cold');
@@ -7332,7 +7642,10 @@ function syncAimTacUI() {
     elAimBiasBtn.classList.remove('visible', 'active');
   }
   if (elAimNervePill) {
-    if (hasNerves) {
+    if (isMatch501 && state.bevMatchVisitActive) {
+      elAimNervePill.textContent = `${BEV_STEADY_HAND_BUFF.label} · THIS VISIT`;
+      elAimNervePill.className = 'aim-nerve-pill visible calmed';
+    } else if (hasNerves) {
       elAimNervePill.textContent = aimGauge.nerves.label;
       elAimNervePill.className = 'aim-nerve-pill visible' + (aimGauge.nerves.calmed ? ' calmed' : '');
     } else {
@@ -7341,7 +7654,7 @@ function syncAimTacUI() {
     }
   }
   if (elAimBreathBtn) {
-    if (hasNerves) {
+    if (hasNerves && !state.bevMatchVisitActive) {
       elAimBreathBtn.className = 'aim-breath-btn visible' + (aimGauge.breathUsed ? ' used' : '');
       elAimBreathBtn.textContent = aimGauge.breathUsed ? '✓ Composed (74 BPM)' : '🫁 Deep Breath [S]';
       elAimBreathBtn.disabled = !!aimGauge.breathUsed;
@@ -7350,14 +7663,25 @@ function syncAimTacUI() {
       elAimBreathBtn.disabled = false;
     }
   }
+  if (elAimBevBtn) {
+    if (isMatch501 && bankedBevs > 0 && !state.bevMatchVisitActive) {
+      const urgent = hasNerves || (state.missedDoubleStreak || 0) >= 3;
+      elAimBevBtn.className = 'aim-bev-btn visible' + (urgent ? ' pulse-urgent' : '');
+      elAimBevBtn.textContent = `🍸 Call Bev (×${bankedBevs}) [V]`;
+      elAimBevBtn.disabled = false;
+    } else {
+      elAimBevBtn.className = 'aim-bev-btn';
+      elAimBevBtn.disabled = false;
+    }
+  }
 }
 
 function takeDeepBreath() {
-  if (!aimGauge.active || !aimGauge.nerves || !aimGauge.nerves.active || aimGauge.breathUsed) return false;
+  if (!aimGauge.active || !aimGauge.nerves || !aimGauge.nerves.active || aimGauge.breathUsed || state.bevMatchVisitActive) return false;
   aimGauge.breathUsed = true;
   aimGauge.nerves = computeMatchDartNerves({ ...(aimGauge.nerveParams || {}), calmed: true });
-  if (aimGauge.baseCfg) {
-    aimGauge.cfg = applyNervesToAimCfg(aimGauge.baseCfg, aimGauge.nerves);
+  if (aimGauge.rawBaseCfg) {
+    aimGauge.cfg = computeEffectiveAimCfg(aimGauge.rawBaseCfg, aimGauge.bedLie, state.mathFlow, { nerves: aimGauge.nerves, bevActive: false });
   }
   audio.playDeepBreath();
   state.calmFlash = 1.0;
@@ -7370,6 +7694,41 @@ function takeDeepBreath() {
   return true;
 }
 if (elAimBreathBtn) elAimBreathBtn.addEventListener('click', (e) => { e.stopPropagation(); elAimBreathBtn.blur(); takeDeepBreath(); });
+
+function callBevInMatch() {
+  if (!aimGauge.active || aimGauge.mode !== '501' || state.bevMatchVisitActive) return false;
+  const tokens = (state.flowBank && state.flowBank.bevTokens) || 0;
+  if (tokens <= 0) return false;
+  state.flowBank.bevTokens = Math.max(0, tokens - 1);
+  mastery.data.flowBank = { ...state.flowBank };
+  mastery.save();
+  state.bevMatchVisitActive = true;
+  aimGauge.breathUsed = true;
+  aimGauge.nerves = {
+    active: true, level: 0, bpm: BEV_STEADY_HAND_BUFF.bpm, tremorAmp: 0,
+    speedMult: 1.0, zoneMult: 1.0, label: BEV_STEADY_HAND_BUFF.label, calmed: true,
+  };
+  if (aimGauge.rawBaseCfg) {
+    aimGauge.cfg = computeEffectiveAimCfg(aimGauge.rawBaseCfg, aimGauge.bedLie, state.mathFlow, { nerves: null, bevActive: true });
+  }
+  audio.playDeepBreath();
+  audio.playSweetSpot();
+  triggerHaptic([16, 28, 22]);
+  state.calmFlash = 1.0;
+  applyAimCorridorBars();
+  renderFlowBarUI();
+  syncAimTacUI();
+  updateAimGauge(0);
+  const pt = aimGauge.aimXY || { x: 0, y: 0.25 };
+  spawnCallout("🍸 BEV'S STEADY HAND!", { x: pt.x, y: pt.y + 0.28, style: 'gold' });
+  setFeedback("Bev stepped up! Game nerves cleared & bars calmed (-24% speed, +30% green zone) for this entire 501 visit!", 'ok');
+  trev.unlockCast('bev');
+  trev.say("Right, move aside Trevor, I've got this! Quiet at the bar, everybody — drop your shoulders, steady arm, and stick this double straight in!", {
+    speaker: 'bev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'bev_voice_match_call',
+  });
+  return true;
+}
+if (elAimBevBtn) elAimBevBtn.addEventListener('click', (e) => { e.stopPropagation(); elAimBevBtn.blur(); callBevInMatch(); });
 
 function toggleWireBias() {
   if (!aimGauge.active || !aimGauge.wireBias) return;
@@ -7408,23 +7767,22 @@ function recordMathFlowStep(ch, { isFinal = true, silent = false } = {}) {
   if (!learning && (state.bellChimed || stepRatio > 1.0)) ch.mathTimedOut = true;
   if (!isFinal) return { ...state.mathFlow, lastStepRatio: stepRatio };
 
+  // Single-prompt drills (doubles/trebles/marking/sector_combo/miss_rule) report directly through completeChallenge to avoid double-counting!
+  if (ch.kind !== 'countdown301' && ch.kind !== 'match501') return state.mathFlow;
+
   const avgRatio = ch.mathRatios.reduce((a, b) => a + b, 0) / ch.mathRatios.length;
-  // Using Croupier Snap / Chunk Hop teaches the method with zero failure penalty, gently capping max flow at SHARP while pure unassisted calls unlock peak IN FLOW!
-  const effectiveAvg = ch.usedMethodAssist ? Math.max(avgRatio, 0.34) : avgRatio;
-  const mf = computeMathFlowModifier(effectiveAvg, {
-    wrongCount: learning ? 0 : (ch.mathWrongCount || 0),
-    usedHint: learning ? false : state.usedHint,
-    timedOut: learning ? false : !!ch.mathTimedOut,
-  });
-  state.mathFlow = mf;
-  if (!silent && mf.callout) {
-    const style = (mf.tier === 'in_flow') ? 'gold' : (mf.tier === 'sharp') ? 'ok' : 'warn';
-    spawnCallout(mf.callout, { x: 0, y: 0.56, style });
-    if (mf.tier === 'in_flow') {
-      trev.sayDeck('flow_hot', { mood: 'cheer', holdMs: 2200, speak: true });
-    } else if (mf.tier === 'cold') {
-      trev.say("Clock rattled ya on the chalk, mate — head's spinning a bit, so your next throw's gonna feel tighter. Shake it off!", { mood: 'wince', holdMs: 2200, speak: true, clipId: 'flow_cold_1' });
-    }
+  const mf = (!learning && ch.mathTimedOut)
+    ? applyFlowEvent({ type: 'answer_miss', timedOut: true }, { silent })
+    : applyFlowEvent({
+        type: 'answer_ok',
+        ratio: avgRatio,
+        streak: Math.max(1, (mastery.data.streak || 0) + 1),
+        usedHint: learning ? false : state.usedHint,
+        usedAssist: !!ch.usedMethodAssist,
+        wrongCount: learning ? 0 : (ch.mathWrongCount || 0),
+      }, { silent });
+  if (!silent && mf.tier === 'in_flow' && Math.random() < 0.4) {
+    trev.sayDeck('flow_hot', { mood: 'cheer', holdMs: 2200, speak: true });
   }
   return mf;
 }
@@ -7543,10 +7901,15 @@ function relockLastAim() {
 
 function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   const pt = rawXY ? { x: rawXY.x, y: rawXY.y } : bedToXY(bed.code);
-  const mf = state.mathFlow || DEFAULT_MATH_FLOW;
-  const cfg = mode === 'tutorial'
-    ? { ...multiAxisConfigForDifficulty('relaxed') }
-    : { ...applyMathFlowToConfig(multiAxisConfigForDifficulty(state.difficulty), mf) };
+  const isPracticePace = mode !== '501';
+  const aimContext = isPracticePace ? 'practice' : 'match';
+  const diffForAim = mode === 'tutorial' ? 'relaxed' : state.difficulty;
+  const rawBaseCfg = multiAxisConfigForDifficulty(diffForAim, aimContext);
+  const mf = mode === 'tutorial'
+    ? flowStateFromMeter(DEFAULT_FLOW_METER)
+    : flowStateFromMeter((state.flowBank && Number.isFinite(state.flowBank.meter)) ? state.flowBank.meter : DEFAULT_FLOW_METER);
+  state.mathFlow = mf;
+
   const sides = getScreenAxisLabels(bed, pt);
   const is2Beat = state.aimMode === '2beat';
   const now = performance.now();
@@ -7556,12 +7919,6 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   // MECHANIC #3: Physical 3D Blocked Bed vs. Guide Dart ("Perfect Lie") evaluation!
   const priorDarts = (ch && ch.dartCoords) ? ch.dartCoords.map(d => ({ bed: d.code, x: d.x, y: d.y })) : [];
   const bedLie = evaluateBedLie(priorDarts, bed.code, remScore);
-  if (bedLie) {
-    cfg.focusSweet = Math.min(0.44, cfg.focusSweet * bedLie.focusMult);
-    cfg.horizSweet = Math.min(0.42, cfg.horizSweet * bedLie.horizMult);
-    cfg.vertSweet  = Math.min(0.40, cfg.vertSweet  * bedLie.vertMult);
-    cfg.vertAmber  = Math.min(0.68, cfg.vertAmber  * bedLie.vertMult);
-  }
   const blockedT20 = bed.code === 'T19' ? evaluateBedLie(priorDarts, 'T20', remScore) : null;
   const cleanCoverSwitch = Boolean(blockedT20 && blockedT20.lie === 'blocked');
 
@@ -7573,27 +7930,32 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   elRelockPill.classList.remove('visible');
   aimGauge.active = true;
   aimGauge.mode = mode;
+  aimGauge.isPracticePace = isPracticePace;
   aimGauge.finishCtx = finishCtx;
   aimGauge.aimedBed = bed;
   aimGauge.baseAimXY = { x: pt.x, y: pt.y };
   aimGauge.aimXY = { x: pt.x, y: pt.y };
-  aimGauge.baseCfg = { ...cfg };
+  aimGauge.rawBaseCfg = { ...rawBaseCfg };
+  aimGauge.bedLie = bedLie;
 
   const dartNum = (ch && ch.darts ? ch.darts.length : 0) + 1;
-  // Dramatic Match-Dart Game Nerves on Dart 3 for a 180 OR aiming at a winning Double-Out in 501 / Match-Finish Throw!
-  const on180Dart = dartNum === 3 && ch && ch.darts && ch.darts[0] === 'T20' && ch.darts[1] === 'T20' && bed.code === 'T20';
-  const onMatchDart = mode === 'finish' || (mode === '501' && ch && (ch.liveRem === bed.value) && (bed.ring === 'D' || bed.ring === 'BULL'));
+  // Match-Dart Game Nerves ONLY fire in real Match 501 (not Practice Throw Finish!) and stay cleared if Bev's Steady Hand is active this visit!
+  const on180Dart = mode === '501' && dartNum === 3 && ch && ch.darts && ch.darts[0] === 'T20' && ch.darts[1] === 'T20' && bed.code === 'T20';
+  const onMatchDart = mode === '501' && ch && (ch.liveRem === bed.value) && (bed.ring === 'D' || bed.ring === 'BULL');
   const rivalLow = Boolean(mode === '501' && state.match501.rivalScore <= 100);
   const missedPrevDouble = (state.missedDoubleStreak || 0) > 0;
   const nerveParams = { isMatchDart: onMatchDart, is180Dart: on180Dart, rivalLow, missedPrevDouble };
-  const nerves = computeMatchDartNerves({ ...nerveParams, calmed: false });
+  const bevActive = Boolean(mode === '501' && state.bevMatchVisitActive);
+  const nerves = bevActive
+    ? { active: true, level: 0, bpm: BEV_STEADY_HAND_BUFF.bpm, tremorAmp: 0, speedMult: 1.0, zoneMult: 1.0, label: BEV_STEADY_HAND_BUFF.label, calmed: true }
+    : computeMatchDartNerves({ ...nerveParams, calmed: false });
 
   aimGauge.nerveParams = nerveParams;
   aimGauge.nerves = nerves;
-  aimGauge.breathUsed = false;
+  aimGauge.breathUsed = bevActive;
   state.nerveBeatAcc = 0;
-  aimGauge.cfg = applyNervesToAimCfg(aimGauge.baseCfg, nerves);
-  aimGauge.bedLie = bedLie;
+  aimGauge.cfg = computeEffectiveAimCfg(rawBaseCfg, bedLie, mf, { nerves: bevActive ? null : nerves, bevActive });
+  aimGauge.baseCfg = { ...aimGauge.cfg };
   aimGauge.wireBias = wireBias;
   aimGauge.biasActive = false;
   aimGauge.cleanCoverSwitch = cleanCoverSwitch;
@@ -7608,13 +7970,14 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   aimGauge.curDrop = null;
   aimGauge.phase = (Math.random() < 0.5 ? -1 : 1) * (0.92 + Math.random() * 0.35);
 
-  if (nerves.active) {
+  const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
+  if (nerves.active && !bevActive) {
     audio.playHeartbeat();
     spawnCallout(
       on180Dart ? '❤️ 180 DART! BREATHE!' : rivalLow ? '❤️ MATCH DART · RIVAL SITTING!' : '❤️ MATCH DART! BREATHE!',
       { x: pt.x, y: pt.y + 0.25, style: 'gold' }
     );
-    const strugglingDoubles = (state.missedDoubleStreak || 0) >= 2;
+    const strugglingDoubles = (state.missedDoubleStreak || 0) >= 3;
     if (!state.ghostMode && onMatchDart && strugglingDoubles && !mastery.data.bevFinishingIntroDone) {
       state.lastNerveVoiceAt = now;
       trev.triggerBevFinishingHandover();
@@ -7622,8 +7985,11 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
       state.lastNerveVoiceAt = now;
       if (onMatchDart && strugglingDoubles) {
         trev.unlockCast('bev');
-        trev.say("Deep breath, darling! Ignore the noisy lot at the bar — steady hand, pin that double, and the next gin's on Trevor!", {
-          speaker: 'bev', mood: 'cheer', holdMs: 2800, speak: true, clipId: 'bev_voice_nerves',
+        const bevTxt = bankedBevs > 0
+          ? `Three missed doubles on the trot, darling — you've got ${bankedBevs} Bev in the Bank! Hit Call Bev [V] and I'll steady your arm right now!`
+          : "Deep breath, darling! Ignore the noisy lot at the bar — steady hand, pin that double, and the next gin's on Trevor!";
+        trev.say(bevTxt, {
+          speaker: 'bev', mood: 'cheer', holdMs: 3200, speak: true, clipId: 'bev_voice_nerves',
         });
       } else {
         trev.say("Shhh, whole boozer's gone quiet, mate — Match Dart! Hit Deep Breath [S] to steady those knees and pin that double!", {
@@ -7636,9 +8002,12 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   elAimTarget.textContent = mode === 'finish'
     ? `FINISH · ${bed.code} (${state.dartsLeft > 1 ? `DART 2/3` : `FINAL DART`})`
     : `AIMING ${bed.code} · DART ${dartNum}/3`;
-  if (mf.pill && mf.cls !== 'neutral') {
-    elAimFlowPill.textContent = mf.pill;
-    elAimFlowPill.className = 'aim-flow-pill visible ' + mf.cls;
+  if (isPracticePace && mode !== 'tutorial') {
+    elAimFlowPill.textContent = 'PRACTICE PACE';
+    elAimFlowPill.className = 'aim-flow-pill visible practice';
+  } else if (mode === '501') {
+    elAimFlowPill.textContent = bevActive ? '🍸 BEV STEADY' : 'MATCH 501';
+    elAimFlowPill.className = 'aim-flow-pill visible ' + (bevActive ? 'flow-hot' : 'flow-warm');
   } else {
     elAimFlowPill.textContent = '';
     elAimFlowPill.className = 'aim-flow-pill';
@@ -7652,6 +8021,7 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   elAimHNeedle.style.left = '50%';
   elAimVNeedle.style.left = '50%';
   applyAimCorridorBars();
+  renderFlowBarUI();
   syncAimRowClasses();
   syncAimTacUI();
   elAimPanel.classList.add('visible');
@@ -7663,14 +8033,19 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   aimGroup.visible = true;
   updateHoverBed(null);
   updateAimGauge(0);
-  if (nerves.active) {
-    setFeedback(`❤️ Game Nerves (${nerves.bpm} BPM) on ${bed.code}! Tap 🫁 Deep Breath [S] to steady your hand before releasing!`, 'cue');
+  if (bevActive) {
+    setFeedback(`🍸 Bev's Steady Hand active for this visit — calm bars & wider green zone on ${bed.code}!`, 'ok');
+  } else if (nerves.active) {
+    const bevHint = bankedBevs > 0 ? ` or 🍸 Call Bev [V] (${bankedBevs} banked)!` : '!';
+    setFeedback(`❤️ Game Nerves (${nerves.bpm} BPM) on ${bed.code}! Tap 🫁 Deep Breath [S]${bevHint}`, 'cue');
   } else if (wireBias) {
     setFeedback(`${wireBias.cue} (Tap Bias [B]!)`, 'cue');
   } else if (bedLie) {
     setFeedback(bedLie.cue, bedLie.lie === 'guide' ? 'ok' : 'warn');
   } else if (cleanCoverSwitch) {
     setFeedback('Smart switch to T19 cover around the blocked T20 bed!', 'ok');
+  } else if (isPracticePace && mode !== 'tutorial') {
+    setFeedback(`Practice Pace (${mf.meter}% Flow) — calmer bars while learning checkouts! Lock ${is2Beat ? 'Line (1/2)' : 'Focus (1/3)'} on ${bed.code}.`, 'cue');
   } else {
     setFeedback(is2Beat
       ? `Locked on ${bed.code}! 1/2: Click or press Space to lock Horizontal Line (${sides.left} ← ${bed.sector || 'BULL'} → ${sides.right})!`
@@ -9555,6 +9930,7 @@ function updateHudStats() {
   const fMult = mastery.flowMultiplier();
   elFlowVal.textContent = String(streak);
   elFlowPlate.classList.toggle('hot', fMult >= 2);
+  renderFlowBarUI();
   if (elPromptPlate) elPromptPlate.classList.toggle('on-fire', fMult >= 3);
   if (fMult >= 2) {
     elMultPill.textContent = fMult >= 4 ? '×4 🔥' : fMult === 3 ? '×3 🔥' : '×2';
@@ -10510,6 +10886,7 @@ function challengeItemId(ch) {
 
 function loadChallenge(ch) {
   if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.bevMatchVisitActive = false;
   cancelAimGauge();
   clearDarts();
   clearGroup(overlayGroup);
@@ -11896,12 +12273,27 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
   let rec = { xpGain: 0, flowMult: 1, lightning: false, rankedUp: null };
   if (!state.ghostMode) {
     rec = mastery.record(id, correct, ms, state.usedHint, ch.speedMs || 3000);
+    const isMathPhase = ch.missPrompt || ch.kind === 'miss_rule' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase !== 'throw');
+    const parMs = computeComplexityParMs(ch, isMathPhase) * effectiveTimerMult(state.stage);
+    const flowRatio = parMs > 0 ? (ms / parMs) : 0.6;
     if (!ch.isIntroDemo && !isLearningRep(ch)) {
-      const isMathPhase = ch.missPrompt || ch.kind === 'miss_rule' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase !== 'throw');
-      const parMs = computeComplexityParMs(ch, isMathPhase) * effectiveTimerMult(state.stage);
       mastery.updateAdaptive(state.stage, {
-        correct, ratio: parMs > 0 ? (ms / parMs) : 0.7, ms, usedHint: state.usedHint, timedOut: state.bellChimed,
+        correct, ratio: flowRatio, ms, usedHint: state.usedHint, timedOut: state.bellChimed,
       });
+    }
+    if (!ch.isIntroDemo) {
+      if (correct) {
+        applyFlowEvent({
+          type: 'answer_ok',
+          ratio: flowRatio,
+          streak: mastery.data.streak || 1,
+          usedHint: state.usedHint,
+          usedAssist: !!ch.usedMethodAssist,
+          wrongCount: ch.mathWrongCount || 0,
+        });
+      } else {
+        applyFlowEvent({ type: 'answer_miss', timedOut: state.bellChimed });
+      }
     }
     state.sessionTotal = (state.sessionTotal || 0) + 1;
     if (correct) state.sessionOk = (state.sessionOk || 0) + 1;
@@ -12045,7 +12437,8 @@ function completeMissedFinish(ch, res, routeLabel = 'Route') {
     if (state.sessionLog.length > 12) state.sessionLog.shift();
   }
   state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
-  const strugglingDoubles = state.missedDoubleStreak >= 2;
+  const strugglingDoubles = state.missedDoubleStreak >= 3;
+  applyFlowEvent({ type: 'wire_miss', severity: res.outcome === 'bust' ? 'bust' : 'outside' }, { silent: true });
   if (res.outcome === 'bust') {
     audio.playPubGroan();
     spawnCallout('💥 BUST! (ROUTE ✓)', { x: 0, y: 0.30, style: 'warn' });
@@ -12097,10 +12490,11 @@ function completeMissedFinish(ch, res, routeLabel = 'Route') {
 // Unified Live Real-Darts Follow-Through for Match-Finish Throw (Dart 2 -> Dart 3 Retry / Live Halve / Odd Leave / Pin / Honest Miss!)
 function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, onPinned }) {
   if (res.outcome === 'pinned') {
-    const wasStruggling = (state.missedDoubleStreak || 0) >= 2;
+    const wasStruggling = (state.missedDoubleStreak || 0) >= 3;
     state.missedDoubleStreak = 0;
     mastery.data.xp = (mastery.data.xp || 0) + 15;
     mastery.save();
+    applyFlowEvent({ type: 'throw_hit', quality: 'clutch' });
     audio.playCrowdRoar(1.15);
     spawnBurst(dropXY.x, dropXY.y, 'gold');
     spawnCallout(`🎯 PINNED ${res.landedCode}! +15 XP`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'gold' });
@@ -12115,19 +12509,20 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
 
   if (res.outcome === 'outside_retry') {
     state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
-    const strugglingDoubles = state.missedDoubleStreak >= 2;
+    const strugglingDoubles = state.missedDoubleStreak >= 3;
+    applyFlowEvent({ type: 'wire_miss', severity: 'outside' }, { silent: true });
     ch.recoveryMode = 'live_double';
     audio.playPubGasp();
     spawnCallout(`😱 WIRED ${res.nextTarget} · DART 3 LEFT!`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'warn' });
     elPromptSub.textContent = 'Dart 3 · Wire Retry (1 Dart Left)';
-    elPromptTask.textContent = `Wired ${res.nextTarget} (${res.remLeft} left) — 1 dart in hand! Click ${res.nextTarget} & hit Deep Breath [S]!`;
+    elPromptTask.textContent = `Wired ${res.nextTarget} (${res.remLeft} left) — 1 dart in hand! Click ${res.nextTarget} to try again!`;
     renderChalkboard({
       header: 'DART 3 · WIRE RETRY',
       big: res.remLeft,
       sub: `Missed outside (${res.landedCode}) · 1 dart left!`,
       lines: [
         `Still on ${res.nextTarget} (${res.remLeft})!`,
-        'Take a Deep Breath [S] & pin Dart 3!',
+        'Practice Pace — calm release on Dart 3!',
       ],
     });
     setFeedback(`Right on the wire! 1 dart still in hand — click ${res.nextTarget} to go again!`, 'warn');
@@ -12136,12 +12531,12 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
         trev.triggerBevFinishingHandover();
       } else {
         trev.unlockCast('bev');
-        trev.say("Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Hit Deep Breath, straight glass, steady hand — go again!", {
+        trev.say("Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Straight glass, steady hand — go again!", {
           speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
         });
       }
     } else {
-      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out and go again!", {
         speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
       });
     }
@@ -12151,7 +12546,8 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
 
   if (res.outcome === 'live_halve') {
     state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
-    const strugglingDoubles = state.missedDoubleStreak >= 2;
+    const strugglingDoubles = state.missedDoubleStreak >= 3;
+    applyFlowEvent({ type: 'wire_miss', severity: 'outside' }, { silent: true });
     state.remainingScore = res.remLeft;
     ch.recoveryMode = 'live_double';
     ch.usedFdi = false;
@@ -12181,7 +12577,7 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
         });
       }
     } else {
-      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out and go again!", {
         speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
       });
     }
@@ -12191,7 +12587,8 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
 
   if (res.outcome === 'odd_setup') {
     state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
-    const strugglingDoubles = state.missedDoubleStreak >= 2;
+    const strugglingDoubles = state.missedDoubleStreak >= 3;
+    applyFlowEvent({ type: 'wire_miss', severity: 'outside' }, { silent: true });
     state.remainingScore = res.remLeft;
     ch.recoveryMode = 'odd_setup';
     ch.usedFdi = false;
@@ -12287,6 +12684,10 @@ function commit301Dart(aimedBed, landedBed, pt, zone = null) {
   ch.dartCoords.push({ code: landed.code, x: dartPt.x, y: dartPt.y });
   ch.visitTotal += landed.value;
   state.dartsLeft = Math.max(0, 3 - ch.darts.length);
+  if (!state.ghostMode) {
+    if (sweetHit) applyFlowEvent({ type: 'throw_hit', quality: 'clean' }, { silent: true });
+    else if (zone === 'red' && pulled) applyFlowEvent({ type: 'wire_miss', severity: 'stray' }, { silent: true });
+  }
   const liveAfter = ch.startScore - ch.visitTotal;
   updateHudStats();
 
@@ -12424,6 +12825,8 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
   if (isBust) {
     elRelockPill.classList.remove('visible');
     ch.noPeekFdi = null;
+    state.bevMatchVisitActive = false;
+    applyFlowEvent({ type: 'wire_miss', severity: 'bust' }, { silent: true });
     if (wasMatchDoubleAttempt) {
       state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
       audio.playPubGasp();
@@ -12436,7 +12839,7 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     m.playerRows = m.playerRows || [{ scored: null, rem: 501 }];
     m.playerRows.push({ scored: 'BUST', rem: ch.startScore });
     setFeedback(`BUST! ${bedPretty(landed.code)} on ${remBefore} — score stays ${ch.startScore}!`, 'warn');
-    if (wasMatchDoubleAttempt && state.missedDoubleStreak >= 2) {
+    if (wasMatchDoubleAttempt && state.missedDoubleStreak >= 3) {
       if (!mastery.data.bevFinishingIntroDone) {
         trev.triggerBevFinishingHandover();
       } else {
@@ -12494,6 +12897,8 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
 
   if (isWin) {
     state.missedDoubleStreak = 0;
+    state.bevMatchVisitActive = false;
+    applyFlowEvent({ type: 'throw_hit', quality: 'clutch' }, { silent: true });
     elRelockPill.classList.remove('visible');
     if (ch.noPeekFdi && landed.code === ch.noPeekFdi.dbl && !state.ghostMode) {
       mastery.data.xp = (mastery.data.xp || 0) + 25;
@@ -12510,18 +12915,33 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     return;
   }
 
+  // Proportional Flow updates on non-winning 501 darts (sweet hits charge, wire clips / strays drain proportionally!)
+  if (!state.ghostMode) {
+    if (wasMatchDoubleAttempt || landed.code === 'MISS') {
+      applyFlowEvent({ type: 'wire_miss', severity: 'outside' }, { silent: true });
+    } else if (sweetHit) {
+      applyFlowEvent({ type: 'throw_hit', quality: 'clean' }, { silent: true });
+    } else if (zone === 'red' && pulled) {
+      applyFlowEvent({ type: 'wire_miss', severity: 'stray' }, { silent: true });
+    }
+  }
+
   // Match-Dart Wire Agony: missed a winning double without busting (outside wire or inside single)!
   if (wasMatchDoubleAttempt) {
     state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
     audio.playPubGasp();
     spawnCallout(landed.code === 'MISS' ? '😱 OOOOOH! OUTSIDE WIRE!' : `😱 OOOOOH! INSIDE ${landed.code}!`, { x: dartPt.x, y: dartPt.y + 0.24, style: 'warn' });
-    if (state.missedDoubleStreak >= 2) {
+    const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
+    if (state.missedDoubleStreak >= 3) {
       if (!mastery.data.bevFinishingIntroDone) {
         trev.triggerBevFinishingHandover();
       } else {
         trev.unlockCast('bev');
-        trev.say("Right on the wire, love — don't snatch at it! Hit Deep Breath, straight glass, steady hand — go again!", {
-          speaker: 'bev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
+        const bevTxt = (bankedBevs > 0 && !state.bevMatchVisitActive)
+          ? `Right on the wire, love — you've missed ${state.missedDoubleStreak} doubles on the trot, and you've got ${bankedBevs} Bev in the Bank! Hit Call Bev [V] on your next dart and I'll steady your arm!`
+          : "Right on the wire, love — don't snatch at it! Hit Deep Breath, straight glass, steady hand — go again!";
+        trev.say(bevTxt, {
+          speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
         });
       }
     } else {
@@ -14334,10 +14754,16 @@ window.addEventListener('keydown', (e) => {
     releaseAimGauge();
     return;
   }
-  if (aimGauge.active && e.key.toLowerCase() === 's' && aimGauge.nerves && aimGauge.nerves.active && !aimGauge.breathUsed) {
+  if (aimGauge.active && e.key.toLowerCase() === 's' && aimGauge.nerves && aimGauge.nerves.active && !aimGauge.breathUsed && !state.bevMatchVisitActive) {
     e.preventDefault();
     takeDeepBreath();
     return;
+  }
+  if (aimGauge.active && aimGauge.mode === '501' && e.key.toLowerCase() === 'v') {
+    if (callBevInMatch()) {
+      e.preventDefault();
+      return;
+    }
   }
   if (aimGauge.active && e.key.toLowerCase() === 'b' && aimGauge.wireBias) {
     e.preventDefault();
@@ -15159,7 +15585,8 @@ function renderDrawer() {
           <li><strong>Desktop / Mouse:</strong> Hover any segment on the 3D dartboard to preview it (e.g., <em>T14 · 42</em>), then click to throw.</li>
           <li><strong>Phone / Touch:</strong> <strong>Press and slide your finger</strong> across the dartboard — a floating fingertip badge previews the exact bed. <strong>Lift to throw</strong> (slide off board to cancel).</li>
           <li><strong>3-Beat Oche Rhythm (Levels 4 &amp; 9):</strong> Click/tap a bed to anchor your target, then lock <strong>1·Focus/Grip</strong> (green widens &amp; slows your throw; red snatches it!), <strong>2·Horizontal Line</strong> (stay inside the spider wire or stray into neighbouring <code>5</code>/<code>1</code>!), and <strong>3·Vertical Height</strong> (LOW &harr; HI) via click or <strong>Space</strong>! Prefer faster darts? Switch to <strong>2-Beat Line+Ht</strong> or <strong>Instant Scatter</strong> in the Pub Ladder. Press <strong>Space</strong> (or tap the quick re-aim pill) between darts to re-lock your last bed!</li>
-          <li><strong>Maths Flow &rarr; Aim Ease:</strong> Fast, clean chalking puts you <strong>⚡ IN FLOW</strong> — slowing your aiming bars and widening the green sweet spots up to <strong>+18%</strong>! Taking too long or exceeding the brass bell puts you <strong>🔔 RATTLED</strong> — speeding up the needles and tightening the wires (<strong>&minus;26%</strong>)!</li>
+          <li><strong>Oche Flow Power-Up Bar &rarr; Easier Aiming:</strong> Chain right answers in a row — especially fast ones! — to power up your <strong>FLOW</strong> bar from <code>0%</code> to <code>100%</code>. At <strong>✦ SHARP (55%+)</strong> and <strong>⚡ IN THE ZONE (85–100%)</strong>, aiming bars run up to <strong>24% slower</strong> with <strong>+28% wider green sweet spots</strong> for trebles &amp; doubles! Missing wires, wrong answers, or busts drain Flow proportionally (never a 1-hit wipeout).</li>
+          <li><strong>Practice Pace vs. Match 501 + 🍸 Bev in the Bank:</strong> Practice drills (Levels 3–8 &amp; <code>Throw Finish: On</code>) run at a calmer, wider <strong>Practice Pace</strong> with zero game nerves. Real <strong>Match 501</strong> turns up the stakes! Hit <strong>100% Flow</strong> in prior rounds to bank up to <strong>3 Bevs (🍸)</strong> — then press <strong>V</strong> (or tap <strong>Call Bev</strong>) on a clutch Match 501 double to clear game nerves &amp; activate <strong>Bev's Steady Hand</strong> (<code>-24%</code> speed, <code>+30%</code> green zone) for the whole visit! Miss 3+ doubles in a row and Bev automatically steps over to back you up.</li>
           <li><strong>Flow Streaks &amp; Lightning Bonus:</strong> Chain clean shots to unlock <strong>&times;2 / &times;3 / &times;4 Flow Multipliers</strong>, golden lightning speed bonuses, and pub crowd roars!</li>
           <li><strong>Unified Chalk Chain &amp; Live Slip Recovery:</strong> On 3-dart totals, tap <strong>Snap Known Pair [Tab]</strong> (<em>Croupier Snap</em>) to ring 2 known darts and add the 3rd — or call it unassisted for <strong>⚡ SMALL CALC! (+10 XP)</strong> &amp; carry-over time into subtraction! On subtraction &amp; checkout slips (<code>S19, S5, T5, T7, 25</code>), tap <strong>Hop &minus;100 / &minus;20 / &minus;10 [Tab]</strong> to practice the real <code>@yourdarts</code> chunk-and-adjust jump — or nail it cold to chain <strong>🔥 CHALK COMBO</strong> &amp; unlock peak <strong>⚡ IN FLOW (+18% AIM)</strong>!</li>
           <li><strong>Chalk &amp; Value Calls:</strong> Type numbers on your keyboard + <strong>Enter</strong> (<strong>Tab</strong> = Snap/Hop), or tap the slate numpad + <strong>CALL</strong>.</li>
@@ -15191,7 +15618,7 @@ function renderDrawer() {
       <div class="howto-card">
         <h4>4. Shortcuts</h4>
         <ul>
-          <li><strong>H</strong> = Show Cue &nbsp;·&nbsp; <strong>R</strong> = Rules &nbsp;·&nbsp; <strong>N</strong> = Next Throw &nbsp;·&nbsp; <strong>L</strong> = Mastery Ledger &nbsp;·&nbsp; <strong>?</strong> = How to Play</li>
+          <li><strong>H</strong> = Show Cue &nbsp;·&nbsp; <strong>R</strong> = Rules &nbsp;·&nbsp; <strong>N</strong> = Next Throw &nbsp;·&nbsp; <strong>L</strong> = Mastery Ledger &nbsp;·&nbsp; <strong>S</strong> = Deep Breath &nbsp;·&nbsp; <strong>V</strong> = Call Bev (Match 501) &nbsp;·&nbsp; <strong>?</strong> = How to Play</li>
         </ul>
       </div>
       <div class="banner-actions">
@@ -15261,7 +15688,11 @@ const curLookAt = BASE_LOOK.clone();
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
-  if (w <= 780 || camera.aspect < 0.95) {
+  if (h <= 540 && camera.aspect > 1.25) {
+    // Phone Landscape viewport (wide & short, e.g. 850x360): frame the full 3D dartboard + D20 cleanly between compact top HUD & bottom bar!
+    BASE_CAM.set(0.0, 0.34, 13.5);
+    BASE_LOOK.set(0.0, 0.24, 0.0);
+  } else if (w <= 780 || camera.aspect < 0.95) {
     // Portrait / stacked-HUD viewport: fit board cleanly inside the vertical gap between top HUD & bottom controls (with extra top clearance for Double 20!)
     const zByWidth = 8.45 / Math.max(0.41, camera.aspect);
     const zMinVert = w <= 780 ? 13.4 : 11.6;
@@ -15413,22 +15844,22 @@ function animate(now) {
     state.challengeStartMs = now;
   }
 
-  // Reactive Cinema Lighting + Big-Moment 3D Camera Zoom & Pub Hush (180-Dart / Match Dart / Match-Finish Throw)!
-  const flowBoost = Math.min(1, (mastery.data.streak || 0) / 8);
+  // Reactive Cinema Lighting + Big-Moment 3D Camera Zoom & Pub Hush (180-Dart / Match 501 Double)!
+  const meterNorm = Math.max(0, Math.min(1, ((state.flowBank && state.flowBank.meter) || 0) / 100));
+  const flowBoost = Math.max(meterNorm, Math.min(1, (mastery.data.streak || 0) / 8));
   const chNow = state.challenge;
   const is180Dart = Boolean(
-    chNow && Array.isArray(chNow.darts) && chNow.darts.length === 2 &&
+    chNow && chNow.kind === 'match501' && Array.isArray(chNow.darts) && chNow.darts.length === 2 &&
     chNow.darts[0] === 'T20' && chNow.darts[1] === 'T20'
   );
   const isMatchDart = Boolean(
-    (aimGauge.active && aimGauge.mode === 'finish') ||
-    (chNow && (chNow.kind === 'match501' || chNow.kind === 'countdown301') &&
-      chNow.phase === 'throw' && !state.ghostMode &&
-      chNow.liveRem > 0 && (chNow.liveRem === 50 || (chNow.liveRem <= 40 && chNow.liveRem % 2 === 0)))
+    chNow && chNow.kind === 'match501' &&
+    chNow.phase === 'throw' && !state.ghostMode && !state.bevMatchVisitActive &&
+    chNow.liveRem > 0 && (chNow.liveRem === 50 || (chNow.liveRem <= 40 && chNow.liveRem % 2 === 0))
   );
   const targetTension = (is180Dart || isMatchDart) ? 1.0 : 0.0;
   audio.setTensionHush(targetTension > 0.5 && !state.ghostMode);
-  const targetRattled = (state.mathFlow && state.mathFlow.tier === 'cold' && !state.ghostMode) ? 1.0 : 0.0;
+  const targetRattled = (state.flowBank && state.flowBank.meter < 20 && !state.ghostMode) ? 0.55 : 0.0;
   const moodAlpha = 1 - Math.exp(-dt * 3.4);
   curTension += (targetTension - curTension) * moodAlpha;
   curRattled += (targetRattled - curRattled) * moodAlpha;

@@ -1009,55 +1009,250 @@ export function computeAimDrop(aimBed, aimXY, u, v, cfg, allowOutsideMiss = fals
   return { x, y, bed: landed, zone };
 }
 
-// 3-Beat / 2-Beat Multi-Axis Aiming Configuration (tuned against 7,200-leg human-timing sim for authentic pub averages & real stray beds!)
-export function multiAxisConfigForDifficulty(diff = 'league') {
+// 3-Beat / 2-Beat Multi-Axis Aiming Configuration
+// Practice/learning modes run noticeably calmer & wider; Match 501 runs sharper with real stakes!
+export function multiAxisConfigForDifficulty(diff = 'league', context = 'match') {
+  let cfg;
   if (diff === 'relaxed') {
-    return {
-      focusSpeed: 2.95, horizSpeed: 3.25, vertSpeed: 3.10,
-      focusSweet: 0.185, focusAmber: 0.49,
-      horizSweet: 0.14, horizAmber: 0.35,
-      vertSweet:  0.16, vertAmber:  0.45,
+    cfg = {
+      focusSpeed: 2.74, horizSpeed: 3.02, vertSpeed: 2.88,
+      focusSweet: 0.188, focusAmber: 0.49,
+      horizSweet: 0.146, horizAmber: 0.36,
+      vertSweet:  0.166, vertAmber:  0.46,
+    };
+  } else if (diff === 'pro') {
+    cfg = {
+      focusSpeed: 4.82, horizSpeed: 5.32, vertSpeed: 5.06,
+      focusSweet: 0.104, focusAmber: 0.35,
+      horizSweet: 0.085, horizAmber: 0.23,
+      vertSweet:  0.095, vertAmber:  0.31,
+    };
+  } else {
+    cfg = {
+      focusSpeed: 3.68, horizSpeed: 4.08, vertSpeed: 3.88,
+      focusSweet: 0.138, focusAmber: 0.415,
+      horizSweet: 0.112, horizAmber: 0.292,
+      vertSweet:  0.126, vertAmber:  0.38,
     };
   }
-  if (diff === 'pro') {
+  if (context === 'practice') {
+    const sp = 0.74;
+    const sw = 1.28;
+    const am = 1.16;
     return {
-      focusSpeed: 5.10, horizSpeed: 5.65, vertSpeed: 5.35,
-      focusSweet: 0.10, focusAmber: 0.34,
-      horizSweet: 0.082, horizAmber: 0.22,
-      vertSweet:  0.092, vertAmber:  0.30,
+      focusSpeed: +(cfg.focusSpeed * sp).toFixed(3),
+      horizSpeed: +(cfg.horizSpeed * sp).toFixed(3),
+      vertSpeed:  +(cfg.vertSpeed  * sp).toFixed(3),
+      focusSweet: +Math.min(0.38, cfg.focusSweet * sw).toFixed(3),
+      focusAmber: +Math.min(0.68, cfg.focusAmber * am).toFixed(3),
+      horizSweet: +Math.min(0.34, cfg.horizSweet * sw).toFixed(3),
+      horizAmber: +Math.min(0.62, cfg.horizAmber * am).toFixed(3),
+      vertSweet:  +Math.min(0.36, cfg.vertSweet  * sw).toFixed(3),
+      vertAmber:  +Math.min(0.66, cfg.vertAmber  * am).toFixed(3),
     };
   }
-  return {
-    focusSpeed: 3.92, horizSpeed: 4.35, vertSpeed: 4.12,
-    focusSweet: 0.135, focusAmber: 0.41,
-    horizSweet: 0.105, horizAmber: 0.285,
-    vertSweet:  0.12, vertAmber:  0.37,
-  };
+  return cfg;
 }
 
 // Beat 1: Overall Focus / Grip Steadiness — scales speed, corridor width & organic oche dispersion on Beats 2 & 3!
 export function evaluateFocusBeat(focusU, cfg) {
   const af = Math.abs(focusU);
   if (af <= cfg.focusSweet) {
-    return { zone: 'green', label: 'LOCKED IN', speedMult: 0.89, zoneMult: 1.11, jitter: 0.040 };
+    return { zone: 'green', label: 'LOCKED IN', speedMult: 0.88, zoneMult: 1.12, jitter: 0.036 };
   }
   if (af <= cfg.focusAmber) {
-    return { zone: 'amber', label: 'LOOSE GRIP', speedMult: 1.13, zoneMult: 0.89, jitter: 0.078 };
+    return { zone: 'amber', label: 'LOOSE GRIP', speedMult: 1.09, zoneMult: 0.92, jitter: 0.072 };
   }
-  return { zone: 'red', label: 'SNATCHED!', speedMult: 1.37, zoneMult: 0.71, jitter: 0.138 };
+  return { zone: 'red', label: 'SNATCHED!', speedMult: 1.24, zoneMult: 0.78, jitter: 0.125 };
 }
 
-// Maths-Speed -> Oche Flow Coupling: faster mental maths slows & widens your aiming bars; slow/expired maths tightens them!
+// Cumulative Oche Flow Meter (0..100) + Bev in the Bank (0..3)
+export const DEFAULT_FLOW_METER = 30;
+export const MAX_BEV_BANK = 3;
+export const BEV_STEADY_HAND_BUFF = Object.freeze({
+  speedMult: 0.76,
+  zoneMult: 1.30,
+  jitterMult: 0.55,
+  bpm: 70,
+  label: "🍸 BEV'S STEADY HAND · 70 BPM",
+});
+
+export function createDefaultFlowBank() {
+  return {
+    meter: DEFAULT_FLOW_METER,
+    bevTokens: 0,
+    bevBankArmed: true,
+    zoneHitsAtCap: 0,
+    wireMissStreak: 0,
+    answerMissStreak: 0,
+  };
+}
+
+export function flowStateFromMeter(rawMeter = DEFAULT_FLOW_METER) {
+  const m = Math.max(0, Math.min(100, Math.round(Number.isFinite(rawMeter) ? rawMeter : DEFAULT_FLOW_METER)));
+  if (m >= 85) {
+    return {
+      meter: m,
+      tier: 'in_flow',
+      label: 'IN THE ZONE',
+      shortLabel: '⚡ ZONE',
+      pill: `⚡ FLOW ${m}% · -24% SPD · +28% AIM`,
+      callout: '⚡ IN THE ZONE! CALMER AIM',
+      speedMult: 0.76,
+      zoneMult: 1.28,
+      jitterMult: 0.64,
+      nerveDampen: 0.50,
+      cls: 'flow-hot',
+      ratio: 0.2,
+    };
+  }
+  if (m >= 55) {
+    const t = (m - 55) / 29; // 0..1 across 55..84
+    const speedMult = +(0.90 - t * 0.09).toFixed(3); // 0.90 -> 0.81
+    const zoneMult = +(1.12 + t * 0.10).toFixed(3);  // 1.12 -> 1.22
+    const spdPct = Math.round((1 - speedMult) * 100);
+    const aimPct = Math.round((zoneMult - 1) * 100);
+    return {
+      meter: m,
+      tier: 'sharp',
+      label: 'SHARP FLOW',
+      shortLabel: '✦ SHARP',
+      pill: `✦ FLOW ${m}% · -${spdPct}% SPD · +${aimPct}% AIM`,
+      callout: '✦ SHARP FLOW! SMOOTHER AIM',
+      speedMult,
+      zoneMult,
+      jitterMult: +(0.86 - t * 0.10).toFixed(3),
+      nerveDampen: 0.78,
+      cls: 'flow-warm',
+      ratio: 0.45,
+    };
+  }
+  if (m >= 25) {
+    return {
+      meter: m,
+      tier: 'steady',
+      label: 'STEADY',
+      shortLabel: 'STEADY',
+      pill: `FLOW ${m}% · STEADY`,
+      callout: '',
+      speedMult: 1.0,
+      zoneMult: 1.0,
+      jitterMult: 1.0,
+      nerveDampen: 1.0,
+      cls: 'neutral',
+      ratio: 0.65,
+    };
+  }
+  const coldT = (25 - m) / 25; // 0..1 as meter drops 25 -> 0
+  const speedMult = +(1.00 + coldT * 0.08).toFixed(3); // mild +0%..+8% (no death spiral!)
+  const zoneMult = +(1.00 - coldT * 0.08).toFixed(3);  // mild -0%..-8%
+  const spdPct = Math.round((speedMult - 1) * 100);
+  return {
+    meter: m,
+    tier: 'cold',
+    label: 'COLD HAND',
+    shortLabel: 'COLD',
+    pill: spdPct > 0 ? `❄ COLD ${m}% · +${spdPct}% SPD` : `❄ COLD ${m}%`,
+    callout: '',
+    speedMult,
+    zoneMult,
+    jitterMult: +(1.0 + coldT * 0.16).toFixed(3),
+    nerveDampen: 1.06,
+    cls: 'flow-cold',
+    ratio: 1.05,
+  };
+}
+
+export function updateFlowMeter(prevState, event = {}) {
+  const prev = { ...createDefaultFlowBank(), ...(prevState || {}) };
+  let meter = Math.max(0, Math.min(100, Math.round(Number.isFinite(prev.meter) ? prev.meter : DEFAULT_FLOW_METER)));
+  let bevTokens = Math.max(0, Math.min(MAX_BEV_BANK, Math.round(prev.bevTokens || 0)));
+  let bevBankArmed = prev.bevBankArmed !== false;
+  let zoneHitsAtCap = Math.max(0, Math.round(prev.zoneHitsAtCap || 0));
+  let wireMissStreak = Math.max(0, Math.round(prev.wireMissStreak || 0));
+  let answerMissStreak = Math.max(0, Math.round(prev.answerMissStreak || 0));
+
+  const prevTier = flowStateFromMeter(meter).tier;
+  let delta = 0;
+
+  if (event.type === 'answer_ok') {
+    wireMissStreak = 0;
+    answerMissStreak = 0;
+    const streak = Math.max(1, event.streak || 1);
+    const ratio = Number.isFinite(event.ratio) ? event.ratio : 0.55;
+    const wrongCount = Math.max(0, event.wrongCount || 0);
+    if (event.usedHint) {
+      delta = 4;
+    } else if (event.usedAssist) {
+      delta = 7 + Math.min(4, Math.floor(streak / 2));
+    } else {
+      const streakGain = 10 + Math.min(8, (streak - 1) * 2); // +10, +12, +14, +16, +18
+      const speedBonus = (wrongCount === 0 && ratio <= 0.35) ? 10 : (wrongCount === 0 && ratio <= 0.60) ? 4 : 0;
+      delta = Math.max(5, streakGain + speedBonus - wrongCount * 3);
+    }
+  } else if (event.type === 'answer_miss') {
+    answerMissStreak += 1;
+    if (event.timedOut) {
+      delta = -(11 + Math.min(8, (answerMissStreak - 1) * 4)); // -11, -15, -19
+    } else {
+      delta = -(9 + Math.min(12, (answerMissStreak - 1) * 5)); // -9, -14, -19, -21
+    }
+  } else if (event.type === 'throw_hit') {
+    wireMissStreak = 0;
+    delta = event.quality === 'clutch' ? 12 : 4;
+  } else if (event.type === 'wire_miss') {
+    wireMissStreak += 1;
+    if (event.severity === 'bust') {
+      delta = -18;
+    } else if (event.severity === 'outside') {
+      delta = -(7 + Math.min(10, (wireMissStreak - 1) * 4)); // -7, -11, -15, -17
+    } else {
+      delta = -(4 + Math.min(8, (wireMissStreak - 1) * 3));  // -4, -7, -10, -12
+    }
+  }
+
+  meter = Math.max(0, Math.min(100, meter + delta));
+  let bankedBevEarned = false;
+
+  if (meter < 75) {
+    bevBankArmed = true;
+    zoneHitsAtCap = 0;
+  } else if (meter >= 100 && (event.type === 'answer_ok' || event.type === 'throw_hit')) {
+    if (bevBankArmed && bevTokens < MAX_BEV_BANK) {
+      bevTokens += 1;
+      bevBankArmed = false;
+      zoneHitsAtCap = 0;
+      bankedBevEarned = true;
+    } else if (!bevBankArmed && bevTokens < MAX_BEV_BANK) {
+      zoneHitsAtCap += 1;
+      if (zoneHitsAtCap >= 4) {
+        bevTokens += 1;
+        zoneHitsAtCap = 0;
+        bankedBevEarned = true;
+      }
+    }
+  }
+
+  const flow = flowStateFromMeter(meter);
+  const crossedZone = prevTier !== 'in_flow' && flow.tier === 'in_flow';
+  return {
+    meter,
+    bevTokens,
+    bevBankArmed,
+    zoneHitsAtCap,
+    wireMissStreak,
+    answerMissStreak,
+    delta,
+    bankedBevEarned,
+    crossedZone,
+    flow,
+  };
+}
+
+// Legacy per-turn helper preserved for sim/smoke compatibility
 export const DEFAULT_MATH_FLOW = Object.freeze({
-  tier: 'steady',
-  label: 'FRESH OCHE',
+  ...flowStateFromMeter(DEFAULT_FLOW_METER),
   pill: '',
-  callout: '',
-  speedMult: 1.0,
-  zoneMult: 1.0,
-  jitterMult: 1.0,
-  cls: 'neutral',
-  ratio: 0.5,
 });
 
 export function computeMathFlowModifier(ratio, { wrongCount = 0, usedHint = false, timedOut = false } = {}) {
@@ -1069,11 +1264,12 @@ export function computeMathFlowModifier(ratio, { wrongCount = 0, usedHint = fals
     return {
       tier: 'in_flow',
       label: 'IN FLOW',
-      pill: '⚡ FLOW · +18% AIM',
+      pill: '⚡ FLOW · -24% SPD · +28% AIM',
       callout: '⚡ IN FLOW! EASIER AIM',
-      speedMult: 0.84,
-      zoneMult: 1.18,
-      jitterMult: 0.72,
+      speedMult: 0.76,
+      zoneMult: 1.28,
+      jitterMult: 0.64,
+      nerveDampen: 0.50,
       cls: 'flow-hot',
       ratio: effRatio,
     };
@@ -1082,11 +1278,12 @@ export function computeMathFlowModifier(ratio, { wrongCount = 0, usedHint = fals
     return {
       tier: 'sharp',
       label: 'SHARP RHYTHM',
-      pill: '✦ SHARP · +9% AIM',
+      pill: '✦ SHARP · -14% SPD · +16% AIM',
       callout: '✦ SHARP MATHS! SMOOTH AIM',
-      speedMult: 0.92,
-      zoneMult: 1.09,
-      jitterMult: 0.86,
+      speedMult: 0.86,
+      zoneMult: 1.16,
+      jitterMult: 0.82,
+      nerveDampen: 0.78,
       cls: 'flow-warm',
       ratio: effRatio,
     };
@@ -1100,6 +1297,7 @@ export function computeMathFlowModifier(ratio, { wrongCount = 0, usedHint = fals
       speedMult: 1.0,
       zoneMult: 1.0,
       jitterMult: 1.0,
+      nerveDampen: 1.0,
       cls: 'neutral',
       ratio: effRatio,
     };
@@ -1108,11 +1306,12 @@ export function computeMathFlowModifier(ratio, { wrongCount = 0, usedHint = fals
     return {
       tier: 'rushed',
       label: 'OFF RHYTHM',
-      pill: '⏱ SLOW · -14% AIM',
-      callout: '⏱ OFF RHYTHM · TIGHTER AIM',
-      speedMult: 1.14,
-      zoneMult: 0.86,
-      jitterMult: 1.25,
+      pill: '⏱ SLOW · +5% SPD',
+      callout: '⏱ OFF RHYTHM · SLIGHTLY TIGHTER',
+      speedMult: 1.05,
+      zoneMult: 0.94,
+      jitterMult: 1.10,
+      nerveDampen: 1.04,
       cls: 'flow-slow',
       ratio: effRatio,
     };
@@ -1120,36 +1319,57 @@ export function computeMathFlowModifier(ratio, { wrongCount = 0, usedHint = fals
   return {
     tier: 'cold',
     label: 'RATTLED!',
-    pill: '🔔 RATTLED · -26% AIM',
-    callout: '🔔 CLOCK EXCEEDED! SHAKY AIM',
-    speedMult: 1.28,
-    zoneMult: 0.74,
-    jitterMult: 1.50,
+    pill: '🔔 RATTLED · +8% SPD',
+    callout: '🔔 CLOCK EXCEEDED! STEADY UP',
+    speedMult: 1.08,
+    zoneMult: 0.92,
+    jitterMult: 1.18,
+    nerveDampen: 1.06,
     cls: 'flow-cold',
     ratio: effRatio,
   };
 }
 
-export function applyMathFlowToConfig(cfg, flow = DEFAULT_MATH_FLOW) {
+// Apply Flow + Match Nerves + Bev Steady Hand with hard caps so bars NEVER turn into an unhittable blur!
+export function applyMathFlowToConfig(cfg, flow = DEFAULT_MATH_FLOW, { nerves = null, bevActive = false } = {}) {
   const f = flow || DEFAULT_MATH_FLOW;
-  const sm = f.speedMult || 1.0;
-  const zm = f.zoneMult || 1.0;
+  let sm = f.speedMult || 1.0;
+  let zm = f.zoneMult || 1.0;
+  let jm = f.jitterMult || 1.0;
+
+  if (bevActive) {
+    sm *= BEV_STEADY_HAND_BUFF.speedMult;
+    zm *= BEV_STEADY_HAND_BUFF.zoneMult;
+    jm *= BEV_STEADY_HAND_BUFF.jitterMult;
+  } else if (nerves && nerves.active) {
+    const damp = nerves.calmed ? 1.0 : (f.nerveDampen ?? 1.0);
+    const nSm = nerves.calmed ? (nerves.speedMult || 0.94) : (1 + ((nerves.speedMult || 1.0) - 1) * damp);
+    const nZm = nerves.calmed ? (nerves.zoneMult || 1.06) : (1 - (1 - (nerves.zoneMult || 1.0)) * damp);
+    sm *= nSm;
+    zm *= nZm;
+  }
+
+  // Hard anti-death-spiral bounds!
+  sm = Math.max(0.56, Math.min(1.32, sm));
+  zm = Math.max(0.74, Math.min(1.65, zm));
+  jm = Math.max(0.35, Math.min(1.35, jm));
+
   const clampPair = (sw, am) => {
-    const nSw = Math.max(0.06, Math.min(0.36, sw * zm));
-    const nAm = Math.max(nSw + 0.10, Math.min(0.72, am * zm));
-    return [nSw, nAm];
+    const nSw = Math.max(0.065, Math.min(0.42, sw * zm));
+    const nAm = Math.max(nSw + 0.11, Math.min(0.76, am * zm));
+    return [+nSw.toFixed(4), +nAm.toFixed(4)];
   };
   const [focusSweet, focusAmber] = clampPair(cfg.focusSweet, cfg.focusAmber);
   const [horizSweet, horizAmber] = clampPair(cfg.horizSweet, cfg.horizAmber);
   const [vertSweet,  vertAmber]  = clampPair(cfg.vertSweet,  cfg.vertAmber);
   return {
-    focusSpeed: cfg.focusSpeed * sm,
-    horizSpeed: cfg.horizSpeed * sm,
-    vertSpeed:  cfg.vertSpeed  * sm,
+    focusSpeed: +(cfg.focusSpeed * sm).toFixed(3),
+    horizSpeed: +(cfg.horizSpeed * sm).toFixed(3),
+    vertSpeed:  +(cfg.vertSpeed  * sm).toFixed(3),
     focusSweet, focusAmber,
     horizSweet, horizAmber,
     vertSweet,  vertAmber,
-    jitterMult: f.jitterMult || 1.0,
+    jitterMult: +jm.toFixed(3),
   };
 }
 

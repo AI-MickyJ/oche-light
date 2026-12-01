@@ -1434,6 +1434,18 @@
       "text": "Close! Have a quick peek at the glowing hint on the left slate and give that one another tap!",
       "speaker": "kev",
       "bytes": 41708
+    },
+    "bev_voice_banked": {
+      "file": "assets/trev_voice/bev_voice_banked.mp3",
+      "text": "Ooh, full flow, darling! You've banked a Bev \u2014 call me over in Match Night whenever you want a steady hand on a big double!",
+      "speaker": "bev",
+      "bytes": 50156
+    },
+    "bev_voice_match_call": {
+      "file": "assets/trev_voice/bev_voice_match_call.mp3",
+      "text": "Right, move aside Trevor, I've got this! Quiet at the bar, everybody \u2014 drop your shoulders, steady arm, and stick this double straight in!",
+      "speaker": "bev",
+      "bytes": 51308
     }
   },
   "cast": {

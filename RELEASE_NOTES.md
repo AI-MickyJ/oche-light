@@ -297,6 +297,29 @@
 - Audio spot-check via `read_file`: PASS (`kev_lesson_l6_g44`, `kev_below60_d20`, `kev_rule_25`, `kev_try_prompt_bed`, `kev_try_ok`, `kev_try_nudge` all verified crisp and clear).
 - Live Desktop (`1440×900`) & Mobile Portrait (`390×844`) browser QA: PASS (`0` console/page/HTTP errors; verified Level 6 `Watch → Try It!` including over active `PAIR HUNTER` with wrong-bed nudge + `T14` → `D11` → `64 = T14 D11 ✓`, Level 5 `D20`/`D16`/`D18` Favorite-Double tailoring, Pub Till `numpad` wrong-delta nudge + Auto-Call `D18 = 36 ✓`, 2-miss emerald `🎯 Try It With Kev` bubble chip, and `390×844` mobile clearance with `0px` horizontal overflow and zero bubble scrollbar).
 
+## Phase 17 — Oche Flow Power-Up Bar, Practice vs. Match Pace & "Bev in the Bank" (`exp/phase17-flow-bar-bev-bank`)
+- **Live Oche Flow Power-Up Bar (`0% → 100%`) (`src/engine.mjs?v=18`, `index.html` / `oche_light.html`):**
+  - Replaced the disconnected top-right `FLOW 0` streak text with a persistent, glowing brass→emerald→gold **Oche Flow Power-Up Bar** in `#flow-plate` AND mirrored live inside `#aim-gauge-panel` (`#aim-flow-strip`) so players immediately see how their streak powers up aiming for trebles & doubles.
+  - **Streak & Speed Charging (`updateFlowMeter`):** Consecutive right answers steadily charge Flow (`+10` to `+18` per answer), fast unassisted streaks supercharge it (`+20` to `+28`, reaching `100%` in 3–4 fast answers), and clean/clutch dart pins add `+4` to `+12`.
+  - **Proportional Anti-Death-Spiral Drain:** One honest mistake (`-9%`), wire clip (`-7%`), or stray wire pull (`-4%`) gently nudges Flow down proportionally without wiping a hot bar; consecutive misses/wires scale progressively (`-7% → -11% → -15%`), busts drain `-18%`, and even at `0%` (`COLD HAND`) speed only nudges `+8%` with a hard `1.32×` total stack cap so bars never turn into an unhittable blur.
+  - **Real Aim Payoff (`flowStateFromMeter`):** **✦ SHARP (55–84%)** slows bars `-10%` to `-19%` and widens green zones `+12%` to `+22%`; **⚡ IN THE ZONE (85–100%)** slows bars **`-24%`**, widens green sweet spots **`+28%`**, cuts hand jitter `-36%`, dampens Match-Dart nerves by `50%`, and warms the 3D pub tungsten glow.
+- **Practice Pace vs. Match 501 Difficulty Curve (`multiAxisConfigForDifficulty(diff, context)`):**
+  - Practice/learning throw modes (`Throw Finish: On` in Levels 5–8, Level 3 Combos, Level 4 301, Tutorial) now run at **`PRACTICE PACE`**: **`26%` slower bars (`0.74×`)**, **`+28%` wider green sweet spots**, and **zero Match-Dart Game Nerves / tremor**.
+  - **Match 501** keeps authentic pub-league tension & Game Nerves while dialing back League base speeds (`4.35 → 4.08`, softened Beat-1 snatch penalty `1.37× → 1.24×`) for fairer, skill-based doubles (~34% casual League D16 composed, rising ~55–60%+ in Zone or with Bev).
+- **"Bev in the Bank" (`🍸 ×0..3`) & 3-Missed-Double Intervention (`?v=15`, `240` Total Voice Clips):**
+  - Hitting **`100%` Oche Flow** banks **`+1 🍸 Bev in the Bank`** (up to `3`, persisted in `localStorage`) without losing your `100%` Zone buff!
+  - In **Match 501**, pressing **`V`** or clicking **`🍸 Call Bev (×N) [V]`** spends 1 banked Bev to clear Match-Dart nerves & tremor completely (`70 BPM`) and activate **Bev's Steady Hand (`-24%` speed, `+30%` wider green zone, `-45%` jitter)** for the entire rest of that 501 visit!
+  - Raised Bev's automatic double-miss intervention threshold from `2` → **`3` straight missed doubles**, prompting you to cash in a banked Bev if available (or offering her calming nudge + `Deep Breath [S]`).
+  - Recorded 2 new studio-dry Bev voice clips (**`bev_voice_banked`** and **`bev_voice_match_call`**) with Qwen3-TTS (`240` total clips in `manifest.json`).
+
+- **Dedicated Phone Landscape Layout (`@media (max-height: 540px) and (min-width: 560px)` + `onResize` Framing):**
+  - Fixed landscape phone layout (`850×360` / `915×412`) where wide-but-short mobile screens previously triggered desktop chrome and overlapped `#brand-plate`, `D20`, and `.right-stack`: added an ultra-slim top HUD (`~48–61px`), compact side-by-side bottom-left Coach Trev (`+183px` clear below `#brand-plate`), right-wing docked `Pub Till` (`+129px` below `.right-stack`) & right-wing docked `3-Beat Aim Panel` (`+109px` below `.right-stack`), hidden touch `.hover-bed`, and tailored landscape 3D camera framing (`z=13.5`) keeping both slates, `D20`, `19/3/17`, and the Pub Records plaque 100% clear.
+
+### Phase 17 Verification
+- `node sim/smoke-check.mjs`, `node sim/run-matches.mjs --legs 80`, `node sim/run-human-sim.mjs`: PASS (`index.html === oche_light.html`, `93` verified exports from `./src/engine.mjs?v=18`, `240` Qwen3-TTS MP3 clips / `278` wired refs, Practice vs Match pace, proportional wire drain, `1.32×` cap, and Bev Bank assertions all green).
+- Audio spot-check via `read_file`: PASS (`bev_voice_banked.mp3` & `bev_voice_match_call.mp3` both crisp, warm, natural South-East London Bev with zero artifacts).
+- Live Desktop (`1440×900`), Mobile Portrait (`390×844`) & Phone Landscape (`850×360`) browser QA: PASS (`0` console/page/HTTP errors; verified progressive `30% → 100%` Flow charging + `🍸 ×1` Bev banking, proportional `100% → 91%` 1-miss drain, Level 5 `PRACTICE PACE`, Level 9 `MATCH 501` `🍸 Call Bev` widening `#aim-h-green` `18.69% → 24.09%`, crisp `390×844` portrait clearance, and zero-overlap `850×360` landscape layout across both `Pub Till` + Trev and `Match 501` Aim Panel views).
+
 ### Phase 13 Verification
 - `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `86` verified exports from `./src/engine.mjs?v=15`, **225 Qwen3-TTS MP3 clips / 253 wired refs**, all 17 `KEV_BOARD_DEMOS` beds/clipIds/monotonic beats & `@yourdarts` accuracy guards verified).
 - `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (1,200 bot matches + 7,200 human-sim legs + 10,800 match-dart nerve throws, zero regression).
