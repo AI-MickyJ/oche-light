@@ -427,9 +427,9 @@ async function run() {
   for (const cid of usedClipIds) {
     assert(cid in voiceManifest.clips, `index.html/engine references missing clipId "${cid}"`);
   }
-  // Phase 13: Kev @yourdarts accuracy & Live Synchronized 3D Board Demos integrity checks
+  // Phase 13 + Phase 16: Kev @yourdarts accuracy & Interactive Watch -> Try It! 3D Board Demos integrity checks
   const demoIds = Object.keys(engine.KEV_BOARD_DEMOS);
-  assert(demoIds.length >= 15, `Expected >=15 KEV_BOARD_DEMOS (got ${demoIds.length})`);
+  assert(demoIds.length >= 19, `Expected >=19 KEV_BOARD_DEMOS (got ${demoIds.length})`);
   for (const did of demoIds) {
     const demo = engine.KEV_BOARD_DEMOS[did];
     assert(demo.clipId in voiceManifest.clips, `Demo ${did} clipId "${demo.clipId}" missing from manifest`);
@@ -447,6 +447,29 @@ async function run() {
         assert(engine.parseBedCode(b.callout.bed), `Demo ${did} invalid callout bed "${b.callout.bed}"`);
       }
     }
+    // Phase 16: Every Kev demo must include a valid interactive hands-on practice step!
+    const pr = demo.practice;
+    assert(pr && (pr.mode === 'click_beds' || pr.mode === 'numpad'), `Demo ${did} missing valid practice block`);
+    assert(typeof pr.prompt === 'string' && pr.prompt.length > 8, `Demo ${did} practice prompt missing`);
+    for (const d of (pr.darts || [])) {
+      assert(engine.parseBedCode(d.bed), `Demo ${did} practice invalid dart bed "${d.bed}"`);
+      const xy = engine.bedToXY(d.bed);
+      assert(Number.isFinite(xy.x) && Number.isFinite(xy.y), `Demo ${did} practice non-finite bedToXY(${d.bed})`);
+    }
+    if (pr.mode === 'click_beds') {
+      assert(Array.isArray(pr.steps) && pr.steps.length >= 1, `Demo ${did} click_beds practice must have >=1 step`);
+      for (const st of pr.steps) {
+        assert(engine.parseBedCode(st.bed), `Demo ${did} practice invalid step bed "${st.bed}"`);
+        const xy = engine.bedToXY(st.bed);
+        assert(Number.isFinite(xy.x) && Number.isFinite(xy.y), `Demo ${did} practice non-finite step bedToXY(${st.bed})`);
+        for (const alt of (st.anyOf || [])) {
+          assert(engine.parseBedCode(alt), `Demo ${did} practice invalid anyOf bed "${alt}"`);
+        }
+      }
+    } else if (pr.mode === 'numpad') {
+      assert(Number.isFinite(pr.expected), `Demo ${did} numpad practice must have finite expected value`);
+      assert(typeof pr.eqLabel === 'string' && pr.eqLabel.length > 0, `Demo ${did} numpad practice must have eqLabel`);
+    }
   }
   for (const [stg, grp] of Object.entries(engine.KEV_DEMO_GROUPS)) {
     for (const item of grp) {
@@ -458,19 +481,25 @@ async function run() {
   assert(engine.getKevDemoForContext({ kind: 'g44', item: { score: 90 } }, 'LEVEL_6') === 'kev_rule_35', '90 -> kev_rule_35 demo');
   assert(engine.getKevDemoForContext({ kind: 'g44', item: { score: 86 } }, 'LEVEL_6') === 'kev_tip_red5', '86 -> kev_tip_red5 demo');
   assert(engine.getKevDemoForContext({ kind: 'below60', item: { score: 49 } }, 'LEVEL_5') === 'kev_tip_below60', '49 -> kev_tip_below60 demo');
+  assert(engine.getKevDemoForContext({ kind: 'below60', item: { score: 49 } }, 'LEVEL_5', 'D20') === 'kev_below60_d20', '49 (D20) -> kev_below60_d20 demo');
+  assert(engine.getKevDemoForContext({ kind: 'below60', item: { score: 49 } }, 'LEVEL_5', 'D18') === 'kev_below60_d18', '49 (D18) -> kev_below60_d18 demo');
+  assert(engine.getKevDemoForContext({ kind: 'below60', item: { score: 49 } }, 'LEVEL_5', 'D16') === 'kev_tip_below60', '49 (D16) -> kev_tip_below60 demo');
   assert(engine.getKevDemoForContext({ kind: 'below60', item: { score: 46 } }, 'LEVEL_5') === 'kev_tip_safe_wedge', '46 -> kev_tip_safe_wedge demo');
   assert(voiceManifest.clips.kev_rule_25.text.includes('Zero-Ending Rule'), 'kev_rule_25 must explain the Zero-Ending Rule for 70');
   assert(voiceManifest.clips.kev_rule_35.text.includes('Zero-Ending Rule'), 'kev_rule_35 must explain the Zero-Ending Rule for 90');
   assert(voiceManifest.clips.kev_rule_30.text.includes('seventy-seven'), 'kev_rule_30 must flag 71/73/77 as non-FDIs');
   assert(voiceManifest.clips.kev_tip_below60.text.toLowerCase().includes('lower half') && voiceManifest.clips.kev_tip_below60.text.toLowerCase().includes('upper half'), 'kev_tip_below60 must explain lower/upper half');
   assert(voiceManifest.clips.kev_memorise_trebles_heart.text.toLowerCase().includes('ten essential trebles'), 'kev_memorise_trebles_heart must highlight 10 essential trebles');
+  for (const tryCid of ['kev_below60_d20', 'kev_below60_d18', 'kev_try_prompt_bed', 'kev_try_prompt_num', 'kev_try_ok', 'kev_try_nudge']) {
+    assert(tryCid in voiceManifest.clips, `Phase 16 clip "${tryCid}" missing from manifest`);
+  }
   // Phase 14: Zero auto-play default & Coach Trev's 6-Step Interactive Tutorial assertions
   assert(Array.isArray(engine.TREV_TUTORIAL_STEPS) && engine.TREV_TUTORIAL_STEPS.length === 6, `Expected 6 TREV_TUTORIAL_STEPS (got ${engine.TREV_TUTORIAL_STEPS?.length})`);
   assert(engine.TREV_TUTORIAL_STEPS[0].pins.includes('left-slate') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('right-slate') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('trev') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('hand'), 'Tutorial Step 1 must highlight Left Slate, Right Slate, Trev & Darts-in-Hand');
   assert(engine.TREV_TUTORIAL_STEPS[1].pins.includes('levels') && engine.TREV_TUTORIAL_STEPS[1].pins.includes('tools'), 'Tutorial Step 2 must highlight Levels menu & Pub Tools (Rules/Cue)');
   assert(idxHtml.includes('ghostMode: false,') && idxHtml.includes('autoGhostEnabled: false,'), 'Auto-play Ghost mode must be OFF by default');
-  assert(clipIds.length >= 232, `Expected >=232 studio clips including Trev tutorial (got ${clipIds.length})`);
-  console.log(`PASS: Phase 13 Kev @yourdarts accuracy, ${demoIds.length} Live 3D Demos & Phase 14 6-Step Trev Tutorial (zero auto-play) verified`);
+  assert(clipIds.length >= 238, `Expected >=238 studio clips including Phase 16 Kev Watch->Try It pack (got ${clipIds.length})`);
+  console.log(`PASS: Phase 16 Kev Watch->Try It! (${demoIds.length} interactive 3D demos, D20/D16/D18 below-60 routing) & Phase 14 6-Step Trev Tutorial verified`);
   console.log(`PASS: East London Pub Family voice pack (${clipIds.length} MP3 clips: Trev, ${bevClips.length} Bev + ${kevClips.length} Kev clips, ${usedClipIds.length} wired refs)`);
   console.log('PASS: Curriculum, auditor, 3-beat physics, subtraction method, maths-flow, FDI outer-ring & Phase 6 mechanics assertions (all green)');
 

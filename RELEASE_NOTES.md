@@ -279,6 +279,24 @@
 - `node sim/smoke-check.mjs`, `node sim/run-matches.mjs --legs 80`, `node sim/run-human-sim.mjs`: PASS (`index.html === oche_light.html`, `87` engine exports, `232/232` clips tagged with `speaker`, zero physics regressions).
 - Live Desktop (`1440×900`) & Mobile Portrait (`390×844`) browser QA: PASS (`0` console/page/network errors; verified sticky Theater footers above the fold on both viewports, zero Level 0 overlap on fresh-boot Tutorial launch, Tutorial Step 2 → `Ledger` → Close cleanly resuming Tutorial, Level 3 single-row `27px` mobile combo bar with `0px` overflow, split `#voice-pill`, `🔥 Stumpers` Career pill, Level 9 labels & Instant left slate, true overlay timer pause, and reload resuming directly into Level 9).
 
+## Phase 16 — Kev's Plain-English & Interactive "Watch → Try It!" 3D Demos (`exp/phase16-kev-interactive-demos`)
+- **Plain-English Tightened Kev Voice Scripts & 6 New Interactive Clips (`238` Total Clips, `?v=14`):**
+  - Re-recorded 13 dense Kev coaching & theater clips (`kev_lesson_l5_below60`–`l8_tactics`, `kev_tip_below60`, `kev_tip_safe_wedge`, `kev_rule_25`, `kev_rule_30`, `kev_rule_35`, `kev_tip_red5`, `kev_rule40_43`, `kev_tip_two_t19`, `kev_bogey_stat`) in plain, step-by-step pub English (~15–23s each with zero jargon overload).
+  - Added 6 brand-new Qwen3-TTS Kev clips: dedicated Favorite-Double Below-60 lessons **`kev_below60_d20`** (`D20 Off 40`) and **`kev_below60_d18`** (`D18 +4`), plus 4 interactive coaching cues (**`kev_try_prompt_bed`**, **`kev_try_prompt_num`**, **`kev_try_ok`** with phonetic *"ocky"*, **`kev_try_nudge`**).
+- **Interactive "Watch → Try It!" 3D Board Demo Engine (`src/engine.mjs?v=17`, `index.html` / `oche_light.html`):**
+  - Upgraded all **19** `KEV_BOARD_DEMOS` from passive auto-closing videos into interactive 2-phase mini-lessons: **Watch** (with manual **`◀`** / **`▶`** step controls and an emerald **`🎯 Try It`** jump button) automatically flowing into an untimed **`🎯 YOUR TURN · TRY IT!`** hands-on check right on the live 3D board (`click_beds` multi-dart bed picking OR `numpad` Pub Till Auto-Call checks).
+  - Wrong taps bounce off the spider wire and softly illuminate the target bed with Kev's plain-English nudge so players never get stuck; wrong Pub Till entries flash the delta nudge; nailing the practice fires `✓ NAILED IT!` + crowd cheer + Kev's celebration before returning cleanly to the exact score you were facing.
+  - Guarded `raycastBoard()` & `updateTouchAimPill()` against `state.kevDemoActive || state.tutorialActive` so Level 6 `PAIR HUNTER` (`fdi_pair`) never hijacks bed clicks when Kev's interactive demo is launched over it.
+- **Favorite-Double Below-60 Tailoring & 2-Miss `🎯 Try It With Kev` Prompt Chip:**
+  - `getKevDemoForContext(ch, stage, favDouble)` and Level 5 Theater / Method Tips now automatically launch your chosen Favorite Double archetype (`D20 (Off 40)`, `D16 (−2)`, or `D18 (+4)`), with all 4 Level 5 tabs (`D20`, `D16`, `D18`, `46 / 48 / 50`) available as live topic switcher pills.
+  - After 2 misses on a learning level, Kev's speech bubble now surfaces a 1-click emerald **`🎯 Try It With Kev`** button (jumping straight into hands-on practice for that exact rule) alongside **`🎬 Watch First`**.
+  - On mobile portrait (`<=780px`), `#brand-plate` and `.right-stack` collapse cleanly during Kev's demos so the full 3D dartboard and `D20` stay 100% unobstructed.
+
+### Phase 16 Verification
+- `node sim/smoke-check.mjs`, `node sim/run-matches.mjs --legs 80`, `node sim/run-human-sim.mjs`: PASS (`index.html === oche_light.html`, `87` verified exports from `./src/engine.mjs?v=17`, **19 interactive `KEV_BOARD_DEMOS`** each verified with valid `click_beds` / `numpad` practice steps, **238 Qwen3-TTS MP3 clips / 277 wired refs**, D20/D16/D18 routing assertions, zero regressions).
+- Audio spot-check via `read_file`: PASS (`kev_lesson_l6_g44`, `kev_below60_d20`, `kev_rule_25`, `kev_try_prompt_bed`, `kev_try_ok`, `kev_try_nudge` all verified crisp and clear).
+- Live Desktop (`1440×900`) & Mobile Portrait (`390×844`) browser QA: PASS (`0` console/page/HTTP errors; verified Level 6 `Watch → Try It!` including over active `PAIR HUNTER` with wrong-bed nudge + `T14` → `D11` → `64 = T14 D11 ✓`, Level 5 `D20`/`D16`/`D18` Favorite-Double tailoring, Pub Till `numpad` wrong-delta nudge + Auto-Call `D18 = 36 ✓`, 2-miss emerald `🎯 Try It With Kev` bubble chip, and `390×844` mobile clearance with `0px` horizontal overflow and zero bubble scrollbar).
+
 ### Phase 13 Verification
 - `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `86` verified exports from `./src/engine.mjs?v=15`, **225 Qwen3-TTS MP3 clips / 253 wired refs**, all 17 `KEV_BOARD_DEMOS` beds/clipIds/monotonic beats & `@yourdarts` accuracy guards verified).
 - `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (1,200 bot matches + 7,200 human-sim legs + 10,800 match-dart nerve throws, zero regression).
