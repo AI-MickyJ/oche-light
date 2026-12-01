@@ -1806,6 +1806,135 @@
       border-left: 1.5px solid #c9a362;
     }
   }
+
+  /* Dedicated Phone Landscape Layout (wide & short, e.g. 850x360 / 915x412):
+     Keeps Top HUD ultra-slim (~48px), Trev compact bottom-left beside his bubble,
+     Pub Till & Aim Panel neatly docked in the right wing below .right-stack,
+     and the entire 3D dartboard + D20 100% unobstructed in the center! */
+  @media (max-height: 540px) and (min-width: 560px) {
+    .hud-layer { padding: 4px 8px; gap: 3px; }
+    .hud-top { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .brand-plate {
+      min-width: 0; max-width: 28vw; padding: 3px 7px; gap: 2px;
+      flex-direction: column; align-items: stretch;
+    }
+    .brand-row { gap: 5px; }
+    .brand-title { font-size: 11px; letter-spacing: 0.7px; white-space: nowrap; }
+    .ghost-pill { font-size: 8px; padding: 1px 5px; }
+    .stage-btn { padding: 2px 6px; font-size: 9.5px; max-width: none; }
+    .pip-row { margin-top: 0; padding-top: 2px; font-size: 8.5px; gap: 4px; }
+    .pip-dot { width: 6px; height: 6px; }
+    .trial-btn { padding: 1px 5px; font-size: 8px; }
+    .sector-combo-bar { margin-top: 1px; padding-top: 2px; gap: 3px; }
+    .sc-pill { padding: 1px 4px; font-size: 8.5px; }
+    .sc-mode-btn { padding: 1px 5px; font-size: 8.5px; }
+
+    .prompt-plate {
+      min-width: 0; width: auto; max-width: 40vw;
+      padding: 3px 9px 4px; gap: 2px;
+    }
+    .prompt-top { font-size: 8.5px; gap: 5px; }
+    .prompt-main { gap: 7px; }
+    .score-big { font-size: 19px; }
+    .prompt-task { font-size: 10.5px; line-height: 1.15; }
+    .timer-row { gap: 5px; }
+    .timer-track { height: 3px; }
+    .timer-sec { font-size: 9px; }
+    .mfinish-pill, .intro-skip-btn { padding: 1px 5px; font-size: 8px; }
+
+    .kev-demo-banner, .tut-banner {
+      flex: 0 0 auto; height: auto; min-width: 0; width: min(440px, 46vw); max-width: 46vw;
+      padding: 3px 8px 4px; gap: 2px;
+    }
+    .kev-demo-top, .tut-top { font-size: 8.5px; gap: 4px; }
+    .kev-demo-act { padding: 1px 5px; font-size: 8.5px; }
+    .kev-demo-headline, .tut-headline { font-size: 10px; line-height: 1.16; }
+    .kev-demo-pill { padding: 1px 5px; font-size: 8px; }
+
+    .right-stack { width: auto; max-width: 32vw; gap: 3px; align-items: flex-end; }
+    .controls-row { gap: 3px; flex-wrap: nowrap; width: auto; }
+    .kb-hint { display: none; }
+    .hud-btn { padding: 3px 6px; font-size: 8.5px; flex: 0 0 auto; white-space: nowrap; }
+    .flow-plate { padding: 2px 7px; gap: 6px; font-size: 9px; width: auto; }
+    .flow-plate .hide-sm, #rank-pill { display: none; }
+    .flow-bar-track { width: 44px; height: 6px; }
+    .flow-pct { font-size: 9.5px; min-width: 24px; }
+    .bev-bank-pill { font-size: 8.5px; padding: 1px 5px; }
+    .tier-badge { font-size: 8px; padding: 1px 5px; }
+
+    .hud-bottom { gap: 6px; }
+    .audio-pills { gap: 4px; }
+    .sound-pill { padding: 3px 7px; font-size: 8.5px; }
+    .feedback-strip { font-size: 9.5px; padding: 3px 8px; min-height: 22px; max-height: 26px; line-height: 1.15; }
+    .hover-bed { display: none !important; }
+
+    /* Compact side-by-side Coach Trev bottom-left so he NEVER collides with top-left brand plate! */
+    .trev-dock {
+      left: 6px; right: auto; bottom: 34px; max-width: 34vw;
+      flex-direction: row-reverse; align-items: flex-end; justify-content: flex-end; gap: 6px;
+    }
+    .trev-dock:has(.mood-pint), .trev-dock:has(.mood-crown) { gap: 6px; }
+    .trev-stage { width: 56px; height: 64px; flex-shrink: 0; }
+    .trev-pint-hat { width: 24px; height: 32px; top: -22px; }
+    .trev-crown { width: 26px; height: 16px; top: -11px; }
+    .trev-toast-pint { width: 20px; height: 26px; right: -7px; bottom: 5px; }
+    .trev-bubble {
+      flex: 0 1 auto; min-width: 132px; max-width: min(224px, 27vw); max-height: 98px; overflow-y: auto;
+      scrollbar-width: thin;
+      padding: 4px 10px 5px 7px; font-size: 9.5px; line-height: 1.24;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #f4e8cd, inset 0 0 0 3px rgba(142, 46, 36, 0.5);
+    }
+    .trev-bubble::-webkit-scrollbar { width: 4px; }
+    .trev-bubble::-webkit-scrollbar-thumb { background: rgba(142, 46, 36, 0.45); border-radius: 99px; }
+    .trev-bubble-top { margin-bottom: 2px; padding-bottom: 2px; font-size: 8px; gap: 3px; }
+    .trev-cast-btn { padding: 0 4px; font-size: 8px; }
+    .trev-voice-btn { padding: 1px 4px; font-size: 8px; }
+    .trev-bubble::after {
+      left: -6px; bottom: 14px; top: auto; background: #eedcb8;
+      border-right: none; border-bottom: 1.5px solid #c9a362;
+      border-left: 1.5px solid #c9a362;
+    }
+    body.aim-open .trev-dock { opacity: 0; pointer-events: none; }
+
+    /* Compact Pub Till docked neatly in the lower-right wing below .right-stack & clear of the dartboard! */
+    .numpad-panel {
+      right: 8px; left: auto; top: auto; bottom: 34px; transform: none;
+      width: 186px; padding: 4px 6px 4px; gap: 3px;
+    }
+    .numpad-meta { font-size: 8px; }
+    .np-autocall-btn { padding: 1px 5px; font-size: 8px; }
+    .chalk-assist { padding: 2px 4px; gap: 2px; }
+    .chalk-assist-btn { padding: 2px 5px; font-size: 8.5px; }
+    .chalk-assist-readout { display: none !important; }
+    .numpad-display { min-height: 22px; padding: 2px 6px; font-size: 14px; }
+    .numpad-display .np-eq { font-size: 9.5px; }
+    .numpad-display.placeholder .np-val { font-size: 10px; }
+    .numpad-grid { grid-template-columns: repeat(3, 1fr); gap: 3px; }
+    .np-key { padding: 3px 0; font-size: 12px; line-height: 1.1; }
+    .np-key.enter { font-size: 10px; letter-spacing: 0.3px; }
+
+    /* Compact 3-Beat Aim Panel docked neatly in the right wing so the full dartboard stays visible! */
+    .aim-gauge-panel {
+      right: 8px; left: auto; transform: none; bottom: 34px;
+      width: min(264px, 34vw); padding: 4px 7px 5px; gap: 2.5px;
+    }
+    .aim-top { font-size: 8.5px; gap: 4px; }
+    .aim-live-bed { font-size: 9.5px; padding: 1px 5px; }
+    .aim-flow-strip { padding: 2px 4px; font-size: 8.5px; gap: 4px; }
+    .aim-row { padding: 1px 4px; gap: 4px; }
+    .aim-row-tag { width: 42px; font-size: 8px; }
+    .aim-edge-lbl { font-size: 8.5px; min-width: 22px; padding: 0 2px; }
+    .aim-track { height: 11px; }
+    .aim-tac-row { gap: 4px; }
+    .aim-breath-btn, .aim-bev-btn, .aim-bias-btn { padding: 2px 6px; font-size: 8.5px; }
+    .aim-throw-btn { padding: 5px 8px; font-size: 10px; }
+    .aim-cancel-btn { padding: 5px 7px; font-size: 9.5px; }
+
+    #hand-darts { right: 8px; bottom: 34px; transform: scale(0.72); transform-origin: bottom right; }
+    body.numpad-open #hand-darts, body.aim-open #hand-darts { opacity: 0; pointer-events: none; }
+    .toast-stack { bottom: 36px; }
+    .theater-modal { max-height: 92vh; padding: 10px 14px; }
+  }
 </style>
 </head>
 <body>
@@ -15559,7 +15688,11 @@ const curLookAt = BASE_LOOK.clone();
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
-  if (w <= 780 || camera.aspect < 0.95) {
+  if (h <= 540 && camera.aspect > 1.25) {
+    // Phone Landscape viewport (wide & short, e.g. 850x360): frame the full 3D dartboard + D20 cleanly between compact top HUD & bottom bar!
+    BASE_CAM.set(0.0, 0.34, 13.5);
+    BASE_LOOK.set(0.0, 0.24, 0.0);
+  } else if (w <= 780 || camera.aspect < 0.95) {
     // Portrait / stacked-HUD viewport: fit board cleanly inside the vertical gap between top HUD & bottom controls (with extra top clearance for Double 20!)
     const zByWidth = 8.45 / Math.max(0.41, camera.aspect);
     const zMinVert = w <= 780 ? 13.4 : 11.6;

@@ -312,10 +312,13 @@
   - Raised Bev's automatic double-miss intervention threshold from `2` → **`3` straight missed doubles**, prompting you to cash in a banked Bev if available (or offering her calming nudge + `Deep Breath [S]`).
   - Recorded 2 new studio-dry Bev voice clips (**`bev_voice_banked`** and **`bev_voice_match_call`**) with Qwen3-TTS (`240` total clips in `manifest.json`).
 
+- **Dedicated Phone Landscape Layout (`@media (max-height: 540px) and (min-width: 560px)` + `onResize` Framing):**
+  - Fixed landscape phone layout (`850×360` / `915×412`) where wide-but-short mobile screens previously triggered desktop chrome and overlapped `#brand-plate`, `D20`, and `.right-stack`: added an ultra-slim top HUD (`~48–61px`), compact side-by-side bottom-left Coach Trev (`+183px` clear below `#brand-plate`), right-wing docked `Pub Till` (`+129px` below `.right-stack`) & right-wing docked `3-Beat Aim Panel` (`+109px` below `.right-stack`), hidden touch `.hover-bed`, and tailored landscape 3D camera framing (`z=13.5`) keeping both slates, `D20`, `19/3/17`, and the Pub Records plaque 100% clear.
+
 ### Phase 17 Verification
 - `node sim/smoke-check.mjs`, `node sim/run-matches.mjs --legs 80`, `node sim/run-human-sim.mjs`: PASS (`index.html === oche_light.html`, `93` verified exports from `./src/engine.mjs?v=18`, `240` Qwen3-TTS MP3 clips / `278` wired refs, Practice vs Match pace, proportional wire drain, `1.32×` cap, and Bev Bank assertions all green).
 - Audio spot-check via `read_file`: PASS (`bev_voice_banked.mp3` & `bev_voice_match_call.mp3` both crisp, warm, natural South-East London Bev with zero artifacts).
-- Live Desktop (`1440×900`) & Mobile Portrait (`390×844`) browser QA: PASS (`0` console/page/HTTP errors; verified progressive `30% → 44% → 60% → 78% → 100%` Flow charging + `🍸 ×1` Bev banking, proportional `100% → 91%` 1-miss drain, Level 5 `PRACTICE PACE` with zero nerves, Level 9 `MATCH 501` `🍸 Call Bev (×1) [V]` widening `#aim-h-green` from `18.69% → 24.09%`, and crisp `390×844` mobile layout with visible glowing Flow bar fill and full board + Pub Records plaque clearance above `#aim-gauge-panel`).
+- Live Desktop (`1440×900`), Mobile Portrait (`390×844`) & Phone Landscape (`850×360`) browser QA: PASS (`0` console/page/HTTP errors; verified progressive `30% → 100%` Flow charging + `🍸 ×1` Bev banking, proportional `100% → 91%` 1-miss drain, Level 5 `PRACTICE PACE`, Level 9 `MATCH 501` `🍸 Call Bev` widening `#aim-h-green` `18.69% → 24.09%`, crisp `390×844` portrait clearance, and zero-overlap `850×360` landscape layout across both `Pub Till` + Trev and `Match 501` Aim Panel views).
 
 ### Phase 13 Verification
 - `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `86` verified exports from `./src/engine.mjs?v=15`, **225 Qwen3-TTS MP3 clips / 253 wired refs**, all 17 `KEV_BOARD_DEMOS` beds/clipIds/monotonic beats & `@yourdarts` accuracy guards verified).
