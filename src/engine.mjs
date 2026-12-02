@@ -2841,24 +2841,24 @@ const PIP_ACT_META = {
     { act: 3, tag: 'PART 3/3 · LIVE 260 COUNTDOWN', short: 'Full Countdown Rhythm', focus: 'Full throw-and-chalk speed before Pub Trial' },
   ],
   LEVEL_5: [
-    { act: 1, tag: 'ACT 1/3 · CORE FORMULAS', short: 'D20, D16 (−2) & D18 (+4)', focus: 'Last-digit setups + lower/upper-half split' },
-    { act: 2, tag: 'ACT 2/3 · PUB PLAYBOOK', short: '50 Playbook, 46/48 & Aim High', focus: 'T10 D10, 10/6 & 16/8 wedges + Bull bust traps' },
-    { act: 3, tag: 'ACT 3/3 · ALL DOUBLES', short: 'D14/D4 (+2), D12 (+6) & Cold Mix', focus: 'All below-60 setups cold before Trial' },
+    { act: 1, tag: 'PART 1/3 · CORE FORMULAS', short: 'D20, D16 (−2) & D18 (+4)', focus: 'Last-digit setups + lower/upper-half split' },
+    { act: 2, tag: 'PART 2/3 · 50 PLAYBOOK & WEDGES', short: '50 Playbook, 46/48 & Aim High', focus: 'T10 D10, 10/6 & 16/8 wedges + Bull bust traps' },
+    { act: 3, tag: 'PART 3/3 · ALL BELOW-60', short: 'D14/D4 (+2), D12 (+6) & Cold Mix', focus: 'All below-60 setups cold before Trial' },
   ],
   LEVEL_6: [
-    { act: 1, tag: 'ACT 1/3 · RED 5 & RULE 25', short: '5 Red Outlaws + 60s FDIs', focus: '73/81/83/86/93 first + Rule of 25 (T+D=25)' },
-    { act: 2, tag: 'ACT 2/3 · RULES 30 & 35', short: '70s (Comp-10) & 80s FDIs', focus: 'Rule of 30 / 10−d + Rule of 35 + 95 FDI' },
-    { act: 3, tag: 'ACT 3/3 · GOLDEN 44 MIX', short: 'Green Quick Wins & Full 44', focus: 'Say-60, Bull Staircase & full Golden 44 cold' },
+    { act: 1, tag: 'PART 1/3 · RULE 25 → RED 5', short: '60s FDIs First, Then 5 Red Outlaws', focus: 'Rule of 25 (T+D=25) first, then 73/81/83/86/93' },
+    { act: 2, tag: 'PART 2/3 · RULES 30 & 35', short: '70s (Comp-10) & 80s FDIs', focus: 'Rule of 30 / 10−d + Rule of 35 + 95 FDI' },
+    { act: 3, tag: 'PART 3/3 · GOLDEN 44 MIX', short: 'Green Quick Wins & Full 44', focus: 'Say-60, Bull Staircase & full Golden 44 cold' },
   ],
   LEVEL_7: [
-    { act: 1, tag: 'ACT 1/3 · MISS RULE', short: '−20 Add-Back & 90–95 Bull/25', focus: 'Instant single-miss leaves & center-board math' },
-    { act: 2, tag: 'ACT 2/3 · +40 & +43', short: 'Rule of 40 & Rule of 43', focus: 'Drop the 1: T20 (+40, incl. 101–119) & T19 (+43)' },
-    { act: 3, tag: 'ACT 3/3 · TWO-T19 & 170', short: 'Two-T19 (−14) & T18 Starts', focus: '114/−14 double finder, 122/128 & full 101–170' },
+    { act: 1, tag: 'PART 1/3 · THE MISS RULE', short: '−20 Add-Back & 90–95 Bull/25', focus: 'Instant single-miss leaves & center-board math' },
+    { act: 2, tag: 'PART 2/3 · +40 & +43 BRIDGES', short: 'Rule of 40 & Rule of 43', focus: 'Drop the 1: T20 (+40) & T19 (+43) into Golden 44' },
+    { act: 3, tag: 'PART 3/3 · TWO-T19 & 170', short: 'Two-T19 (−14) & T18 Starts', focus: '114/−14 double finder, 122/128 & full 101–170' },
   ],
   LEVEL_8: [
-    { act: 1, tag: 'ACT 1/3 · DARTS IN HAND', short: 'Sod\'s Law & <70 Safety', focus: '1-dart T10 hub, <70 rule & 76/64 bottom-wire' },
-    { act: 2, tag: 'ACT 2/3 · SPLASH TRAPS', short: '5-Treble Audits (101–129)', focus: 'Check both wire neighbors on 101–109 & 119–129' },
-    { act: 3, tag: 'ACT 3/3 · BOGEY WARFARE', short: '7 Bogeys & Teen Covers', focus: '147 snooker trick + 220s/260s/300s (no 25 on *8!)' },
+    { act: 1, tag: 'PART 1/3 · SOD\'S LAW', short: '1-Dart T10 Hub & <70 Safety', focus: '1-dart T10 hub, <70 rule & 76/64 bottom-wire' },
+    { act: 2, tag: 'PART 2/3 · 5-TREBLE AUDITS', short: 'Splash Traps (101–129)', focus: 'Check both wire neighbors on 101–109 & 119–129' },
+    { act: 3, tag: 'PART 3/3 · BOGEY WARFARE', short: '7 Bogeys & Teen Covers', focus: '147 snooker trick + 220s/260s/300s (no 25 on *8!)' },
   ],
 };
 

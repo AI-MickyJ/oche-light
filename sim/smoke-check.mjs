@@ -566,7 +566,12 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=23'), 'Audio/module cache-buster must be bumped to ?v=23');
+  assert(allAppSource.includes('?v=24'), 'Audio/module cache-buster must be bumped to ?v=24');
+  assert(allAppSource.includes('STAGE_STEPUP_CALLS') && allAppSource.includes('function announceSubStageStepUp('), 'Stage 1.3 unified Level 3-8 step-up announcements must be wired');
+  assert(allAppSource.includes('function launchQuickMatch(') && allAppSource.includes('getPubPaceGrade') && allAppSource.includes('playZoneSurge') && allAppSource.includes('playStumperConquered'), 'Stage 1.3 mid-career 301 payoff, Pub Speedometer, Zone Surge & Stumper Conquered hooks must be wired');
+  for (const stepCid of ['kev_l3_step_throw', 'kev_l4_step_throw', 'kev_l4_step_flow', 'kev_l5_step_playbook', 'kev_l5_step_all', 'kev_l6_step_reds', 'kev_l6_step_3035', 'kev_l6_step_full', 'kev_l7_step_bridges', 'kev_l7_step_two19', 'kev_l8_step_audit', 'kev_l8_step_bogey']) {
+    assert(stepCid in voiceManifest.clips, `Stage 1.3 Kev step-up clip "${stepCid}" missing from manifest`);
+  }
   assert(idxHtml.includes('id="visit-dart-pills"'), 'Missing #visit-dart-pills landed dart readability strip');
   const fanned2T19 = engine.layoutVisitDartCoords(['T19', 'T19', 'D19']);
   assert(fanned2T19.length === 3 && Math.hypot(fanned2T19[0].x - fanned2T19[1].x, fanned2T19[0].y - fanned2T19[1].y) >= 0.12, 'layoutVisitDartCoords must visibly separate 2x T19 darts (>=0.12 units apart)');

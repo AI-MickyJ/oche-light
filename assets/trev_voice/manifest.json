@@ -1464,6 +1464,78 @@
       "speaker": "kev",
       "bytes": 69932,
       "text": "Proper Croupier now! Time for full three-dart pub visits in one clean call \u2014 keep an eye on the dart strip and double-hit badges!"
+    },
+    "kev_l3_step_throw": {
+      "file": "kev_l3_step_throw.mp3",
+      "speaker": "kev",
+      "bytes": 39788,
+      "text": "Anchors nailed! Now grab your darts \u2014 throw three yourself at twenty and add up your own visit!"
+    },
+    "kev_l4_step_throw": {
+      "file": "kev_l4_step_throw.mp3",
+      "speaker": "kev",
+      "bytes": 74348,
+      "text": "You've cracked the three-part hundred hop! Now grab your darts \u2014 throw three yourself and chalk your own score off 301!"
+    },
+    "kev_l4_step_flow": {
+      "file": "kev_l4_step_flow.mp3",
+      "speaker": "kev",
+      "bytes": 63212,
+      "text": "Proper pub rhythm now! Full 260 countdown at match pace \u2014 nail these last two visits and you're ready for your Trial!"
+    },
+    "kev_l5_step_playbook": {
+      "file": "kev_l5_step_playbook.mp3",
+      "speaker": "kev",
+      "bytes": 81260,
+      "text": "Spot on with your favourite double! Now let's step up to the 50 Playbook and the 46 and 48 safe wedges \u2014 aim high on the wire so both singles leave a clean double!"
+    },
+    "kev_l5_step_all": {
+      "file": "kev_l5_step_all.mp3",
+      "speaker": "kev",
+      "bytes": 61676,
+      "text": "Proper double smith now! Full Below-60 mix \u2014 including D14, D12, and D4 setups cold!"
+    },
+    "kev_l6_step_reds": {
+      "file": "kev_l6_step_reds.mp3",
+      "speaker": "kev",
+      "bytes": 83948,
+      "text": "Rule of 25 locked in! Now meet the five Red Outlaws \u2014 73, 81, 83, 86, and 93 \u2014 the only five pattern-breakers in the Golden 44!"
+    },
+    "kev_l6_step_3035": {
+      "file": "kev_l6_step_3035.mp3",
+      "speaker": "kev",
+      "bytes": 85868,
+      "text": "Red Outlaws sorted! Now let's climb into the 70s and 80s \u2014 same trick, just add up to 30 for the 70s, and 35 for the 80s!"
+    },
+    "kev_l6_step_full": {
+      "file": "kev_l6_step_full.mp3",
+      "speaker": "kev",
+      "bytes": 67820,
+      "text": "Proper Golden 44 caller now! Time for the full mix \u2014 Green quick wins, Red Outlaws, and every finish from 61 to 100!"
+    },
+    "kev_l7_step_bridges": {
+      "file": "kev_l7_step_bridges.mp3",
+      "speaker": "kev",
+      "bytes": 103724,
+      "text": "Miss Rule sorted! Now let's step up to 101 to 170 finishes \u2014 drop the one and add 40 for Treble 20, or add 43 for Treble 19, straight into your Golden 44!"
+    },
+    "kev_l7_step_two19": {
+      "file": "kev_l7_step_two19.mp3",
+      "speaker": "kev",
+      "bytes": 67244,
+      "text": "Now for the heavy artillery \u2014 Two Treble 19s minus 14, Treble 18 starts, and full Ton-Plus finishes up to the Big Fish!"
+    },
+    "kev_l8_step_audit": {
+      "file": "kev_l8_step_audit.mp3",
+      "speaker": "kev",
+      "bytes": 82604,
+      "text": "Nice work on Sod's Law! Now let's try Five-Treble Splash Audits \u2014 inspect the neighbouring singles on 101 to 109 so a wire slip never traps you on a bogey!"
+    },
+    "kev_l8_step_bogey": {
+      "file": "kev_l8_step_bogey.mp3",
+      "speaker": "kev",
+      "bytes": 73580,
+      "text": "Final pub masterclass \u2014 Bogey Warfare! Spot 179 to 308 and hit the Teen Cover so you always step up on 170 or 160!"
     }
   },
   "cast": {

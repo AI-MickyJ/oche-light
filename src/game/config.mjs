@@ -253,14 +253,13 @@ export const STAGE_BRIEFING_CARDS = {
       &bull; <strong>50 Playbook &amp; Safe Wedges:</strong> <code>50 (2-3d) &rarr; T10 D10</code> · <code>46 &rarr; 10/6 pizza slice</code> · <code>48 &rarr; 16/8 real estate</code> · NEVER aim <code>25</code> on <code>41/45/49</code>!`,
   },
   LEVEL_6: {
-    tag: 'LEVEL 6 · THE GOLDEN 44 & FDIS', title: 'The Golden 44: Red 5 + Rules of 25, 30 (Comp-10) & 35',
-    goal: 'Knock out the 5 patternless Red Outlaws first, then lock in every 60–110 checkout using 25/30/35 FDIs, Complement-to-10 & visual board links!',
-    html: `<strong>5 Red Outlaws (Drill First!):</strong> <code>73 (T19 D8)</code> · <code>81 (T19 D12)</code> · <code>83 (T17 D16)</code> · <code>86 (T18 D16)</code> · <code>93 (T19 D18)</code>.<br/>
-      <strong>Golden 44 FDI Staircase (Last digit + 10 = Treble · No Chalkboard Peek!):</strong>
+    tag: 'LEVEL 6 · THE GOLDEN 44 & FDIS', title: 'The Golden 44: Rule of 25 → 5 Red Outlaws → Rules 30 & 35',
+    goal: 'Lock in the magic Rule of 25 first, then spot the 5 patternless Red Outlaws, then climb into Rules 30 & 35 and the full Golden 44!',
+    html: `<strong>Step-by-Step Golden 44 Staircase (No Chalkboard Peek!):</strong>
       <div class="briefing-grid" style="grid-template-columns:1fr">
-        <div class="b-chip" style="text-align:left"><b>60s (+70): Rule of 25 (T + D = 25)</b> · Single miss ALWAYS leaves <b>50 (Bull)</b>!</div>
-        <div class="b-chip" style="text-align:left"><b>70s: Rule of 30 (T + D = 30) OR "10 &minus; d" + 1</b> · <code>72, 74, 75 (15+15!), 76, 78, 79</code> · Miss <b>60</b></div>
-        <div class="b-chip" style="text-align:left"><b>80s (+90): Rule of 35 (T + D = 35)</b> · <code>85, 87, 89, 90</code> · Miss <b>70</b> · + <code>95 (T15 Bull)</code></div>
+        <div class="b-chip" style="text-align:left"><b>Part 1A · Rule of 25 (60s + 70):</b> Last digit + 10 = Treble, partner adds to <b>25</b> · Miss leaves <b>50 (Bull)</b>!</div>
+        <div class="b-chip" style="text-align:left"><b>Part 1B · 5 Red Outlaws:</b> <code>73 (T19 D8)</code> · <code>81 (T19 D12)</code> · <code>83 (T17 D16)</code> · <code>86 (T18 D16)</code> · <code>93 (T19 D18)</code></div>
+        <div class="b-chip" style="text-align:left"><b>Part 2 · Rules 30 &amp; 35 (70s &amp; 80s):</b> 70s add to <b>30</b> (or <code>10&minus;d</code>) · 80s add to <b>35</b> · + <code>95 (T15 Bull)</code></div>
       </div>`,
   },
   LEVEL_7: {

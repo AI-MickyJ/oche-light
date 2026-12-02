@@ -790,6 +790,17 @@
     border-color: rgba(126, 236, 168, 0.92);
     box-shadow: 0 0 22px rgba(122, 224, 159, 0.48), inset 0 1px 0 rgba(230, 255, 240, 0.32);
   }
+  body.in-zone .prompt-plate {
+    border-color: rgba(255, 226, 140, 0.78);
+    box-shadow:
+      0 8px 30px rgba(0, 0, 0, 0.7),
+      0 0 26px rgba(242, 198, 96, 0.24),
+      inset 0 1px 0 rgba(255, 240, 192, 0.32);
+  }
+  body.in-zone #aim-gauge-panel.open {
+    border-color: rgba(255, 226, 140, 0.86);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.75), 0 0 28px rgba(242, 198, 96, 0.28);
+  }
   .flow-meter-wrap {
     display: inline-flex; align-items: center; gap: 5px;
   }
