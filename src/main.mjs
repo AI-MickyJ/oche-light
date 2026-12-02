@@ -1,0 +1,10624 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+import {
+  SECTORS, SECTOR_INDEX,
+  R_INNER_BULL, R_OUTER_BULL, R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT, R_NUM_RING, R_BOARD_EDGE,
+  ESSENTIAL_TREBLES, BOGEY_NUMBERS, HOT_SECTORS,
+  sectorWeight, getNeighborSectors, bedValue, parseBedCode, bedPretty, bedToXY, xyToBed,
+  sectorNumberXY, xyToSectorNumber,
+  GOLDEN_44, G44_BY_SCORE, FDI_SCORES, getFdiRule,
+  HALVING_CHAINS, BELOW_60_ITEMS, SODS_LAW_ITEMS, TON_PLUS_ITEMS, TON_PLUS_BY_SCORE, BOGEY_ITEMS, MARKING_ITEMS,
+  subtractionShortcut, subtractionMethodInfo, buildSubtractionChunk, buildCroupierSnap, buildVisitCue, slipRecoveryInfo, generatePub3DartVisit, applyPubScatter,
+  aimConfigForDifficulty as engineAimConfigForDifficulty, getScreenSideNeighbors, getScreenAxisLabels, computeAimDrop,
+  multiAxisConfigForDifficulty, evaluateFocusBeat, computeMultiAxisDrop,
+  DEFAULT_MATH_FLOW, computeMathFlowModifier, applyMathFlowToConfig,
+  DEFAULT_FLOW_METER, MAX_BEV_BANK, BEV_STEADY_HAND_BUFF, createDefaultFlowBank, flowStateFromMeter, updateFlowMeter,
+  resolve501Dart, clamp301Dart, audit501Decision, isCheckoutable1Dart,
+  FAV_DOUBLES, preferredDoubleSetup, evaluateBedLie, getWireBiasInfo,
+  buildOchePrepPrompt, BOARD_AUDIT_101_109, GAUNTLET_170_SCORES, build170GauntletStep,
+  getLevelIntroDemo, getPipBandForStage, computeComplexityParMs, DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, computeAdaptiveMultiplier,
+  computeMatchDartNerves, resolveFinishMissStep, TREV_THEATER_LESSONS,
+  BOARD_BASICS_ITEMS, MISS_RULE_ITEMS, RED_OUTLAW_SCORES, GOLDEN_44_VISUAL_LINKS,
+  SECTOR_COMBO_TARGETS, getSectorSpreadMap, generateSectorComboDart, generateSectorComboVisit, computeSectorComboThrowDrop,
+  SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
+  KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
+  TREV_TUTORIAL_STEPS,
+} from './engine.mjs?v=19';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit } from './bots.mjs?v=19';
+import {
+  STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
+  DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
+  getDartSetSpec as _getDartSetSpec,
+} from './game/config.mjs?v=19';
+import { MasteryEngine, mastery, bindMasteryHooks } from './game/mastery.mjs?v=19';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=19';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=19';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=19';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=19';
+import {
+  makeSisalBoardTextures, makeWoodTexture, makeBrickTexture, makePubGlassTexture,
+  getFlightPatternTexture, makeSpongeTexture,
+  CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
+} from './render/textures.mjs?v=19';
+import { createDartRig } from './render/dart-rig.mjs?v=19';
+
+function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
+  return _getDartSetSpec(id);
+}
+
+/* ============================================================================
+   4. THREE.JS MOODY PUB DIORAMA + DEPTH TILT-SHIFT & LIGHT BAYER DITHER
+   ============================================================================ */
+const canvas = document.getElementById('stage-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x110c09);
+scene.fog = new THREE.FogExp2(0x110c09, 0.036);
+
+const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.4, 38);
+const BASE_CAM = new THREE.Vector3(0.92, 0.44, 10.65);
+const BASE_LOOK = new THREE.Vector3(0.86, 0.16, 0);
+camera.position.copy(BASE_CAM);
+camera.lookAt(BASE_LOOK);
+
+// Post-processing RenderTarget at full DPR-aware crisp resolution + DepthTexture for subtle diorama tilt-shift
+const RT_SCALE = 1.0;
+function createPostTarget(w, h) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rw = Math.max(640, Math.floor(w * dpr * RT_SCALE));
+  const rh = Math.max(400, Math.floor(h * dpr * RT_SCALE));
+  const depthTex = new THREE.DepthTexture(rw, rh);
+  depthTex.type = THREE.UnsignedIntType;
+  const rt = new THREE.WebGLRenderTarget(rw, rh, {
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    format: THREE.RGBAFormat,
+    depthBuffer: true,
+    depthTexture: depthTex,
+  });
+  return rt;
+}
+let postRT = createPostTarget(window.innerWidth, window.innerHeight);
+
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postMat = new THREE.ShaderMaterial({
+  uniforms: {
+    tDiffuse: { value: postRT.texture },
+    tDepth: { value: postRT.depthTexture },
+    uResolution: { value: new THREE.Vector2(postRT.width, postRT.height) },
+    uNear: { value: camera.near },
+    uFar: { value: camera.far },
+    uFocusDepth: { value: 8.75 },
+    uTime: { value: 0 },
+    uFlowBoost: { value: 0 },
+    uTension: { value: 0 },
+    uRattled: { value: 0 },
+    uNervePulse: { value: 0 },
+    uNerveCalm: { value: 0 },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    uniform sampler2D tDiffuse;
+    uniform sampler2D tDepth;
+    uniform vec2 uResolution;
+    uniform float uNear;
+    uniform float uFar;
+    uniform float uFocusDepth;
+    uniform float uTime;
+    uniform float uFlowBoost;
+    uniform float uTension;
+    uniform float uRattled;
+    uniform float uNervePulse;
+    uniform float uNerveCalm;
+    varying vec2 vUv;
+
+    float linearizeDepth(float d) {
+      float z = d * 2.0 - 1.0;
+      return (2.0 * uNear * uFar) / (uFar + uNear - z * (uFar - uNear));
+    }
+
+    float bayer4(vec2 p) {
+      vec2 m = mod(floor(p), 4.0);
+      int idx = int(m.x) + int(m.y) * 4;
+      float v = 0.0;
+      if (idx == 0) v = 0.0; else if (idx == 1) v = 8.0; else if (idx == 2) v = 2.0; else if (idx == 3) v = 10.0;
+      else if (idx == 4) v = 12.0; else if (idx == 5) v = 4.0; else if (idx == 6) v = 14.0; else if (idx == 7) v = 6.0;
+      else if (idx == 8) v = 3.0; else if (idx == 9) v = 11.0; else if (idx == 10) v = 1.0; else if (idx == 11) v = 9.0;
+      else if (idx == 12) v = 15.0; else if (idx == 13) v = 7.0; else if (idx == 14) v = 13.0; else v = 5.0;
+      return (v + 0.5) / 16.0 - 0.5;
+    }
+
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+
+    void main() {
+      vec2 texel = 1.0 / uResolution;
+      float rawD = texture2D(tDepth, vUv).r;
+      float linD = linearizeDepth(rawD);
+      // Crisp focal plane across the entire dartboard, protruding 3D dart flights & slate chalkboard; subtle blur only on far background/extreme margins
+      float depthDiff = abs(linD - uFocusDepth);
+      float depthBlur = smoothstep(2.15, 5.4, depthDiff);
+      float vertTilt = smoothstep(0.45, 0.53, abs(vUv.y - 0.50));
+      float coc = clamp(depthBlur * 0.90 + vertTilt * 0.65, 0.0, 1.0) * 1.35;
+
+      vec3 col;
+      if (coc < 0.14) {
+        // Gentle unsharp clarity pass on the sharp focal band (keeps sisal, wires, numerals & chalk razor-crisp!)
+        vec3 c0 = texture2D(tDiffuse, vUv).rgb;
+        vec3 avg = (
+          texture2D(tDiffuse, vUv + vec2( texel.x, 0.0)).rgb +
+          texture2D(tDiffuse, vUv + vec2(-texel.x, 0.0)).rgb +
+          texture2D(tDiffuse, vUv + vec2(0.0,  texel.y)).rgb +
+          texture2D(tDiffuse, vUv + vec2(0.0, -texel.y)).rgb
+        ) * 0.25;
+        col = clamp(c0 + (c0 - avg) * 0.28, 0.0, 1.0);
+      } else {
+        col = texture2D(tDiffuse, vUv).rgb * 0.24;
+        float r1 = coc * 0.65;
+        float r2 = coc * 1.25;
+        col += texture2D(tDiffuse, vUv + vec2( r1,  0.0) * texel).rgb * 0.10;
+        col += texture2D(tDiffuse, vUv + vec2(-r1,  0.0) * texel).rgb * 0.10;
+        col += texture2D(tDiffuse, vUv + vec2( 0.0,  r1) * texel).rgb * 0.10;
+        col += texture2D(tDiffuse, vUv + vec2( 0.0, -r1) * texel).rgb * 0.10;
+        col += texture2D(tDiffuse, vUv + vec2( r2,  r2) * 0.707 * texel).rgb * 0.09;
+        col += texture2D(tDiffuse, vUv + vec2(-r2,  r2) * 0.707 * texel).rgb * 0.09;
+        col += texture2D(tDiffuse, vUv + vec2( r2, -r2) * 0.707 * texel).rgb * 0.09;
+        col += texture2D(tDiffuse, vUv + vec2(-r2, -r2) * 0.707 * texel).rgb * 0.09;
+      }
+
+      // Warm 2700K East End pub tungsten / mahogany-bottle split-tone (shifts subtly cool slate-blue if Rattled!)
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 pubShadow = vec3(0.95, 0.92, 0.90);
+      vec3 rattledShadow = vec3(0.84, 0.94, 1.15);
+      vec3 shadowTint = mix(pubShadow, rattledShadow, uRattled);
+      vec3 warmTint = vec3(
+        1.04 + uFlowBoost * 0.04 + uTension * 0.03,
+        1.01 + uFlowBoost * 0.015,
+        0.95 - uFlowBoost * 0.02 - uTension * 0.015
+      );
+      col *= mix(shadowTint, warmTint, smoothstep(0.05, 0.52, lum));
+
+      // Subtle golden Flow radiance halo around the board when hot!
+      vec2 vc = vUv - 0.5;
+      if (uFlowBoost > 0.01) {
+        float halo = exp(-dot(vc * vec2(1.15, 1.05), vc * vec2(1.15, 1.05)) * 4.8);
+        col += vec3(0.048, 0.030, 0.007) * uFlowBoost * halo;
+      }
+
+      // Ultra-refined ordered Bayer dither ONLY in deep shadow falloff (zero grain/screen-door on lit board & chalk!)
+      float ditherAmt = smoothstep(0.34, 0.03, lum) * 0.38;
+      float levels = 38.0;
+      float b = bayer4(gl_FragCoord.xy);
+      vec3 quantized = floor(col * levels + b * 0.85 + 0.5) / levels;
+      col = mix(col, quantized, ditherAmt);
+
+      // Reactive cinema vignette + live heartbeat tunnel-vision pulse on Match Darts (eases open on Deep Breath [S]!)
+      float r2 = dot(vc * vec2(1.08, 1.04), vc * vec2(1.08, 1.04));
+      float vigAmt = 0.66 + uTension * 0.44 + uNervePulse * 0.52 - uFlowBoost * 0.07;
+      float vig = 1.0 - r2 * vigAmt;
+      col *= clamp(vig, 0.30, 1.03);
+      if (uNervePulse > 0.01) {
+        float edgeMask = smoothstep(0.14, 0.46, r2);
+        col += vec3(0.14, 0.015, 0.01) * uNervePulse * edgeMask;
+      }
+      if (uNerveCalm > 0.01) {
+        float calmHalo = smoothstep(0.18, 0.48, r2);
+        col += vec3(0.015, 0.09, 0.045) * uNerveCalm * calmHalo;
+      }
+
+      // Whisper-subtle analog pub film grain
+      float grain = (hash12(gl_FragCoord.xy + fract(uTime * 17.3) * 100.0) - 0.5) * 0.011;
+      col = clamp(col + grain, 0.0, 1.0);
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+  depthWrite: false,
+  depthTest: false,
+});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+
+// Live 2x Retina Hand-Chalked Welsh Slate Canvases on BOTH Cabinet Doors:
+// Left Door = Instructions & Method Guide Slate · Right Door = Live Score & Progress Slate
+const chalkCanvas = document.createElement('canvas');
+chalkCanvas.width = 1024; chalkCanvas.height = 1536;
+const chalkCtx = chalkCanvas.getContext('2d');
+const chalkTex = new THREE.CanvasTexture(chalkCanvas);
+chalkTex.colorSpace = THREE.SRGBColorSpace;
+chalkTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+const leftChalkCanvas = document.createElement('canvas');
+leftChalkCanvas.width = 1024; leftChalkCanvas.height = 1536;
+const leftChalkCtx = leftChalkCanvas.getContext('2d');
+const leftChalkTex = new THREE.CanvasTexture(leftChalkCanvas);
+leftChalkTex.colorSpace = THREE.SRGBColorSpace;
+leftChalkTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+let lastChalkDraw = null;
+let lastLeftSlateDraw = null;
+
+// Left Cabinet Door: Plain-English Instructions, Strategy & Method Slate (kept cleanly in upper 70% above Coach Trev!)
+function isTouchInputMode() {
+  if (typeof state !== 'undefined' && typeof state.isTouch === 'boolean') return state.isTouch;
+  return document.body.classList.contains('input-touch');
+}
+
+function kbHint(key) {
+  return isTouchInputMode() ? '' : ` [${key}]`;
+}
+
+function adaptCopyForInput(raw) {
+  if (typeof raw !== 'string' || !raw) return raw;
+  let s = raw;
+  if (isTouchInputMode()) {
+    s = s.replace(/\b(Click|click|Tap|tap)\s+or\s+press\s+\[?Space\]?\b/g, (m, v) => (v[0] === v[0].toUpperCase() ? 'Tap' : 'tap'));
+    s = s.replace(/\b(Press|press)\s+\[?Space\]?\s+or\s+(click|tap)\b/g, (m, v) => (v[0] === v[0].toUpperCase() ? 'Tap' : 'tap'));
+    s = s.replace(/\bPress\s+\[?Space\]?\s+after\s+each\s+dart\b/gi, 'Tap the re-aim pill after each dart');
+    s = s.replace(/\bPress\s+\[?Space\]?\s+between\s+darts\b/gi, 'Tap the re-aim pill between darts');
+    s = s.replace(/\bPress\s+\[?Space\]?\s+to\s+lock\b/gi, 'Tap the re-aim pill to lock');
+    s = s.replace(/\bPress\s+\[?Tab\]?\s*\(Snap Pair\)\s*to\b/gi, 'Tap Snap Pair to');
+    s = s.replace(/\b(Press|press)\s+\[?Tab\]?(\s+anytime)?\s+to\b/g, (m, v) => (v[0] === v[0].toUpperCase() ? 'Tap assist to' : 'tap assist to'));
+    s = s.replace(/\(\s*(?:or\s+)?press\s+\[?Tab\]?\s+to\s+([^)]+)\)/gi, '(or tap assist to $1)');
+    s = s.replace(/\(\s*\[?Tab\]?\s+to\s+([^)]+)\)/gi, '(tap assist to $1)');
+    s = s.replace(/\s*\(\[?Tab\]?\)/gi, '');
+    s = s.replace(/\bpress\s+Cue\s+\[H\]/gi, 'tap Cue');
+    s = s.replace(/\btap\s+Rules\s+\[R\]/gi, 'tap Rules');
+    s = s.replace(/\s*·\s*Esc\s+to\s+play\b/gi, ' · Tap Play when done');
+    s = s.replace(/\bor\s+Play\s+\[Esc\]/gi, 'or tap Play');
+    s = s.replace(/\bClick\s+keys\s+on\s+the\s+3×4\s+Pub\s+Till\s+OR\s+use\s+keyboard\s+digits\b/gi, 'Tap digits on the 3×4 Pub Till below');
+    s = s.replace(/\bpress\s+CALL\s+or\s+Enter\b/gi, 'tap CALL');
+    s = s.replace(/\bpress\s+CALL\b/gi, 'tap CALL');
+    s = s.replace(/\bType\s+score…/g, 'Tap digits…');
+    s = s.replace(/\bType\s+(total|value|remaining|your|the|\d+|D\d+|T\d+)/g, 'Tap $1');
+    s = s.replace(/\bEnter\s+the\s+value\s+of\b/g, 'Tap the value of');
+    s = s.replace(/\bTap\s+Bias\s+\[B\]/g, 'Tap Bias');
+    s = s.replace(/\bHit\s+Deep\s+Breath\s+\[S\]/g, 'Tap Deep Breath');
+    s = s.replace(/\bHit\s+Call\s+Bev\s+\[V\]/g, 'Tap Call Bev');
+    s = s.replace(/\s*\[(?:Esc|Space|Tab|S|V|B|H|R|N|L)\]/g, '');
+    s = s.replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap');
+    s = s.replace(/\s{2,}/g, ' ').trim();
+  } else {
+    s = s.replace(/\bTap\s+the\s+3D\s+board\b/g, 'Click the 3D board');
+    s = s.replace(/\bTap\s+(Double|Treble|Single|D\d+|T\d+|S\d+|BULL|25)\b/g, 'Click $1');
+    s = s.replace(/\btap\s+(Double|Treble|Single|D\d+|T\d+|S\d+|BULL|25)\b/g, 'click $1');
+  }
+  return s;
+}
+
+function renderLeftSlate({ header = "COACH'S GUIDE", big = '', sub = '', lines = [], footer = '' }) {
+  lastLeftSlateDraw = { header, big, sub, lines, footer };
+  sub = adaptCopyForInput(sub);
+  footer = adaptCopyForInput(footer);
+  lines = (lines || []).map(entry => typeof entry === 'string'
+    ? adaptCopyForInput(entry)
+    : { ...entry, text: adaptCopyForInput(entry.text) }
+  );
+  const ctx = leftChalkCtx;
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  drawSlateBackdrop(ctx);
+
+  // Double-ruled brass/chalk frame
+  ctx.strokeStyle = 'rgba(236, 224, 196, 0.34)';
+  ctx.lineWidth = 2.6;
+  ctx.strokeRect(18, 18, 476, 732);
+  ctx.strokeStyle = 'rgba(218, 178, 102, 0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(25, 25, 462, 718);
+
+  // Header
+  ctx.font = `700 23px ${SLATE_SERIF}`;
+  ctx.textAlign = 'center';
+  drawChalkText(ctx, String(header).toUpperCase(), 256, 66, '#f3d28b', 0.2);
+
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(42, 84); ctx.lineTo(470, 84); ctx.stroke();
+
+  let y = 136;
+  if (big) {
+    const bigStr = String(big);
+    ctx.font = bigStr.length > 7 ? `700 56px ${CHALK_FONT}` : `700 84px ${CHALK_FONT}`;
+    drawChalkText(ctx, bigStr, 256, y + 18, '#faf3e2', 0.26);
+    y += 52;
+  }
+
+  if (sub) {
+    ctx.font = `700 28px ${CHALK_FONT}`;
+    const subLines = wrapText(ctx, sub, 434);
+    subLines.slice(0, 2).forEach((ln) => {
+      drawChalkText(ctx, ln, 256, y + 8, '#ebd093', 0.22);
+      y += 32;
+    });
+  }
+
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.22)';
+  ctx.beginPath(); ctx.moveTo(42, y + 4); ctx.lineTo(470, y + 4); ctx.stroke();
+  y += 40;
+
+  // Plain-English bullet steps & coaching tips (stop cleanly above y=525 so Coach Trev never overlaps a word!)
+  ctx.textAlign = 'left';
+  for (const entry of lines.slice(0, 6)) {
+    const isWarn = typeof entry === 'object' && entry.kind === 'warn';
+    const isGood = typeof entry === 'object' && entry.kind === 'ok';
+    const txt = typeof entry === 'string' ? entry : entry.text;
+    const col = isWarn ? '#f6bbb4' : isGood ? '#c5f4d4' : '#f4eee0';
+    ctx.font = `600 28px ${CHALK_FONT}`;
+    const wrapped = wrapText(ctx, txt, 426);
+    for (const wln of wrapped) {
+      if (y > 516) break;
+      drawChalkText(ctx, wln, 42, y, col, 0.2);
+      y += 33;
+    }
+    y += 8;
+  }
+
+  if (footer && y <= 538) {
+    ctx.textAlign = 'center';
+    ctx.font = `600 17px ${SLATE_MONO}`;
+    drawChalkText(ctx, footer.slice(0, 38), 256, 540, 'rgba(196, 222, 242, 0.88)', 0.16);
+  }
+  ctx.restore();
+  leftChalkTex.needsUpdate = true;
+}
+
+function renderRightTutorialSlate({ header = 'RIGHT CABINET SLATE', big = 'SCOREBOARD', sub = '', lines = [] } = {}) {
+  const ctx = chalkCtx;
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  drawSlateBackdrop(ctx);
+  ctx.strokeStyle = 'rgba(248, 212, 128, 0.56)';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(18, 18, 476, 732);
+  ctx.strokeStyle = 'rgba(236, 224, 196, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(25, 25, 462, 718);
+  ctx.font = `700 22px ${SLATE_SERIF}`;
+  ctx.textAlign = 'center';
+  drawChalkText(ctx, header, 256, 66, '#f6d992', 0.2);
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(40, 84); ctx.lineTo(472, 84); ctx.stroke();
+  ctx.font = `700 54px ${CHALK_FONT}`;
+  drawChalkText(ctx, String(big), 256, 168, '#faf3e2', 0.24);
+  if (sub) {
+    ctx.font = `600 22px ${CHALK_FONT}`;
+    drawChalkText(ctx, sub, 256, 214, '#e5cf99', 0.16);
+  }
+  ctx.textAlign = 'left';
+  ctx.font = `600 25px ${CHALK_FONT}`;
+  let y = 278;
+  for (const ln of lines) {
+    drawChalkText(ctx, ln, 42, y, '#efe7d2', 0.16);
+    y += 42;
+  }
+  ctx.restore();
+  chalkTex.needsUpdate = true;
+}
+
+// Right Cabinet Door (Drill & Progress Mode): Live Scoreboard, 8 Hand-Chalked Brass Pips, Streak & Recent Shots!
+function renderProgressSlate() {
+  lastChalkDraw = { fn: 'progress', args: {} };
+  const ctx = chalkCtx;
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  drawSlateBackdrop(ctx);
+
+  // Double-ruled brass/chalk frame
+  ctx.strokeStyle = 'rgba(236, 224, 196, 0.36)';
+  ctx.lineWidth = 2.6;
+  ctx.strokeRect(18, 18, 476, 732);
+  ctx.strokeStyle = 'rgba(218, 178, 102, 0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(25, 25, 462, 718);
+
+  const st = (typeof STAGES !== 'undefined' && typeof state !== 'undefined')
+    ? STAGES.find(s => s.id === state.stage)
+    : null;
+  const isTrial = typeof state !== 'undefined' && state.inTrial;
+  const isCal = typeof state !== 'undefined' && state.stage === 'CALIBRATION';
+  const isG170 = typeof state !== 'undefined' && state.stage === 'LEVEL_7' && state.gauntlet170Mode;
+  const hdr = isTrial ? 'PUB TRIAL SCORE'
+    : isCal ? 'PLACEMENT CHECK'
+    : isG170 ? '170 DOWN GAUNTLET'
+    : (st ? st.short.toUpperCase() : 'YOUR SCOREBOARD');
+
+  ctx.font = `700 22px ${SLATE_SERIF}`;
+  ctx.textAlign = 'center';
+  drawChalkText(ctx, hdr, 256, 64, '#f3d28b', 0.2);
+
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(40, 82); ctx.lineTo(472, 82); ctx.stroke();
+
+  const hasData = typeof mastery !== 'undefined' && typeof state !== 'undefined';
+  const pips = hasData ? mastery.getPips(state.stage) : 0;
+  const stars = hasData ? mastery.getStars(state.stage) : 0;
+  const streak = hasData ? (mastery.data.streak || 0) : 0;
+  const mult = hasData ? mastery.flowMultiplier() : 1;
+  const avgMs = hasData ? mastery.avgMs() : 0;
+  const rk = hasData ? mastery.getRank() : { cur: { title: 'Pub Regular' } };
+
+  // Hand-Chalked Progress Bar (8 Brass Pips OR Trial Shots OR 170-Down Progress)
+  if (isTrial) {
+    ctx.font = `700 58px ${CHALK_FONT}`;
+    drawChalkText(ctx, `${state.trialStep} / ${state.trialTotal}`, 256, 152, '#a5f0be', 0.26);
+    ctx.font = `600 15px ${SLATE_MONO}`;
+    drawChalkText(ctx, `HINTS OFF · ${Math.max(0, 2 - state.trialFails)} SLIP LEFT`, 256, 186, '#ebd093', 0.16);
+  } else if (isCal) {
+    ctx.font = `700 56px ${CHALK_FONT}`;
+    drawChalkText(ctx, `${Math.min(12, state.calibIndex)} / 12`, 256, 152, '#faf3e2', 0.26);
+    ctx.font = `600 15px ${SLATE_MONO}`;
+    drawChalkText(ctx, `CLEAN: ${state.calibStats.ok}/${state.calibStats.total}`, 256, 186, '#ebd093', 0.16);
+  } else if (isG170) {
+    const curScore = GAUNTLET_170_SCORES[state.gauntlet170Idx % GAUNTLET_170_SCORES.length];
+    ctx.font = `700 62px ${CHALK_FONT}`;
+    drawChalkText(ctx, `${curScore}  (#${state.gauntlet170Idx + 1}/34)`, 256, 152, '#ffe49e', 0.26);
+    ctx.font = `600 15px ${SLATE_MONO}`;
+    const best = mastery.data.gauntlet170Best || 0;
+    drawChalkText(ctx, `STREAK ${state.gauntlet170Streak} · BEST ${best}/34`, 256, 186, '#a5f0be', 0.16);
+  } else {
+    // Draw 8 tactile brass progress pips right on the Welsh slate!
+    const totalPips = typeof PRACTICE_PIPS_NEEDED !== 'undefined' ? PRACTICE_PIPS_NEEDED : 8;
+    const startX = 256 - ((totalPips - 1) * 44) / 2;
+    for (let i = 0; i < totalPips; i++) {
+      const cx = startX + i * 44;
+      const cy = 132;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      if (i < pips) {
+        ctx.fillStyle = '#f2cf7e';
+        ctx.fill();
+        ctx.strokeStyle = '#fff5d4';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(236, 224, 196, 0.44)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+    }
+    ctx.font = `700 15px ${SLATE_MONO}`;
+    const isWeak = hasData && state.weakSpotMode;
+    const isIntro = hasData && state.inIntroDemo;
+    const band = (hasData && !isWeak && !isIntro) ? getPipBandForStage(state.stage, pips) : null;
+    const pipLbl = isIntro
+      ? 'CHALK-TALK · UNTIMED DEMO'
+      : isWeak
+        ? 'WEAK-SPOT WARM-UP DRILL'
+        : stars > 0
+          ? `${formatStars(stars)}  ·  ${pips}/${totalPips} PIPS`
+          : pips >= totalPips
+            ? '8/8 READY — TAKE PUB TRIAL!'
+            : `${band ? band.tag : `${pips}/${totalPips} PIPS`}`;
+    drawChalkText(ctx, pipLbl, 256, 174, isIntro || isWeak || pips >= totalPips || stars > 0 ? '#a5f0be' : '#f3d28b', 0.18);
+    if (band && pips < totalPips && !isIntro && !isWeak) {
+      ctx.font = `600 12.5px ${SLATE_MONO}`;
+      drawChalkText(ctx, band.short.toUpperCase().slice(0, 34), 256, 195, 'rgba(236, 224, 196, 0.72)', 0.14);
+    }
+  }
+
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.24)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(40, 204); ctx.lineTo(472, 204); ctx.stroke();
+
+  // Live Score & Speed Stats Box
+  ctx.font = `600 13px ${SLATE_MONO}`;
+  ctx.fillStyle = 'rgba(236, 226, 204, 0.56)';
+  ctx.fillText('STREAK', 112, 232);
+  ctx.fillText('AVG SPEED', 256, 232);
+  ctx.fillText('SESSION', 400, 232);
+
+  ctx.font = `700 42px ${CHALK_FONT}`;
+  drawChalkText(ctx, mult >= 2 ? `${streak} (×${mult})` : String(streak), 112, 278, mult >= 2 ? '#ffe394' : '#faf3e2', 0.24);
+  drawChalkText(ctx, avgMs ? `${(avgMs / 1000).toFixed(1)}s` : '—', 256, 278, '#faf3e2', 0.24);
+  const sOk = hasData ? (state.sessionOk || 0) : 0;
+  const sTot = hasData ? (state.sessionTotal || 0) : 0;
+  drawChalkText(ctx, sTot ? `${sOk}/${sTot}` : '0/0', 400, 278, '#a5f0be', 0.24);
+
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.24)';
+  ctx.beginPath(); ctx.moveTo(40, 302); ctx.lineTo(472, 302); ctx.stroke();
+
+  // Recent Chalked Shots Tally Log
+  ctx.textAlign = 'center';
+  ctx.font = `700 14px ${SLATE_MONO}`;
+  drawChalkText(ctx, 'RECENT SHOTS', 256, 332, '#ebd093', 0.16);
+
+  const log = (hasData && Array.isArray(state.sessionLog)) ? state.sessionLog : [];
+  ctx.textAlign = 'left';
+  let y = 376;
+  if (!log.length) {
+    ctx.textAlign = 'center';
+    ctx.font = `600 28px ${CHALK_FONT}`;
+    drawChalkText(ctx, 'Step up & chalk yer first shot!', 256, 430, 'rgba(236, 226, 204, 0.52)', 0.16);
+  } else {
+    for (const item of log.slice(-6).reverse()) {
+      if (y > 642) break;
+      const col = item.ok ? '#b5f4ca' : '#f6aba4';
+      const mark = item.ok ? '✓' : '✗';
+      ctx.font = `700 28px ${CHALK_FONT}`;
+      const rawLine = `${mark} ${item.label}`;
+      let dispLine = rawLine;
+      if (rawLine.length > 29) {
+        const eqIdx = rawLine.lastIndexOf(' = ');
+        if (eqIdx > 0) {
+          const suffix = rawLine.slice(eqIdx);
+          dispLine = rawLine.slice(0, Math.max(10, 28 - suffix.length)) + '…' + suffix;
+        } else {
+          dispLine = rawLine.slice(0, 28) + '…';
+        }
+      }
+      drawChalkText(ctx, dispLine, 44, y, col, 0.2);
+      y += 46;
+    }
+  }
+
+  // Footer rank line
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.24)';
+  ctx.beginPath(); ctx.moveTo(40, 666); ctx.lineTo(472, 666); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.font = `700 17px ${SLATE_MONO}`;
+  drawChalkText(ctx, rk.cur.title.toUpperCase(), 256, 700, '#f3d28b', 0.16);
+  ctx.font = `600 24px ${CHALK_FONT}`;
+  drawChalkText(ctx, `Fav Double: ${hasData ? state.favDouble : 'D20'}  ·  Flow ${streak}`, 256, 732, 'rgba(236, 226, 204, 0.78)', 0.16);
+
+  ctx.restore();
+  chalkTex.needsUpdate = true;
+}
+
+// Right Cabinet Door (Post-Trial Debrief): Fastest mastered beds vs. beds needing more reps!
+function renderTrialDebriefSlate({ stageShort = 'LEVEL', stars = 2, fastest = [], needsWork = [] }) {
+  lastChalkDraw = { fn: 'debrief', args: { stageShort, stars, fastest, needsWork } };
+  const ctx = chalkCtx;
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  drawSlateBackdrop(ctx);
+
+  ctx.strokeStyle = 'rgba(236, 224, 196, 0.36)';
+  ctx.lineWidth = 2.6;
+  ctx.strokeRect(18, 18, 476, 732);
+  ctx.strokeStyle = 'rgba(218, 178, 102, 0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(25, 25, 462, 718);
+
+  ctx.font = `700 22px ${SLATE_SERIF}`;
+  ctx.textAlign = 'center';
+  drawChalkText(ctx, 'TRIAL DEBRIEF', 256, 66, '#f3d28b', 0.2);
+
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(40, 84); ctx.lineTo(472, 84); ctx.stroke();
+
+  ctx.font = `700 54px ${CHALK_FONT}`;
+  drawChalkText(ctx, `${formatStars(stars)} PASSED!`, 256, 152, '#a5f0be', 0.26);
+  ctx.font = `600 16px ${SLATE_MONO}`;
+  drawChalkText(ctx, stageShort.toUpperCase(), 256, 188, '#ebd093', 0.16);
+
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.24)';
+  ctx.beginPath(); ctx.moveTo(40, 214); ctx.lineTo(472, 214); ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.font = `700 15px ${SLATE_MONO}`;
+  drawChalkText(ctx, '⚡ SHARPEST BEDS', 44, 254, '#a5f0be', 0.16);
+  let y = 300;
+  const fastList = fastest.length ? fastest : [{ label: 'Clean across the board!', detail: '' }];
+  for (const f of fastList.slice(0, 3)) {
+    ctx.font = `700 32px ${CHALK_FONT}`;
+    drawChalkText(ctx, `✓ ${f.label}${f.detail ? ` (${f.detail})` : ''}`.slice(0, 28), 48, y, '#d4fae0', 0.2);
+    y += 48;
+  }
+
+  y = Math.max(y + 18, 458);
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.24)';
+  ctx.beginPath(); ctx.moveTo(40, y - 28); ctx.lineTo(472, y - 28); ctx.stroke();
+
+  ctx.font = `700 15px ${SLATE_MONO}`;
+  drawChalkText(ctx, '🎯 DRILL NEXT (WEAK SPOTS)', 44, y + 4, '#ffd37d', 0.16);
+  y += 50;
+  const weakList = needsWork.length ? needsWork : [{ label: 'Zero weak spots spotted!', detail: '' }];
+  for (const w of weakList.slice(0, 3)) {
+    ctx.font = `700 30px ${CHALK_FONT}`;
+    drawChalkText(ctx, `• ${w.label}${w.detail ? ` (${w.detail})` : ''}`.slice(0, 28), 48, y, '#fce2a8', 0.2);
+    y += 46;
+  }
+
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.24)';
+  ctx.beginPath(); ctx.moveTo(40, 668); ctx.lineTo(472, 668); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.font = `600 15px ${SLATE_MONO}`;
+  drawChalkText(ctx, 'TRY WEAK-SPOT WARM-UP IN ARCADE!', 256, 712, '#ebd093', 0.16);
+  ctx.restore();
+  chalkTex.needsUpdate = true;
+}
+
+// Smart router for non-x01 drill levels: Instructions & Method -> Left Door, Live Score & Pips -> Right Door!
+function renderChalkboard({ header = 'OCHE SLATE', big = '148', sub = '', lines = [], footer = '' }) {
+  renderLeftSlate({ header, big, sub, lines, footer });
+  renderProgressSlate();
+}
+
+// Authentic British Pub Match Chalkboard (Hand-Chalked Scored | To Go with curved chalk strike-throughs!)
+function renderMatchChalkboard({
+  title = 'CHAMPIONSHIP 501',
+  leftName = 'YOU',
+  rightName = 'RIVAL',
+  leftRows = [{ scored: null, rem: 501 }],
+  rightRows = null,
+  pendingLeft = null,   // { scored: '?' | 85, rem: '?' | '…', note?: string }
+  pendingRight = null,
+  footer = '',
+  footer2 = '',
+}) {
+  lastChalkDraw = { fn: 'match', args: { title, leftName, rightName, leftRows, rightRows, pendingLeft, pendingRight, footer, footer2 } };
+  footer = adaptCopyForInput(footer);
+  footer2 = adaptCopyForInput(footer2);
+  const ctx = chalkCtx;
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0); // crisp 2x logical scaling over full 1024x1536 HiDPI chalkboard!
+  drawSlateBackdrop(ctx);
+
+  // Double-ruled pub slate border
+  ctx.strokeStyle = 'rgba(236, 224, 196, 0.36)';
+  ctx.lineWidth = 2.6;
+  ctx.strokeRect(18, 18, 476, 732);
+  ctx.strokeStyle = 'rgba(218, 178, 102, 0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(25, 25, 462, 718);
+
+  // Title bar
+  ctx.font = `700 23px ${SLATE_SERIF}`;
+  ctx.textAlign = 'center';
+  drawChalkText(ctx, title.toUpperCase(), 256, 58, '#f3d28b', 0.2);
+
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.30)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(34, 74); ctx.lineTo(478, 74); ctx.stroke();
+
+  // Organic hand-drawn curved chalk strike-through!
+  const drawStrike = (cx, cy, w) => {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(242, 234, 214, 0.32)';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.56, cy + 7);
+    ctx.quadraticCurveTo(cx - 2, cy - 6, cx + w * 0.56, cy - 17);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(244, 236, 218, 0.80)';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.54, cy + 8);
+    ctx.quadraticCurveTo(cx + 1, cy - 5, cx + w * 0.55, cy - 16);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawColumn = (name, rows, pending, x0, colW, bigScale = false) => {
+    const midX = x0 + colW * 0.5;
+    const scoreX = x0 + colW * 0.25;
+    const remX = x0 + colW * 0.72;
+
+    // Player Name header
+    ctx.textAlign = 'center';
+    ctx.font = bigScale ? `700 28px ${SLATE_SERIF}` : `700 23px ${SLATE_SERIF}`;
+    drawChalkText(ctx, name.toUpperCase(), midX, 108, '#f5d287', 0.2);
+
+    // Sub-headers: SCORED | TO GO
+    ctx.fillStyle = 'rgba(236, 226, 204, 0.55)';
+    ctx.font = `700 12px ${SLATE_MONO}`;
+    ctx.fillText('SCORED', scoreX, 132);
+    ctx.fillText('TO GO', remX, 132);
+
+    // Build visible rows (auto-scroll to last 8 entries if leg gets long!)
+    const all = rows.slice();
+    if (pending) all.push({ ...pending, isPending: true });
+    const maxVisible = 8;
+    const visible = all.length > maxVisible ? all.slice(all.length - maxVisible) : all;
+
+    const rowH = 58;
+    let y = 186;
+    for (let i = 0; i < visible.length; i++) {
+      const r = visible[i];
+      const isLast = i === visible.length - 1;
+      const isActiveRem = isLast && !r.isPending;
+      const hasNextValid = !isLast && !(visible[i + 1].isPending && visible[i + 1].rem === '…');
+
+      // Scored column (left half) — hand-chalked Caveat numerals
+      if (r.scored !== null && r.scored !== undefined && r.scored !== '') {
+        ctx.textAlign = 'center';
+        if (r.scored === '?') {
+          ctx.font = bigScale ? `700 40px ${CHALK_FONT}` : `700 35px ${CHALK_FONT}`;
+          drawChalkText(ctx, '?', scoreX, y + 2, '#ffe08a', 0.26);
+        } else if (r.scored === 'BUST') {
+          ctx.font = `700 23px ${CHALK_FONT}`;
+          drawChalkText(ctx, 'BUST', scoreX, y, '#f6a29a', 0.22);
+        } else {
+          const bigHit = typeof r.scored === 'number' && r.scored >= 100;
+          const col = r.isPending ? '#a5f0be' : bigHit ? '#ffe79e' : 'rgba(240, 232, 212, 0.84)';
+          ctx.font = bigScale ? `700 38px ${CHALK_FONT}` : `700 33px ${CHALK_FONT}`;
+          drawChalkText(ctx, String(r.scored), scoreX, y + 2, col, 0.22);
+        }
+      }
+
+      // Remaining ("TO GO") column (right half) — bold hand-chalked Caveat score!
+      if (r.rem !== null && r.rem !== undefined && r.rem !== '') {
+        ctx.textAlign = 'center';
+        if (r.rem === '?') {
+          ctx.font = bigScale ? `700 54px ${CHALK_FONT}` : `700 48px ${CHALK_FONT}`;
+          drawChalkText(ctx, '?', remX, y + 4, '#ffe08a', 0.28);
+        } else if (r.rem === '…') {
+          ctx.fillStyle = 'rgba(236, 226, 204, 0.36)';
+          ctx.font = `700 34px ${CHALK_FONT}`;
+          ctx.fillText('…', remX, y);
+        } else {
+          const isZero = r.rem === 0 || r.rem === 'OUT';
+          const col = isZero ? '#92eda8' : isActiveRem ? '#fff9e8' : 'rgba(236, 226, 204, 0.58)';
+          ctx.font = isActiveRem || isZero
+            ? (bigScale ? `700 54px ${CHALK_FONT}` : `700 48px ${CHALK_FONT}`)
+            : (bigScale ? `700 42px ${CHALK_FONT}` : `700 37px ${CHALK_FONT}`);
+          const txt = isZero ? '0 ✓' : String(r.rem);
+          drawChalkText(ctx, txt, remX, y + 4, col, isActiveRem || isZero ? 0.28 : 0.16);
+          if (hasNextValid && !isZero) {
+            drawStrike(remX, y, Math.max(46, ctx.measureText(txt).width + 10));
+          }
+        }
+      }
+      y += rowH;
+    }
+  };
+
+  if (rightRows) {
+    // Classic 2-Column Pub 501 Chalkboard (YOU | RIVAL)
+    ctx.strokeStyle = 'rgba(236, 226, 204, 0.36)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(256, 76); ctx.lineTo(256, 658); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(34, 142); ctx.lineTo(478, 142); ctx.stroke();
+
+    // Subtle thin sub-dividers between SCORED and TO GO inside each half
+    ctx.strokeStyle = 'rgba(236, 226, 204, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(132, 142); ctx.lineTo(132, 656); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(366, 142); ctx.lineTo(366, 656); ctx.stroke();
+
+    drawColumn(leftName, leftRows, pendingLeft, 28, 222, false);
+    drawColumn(rightName, rightRows, pendingRight, 262, 222, false);
+  } else {
+    // Single-Player 301/260 Pub Countdown Slate (SCORED | TO GO)
+    ctx.strokeStyle = 'rgba(236, 226, 204, 0.32)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(34, 142); ctx.lineTo(478, 142); ctx.stroke();
+    ctx.strokeStyle = 'rgba(236, 226, 204, 0.22)';
+    ctx.beginPath(); ctx.moveTo(222, 142); ctx.lineTo(222, 656); ctx.stroke();
+
+    drawColumn(leftName, leftRows, pendingLeft, 44, 424, true);
+  }
+
+  // Bottom chalk tray note area
+  ctx.strokeStyle = 'rgba(236, 226, 204, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(34, 662); ctx.lineTo(478, 662); ctx.stroke();
+  ctx.textAlign = 'center';
+  if (footer) {
+    ctx.font = `700 18.5px ${SLATE_MONO}`;
+    drawChalkText(ctx, footer.slice(0, 38), 256, 695, '#f6eedc', 0.16);
+  }
+  if (footer2) {
+    ctx.font = `700 26px ${CHALK_FONT}`;
+    drawChalkText(ctx, footer2.slice(0, 44), 256, 731, '#ebd093', 0.2);
+  }
+
+  ctx.restore();
+  chalkTex.needsUpdate = true;
+}
+
+// Re-render BOTH live 3D Welsh slates once Caveat & Fraunces finish loading so hand-chalked glyphs snap in cleanly!
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => {
+    if (lastLeftSlateDraw) renderLeftSlate(lastLeftSlateDraw);
+    if (!lastChalkDraw) return;
+    if (lastChalkDraw.fn === 'match') renderMatchChalkboard(lastChalkDraw.args);
+    else if (lastChalkDraw.fn === 'progress') renderProgressSlate();
+    else renderChalkboard(lastChalkDraw.args);
+  });
+}
+
+/* ============================================================================
+   6. BUILD THE 3D PUB SCENE, CABINET, BOARD, LAMPS & PROPS
+   ============================================================================ */
+const woodTex = makeWoodTexture('#452315', '#1b0c06');
+const darkWoodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.64, metalness: 0.10 });
+const brassMat = new THREE.MeshStandardMaterial({ color: 0xd8ad5a, roughness: 0.29, metalness: 0.84 });
+const wireMat = new THREE.MeshStandardMaterial({ color: 0xd0c2a2, roughness: 0.32, metalness: 0.82 });
+
+// Back Pub Victorian Brick Wall + Peripheral Warm Leaded Pub-Glass Mullion Glow
+const brickWall = new THREE.Mesh(
+  new THREE.PlaneGeometry(24, 14),
+  new THREE.MeshStandardMaterial({ map: makeBrickTexture(), roughness: 0.94, metalness: 0.02 })
+);
+brickWall.position.set(0.4, 0, -1.2);
+brickWall.receiveShadow = true;
+scene.add(brickWall);
+
+
+const pubGlassMat = new THREE.MeshBasicMaterial({ map: makePubGlassTexture(), transparent: true, opacity: 0.78 });
+[-6.05, 6.45].forEach(wx => {
+  const winGroup = new THREE.Group();
+  winGroup.position.set(wx, 0.45, -1.12);
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.2), pubGlassMat);
+  winGroup.add(pane);
+  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.16, 0.16), darkWoodMat);
+  frameTop.position.y = 2.62; winGroup.add(frameTop);
+  const frameBot = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.18, 0.2), darkWoodMat);
+  frameBot.position.y = -2.62; winGroup.add(frameBot);
+  [-1.34, 1.34].forEach(sx => {
+    const stile = new THREE.Mesh(new THREE.BoxGeometry(0.16, 5.4, 0.16), darkWoodMat);
+    stile.position.x = sx; winGroup.add(stile);
+  });
+  scene.add(winGroup);
+});
+// Warm mahogany dado wainscoting rail running behind the cabinet for authentic pub-room depth
+const dadoRail = new THREE.Mesh(new THREE.BoxGeometry(20, 0.22, 0.16), darkWoodMat);
+dadoRail.position.set(0.2, -2.92, -1.08);
+scene.add(dadoRail);
+
+// Open Mahogany Dartboard Cabinet
+const cabinetGroup = new THREE.Group();
+scene.add(cabinetGroup);
+
+// Cabinet backboard
+const backBoard = new THREE.Mesh(new THREE.BoxGeometry(5.3, 5.4, 0.25), darkWoodMat);
+backBoard.position.set(0, 0, -0.52);
+backBoard.receiveShadow = true;
+cabinetGroup.add(backBoard);
+
+// Cabinet frame rails (top, bottom, left, right) + subtle brass inner molding (clean non-overlapping z/y so ZERO Z-fighting!)
+const topRail = new THREE.Mesh(new THREE.BoxGeometry(5.55, 0.34, 0.68), darkWoodMat);
+topRail.position.set(0, 2.7, -0.3); topRail.castShadow = false; topRail.receiveShadow = true;
+cabinetGroup.add(topRail);
+const topBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.04, 0.036), brassMat);
+topBrassTrim.position.set(0, 2.505, 0.022);
+cabinetGroup.add(topBrassTrim);
+
+const botRail = new THREE.Mesh(new THREE.BoxGeometry(5.55, 0.34, 0.72), darkWoodMat);
+botRail.position.set(0, -2.72, -0.26); botRail.castShadow = false; botRail.receiveShadow = true;
+cabinetGroup.add(botRail);
+const botBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.04, 0.036), brassMat);
+botBrassTrim.position.set(0, -2.525, 0.062);
+cabinetGroup.add(botBrassTrim);
+
+const leftSide = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.06, 0.62), darkWoodMat);
+leftSide.position.set(-2.62, -0.01, -0.3); leftSide.castShadow = true; leftSide.receiveShadow = true;
+cabinetGroup.add(leftSide);
+
+const rightSide = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.06, 0.62), darkWoodMat);
+rightSide.position.set(2.62, -0.01, -0.3); rightSide.castShadow = true; rightSide.receiveShadow = true;
+cabinetGroup.add(rightSide);
+
+// Open Left Door (Symmetrical Welsh Coaching & Instructions Slate + Bottom-Right Beer Mats & Live 3D Brass Dart Rack!)
+const leftDoorPivot = new THREE.Group();
+leftDoorPivot.position.set(-2.72, 0, 0.02);
+leftDoorPivot.rotation.y = 0.36;
+cabinetGroup.add(leftDoorPivot);
+const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(2.65, 5.15, 0.16), darkWoodMat);
+leftDoor.position.set(-1.32, 0, 0); leftDoor.castShadow = true; leftDoor.receiveShadow = true;
+leftDoorPivot.add(leftDoor);
+const leftSlateMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.26, 4.32),
+  new THREE.MeshStandardMaterial({ map: leftChalkTex, roughness: 0.92, metalness: 0.02 })
+);
+leftSlateMesh.position.set(-1.32, 0.04, 0.095);
+leftSlateMesh.receiveShadow = true;
+leftDoorPivot.add(leftSlateMesh);
+// Symmetrical wooden ledge under left slate (clean dark mahogany — no blown-out beer mat or glowing cabinet darts!)
+const leftLedge = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.12, 0.26), darkWoodMat);
+leftLedge.position.set(-1.32, -2.26, 0.16);
+leftDoorPivot.add(leftLedge);
+
+// 3D Riveted Brushed-Brass "PUB RECORDS" Plaque mounted cleanly on the lower cabinet rail!
+const plaqueCanvas = document.createElement('canvas');
+plaqueCanvas.width = 768; plaqueCanvas.height = 128;
+const plaqueCtx = plaqueCanvas.getContext('2d');
+const plaqueTex = new THREE.CanvasTexture(plaqueCanvas);
+plaqueTex.colorSpace = THREE.SRGBColorSpace;
+function renderRecordsPlaque() {
+  const ctx = plaqueCtx;
+  const g = ctx.createLinearGradient(0, 0, 768, 128);
+  g.addColorStop(0, '#8d6424'); g.addColorStop(0.28, '#e3be6c');
+  g.addColorStop(0.55, '#b98834'); g.addColorStop(0.82, '#e6c578'); g.addColorStop(1, '#7d561c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 768, 128);
+  ctx.strokeStyle = '#3b240b'; ctx.lineWidth = 6; ctx.strokeRect(8, 8, 752, 112);
+  ctx.strokeStyle = 'rgba(255, 245, 206, 0.55)'; ctx.lineWidth = 2; ctx.strokeRect(15, 15, 738, 98);
+  [[28, 28], [740, 28], [28, 100], [740, 100]].forEach(([rx, ry]) => {
+    ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#472c0e'; ctx.fill();
+    ctx.beginPath(); ctx.arc(rx - 1.5, ry - 1.5, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#f6dc9c'; ctx.fill();
+  });
+  const rec = (typeof mastery !== 'undefined' && mastery.data && mastery.data.records) ? mastery.data.records : { bestVisit: 0, count180: 0, legsWon501: 0 };
+  const stars = (typeof mastery !== 'undefined' && typeof mastery.totalStars === 'function') ? mastery.totalStars() : 0;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#241407';
+  ctx.font = '800 24px Georgia, serif';
+  ctx.fillText('THE OCHE LIGHT · PUB RECORDS · EST. 1894', 384, 52);
+  ctx.font = '700 24px monospace';
+  ctx.fillText(`BEST VISIT: ${rec.bestVisit || '—'}   ·   180s: ${rec.count180 || 0}   ·   STARS: ${stars}/30 ★`, 384, 92);
+  plaqueTex.needsUpdate = true;
+}
+renderRecordsPlaque();
+const recordsPlaqueMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(2.65, 0.30, 0.045),
+  [
+    brassMat, brassMat, brassMat, brassMat,
+    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.48, metalness: 0.32 }),
+    brassMat,
+  ]
+);
+recordsPlaqueMesh.position.set(0, -2.72, 0.145);
+cabinetGroup.add(recordsPlaqueMesh);
+
+
+// Render Anatomically Accurate 5-Digit Pub Off-Hand (assets/hand_cradle.png) Cradling Your Dynamic Equipped 3D Dart Set!
+function buildHandWithDartsSvg(spec, leftCount) {
+  const hex = (n) => '#' + Number(n).toString(16).padStart(6, '0');
+  const fCol = hex(spec.flightHex), tCol = hex(spec.trimHex), bCol = hex(spec.barrelHex), sCol = hex(spec.stemHex);
+  const flightPattern = () => spec.pattern === 'leopard'
+    ? `<circle cx="105" cy="-3.2" r="2.1" fill="#2a1509"/><circle cx="112" cy="1.8" r="1.9" fill="#2a1509"/><circle cx="101" cy="3.4" r="1.8" fill="#2a1509"/><circle cx="115" cy="-3.0" r="1.6" fill="#9a571c"/>`
+    : spec.pattern === 'stripe'
+      ? `<rect x="99" y="-8" width="3.0" height="16" fill="${tCol}" opacity="0.92"/><rect x="106" y="-6.8" width="2.0" height="13.6" fill="${tCol}" opacity="0.88"/>`
+      : spec.pattern === 'chevron'
+        ? `<path d="M99 -6.5 L107 0 L99 6.5" stroke="${tCol}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+        : `<rect x="102" y="-7.5" width="3.0" height="15" fill="${tCol}" opacity="0.86"/>`;
+
+  // Sculpted dart resting across the open palm cradle (with soft contact shadow on palm!)
+  const renderDart = (idx, tx, ty, rotDeg) => {
+    const spent = idx >= leftCount ? ' spent' : '';
+    return `<g class="hd-dart${spent}" transform="translate(${tx},${ty}) rotate(${rotDeg})">
+      <!-- Soft cast shadow onto the palm & fingers -->
+      <ellipse cx="64" cy="4.8" rx="46" ry="3.2" fill="rgba(34,14,6,0.34)"/>
+      <!-- Metallic steel needle point -->
+      <path d="M0 0 L22 -1.4 L22 1.4 Z" fill="url(#hdSteel)" stroke="#1b120d" stroke-width="0.65"/>
+      <!-- Knurled tungsten/brass barrel with gold grip rings -->
+      <rect x="21" y="-3.1" width="35" height="6.2" rx="2.2" fill="${bCol}" stroke="#1a100a" stroke-width="1.0"/>
+      <line x1="29" y1="-2.9" x2="29" y2="2.9" stroke="#efd089" stroke-width="1.2"/>
+      <line x1="35" y1="-2.9" x2="35" y2="2.9" stroke="#efd089" stroke-width="1.2"/>
+      <line x1="41" y1="-2.9" x2="41" y2="2.9" stroke="#efd089" stroke-width="1.2"/>
+      <line x1="47" y1="-2.9" x2="47" y2="2.9" stroke="#efd089" stroke-width="1.2"/>
+      <line x1="23" y1="-1.4" x2="54" y2="-1.4" stroke="rgba(255,248,225,0.45)" stroke-width="0.95"/>
+      <!-- Shaft / Stem + brass flight collar -->
+      <rect x="56" y="-1.6" width="31" height="3.2" rx="1" fill="${sCol}" stroke="#1b110b" stroke-width="0.75"/>
+      <rect x="83" y="-2.4" width="4.5" height="4.8" rx="0.8" fill="#dfb35c" stroke="#1b110b" stroke-width="0.7"/>
+      <!-- Sculpted pear flight -->
+      <path d="M87 0 L96 -9.0 L114 -8.5 L121 0 L114 8.5 L96 9.0 Z" fill="${fCol}" stroke="#20110a" stroke-width="1.2" stroke-linejoin="round"/>
+      ${flightPattern()}
+      <line x1="87" y1="0" x2="120" y2="0" stroke="rgba(255,244,214,0.52)" stroke-width="1.1"/>
+    </g>`;
+  };
+
+  return `<img class="hand-darts-img" src="./assets/hand_cradle.png" alt="Off-hand holding darts" />
+  <svg viewBox="0 0 210 120" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="hdSteel" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#eef3f7"/>
+        <stop offset="100%" stop-color="#7c8791"/>
+      </linearGradient>
+    </defs>
+    <!-- 3 Angled Darts Nestled Naturally Across the Open Cupped Palm & Curled Fingers -->
+    ${renderDart(2, 26, 67, -3)}
+    ${renderDart(1, 20, 58, -7)}
+    ${renderDart(0, 18, 49, -11)}
+  </svg>`;
+}
+
+function renderHandDarts() {
+  const wrap = document.getElementById('hand-darts');
+  const fan = document.getElementById('hand-darts-fan');
+  const lbl = document.getElementById('hand-darts-lbl');
+  if (!wrap || !fan || !lbl) return;
+  const spec = getDartSetSpec(typeof state !== 'undefined' ? state.dartSet : 'pub_brass');
+  const left = typeof state !== 'undefined' ? Math.max(0, Math.min(3, state.dartsLeft || 0)) : 3;
+  const hideForSpec = typeof state !== 'undefined' && (state.spectator && state.spectator.active);
+  const isMarkingDone = typeof state !== 'undefined' && left === 0 && state.challenge && state.challenge.kind === 'marking';
+  wrap.classList.toggle('hidden', !!hideForSpec || !!isMarkingDone);
+  fan.innerHTML = buildHandWithDartsSvg(spec, left);
+  lbl.textContent = left > 0 ? `${left} IN HAND` : 'EMPTY HAND';
+}
+
+function applyDartSetToRack(setId) {
+  renderHandDarts();
+}
+
+// Open Right Door with Live 3D Hand-Chalked Welsh Slate
+const rightDoorPivot = new THREE.Group();
+rightDoorPivot.position.set(2.72, 0, 0.02);
+rightDoorPivot.rotation.y = -0.36;
+cabinetGroup.add(rightDoorPivot);
+const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(2.65, 5.15, 0.16), darkWoodMat);
+rightDoor.position.set(1.32, 0, 0); rightDoor.castShadow = true; rightDoor.receiveShadow = true;
+rightDoorPivot.add(rightDoor);
+
+const slateMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.26, 4.32),
+  new THREE.MeshStandardMaterial({ map: chalkTex, roughness: 0.92, metalness: 0.02 })
+);
+slateMesh.position.set(1.32, 0.04, 0.095);
+slateMesh.receiveShadow = true;
+rightDoorPivot.add(slateMesh);
+
+// Chalk ledge under slate + white chalk stub + damp yellow pub chalk sponge!
+const chalkLedge = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.12, 0.26), darkWoodMat);
+chalkLedge.position.set(1.32, -2.26, 0.16);
+rightDoorPivot.add(chalkLedge);
+const chalkStick = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8),
+  new THREE.MeshStandardMaterial({ color: 0xf0e9d6, roughness: 0.95 })
+);
+chalkStick.rotation.z = Math.PI / 2 - 0.08;
+chalkStick.position.set(1.06, -2.18, 0.21);
+rightDoorPivot.add(chalkStick);
+
+
+const chalkSponge = new THREE.Mesh(
+  new THREE.BoxGeometry(0.36, 0.13, 0.19),
+  new THREE.MeshStandardMaterial({ map: makeSpongeTexture(), roughness: 0.96, metalness: 0.0 })
+);
+chalkSponge.position.set(1.76, -2.135, 0.20);
+chalkSponge.rotation.y = 0.15;
+rightDoorPivot.add(chalkSponge);
+
+// Brass Cabinet Hinges
+[-1.7, 1.7].forEach(hy => {
+  [-2.74, 2.74].forEach(hx => {
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.38, 12), brassMat);
+    hinge.position.set(hx, hy, 0.05);
+    cabinetGroup.add(hinge);
+  });
+});
+
+// Clean Victorian lower cabinet framing (legacy cropped shelf & stray cup primitives removed for crisp plaque visibility!)
+
+// Overhead Victorian Green-Enamel & Brass Gooseneck Oche Lamp (positioned cleanly below Desktop top HUD!)
+const lampGroup = new THREE.Group();
+lampGroup.position.set(0, 2.74, 1.32);
+scene.add(lampGroup);
+
+// Curved brass gooseneck bracket rising from top rail into the green enamel shade
+const gooseCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, -0.18, -1.68),
+  new THREE.Vector3(0, 0.42, -1.48),
+  new THREE.Vector3(0, 0.50, -0.72),
+  new THREE.Vector3(0, 0.22, -0.04),
+]);
+const lampArm = new THREE.Mesh(new THREE.TubeGeometry(gooseCurve, 24, 0.046, 10, false), brassMat);
+lampGroup.add(lampArm);
+const lampMount = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 16), brassMat);
+lampMount.position.set(0, -0.18, -1.66);
+lampGroup.add(lampMount);
+const lampNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.16, 14), brassMat);
+lampNeck.position.set(0, 0.20, -0.03);
+lampNeck.rotation.x = 0.28;
+lampGroup.add(lampNeck);
+
+const lampShade = new THREE.Mesh(
+  new THREE.ConeGeometry(0.68, 0.44, 28, 1, true),
+  new THREE.MeshStandardMaterial({ color: 0x1b522f, roughness: 0.34, metalness: 0.30, side: THREE.DoubleSide })
+);
+lampShade.rotation.x = 0.34;
+lampGroup.add(lampShade);
+const lampRim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.028, 8, 32), brassMat);
+lampRim.rotation.x = Math.PI / 2 + 0.34;
+lampRim.position.set(0, -0.20, 0.072);
+lampGroup.add(lampRim);
+const lampBulb = new THREE.Mesh(
+  new THREE.SphereGeometry(0.15, 14, 14),
+  new THREE.MeshBasicMaterial({ color: 0xffe6ad })
+);
+lampBulb.position.set(0, -0.09, 0.03);
+lampGroup.add(lampBulb);
+
+// Silky Volumetric Amber Oche Lamp Cone (soft view-normal Fresnel edge & vertical dissipation!)
+const lampConeMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uColor: { value: new THREE.Color(0xffd07a) },
+    uIntensity: { value: 0.13 },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    varying vec3 vNormalV;
+    varying vec3 vViewDir;
+    void main() {
+      vUv = uv;
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      vNormalV = normalize(normalMatrix * normal);
+      vViewDir = normalize(-mvPos.xyz);
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    uniform vec3 uColor;
+    uniform float uIntensity;
+    varying vec2 vUv;
+    varying vec3 vNormalV;
+    varying vec3 vViewDir;
+    void main() {
+      // Smooth vertical falloff from bright bulb mouth (vUv.y = 1) down to invisible floor (vUv.y = 0)
+      float vert = smoothstep(0.0, 0.82, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
+      // Soft edge fade so cone edges never look hard-edged
+      float fresnel = pow(abs(dot(normalize(vNormalV), normalize(vViewDir))), 1.75);
+      float alpha = vert * fresnel * uIntensity;
+      gl_FragColor = vec4(uColor, alpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+});
+const lampCone = new THREE.Mesh(new THREE.ConeGeometry(2.75, 5.1, 32, 1, true), lampConeMat);
+lampCone.position.set(0, -2.55, -0.78);
+lampCone.rotation.x = 0.24;
+lampCone.renderOrder = 2;
+lampGroup.add(lampCone);
+
+// The 3D Sisal Dartboard!
+const boardGroup = new THREE.Group();
+scene.add(boardGroup);
+
+const { colorTex: boardTex, bumpTex: sisalBump } = makeSisalBoardTextures(renderer.capabilities.getMaxAnisotropy());
+
+// Board cylinder backing
+const boardBody = new THREE.Mesh(
+  new THREE.CylinderGeometry(R_BOARD_EDGE, R_BOARD_EDGE + 0.03, 0.36, 72),
+  new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.92 })
+);
+boardBody.rotation.x = Math.PI / 2;
+boardBody.position.z = -0.185;
+boardBody.castShadow = true;
+boardBody.receiveShadow = true;
+boardGroup.add(boardBody);
+
+// Matte brass outer rim ring
+const outerBand = new THREE.Mesh(new THREE.TorusGeometry(R_BOARD_EDGE + 0.01, 0.042, 12, 72), brassMat);
+outerBand.position.z = -0.02;
+boardGroup.add(outerBand);
+
+// Front Sisal Face (z = 0) — crisp raycast target with zero dart/wire shadow artifacts
+const boardFace = new THREE.Mesh(
+  new THREE.CircleGeometry(R_BOARD_EDGE, 96),
+  new THREE.MeshStandardMaterial({
+    map: boardTex,
+    bumpMap: sisalBump,
+    bumpScale: 0.008,
+    roughness: 0.92,
+    metalness: 0.02,
+  })
+);
+boardFace.position.z = 0;
+boardFace.receiveShadow = false;
+boardGroup.add(boardFace);
+
+// Raised Matte Spider Wires (4 concentric rings + 20 radial wires + number ring; no messy cast shadows onto sisal)
+const wireZ = 0.012;
+[R_INNER_BULL, R_OUTER_BULL, R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT].forEach(r => {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.009, 8, 96), wireMat);
+  ring.position.z = wireZ;
+  ring.castShadow = false;
+  boardGroup.add(ring);
+});
+const numWire = new THREE.Mesh(new THREE.TorusGeometry(R_NUM_RING + 0.13, 0.013, 8, 96), wireMat);
+numWire.position.z = 0.02;
+boardGroup.add(numWire);
+// 4 Iconic Brushed-Metal Number-Ring Mounting Clips (10:30, 1:30, 4:30, 7:30 — Blade 6 silhouette!)
+const clipMat = new THREE.MeshStandardMaterial({ color: 0xb6b2a6, roughness: 0.34, metalness: 0.78 });
+[-Math.PI * 0.255, Math.PI * 0.255, Math.PI * 0.745, -Math.PI * 0.745].forEach(ang => {
+  const cg = new THREE.Group();
+  const rClip = R_NUM_RING + 0.095;
+  cg.position.set(Math.sin(ang) * rClip, Math.cos(ang) * rClip, 0.024);
+  cg.rotation.z = -ang;
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.085, 0.025), clipMat);
+  cg.add(tab);
+  const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.032, 10), brassMat);
+  rivet.rotation.x = Math.PI / 2;
+  cg.add(rivet);
+  boardGroup.add(cg);
+});
+
+for (let i = 0; i < 20; i++) {
+  const theta = (i + 0.5) * (Math.PI / 10);
+  const len = R_DOUBLE_OUT - R_OUTER_BULL;
+  const rMid = (R_DOUBLE_OUT + R_OUTER_BULL) * 0.5;
+  const wMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, len, 6), wireMat);
+  wMesh.position.set(Math.sin(theta) * rMid, Math.cos(theta) * rMid, wireZ);
+  wMesh.rotation.z = -theta;
+  wMesh.castShadow = false;
+  boardGroup.add(wMesh);
+}
+
+/* ============================================================================
+   7. LIGHTING (2700K EAST END PUB TUNGSTEN + SYMMETRICAL DUAL-SLATE FILL)
+   ============================================================================ */
+// Warm candlelit pub hemisphere so mahogany cabinet, dual Welsh slates & London brick read richly
+scene.add(new THREE.HemisphereLight(0xc29e74, 0x1c1410, 0.86));
+
+// Primary Warm 2700K Overhead Oche Lamp (broad, even coverage across top & middle of board)
+const mainSpot = new THREE.SpotLight(0xffe2b4, 44, 22, Math.PI / 2.15, 0.85, 0.85);
+mainSpot.position.set(0.0, 3.05, 3.85);
+mainSpot.target.position.set(0.0, -0.12, 0);
+mainSpot.castShadow = true;
+mainSpot.shadow.mapSize.set(1024, 1024);
+mainSpot.shadow.bias = -0.0005;
+mainSpot.shadow.camera.near = 1.0;
+mainSpot.shadow.camera.far = 14;
+scene.add(mainSpot);
+scene.add(mainSpot.target);
+
+// Soft Lower-Front Corona Fill (eliminates dark bottom half on 19/3/17 so entire 360 deg board reads evenly!)
+const boardLowerFill = new THREE.PointLight(0xffe5bd, 18.5, 12, 1.15);
+boardLowerFill.position.set(0.0, -1.65, 3.75);
+scene.add(boardLowerFill);
+
+// Dedicated Even Warm Fill for BOTH 3D Hand-Chalked Welsh Slate Doors (Right = Score · Left = Instructions)
+const slateLight = new THREE.PointLight(0xffedd0, 25.0, 12.5, 1.2);
+slateLight.position.set(3.65, 0.65, 3.35);
+scene.add(slateLight);
+
+const coldRim = new THREE.DirectionalLight(0x7c9eb2, 0.85);
+coldRim.position.set(-5.8, 2.0, 3.4);
+scene.add(coldRim);
+const leftDoorAccent = new THREE.PointLight(0xffedd0, 23.0, 12.5, 1.2);
+leftDoorAccent.position.set(-3.65, 0.65, 3.35);
+scene.add(leftDoorAccent);
+
+// Warm Back-Bar Wall-Wash Sconces so Victorian brick, leaded pub glass & amber pint silhouette glow warmly (never pitch black!)
+const backWashL = new THREE.PointLight(0xffb45a, 18.0, 14.0, 1.4);
+backWashL.position.set(-5.8, 1.1, 1.2);
+scene.add(backWashL);
+const backWashR = new THREE.PointLight(0xffb45a, 18.0, 14.0, 1.4);
+backWashR.position.set(5.8, 1.1, 1.2);
+scene.add(backWashR);
+const shelfGlow = new THREE.PointLight(0xffcb7a, 12.0, 10.0, 1.4);
+shelfGlow.position.set(1.6, -2.5, 2.2);
+scene.add(shelfGlow);
+
+// Floating Chalk-Dust Motes inside the Warm Lamp Cone
+const DUST_COUNT = 110;
+const dustGeo = new THREE.BufferGeometry();
+const dustPos = new Float32Array(DUST_COUNT * 3);
+const dustVel = [];
+for (let i = 0; i < DUST_COUNT; i++) {
+  dustPos[i * 3]     = (Math.random() - 0.5) * 6.5;
+  dustPos[i * 3 + 1] = (Math.random() - 0.5) * 5.2;
+  dustPos[i * 3 + 2] = 0.25 + Math.random() * 2.8;
+  dustVel.push({
+    vx: (Math.random() - 0.5) * 0.06,
+    vy: 0.02 + Math.random() * 0.055,
+    ph: Math.random() * Math.PI * 2,
+  });
+}
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustMat = new THREE.PointsMaterial({
+  color: 0xf7dfaf, size: 0.038, transparent: true, opacity: 0.42,
+  depthWrite: false, blending: THREE.AdditiveBlending,
+});
+const dustPoints = new THREE.Points(dustGeo, dustMat);
+scene.add(dustPoints);
+
+// Impact Chalk-Puff, Brass Sparks, Golden Confetti & 3D Expanding Shockwave Rings
+const bursts = [];
+const shockwaves = [];
+function spawnBurst(x, y, kind = 'chalk') {
+  const count = kind === 'gold' ? 42 : kind === 'spark' ? 14 : 16;
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  const vels = [];
+  for (let i = 0; i < count; i++) {
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = 0.05;
+    const ang = Math.random() * Math.PI * 2;
+    const spd = (kind === 'gold' ? 2.4 : kind === 'spark' ? 1.4 : 0.45) * (0.35 + Math.random() * 0.9);
+    vels.push({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd + (kind === 'gold' ? 0.65 : 0.15), vz: 0.4 + Math.random() * 0.6 });
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({
+    color: kind === 'gold' ? 0xffe494 : kind === 'spark' ? 0xffd27d : 0xefe7d1,
+    size: kind === 'gold' ? 0.085 : kind === 'spark' ? 0.055 : 0.07,
+    transparent: true, opacity: 0.92, depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const pts = new THREE.Points(g, m);
+  scene.add(pts);
+  bursts.push({ pts, vels, age: 0, life: kind === 'gold' ? 1.05 : kind === 'spark' ? 0.42 : 0.55 });
+}
+
+function spawnShockwave(x, y, colorHex = 0x7ae09f, maxScale = 3.2) {
+  const mesh = new THREE.Mesh(
+    new THREE.RingGeometry(0.08, 0.115, 32),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })
+  );
+  mesh.position.set(x, y, 0.036);
+  scene.add(mesh);
+  shockwaves.push({ mesh, age: 0, life: 0.48, maxScale });
+}
+
+function projectBoardToScreen(x = 0, y = 0) {
+  const v = new THREE.Vector3(x, y, 0.05).project(camera);
+  return {
+    sx: Math.max(84, Math.min(window.innerWidth - 84, (v.x * 0.5 + 0.5) * window.innerWidth)),
+    sy: Math.max(120, Math.min(window.innerHeight - 110, (-v.y * 0.5 + 0.5) * window.innerHeight)),
+  };
+}
+
+function spawnCallout(text, { x = 0, y = 0.25, style = 'ok', center = false } = {}) {
+  const layer = document.getElementById('callout-layer');
+  if (!layer) return;
+  const el = document.createElement('div');
+  el.className = 'callout-pop ' + style;
+  el.textContent = text;
+  if (center) {
+    el.style.left = '50%';
+    el.style.top = '44%';
+  } else {
+    const p = projectBoardToScreen(x, y);
+    el.style.left = p.sx + 'px';
+    el.style.top = p.sy + 'px';
+  }
+  layer.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, style === 'big' ? 1700 : 1200);
+}
+
+/* ============================================================================
+   8. 3D BOARD-PROJECTED CHALK OVERLAYS (Hover, Links, Aim High, Traps, Groups)
+   ============================================================================ */
+const overlayGroup = new THREE.Group();
+overlayGroup.position.z = 0.018;
+scene.add(overlayGroup);
+
+const hoverGroup = new THREE.Group();
+hoverGroup.position.z = 0.022;
+scene.add(hoverGroup);
+
+// 3D Skill Aiming Reticle (Stationary target ring + live swaying crosshair on dartboard!)
+const aimGroup = new THREE.Group();
+aimGroup.position.z = 0.032;
+aimGroup.visible = false;
+scene.add(aimGroup);
+
+const aimAnchorRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.115, 0.135, 32),
+  new THREE.MeshBasicMaterial({ color: 0xf3cc7d, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false })
+);
+aimGroup.add(aimAnchorRing);
+
+// 3D radial spoke guide line showing locked horizontal line while timing vertical release height!
+const aimLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1.75, 0)]);
+const aimLineMat = new THREE.LineBasicMaterial({ color: 0xf3cc7d, transparent: true, opacity: 0.52 });
+const aimLineGuide = new THREE.Line(aimLineGeo, aimLineMat);
+aimLineGuide.visible = false;
+aimGroup.add(aimLineGuide);
+
+const aimCrosshair = new THREE.Group();
+const aimCrossMat = new THREE.MeshBasicMaterial({ color: 0x7ae09f, transparent: true, opacity: 0.94, side: THREE.DoubleSide, depthWrite: false });
+const aimOuterRing = new THREE.Mesh(new THREE.RingGeometry(0.068, 0.088, 28), aimCrossMat);
+const aimCenterDot = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), aimCrossMat);
+aimCrosshair.add(aimOuterRing, aimCenterDot);
+[
+  [0, 0.118, 0.014, 0.064], [0, -0.118, 0.014, 0.064],
+  [0.118, 0, 0.064, 0.014], [-0.118, 0, 0.064, 0.014],
+].forEach(([tx, ty, tw, th]) => {
+  const tick = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), aimCrossMat);
+  tick.position.set(tx, ty, 0);
+  aimCrosshair.add(tick);
+});
+aimGroup.add(aimCrosshair);
+
+function makeBedShapeMesh(code, colorHex, opacity = 0.44, extra = {}) {
+  let geo;
+  if (code === 'BULL') {
+    geo = new THREE.CircleGeometry(R_INNER_BULL, 32);
+  } else if (code === '25') {
+    geo = new THREE.RingGeometry(R_INNER_BULL, R_OUTER_BULL, 36);
+  } else {
+    const ring = code[0];
+    const sec = parseInt(code.slice(1), 10);
+    const idx = SECTOR_INDEX[sec];
+    // Three.js RingGeometry theta starts at +X counterclockwise!
+    // Sector center clockwise from +Y is idx*PI/10 -> CCW from +X is PI/2 - idx*PI/10
+    const centerCCW = Math.PI / 2 - idx * (Math.PI / 10);
+    const thetaStart = centerCCW - Math.PI / 20;
+    let rIn, rOut;
+    if (ring === 'D') { rIn = R_DOUBLE_IN; rOut = R_DOUBLE_OUT; }
+    else if (ring === 'T') { rIn = R_TREBLE_IN; rOut = R_TREBLE_OUT; }
+    else if (extra.aimHigh) { rIn = R_TREBLE_OUT + 0.02; rOut = R_DOUBLE_IN - 0.02; }
+    else if (extra.innerOnly) { rIn = R_OUTER_BULL + 0.01; rOut = R_TREBLE_IN - 0.01; }
+    else { rIn = R_OUTER_BULL; rOut = R_DOUBLE_IN; }
+    geo = new THREE.RingGeometry(rIn, rOut, 18, 1, thetaStart, Math.PI / 10);
+  }
+  const mat = new THREE.MeshBasicMaterial({
+    color: colorHex, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide,
+  });
+  return new THREE.Mesh(geo, mat);
+}
+
+function clearGroup(grp) {
+  while (grp.children.length) {
+    const ch = grp.children.pop();
+    if (ch.geometry) ch.geometry.dispose();
+    if (ch.material) ch.material.dispose();
+  }
+}
+
+function buildFdiNumberOverlays(fdi, { showT = true, showD = true, link = true, pulseT = true, pulseD = true, dim = false } = {}) {
+  if (!fdi) return { numberRings: [], numberLink: null };
+  const rings = [];
+  const goldHex = 0xffe082;
+  const emHex = 0x7ae09f;
+  const arcHex = fdi.sum === 25 ? 0x8cc9f5 : fdi.sum === 30 ? 0xf3cc7d : 0xffb37a;
+  const op = dim ? 0.52 : 0.94;
+  if (showT && showD && fdi.tNum === fdi.dNum) {
+    // 75 ("All the 15s"): concentric gold + emerald rings around 15!
+    rings.push({ sector: fdi.tNum, color: goldHex, opacity: op, pulse: pulseT, doubleRing: emHex });
+  } else {
+    if (showT) rings.push({ sector: fdi.tNum, color: goldHex, opacity: op, pulse: pulseT });
+    if (showD) rings.push({ sector: fdi.dNum, color: emHex, opacity: op, pulse: pulseD });
+  }
+  const numberLink = (link && showT && showD && fdi.tNum !== fdi.dNum)
+    ? { a: fdi.tNum, b: fdi.dNum, color: arcHex, opacity: dim ? 0.42 : 0.78 }
+    : null;
+  return { numberRings: rings, numberLink };
+}
+
+function showBoardOverlays({ highlights = [], link = null, aimHigh = null, trapBeds = [], groupRings = [], numberRings = [], numberLink = null }) {
+  clearGroup(overlayGroup);
+  for (const h of highlights) {
+    const m = makeBedShapeMesh(h.code, h.color ?? 0xffe08a, Math.min(0.75, (h.opacity ?? 0.52) + 0.14), h);
+    m.userData.pulse = true;
+    m.userData.baseOp = m.material.opacity;
+    overlayGroup.add(m);
+  }
+  if (aimHigh) {
+    const m = makeBedShapeMesh(aimHigh, 0xf2ba5c, 0.34, { aimHigh: true });
+    overlayGroup.add(m);
+    const pb = parseBedCode(aimHigh);
+    if (pb && pb.sector && SECTOR_INDEX[pb.sector] !== undefined) {
+      const ca = SECTOR_INDEX[pb.sector] * (Math.PI / 10);
+      const halfArc = (Math.PI / 10) * 0.78;
+      const rArc = R_TREBLE_OUT + (R_DOUBLE_IN - R_TREBLE_OUT) * 0.62;
+      const arcPts = [];
+      for (let i = 0; i <= 14; i++) {
+        const a = ca - halfArc + (i / 14) * halfArc * 2;
+        arcPts.push(new THREE.Vector3(Math.sin(a) * rArc, Math.cos(a) * rArc, 0.032));
+      }
+      const arcCurve = new THREE.CatmullRomCurve3(arcPts);
+      const aimArc = new THREE.Mesh(
+        new THREE.TubeGeometry(arcCurve, 18, 0.022, 8, false),
+        new THREE.MeshBasicMaterial({ color: 0xffd36e, transparent: true, opacity: 0.92 })
+      );
+      aimArc.userData.pulse = true;
+      aimArc.userData.baseOp = 0.92;
+      overlayGroup.add(aimArc);
+    }
+  }
+  for (const tb of trapBeds) {
+    const m = makeBedShapeMesh(tb, 0xd94338, 0.38);
+    overlayGroup.add(m);
+  }
+  if (link && link.length === 2) {
+    const p1 = bedToXY(link[0]);
+    const p2 = bedToXY(link[1]);
+    const mid = new THREE.Vector3((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5, 0.24);
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(p1.x, p1.y, 0.026), mid, new THREE.Vector3(p2.x, p2.y, 0.026)
+    );
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 28, 0.019, 8, false),
+      new THREE.MeshBasicMaterial({ color: 0x9ed4f5, transparent: true, opacity: 0.84 })
+    );
+    tube.userData.pulse = true;
+    tube.userData.baseOp = 0.84;
+    overlayGroup.add(tube);
+    for (const ep of [p1, p2]) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.044, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffe494, transparent: true, opacity: 0.92 })
+      );
+      dot.position.set(ep.x, ep.y, 0.032);
+      overlayGroup.add(dot);
+    }
+  }
+  for (const gr of groupRings) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.17, 0.018, 8, 28),
+      new THREE.MeshBasicMaterial({ color: gr.color, transparent: true, opacity: 0.85 })
+    );
+    ring.position.set(gr.x, gr.y, 0.03);
+    overlayGroup.add(ring);
+  }
+  // Glowing 3D circles around outer-ring dartboard numbers (for 25 / 30 / 35 FDI visual memory & Pair Hunter!)
+  for (const nr of numberRings) {
+    const np = sectorNumberXY(nr.sector);
+    const col = nr.color ?? 0xffe082;
+    const baseOp = nr.opacity ?? 0.94;
+    // Soft luminous halo behind the number so the white numeral lights up on the dark surround
+    const halo = new THREE.Mesh(
+      new THREE.CircleGeometry(0.184, 28),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: baseOp * 0.22, depthWrite: false, side: THREE.DoubleSide })
+    );
+    halo.position.set(np.x, np.y, 0.028);
+    if (nr.pulse) { halo.userData.pulse = true; halo.userData.baseOp = baseOp * 0.22; }
+    overlayGroup.add(halo);
+
+    // Crisp luminous chalk-glow circle framing the outer-ring number
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.188, 0.023, 10, 36),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: baseOp })
+    );
+    ring.position.set(np.x, np.y, 0.036);
+    if (nr.pulse) { ring.userData.pulse = true; ring.userData.baseOp = baseOp; }
+    overlayGroup.add(ring);
+
+    if (nr.doubleRing) {
+      const outer = new THREE.Mesh(
+        new THREE.TorusGeometry(0.236, 0.019, 10, 36),
+        new THREE.MeshBasicMaterial({ color: nr.doubleRing, transparent: true, opacity: baseOp })
+      );
+      outer.position.set(np.x, np.y, 0.038);
+      if (nr.pulse) { outer.userData.pulse = true; outer.userData.baseOp = baseOp; }
+      overlayGroup.add(outer);
+    }
+  }
+  if (numberLink && numberLink.a && numberLink.b && numberLink.a !== numberLink.b) {
+    const p1 = sectorNumberXY(numberLink.a);
+    const p2 = sectorNumberXY(numberLink.b);
+    const midX = (p1.x + p2.x) * 0.5;
+    const midY = (p1.y + p2.y) * 0.5;
+    const mid = new THREE.Vector3(midX * 0.94, midY * 0.94, 0.24);
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(p1.x, p1.y, 0.036), mid, new THREE.Vector3(p2.x, p2.y, 0.036)
+    );
+    const arc = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 28, 0.014, 8, false),
+      new THREE.MeshBasicMaterial({ color: numberLink.color ?? 0xf3cc7d, transparent: true, opacity: numberLink.opacity ?? 0.76 })
+    );
+    overlayGroup.add(arc);
+  }
+}
+
+let hoveredBedCode = null;
+function updateHoverBed(bed) {
+  const key = bed ? `${bed.code}_${bed.sub}` : null;
+  if (key === hoveredBedCode) return;
+  hoveredBedCode = key;
+  clearGroup(hoverGroup);
+  const el = document.getElementById('hover-bed-val');
+  if (!bed) { el.textContent = '—'; return; }
+  if (bed.ring === 'NUM') {
+    el.textContent = `Number ${bed.sector}`;
+    const np = sectorNumberXY(bed.sector);
+    const hRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.192, 0.018, 8, 32),
+      new THREE.MeshBasicMaterial({ color: 0xf8dc94, transparent: true, opacity: 0.75 })
+    );
+    hRing.position.set(np.x, np.y, 0.04);
+    const hDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.185, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf8dc94, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide })
+    );
+    hDisc.position.set(np.x, np.y, 0.032);
+    hoverGroup.add(hDisc, hRing);
+    return;
+  }
+  el.textContent = bedPretty(bed.code);
+  const m = makeBedShapeMesh(bed.code, 0xf8dc94, 0.34, { aimHigh: bed.sub === 'OS', innerOnly: bed.sub === 'IS' });
+  hoverGroup.add(m);
+}
+
+
+
+/* ============================================================================
+   9. 3D SCULPTED TUNGSTEN DARTS & PARABOLIC FLIGHT ENGINE (src/render/dart-rig.mjs)
+   ============================================================================ */
+const {
+  activeDarts,
+  dartPoolGroup,
+  buildDartMesh,
+  disposeDartMesh,
+  clearDarts,
+  throwDartTo,
+  updateDarts,
+} = createDartRig({
+  scene,
+  brassMat,
+  getDartSetId: () => (typeof state !== 'undefined' ? state.dartSet : 'pub_brass'),
+  spawnBurst: (...a) => spawnBurst(...a),
+  spawnShockwave: (...a) => spawnShockwave(...a),
+  getCurTension: () => curTension,
+  onCameraKick: (k) => { cameraKick = k; },
+});
+
+/* ============================================================================
+   10. GAME CONTROLLER, SELF-PLAYING "OCHE GHOST" & 7-LEVEL PUB CAREER
+   ============================================================================ */
+const state = {
+  stage: 'LEVEL_1',
+  ghostMode: false,
+  autoGhostEnabled: false,
+  hintMode: 'auto', // 'auto' | 'always' | 'blind'
+  difficulty: mastery.data.difficulty || 'adaptive',
+  fdiPairsOnly: false,
+  fdiBridgesOnly: false,
+  weakSpotMode: false,
+  auditOnly: false,
+  sectorComboTarget: 'off', // 'off' | 'random' | 'switch' | 20 | 19 | 18 | 17 | 16 | 15
+  sectorComboThrowMode: 'machine', // 'machine' | 'throw'
+  seenSectorComboTip: false,
+  seenSwitchComboTip: false,
+  inIntroDemo: false,
+  introDemo: null,
+  drawerSubTab: 'career', // 'career' | 'arcade' | 'match'
+  matchFinishThrow: !!mastery.data.matchFinishThrow,
+  dartSet: mastery.data.dartSet || 'pub_brass',
+  liveSlipChecks: true,
+  markRival: true,
+  favDouble: mastery.data.favDouble || 'D20', // 'D20' | 'D16' | 'D18'
+  weakSideMode: false,
+  gauntlet170Mode: false,
+  gauntlet170Idx: 0,
+  gauntlet170Streak: 0,
+  sessionOk: 0,
+  sessionTotal: 0,
+  sessionLog: [],
+  rivalPressure: false,
+  aimMode: '3beat', // '3beat' | '2beat' | 'scatter'
+  useAimGauge: true,
+  flowBank: { ...createDefaultFlowBank(), ...(mastery.data.flowBank || {}) },
+  mathFlow: flowStateFromMeter((mastery.data.flowBank && Number.isFinite(mastery.data.flowBank.meter)) ? mastery.data.flowBank.meter : DEFAULT_FLOW_METER),
+  bevMatchVisitActive: false,
+  isTouch: Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches),
+  inputMode: (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches) ? 'touch' : 'desktop',
+  lastPlayerInputAt: 0,
+  ghostTimer: 0,
+  briefingOpen: false,
+  theaterOpen: false,
+  theaterCtx: null,
+  theaterClosing: false,
+  theaterVoiceSeq: 0,
+  theaterCloseSeq: 0,
+  kevDemoActive: false,
+  kevDemo: null,
+  tutorialActive: false,
+  tutorialIdx: 0,
+  tutorialStep: null,
+  tutorialTimer: null,
+  tutorialReturnStage: 'LEVEL_0',
+  missedDoubleStreak: 0,
+  nerveBeatAcc: 0,
+  lastNerveVoiceAt: 0,
+  seenBriefings: new Set(),
+  seenFdiRules: { 25: false, 30: false, 35: false },
+  introducedKevLive: false,
+  challenge: null,
+  challengeStartMs: 0,
+  bellChimed: false,
+  stepIndex: 0,
+  remainingScore: 0,
+  dartsLeft: 3,
+  usedHint: false,
+  hintShown: false,
+  busy: false,
+  advanceTimerId: null,
+  numInput: '',
+  autoCall: mastery.data.autoCall !== false,
+  autoCallTimer: null,
+  numDeltaText: '',
+  numDeltaTimer: null,
+  lastItemId: null,
+  calibQueue: [],
+  calibIndex: 0,
+  calibStats: { ok: 0, total: 0, weakStages: new Set() },
+  // Pub Trial state (unlocked at 8/8 pips per level, or replayable anytime for higher Brass Stars!)
+  inTrial: false,
+  trialStep: 0,
+  trialTotal: 5,
+  trialFails: 0,
+  trialQueue: [],
+  trialReadyNotified: {},
+  // Level 4: 301 / Under-260 Chalk & Countdown running leg
+  leg301: { score: 301, startMode: 301, visitsDone: 0, nextMode: 'throw', rows: [{ scored: null, rem: 301 }] },
+  // Level 7: Championship 501 vs. 5 Real-Physics Pub Bots + Best-of-3 + Live 3D Bot-vs-Bot Spectator
+  rivalId: 'big_dave',
+  matchFormat: 'single', // 'single' | 'bo3'
+  lastAimBed: null,
+  lastAimXY: null,
+  match501: {
+    playerScore: 501, rivalScore: 501, dartsThrown: 0, totalScored: 0,
+    chalkOk: 0, chalkAttempts: 0, auditGood: 0, auditTotal: 0, auditNotes: [],
+    visitNum: 1, lastDaveNote: '', finished: false,
+    legsYou: 0, legsRival: 0, legNum: 1, rivalD1Darts: 0,
+    playerRows: [{ scored: null, rem: 501 }],
+    rivalRows: [{ scored: null, rem: 501 }],
+  },
+  spectator: {
+    active: false,
+    botA: 'nervy_nigel',
+    botB: 'pub_shark',
+    scores: [501, 501],
+    d1Darts: [0, 0],
+    rowsA: [{ scored: null, rem: 501 }],
+    rowsB: [{ scored: null, rem: 501 }],
+    turn: 0,
+    visitNum: 1,
+    timerId: null,
+  },
+};
+
+const RIVAL_ALIASES = { dave: 'big_dave', rita: 'pub_shark', guvnor: 'treble_hunter' };
+const RIVAL_LADDER = ['big_dave', 'steady_eddie', 'nervy_nigel', 'treble_hunter', 'pub_shark'];
+function resolveRivalId(id) {
+  const mapped = RIVAL_ALIASES[id] || id;
+  return BOT_PROFILES[mapped] ? mapped : 'big_dave';
+}
+function currentRival() {
+  const id = resolveRivalId(state.rivalId);
+  state.rivalId = id;
+  return BOT_PROFILES[id];
+}
+
+function currentProfile() {
+  return DIFFICULTY_PROFILES[state.difficulty] || DIFFICULTY_PROFILES.adaptive;
+}
+function effectiveTimerMult(stageId = state.stage) {
+  if (state.difficulty === 'adaptive') {
+    return computeAdaptiveMultiplier(mastery.getAdaptive(stageId));
+  }
+  return currentProfile().timerMult;
+}
+function isLearningRep(ch = state.challenge) {
+  if (!ch) return false;
+  if (ch.isIntroDemo) return true;
+  if (state.ghostMode || state.inTrial || state.stage === 'LEVEL_9' || state.stage === 'CALIBRATION' || state.weakSpotMode) return false;
+  const st = mastery.get(challengeItemId(ch));
+  if (st.ok === 0 && state.hintMode !== 'blind') return true;
+  if (mastery.getPips(state.stage) < 2 && state.hintMode !== 'blind') return true;
+  return false;
+}
+function actionVerb() {
+  return state.isTouch ? 'Tap' : 'Click';
+}
+function starsForDifficulty(diff = state.difficulty) {
+  if (diff === 'pro') return 3;
+  if (diff === 'league') return 2;
+  if (diff === 'adaptive') {
+    const m = effectiveTimerMult(state.stage);
+    return m <= 0.82 ? 3 : m <= 1.20 ? 2 : 1;
+  }
+  return 1;
+}
+function formatStars(n) {
+  return '★'.repeat(Math.max(0, Math.min(3, n))) + '☆'.repeat(Math.max(0, 3 - Math.min(3, n)));
+}
+
+function resetLeg301(startScore = null) {
+  const nextStart = startScore !== null
+    ? startScore
+    : (state.leg301.startMode === 301 ? (226 + Math.floor(Math.random() * 42)) : 301);
+  state.leg301 = { score: nextStart, startMode: nextStart, visitsDone: 0, nextMode: 'throw', rows: [{ scored: null, rem: nextStart }] };
+}
+
+  const elAimThrowWord = () => (state.isTouch ? 'Tap' : 'Click');
+  function triggerHaptic(pattern) {
+    try { if (state.isTouch && navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch (_) {}
+  }
+
+  function resetMatch501(keepSeries = false) {
+  const rv = currentRival();
+  const prev = state.match501 || {};
+  const legsYou = keepSeries ? (prev.legsYou || 0) : 0;
+  const legsRival = keepSeries ? (prev.legsRival || 0) : 0;
+  const legNum = keepSeries ? ((prev.legNum || 1) + 1) : 1;
+  state.match501 = {
+    playerScore: 501, rivalScore: 501, dartsThrown: 0, totalScored: 0,
+    doubleAttempts: 0, doubleHits: 0, worstSlip: null,
+    chalkOk: 0, chalkAttempts: 0, auditGood: 0, auditTotal: 0, auditNotes: [],
+    visitNum: 1, lastDaveNote: `${rv.name} (${rv.avgLabel}): 501`, finished: false,
+    legsYou, legsRival, legNum, rivalD1Darts: 0,
+    playerRows: [{ scored: null, rem: 501 }],
+    rivalRows: [{ scored: null, rem: 501 }],
+  };
+  state.bevMatchVisitActive = false;
+  state.missedDoubleStreak = 0;
+}
+
+// Pure darts shortcuts, pub scatter & audit501Decision imported from ./src/engine.mjs
+
+// DOM References
+const elGhostPill   = document.getElementById('ghost-pill');
+const elStageLabel  = document.getElementById('stage-label');
+const elPipRow      = document.getElementById('pip-row');
+const elPipDots     = document.getElementById('pip-dots');
+const elPipLabel    = document.getElementById('pip-label');
+const elTrialBtn    = document.getElementById('trial-btn');
+const elPromptSub   = document.getElementById('prompt-sub');
+const elScoreBig    = document.getElementById('score-big');
+const elPromptTask  = document.getElementById('prompt-task');
+const elDartIcons   = document.getElementById('dart-icons');
+const elBridgeTag   = document.getElementById('bridge-tag');
+const elRivalTag    = document.getElementById('rival-tag');
+const elIntroSkipBtn = document.getElementById('intro-skip-btn');
+const elTimerFill   = document.getElementById('timer-fill');
+const elTimerSec    = document.getElementById('timer-sec');
+const elFeedback    = document.getElementById('feedback-strip');
+const elFlowPlate   = document.getElementById('flow-plate');
+const elFlowBarFill = document.getElementById('flow-bar-fill');
+const elFlowPct     = document.getElementById('flow-pct');
+const elFlowVal     = document.getElementById('flow-val');
+const elBevBankPill = document.getElementById('bev-bank-pill');
+const elMultPill    = document.getElementById('mult-pill');
+const elAvgMs       = document.getElementById('avg-ms');
+const elRankPill    = document.getElementById('rank-pill');
+const elPaceBtn     = document.getElementById('pace-btn');
+const elTierBadge   = document.getElementById('tier-badge');
+const elPromptPlate = document.querySelector('.prompt-plate');
+const elRelockPill  = document.getElementById('relock-pill');
+const elNumpad        = document.getElementById('numpad-panel');
+const elNumDisp       = document.getElementById('numpad-display');
+const elNumEq         = document.getElementById('np-eq');
+const elNumVal        = document.getElementById('np-val');
+const elAutoCallBtn   = document.getElementById('np-autocall-btn');
+const elChalkAssist   = document.getElementById('chalk-assist');
+const elChalkAssistBtn = document.getElementById('chalk-assist-btn');
+const elChalkAssistOut = document.getElementById('chalk-assist-readout');
+const elSoundPill   = document.getElementById('sound-pill');
+const elDrawerBg    = document.getElementById('drawer-backdrop');
+
+bindMasteryHooks({
+  onReset: () => {
+    if (trev && typeof trev.syncCastDock === 'function') {
+      trev.setSpeaker('trev');
+      trev.syncCastDock();
+    }
+  },
+});
+bindCastDeps({
+  getState: () => state,
+  getElSoundPill: () => elSoundPill,
+  getElDrawerBg: () => elDrawerBg,
+  renderDrawer: () => renderDrawer(),
+  setFeedback: (...a) => setFeedback(...a),
+  setDifficulty: (...a) => setDifficulty(...a),
+  currentProfile: () => currentProfile(),
+  claimPlayerControl: () => claimPlayerControl(),
+  startKevBoardDemo: (...a) => startKevBoardDemo(...a),
+  isAimActive: () => Boolean(aimGauge && aimGauge.active),
+});
+
+// Lightweight 60fps & WebGL draw-call telemetry for tools/perfcheck.mjs
+const _perfSamples = [];
+window.__OCHE_PERF__ = {
+  frames: 0,
+  lastFrameMs: 0,
+  fps: 60,
+  p50Ms: 16.7,
+  p95Ms: 16.7,
+  drawCalls: 0,
+  triangles: 0,
+  textures: 0,
+  geometries: 0,
+  pixelRatio: renderer.getPixelRatio(),
+  reset() { _perfSamples.length = 0; this.frames = 0; },
+};
+
+const elDrawerBody  = document.getElementById('drawer-body');
+const elTouchAim    = document.getElementById('touch-aim-pill');
+const elWelcome     = document.getElementById('welcome-banner');
+const elLevelUp     = document.getElementById('levelup-banner');
+const elLevelUpTitle = document.getElementById('levelup-title');
+const elLevelUpMsg   = document.getElementById('levelup-msg');
+const elLevelUpActs  = document.getElementById('levelup-actions');
+const elBriefBg      = document.getElementById('briefing-backdrop');
+const elBriefTag     = document.getElementById('briefing-tag');
+const elBriefTitle   = document.getElementById('briefing-title');
+const elBriefGoal    = document.getElementById('briefing-goal');
+const elBriefBody    = document.getElementById('briefing-body');
+const elBriefDemoBtn = document.getElementById('briefing-demo');
+const elAimPanel     = document.getElementById('aim-gauge-panel');
+const elAimTarget    = document.getElementById('aim-target-lbl');
+const elAimFlowPill  = document.getElementById('aim-flow-pill');
+const elAimFlowStrip = document.getElementById('aim-flow-strip');
+const elAimFsLbl     = document.getElementById('aim-fs-lbl');
+const elAimFsFill    = document.getElementById('aim-fs-fill');
+const elAimFsMod     = document.getElementById('aim-fs-mod');
+const elAimLive      = document.getElementById('aim-live-bed');
+const elAimLeft      = document.getElementById('aim-left-lbl');
+const elAimRight     = document.getElementById('aim-right-lbl');
+const elAimLow       = document.getElementById('aim-low-lbl');
+const elAimHigh      = document.getElementById('aim-high-lbl');
+const elAimRowFocus  = document.getElementById('aim-row-focus');
+const elAimRowHoriz  = document.getElementById('aim-row-horiz');
+const elAimRowVert   = document.getElementById('aim-row-vert');
+const elAimFAmber    = document.getElementById('aim-f-amber');
+const elAimFGreen    = document.getElementById('aim-f-green');
+const elAimFNeedle   = document.getElementById('aim-f-needle');
+const elAimFStat     = document.getElementById('aim-f-stat');
+const elAimHAmber    = document.getElementById('aim-h-amber');
+const elAimHGreen    = document.getElementById('aim-h-green');
+const elAimHNeedle   = document.getElementById('aim-h-needle');
+const elAimVAmber    = document.getElementById('aim-v-amber');
+const elAimVGreen    = document.getElementById('aim-v-green');
+const elAimVNeedle   = document.getElementById('aim-v-needle');
+const elAimThrowBtn  = document.getElementById('aim-throw-btn');
+const elAimTacRow    = document.getElementById('aim-tac-row');
+const elAimLiePill   = document.getElementById('aim-lie-pill');
+const elAimBiasBtn   = document.getElementById('aim-bias-btn');
+const elAimNervePill = document.getElementById('aim-nerve-pill');
+const elAimBreathBtn = document.getElementById('aim-breath-btn');
+const elAimBevBtn    = document.getElementById('aim-bev-btn');
+const elMFinishPill  = document.getElementById('mfinish-pill');
+const elTheater       = document.getElementById('trev-theater');
+const elTheaterBadge  = document.getElementById('theater-hero-badge');
+const elTheaterTag    = document.getElementById('theater-tag');
+const elTheaterTitle  = document.getElementById('theater-title');
+const elTheaterQuote  = document.getElementById('theater-quote');
+const elTheaterPurp   = document.getElementById('theater-purpose');
+const elTheaterCards  = document.getElementById('theater-cards');
+const elTheaterBanter = document.getElementById('theater-banter');
+const elTheaterBanterImg = document.getElementById('theater-banter-avatar');
+const elTheaterBanterLbl = document.getElementById('theater-banter-lbl');
+const elTheaterBanterTxt = document.getElementById('theater-banter-txt');
+const elTheaterBanterBtn = document.getElementById('theater-banter-btn');
+const elTheaterSkip   = document.getElementById('theater-skip');
+const elTheaterDemo   = document.getElementById('theater-demo');
+const elTheaterGo     = document.getElementById('theater-go');
+const elTheaterReplay = document.getElementById('theater-replay');
+const elTheaterX      = document.getElementById('theater-x');
+const elKevDemoBanner   = document.getElementById('kev-demo-banner');
+const elKevDemoBadge    = document.getElementById('kev-demo-badge');
+const elKevDemoStep     = document.getElementById('kev-demo-step');
+const elKevDemoHeadline = document.getElementById('kev-demo-headline');
+const elKevDemoDots     = document.getElementById('kev-demo-dots');
+const elKevDemoFill     = document.getElementById('kev-demo-fill');
+const elKevDemoPills    = document.getElementById('kev-demo-pills');
+const elKevDemoPrev     = document.getElementById('kev-demo-prev');
+const elKevDemoNext     = document.getElementById('kev-demo-next');
+const elKevDemoTry      = document.getElementById('kev-demo-try');
+const elKevDemoReplay   = document.getElementById('kev-demo-replay');
+const elKevDemoDone     = document.getElementById('kev-demo-done');
+const elTutBanner       = document.getElementById('tut-banner');
+const elTutTag          = document.getElementById('tut-tag');
+const elTutHeadline     = document.getElementById('tut-headline');
+const elTutFoot         = document.getElementById('tut-foot');
+const elTutSkip         = document.getElementById('tut-skip');
+
+/* ---------- 3-Beat / 2-Beat Oche Rhythm Multi-Axis Aiming Engine ---------- */
+const aimGauge = {
+  active: false,
+  mode: null, // '301' | '501' | 'finish'
+  aimedBed: null,
+  aimXY: null,
+  baseAimXY: null,
+  baseCfg: null,
+  cfg: null,
+  step: 'focus', // 'focus' | 'horiz' | 'vert'
+  is2Beat: false,
+  startedAt: 0,
+  lastLockAt: 0,
+  phase: 0,
+  focusU: 0,
+  focusRes: null,
+  horizU: 0,
+  vertV: 0,
+  curDrop: null,
+  bedLie: null,
+  wireBias: null,
+  biasActive: false,
+  cleanCoverSwitch: false,
+  nerves: null,
+  nerveParams: null,
+  breathUsed: false,
+};
+
+function renderFlowBarUI(delta = 0, bankedBevEarned = false) {
+  const fb = state.flowBank || createDefaultFlowBank();
+  const mf = flowStateFromMeter(fb.meter);
+  state.mathFlow = mf;
+  const tierKey = mf.tier === 'in_flow' ? 'zone' : mf.tier;
+
+  if (elFlowBarFill) {
+    elFlowBarFill.style.width = `${mf.meter}%`;
+    elFlowBarFill.className = 'flow-bar-fill ' + tierKey;
+  }
+  if (elFlowPct) {
+    elFlowPct.textContent = `${mf.meter}%`;
+    elFlowPct.className = 'flow-pct' + (tierKey === 'zone' ? ' zone' : '');
+  }
+  if (elFlowPlate) {
+    elFlowPlate.classList.toggle('zone', tierKey === 'zone');
+  }
+  if (elBevBankPill) {
+    const n = fb.bevTokens || 0;
+    elBevBankPill.textContent = n > 0 ? `🍸 ×${n}` : '🍸 0';
+    elBevBankPill.classList.toggle('ready', n > 0);
+    if (bankedBevEarned) {
+      elBevBankPill.classList.remove('pop');
+      void elBevBankPill.offsetWidth;
+      elBevBankPill.classList.add('pop');
+    }
+  }
+  if (elAimFlowStrip && elAimFsFill && elAimFsLbl && elAimFsMod) {
+    elAimFlowStrip.classList.toggle('zone', tierKey === 'zone' || !!state.bevMatchVisitActive);
+    elAimFsFill.style.width = `${mf.meter}%`;
+    elAimFsFill.className = 'flow-bar-fill ' + tierKey;
+    elAimFsLbl.textContent = `FLOW ${mf.meter}%`;
+    if (aimGauge.active && aimGauge.mode === '501' && state.bevMatchVisitActive) {
+      elAimFsMod.textContent = '🍸 BEV STEADY · -24% SPD · +30% AIM';
+    } else if (mf.tier === 'in_flow') {
+      elAimFsMod.textContent = '⚡ ZONE · -24% SPD · +28% AIM';
+    } else if (mf.tier === 'sharp') {
+      const sp = Math.round((1 - mf.speedMult) * 100);
+      const zm = Math.round((mf.zoneMult - 1) * 100);
+      elAimFsMod.textContent = `✦ SHARP · -${sp}% SPD · +${zm}% AIM`;
+    } else if (mf.tier === 'cold') {
+      const sp = Math.round((mf.speedMult - 1) * 100);
+      elAimFsMod.textContent = sp > 0 ? `❄ COLD · +${sp}% SPD` : '❄ COLD HAND';
+    } else {
+      elAimFsMod.textContent = 'STEADY';
+    }
+  }
+}
+
+function applyFlowEvent(event, { silent = false } = {}) {
+  if (state.ghostMode) return state.mathFlow;
+  const res = updateFlowMeter(state.flowBank, event);
+  state.flowBank = {
+    meter: res.meter,
+    bevTokens: res.bevTokens,
+    bevBankArmed: res.bevBankArmed,
+    zoneHitsAtCap: res.zoneHitsAtCap,
+    wireMissStreak: res.wireMissStreak,
+    answerMissStreak: res.answerMissStreak,
+  };
+  mastery.data.flowBank = { ...state.flowBank };
+  mastery.save();
+  state.mathFlow = res.flow;
+  renderFlowBarUI(res.delta, res.bankedBevEarned);
+
+  if (res.bankedBevEarned) {
+    audio.playSweetSpot();
+    audio.playBell('ok');
+    triggerHaptic([18, 30, 30]);
+    spawnCallout(`🍸 BEV BANKED! (${res.bevTokens}/${MAX_BEV_BANK})`, { x: 0, y: 0.56, style: 'gold' });
+    trev.unlockCast('bev');
+    if (!silent && !state.theaterOpen && !state.kevDemoActive && !state.tutorialActive) {
+      trev.say("Ooh, full flow, darling! You've banked a Bev — call me over in Match Night whenever you want a steady hand on a big double!", {
+        speaker: 'bev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'bev_voice_banked',
+      });
+    }
+  } else if (!silent && res.crossedZone) {
+    audio.playSweetSpot();
+    spawnCallout('⚡ IN THE ZONE! CALMER AIM', { x: 0, y: 0.56, style: 'gold' });
+  }
+  return res.flow;
+}
+
+function computeEffectiveAimCfg(rawBaseCfg, bedLie, flow, { nerves = null, bevActive = false } = {}) {
+  const cfg = applyMathFlowToConfig(rawBaseCfg, flow, { nerves, bevActive });
+  if (bedLie) {
+    cfg.focusSweet = Math.min(0.44, cfg.focusSweet * bedLie.focusMult);
+    cfg.horizSweet = Math.min(0.42, cfg.horizSweet * bedLie.horizMult);
+    cfg.vertSweet  = Math.min(0.40, cfg.vertSweet  * bedLie.vertMult);
+    cfg.vertAmber  = Math.min(0.72, cfg.vertAmber  * bedLie.vertMult);
+  }
+  return cfg;
+}
+
+function syncAimTacUI() {
+  if (!elAimTacRow) return;
+  const hasLie = !!aimGauge.bedLie;
+  const hasBias = !!aimGauge.wireBias;
+  const hasNerves = Boolean(aimGauge.nerves && aimGauge.nerves.active);
+  const isMatch501 = aimGauge.mode === '501';
+  const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
+  const showBevBtn = isMatch501 && (state.bevMatchVisitActive || bankedBevs > 0);
+  elAimTacRow.classList.toggle('visible', hasLie || hasBias || hasNerves || showBevBtn);
+  elAimPanel.classList.toggle('nervous', Boolean(hasNerves && !aimGauge.nerves.calmed && !state.bevMatchVisitActive));
+  if (hasLie) {
+    elAimLiePill.textContent = aimGauge.bedLie.tag;
+    elAimLiePill.className = 'aim-flow-pill visible ' + (aimGauge.bedLie.lie === 'guide' ? 'flow-hot' : 'flow-cold');
+  } else {
+    elAimLiePill.textContent = '';
+    elAimLiePill.className = 'aim-flow-pill';
+  }
+  if (hasBias) {
+    elAimBiasBtn.classList.add('visible');
+    elAimBiasBtn.classList.toggle('active', !!aimGauge.biasActive);
+    elAimBiasBtn.textContent = aimGauge.biasActive
+      ? `✓ ${aimGauge.wireBias.tag} ACTIVE${kbHint('B')}`
+      : adaptCopyForInput(aimGauge.wireBias.btnLabel);
+  } else {
+    elAimBiasBtn.classList.remove('visible', 'active');
+  }
+  if (elAimNervePill) {
+    if (isMatch501 && state.bevMatchVisitActive) {
+      elAimNervePill.textContent = `${BEV_STEADY_HAND_BUFF.label} · THIS VISIT`;
+      elAimNervePill.className = 'aim-nerve-pill visible calmed';
+    } else if (hasNerves) {
+      elAimNervePill.textContent = aimGauge.nerves.label;
+      elAimNervePill.className = 'aim-nerve-pill visible' + (aimGauge.nerves.calmed ? ' calmed' : '');
+    } else {
+      elAimNervePill.textContent = '';
+      elAimNervePill.className = 'aim-nerve-pill';
+    }
+  }
+  if (elAimBreathBtn) {
+    if (hasNerves && !state.bevMatchVisitActive) {
+      elAimBreathBtn.className = 'aim-breath-btn visible' + (aimGauge.breathUsed ? ' used' : '');
+      elAimBreathBtn.textContent = aimGauge.breathUsed ? '✓ Composed (74 BPM)' : `🫁 Deep Breath${kbHint('S')}`;
+      elAimBreathBtn.disabled = !!aimGauge.breathUsed;
+    } else {
+      elAimBreathBtn.className = 'aim-breath-btn';
+      elAimBreathBtn.disabled = false;
+    }
+  }
+  if (elAimBevBtn) {
+    if (isMatch501 && bankedBevs > 0 && !state.bevMatchVisitActive) {
+      const urgent = hasNerves || (state.missedDoubleStreak || 0) >= 3;
+      elAimBevBtn.className = 'aim-bev-btn visible' + (urgent ? ' pulse-urgent' : '');
+      elAimBevBtn.textContent = `🍸 Call Bev (×${bankedBevs})${kbHint('V')}`;
+      elAimBevBtn.disabled = false;
+    } else {
+      elAimBevBtn.className = 'aim-bev-btn';
+      elAimBevBtn.disabled = false;
+    }
+  }
+}
+
+function takeDeepBreath() {
+  if (!aimGauge.active || !aimGauge.nerves || !aimGauge.nerves.active || aimGauge.breathUsed || state.bevMatchVisitActive) return false;
+  aimGauge.breathUsed = true;
+  aimGauge.nerves = computeMatchDartNerves({ ...(aimGauge.nerveParams || {}), calmed: true });
+  if (aimGauge.rawBaseCfg) {
+    aimGauge.cfg = computeEffectiveAimCfg(aimGauge.rawBaseCfg, aimGauge.bedLie, state.mathFlow, { nerves: aimGauge.nerves, bevActive: false });
+  }
+  audio.playDeepBreath();
+  state.calmFlash = 1.0;
+  applyAimCorridorBars();
+  syncAimTacUI();
+  updateAimGauge(0);
+  const pt = aimGauge.aimXY || { x: 0, y: 0.25 };
+  spawnCallout('🫁 STEADY BREATH · 74 BPM', { x: pt.x, y: pt.y + 0.28, style: 'ok' });
+  setFeedback('Deep breath exhaled — heart rate dropped to 74 BPM! Tremor stilled & sweet spot widened (+6%).', 'ok');
+  return true;
+}
+if (elAimBreathBtn) elAimBreathBtn.addEventListener('click', (e) => { e.stopPropagation(); elAimBreathBtn.blur(); takeDeepBreath(); });
+
+function callBevInMatch() {
+  if (!aimGauge.active || aimGauge.mode !== '501' || state.bevMatchVisitActive) return false;
+  const tokens = (state.flowBank && state.flowBank.bevTokens) || 0;
+  if (tokens <= 0) return false;
+  state.flowBank.bevTokens = Math.max(0, tokens - 1);
+  mastery.data.flowBank = { ...state.flowBank };
+  mastery.save();
+  state.bevMatchVisitActive = true;
+  aimGauge.breathUsed = true;
+  aimGauge.nerves = {
+    active: true, level: 0, bpm: BEV_STEADY_HAND_BUFF.bpm, tremorAmp: 0,
+    speedMult: 1.0, zoneMult: 1.0, label: BEV_STEADY_HAND_BUFF.label, calmed: true,
+  };
+  if (aimGauge.rawBaseCfg) {
+    aimGauge.cfg = computeEffectiveAimCfg(aimGauge.rawBaseCfg, aimGauge.bedLie, state.mathFlow, { nerves: null, bevActive: true });
+  }
+  audio.playDeepBreath();
+  audio.playSweetSpot();
+  triggerHaptic([16, 28, 22]);
+  state.calmFlash = 1.0;
+  applyAimCorridorBars();
+  renderFlowBarUI();
+  syncAimTacUI();
+  updateAimGauge(0);
+  const pt = aimGauge.aimXY || { x: 0, y: 0.25 };
+  spawnCallout("🍸 BEV'S STEADY HAND!", { x: pt.x, y: pt.y + 0.28, style: 'gold' });
+  setFeedback("Bev stepped up! Game nerves cleared & bars calmed (-24% speed, +30% green zone) for this entire 501 visit!", 'ok');
+  trev.unlockCast('bev');
+  trev.say("Right, move aside Trevor, I've got this! Quiet at the bar, everybody — drop your shoulders, steady arm, and stick this double straight in!", {
+    speaker: 'bev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'bev_voice_match_call',
+  });
+  return true;
+}
+if (elAimBevBtn) elAimBevBtn.addEventListener('click', (e) => { e.stopPropagation(); elAimBevBtn.blur(); callBevInMatch(); });
+
+function toggleWireBias() {
+  if (!aimGauge.active || !aimGauge.wireBias) return;
+  aimGauge.biasActive = !aimGauge.biasActive;
+  const base = aimGauge.baseAimXY || aimGauge.aimXY;
+  if (aimGauge.biasActive) {
+    aimGauge.aimXY = {
+      x: base.x + (aimGauge.wireBias.xyShift?.x || 0),
+      y: base.y + (aimGauge.wireBias.xyShift?.y || 0),
+    };
+    audio.playBeatLock('green');
+    setFeedback(`[${aimGauge.wireBias.tag}] ${aimGauge.wireBias.cue}`, 'ok');
+  } else {
+    aimGauge.aimXY = { x: base.x, y: base.y };
+    audio.playBeatLock('amber');
+    setFeedback(`Wire bias cleared — centered on ${aimGauge.aimedBed.code}.`, 'cue');
+  }
+  aimAnchorRing.position.set(aimGauge.aimXY.x, aimGauge.aimXY.y, 0);
+  syncAimTacUI();
+  updateAimGauge(0);
+}
+if (elAimBiasBtn) elAimBiasBtn.addEventListener('click', (e) => { e.stopPropagation(); elAimBiasBtn.blur(); toggleWireBias(); });
+
+function aimConfigForDifficulty(diff = state.difficulty) { return engineAimConfigForDifficulty(diff); }
+
+function recordMathFlowStep(ch, { isFinal = true, silent = false } = {}) {
+  if (!ch || state.ghostMode) return state.mathFlow;
+  const isMathPhase = ch.missPrompt || ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase !== 'throw');
+  const baseMs = computeComplexityParMs(ch, isMathPhase);
+  const bonusMs = (ch.phase === 'chalk_rem' && ch.chalkChainBonusMs) ? ch.chalkChainBonusMs : 0;
+  const targetMs = Math.max(1200, baseMs * effectiveTimerMult(state.stage) + bonusMs);
+  const learning = isLearningRep(ch);
+  const stepRatio = learning ? Math.min(0.55, (performance.now() - state.challengeStartMs) / targetMs) : Math.max(0, (performance.now() - state.challengeStartMs) / targetMs);
+  ch.mathRatios = ch.mathRatios || [];
+  ch.mathRatios.push(stepRatio);
+  if (!learning && (state.bellChimed || stepRatio > 1.0)) ch.mathTimedOut = true;
+  if (!isFinal) return { ...state.mathFlow, lastStepRatio: stepRatio };
+
+  // Single-prompt drills (doubles/trebles/marking/sector_combo/miss_rule) report directly through completeChallenge to avoid double-counting!
+  if (ch.kind !== 'countdown301' && ch.kind !== 'match501') return state.mathFlow;
+
+  const avgRatio = ch.mathRatios.reduce((a, b) => a + b, 0) / ch.mathRatios.length;
+  const mf = (!learning && ch.mathTimedOut)
+    ? applyFlowEvent({ type: 'answer_miss', timedOut: true }, { silent })
+    : applyFlowEvent({
+        type: 'answer_ok',
+        ratio: avgRatio,
+        streak: Math.max(1, (mastery.data.streak || 0) + 1),
+        usedHint: learning ? false : state.usedHint,
+        usedAssist: !!ch.usedMethodAssist,
+        wrongCount: learning ? 0 : (ch.mathWrongCount || 0),
+      }, { silent });
+  if (!silent && mf.tier === 'in_flow' && Math.random() < 0.4) {
+    trev.sayDeck('flow_hot', { mood: 'cheer', holdMs: 2200, speak: true });
+  }
+  return mf;
+}
+
+function setAimLineGuide3D(drop) {
+  if (!drop || !aimGauge.aimedBed) {
+    aimLineGuide.visible = false;
+    return;
+  }
+  // True screen-space vertical plumb line through locked Horizontal X!
+  // Beat 3 (3·Height) slides straight up & down this exact vertical line everywhere on the 360-degree board!
+  const pos = aimLineGuide.geometry.attributes.position;
+  const cx = Math.max(-R_DOUBLE_OUT, Math.min(R_DOUBLE_OUT, drop.x));
+  const halfSpan = Math.max(0.45, Math.sqrt(Math.max(0.04, R_DOUBLE_OUT * R_DOUBLE_OUT - cx * cx)));
+  const yMin = Math.max(-halfSpan, drop.y - 0.92);
+  const yMax = Math.min( halfSpan, drop.y + 0.92);
+  pos.setXYZ(0, drop.x, yMin, 0);
+  pos.setXYZ(1, drop.x, yMax, 0);
+  pos.needsUpdate = true;
+  aimLineMat.color.setHex(drop.horizZone === 'green' ? 0x7ae09f : drop.horizZone === 'amber' ? 0xf3cc7d : 0xf0685e);
+  aimLineGuide.visible = true;
+}
+
+function applyAimCorridorBars() {
+  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty);
+  const mult = aimGauge.focusRes ? aimGauge.focusRes.zoneMult : 1.0;
+  const hSweet = Math.min(0.45, cfg.horizSweet * mult);
+  const hAmber = Math.min(0.68, cfg.horizAmber * mult);
+  const vSweet = Math.min(0.42, cfg.vertSweet * mult);
+  const vAmber = Math.min(0.70, cfg.vertAmber * mult);
+
+  elAimFAmber.style.left = `${50 - cfg.focusAmber * 50}%`;
+  elAimFAmber.style.width = `${cfg.focusAmber * 100}%`;
+  elAimFGreen.style.left = `${50 - cfg.focusSweet * 50}%`;
+  elAimFGreen.style.width = `${cfg.focusSweet * 100}%`;
+
+  elAimHAmber.style.left = `${50 - hAmber * 50}%`;
+  elAimHAmber.style.width = `${hAmber * 100}%`;
+  elAimHGreen.style.left = `${50 - hSweet * 50}%`;
+  elAimHGreen.style.width = `${hSweet * 100}%`;
+
+  elAimVAmber.style.left = `${50 - vAmber * 50}%`;
+  elAimVAmber.style.width = `${vAmber * 100}%`;
+  elAimVGreen.style.left = `${50 - vSweet * 50}%`;
+  elAimVGreen.style.width = `${vSweet * 100}%`;
+}
+
+function syncAimRowClasses() {
+  const act = state.isTouch ? 'Tap' : 'Click / Space';
+  if (aimGauge.is2Beat) {
+    elAimRowFocus.className = 'aim-row hidden-row';
+    if (aimGauge.step === 'horiz') {
+      elAimRowHoriz.className = 'aim-row active-row';
+      elAimRowVert.className = 'aim-row waiting-row';
+      elAimThrowBtn.textContent = `1/2 Lock Line [${act}]`;
+    } else {
+      elAimRowHoriz.className = 'aim-row locked-row';
+      elAimRowVert.className = 'aim-row active-row';
+      elAimThrowBtn.textContent = `2/2 Release Height! [${act}]`;
+    }
+    return;
+  }
+  if (aimGauge.step === 'focus') {
+    elAimRowFocus.className = 'aim-row active-row';
+    elAimRowHoriz.className = 'aim-row waiting-row';
+    elAimRowVert.className = 'aim-row waiting-row';
+    elAimThrowBtn.textContent = `1/3 Lock Focus [${act}]`;
+  } else if (aimGauge.step === 'horiz') {
+    elAimRowFocus.className = 'aim-row locked-row';
+    elAimRowHoriz.className = 'aim-row active-row';
+    elAimRowVert.className = 'aim-row waiting-row';
+    elAimThrowBtn.textContent = `2/3 Lock Line [${act}]`;
+  } else {
+    elAimRowFocus.className = 'aim-row locked-row';
+    elAimRowHoriz.className = 'aim-row locked-row';
+    elAimRowVert.className = 'aim-row active-row';
+    elAimThrowBtn.textContent = `3/3 Release Height! [${act}]`;
+  }
+}
+
+function updateRelockPill() {
+  const ch = state.challenge;
+  const blocked = state.briefingOpen || state.theaterOpen || state.kevDemoActive || state.tutorialActive || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show') || elNumpad.classList.contains('visible');
+  const canRepeat = !state.ghostMode && state.useAimGauge && !aimGauge.active && !state.busy && !blocked
+    && ch && (ch.kind === 'countdown301' || ch.kind === 'match501' || ch.kind === 'sector_combo') && ch.phase === 'throw'
+    && ch.darts && ch.darts.length > 0 && ch.darts.length < 3 && (state.lastAimBed || (ch.isSwitch && ch.route));
+  if (canRepeat) {
+    const nextSwitchSec = (ch.kind === 'sector_combo' && ch.isSwitch && ch.route) ? ch.route[ch.darts.length] : null;
+    const lblCode = nextSwitchSec ? `T${nextSwitchSec}` : state.lastAimBed.code;
+    const actionWord = nextSwitchSec ? `Aim ${lblCode} Next` : `Aim ${lblCode} Again`;
+    elRelockPill.textContent = `${actionWord}${kbHint('Space')}`;
+    elRelockPill.classList.add('visible');
+  } else {
+    elRelockPill.classList.remove('visible');
+  }
+}
+
+function relockLastAim() {
+  if (aimGauge.active || state.busy) return false;
+  const ch = state.challenge;
+  if (!ch || (ch.kind !== 'countdown301' && ch.kind !== 'match501' && ch.kind !== 'sector_combo') || ch.phase !== 'throw') return false;
+  let targetBed = state.lastAimBed;
+  let targetXY = state.lastAimXY;
+  if (ch.kind === 'sector_combo' && ch.isSwitch && ch.route && ch.darts.length < 3) {
+    const nextSec = ch.route[ch.darts.length];
+    targetBed = parseBedCode('T' + nextSec);
+    targetXY = bedToXY('T' + nextSec);
+  }
+  if (!targetBed) return false;
+  elRelockPill.classList.remove('visible');
+  startAimGauge(ch.kind === 'match501' ? '501' : ch.kind === 'sector_combo' ? 'sector_combo' : '301', targetBed, targetXY);
+  return true;
+}
+
+function startAimGauge(mode, bed, rawXY, finishCtx = null) {
+  const pt = rawXY ? { x: rawXY.x, y: rawXY.y } : bedToXY(bed.code);
+  const isPracticePace = mode !== '501';
+  const aimContext = isPracticePace ? 'practice' : 'match';
+  const diffForAim = mode === 'tutorial' ? 'relaxed' : state.difficulty;
+  const rawBaseCfg = multiAxisConfigForDifficulty(diffForAim, aimContext);
+  const mf = mode === 'tutorial'
+    ? flowStateFromMeter(DEFAULT_FLOW_METER)
+    : flowStateFromMeter((state.flowBank && Number.isFinite(state.flowBank.meter)) ? state.flowBank.meter : DEFAULT_FLOW_METER);
+  state.mathFlow = mf;
+
+  const sides = getScreenAxisLabels(bed, pt);
+  const is2Beat = state.aimMode === '2beat';
+  const now = performance.now();
+  const ch = state.challenge;
+  const remScore = mode === '501' && ch ? ch.liveRem : (ch ? ch.startScore : null);
+
+  // MECHANIC #3: Physical 3D Blocked Bed vs. Guide Dart ("Perfect Lie") evaluation!
+  const priorDarts = (ch && ch.dartCoords) ? ch.dartCoords.map(d => ({ bed: d.code, x: d.x, y: d.y })) : [];
+  const bedLie = evaluateBedLie(priorDarts, bed.code, remScore);
+  const blockedT20 = bed.code === 'T19' ? evaluateBedLie(priorDarts, 'T20', remScore) : null;
+  const cleanCoverSwitch = Boolean(blockedT20 && blockedT20.lie === 'blocked');
+
+  // MECHANIC #5: Asymmetric Wire-Bias Safe Aiming ("20/5 Wire" on 106/109, "Give S20/S18 Respect", Bottom-Wire D18/D16)
+  const wireBias = mode === '501' ? getWireBiasInfo(remScore, state.dartsLeft, bed.code) : null;
+
+  state.lastAimBed = bed;
+  state.lastAimXY = pt;
+  elRelockPill.classList.remove('visible');
+  aimGauge.active = true;
+  aimGauge.mode = mode;
+  aimGauge.isPracticePace = isPracticePace;
+  aimGauge.finishCtx = finishCtx;
+  aimGauge.aimedBed = bed;
+  aimGauge.baseAimXY = { x: pt.x, y: pt.y };
+  aimGauge.aimXY = { x: pt.x, y: pt.y };
+  aimGauge.rawBaseCfg = { ...rawBaseCfg };
+  aimGauge.bedLie = bedLie;
+
+  const dartNum = (ch && ch.darts ? ch.darts.length : 0) + 1;
+  // Match-Dart Game Nerves ONLY fire in real Match 501 (not Practice Throw Finish!) and stay cleared if Bev's Steady Hand is active this visit!
+  const on180Dart = mode === '501' && dartNum === 3 && ch && ch.darts && ch.darts[0] === 'T20' && ch.darts[1] === 'T20' && bed.code === 'T20';
+  const onMatchDart = mode === '501' && ch && (ch.liveRem === bed.value) && (bed.ring === 'D' || bed.ring === 'BULL');
+  const rivalLow = Boolean(mode === '501' && state.match501.rivalScore <= 100);
+  const missedPrevDouble = (state.missedDoubleStreak || 0) > 0;
+  const nerveParams = { isMatchDart: onMatchDart, is180Dart: on180Dart, rivalLow, missedPrevDouble };
+  const bevActive = Boolean(mode === '501' && state.bevMatchVisitActive);
+  const nerves = bevActive
+    ? { active: true, level: 0, bpm: BEV_STEADY_HAND_BUFF.bpm, tremorAmp: 0, speedMult: 1.0, zoneMult: 1.0, label: BEV_STEADY_HAND_BUFF.label, calmed: true }
+    : computeMatchDartNerves({ ...nerveParams, calmed: false });
+
+  aimGauge.nerveParams = nerveParams;
+  aimGauge.nerves = nerves;
+  aimGauge.breathUsed = bevActive;
+  state.nerveBeatAcc = 0;
+  aimGauge.cfg = computeEffectiveAimCfg(rawBaseCfg, bedLie, mf, { nerves: bevActive ? null : nerves, bevActive });
+  aimGauge.baseCfg = { ...aimGauge.cfg };
+  aimGauge.wireBias = wireBias;
+  aimGauge.biasActive = false;
+  aimGauge.cleanCoverSwitch = cleanCoverSwitch;
+  aimGauge.is2Beat = is2Beat;
+  aimGauge.step = is2Beat ? 'horiz' : 'focus';
+  aimGauge.startedAt = now;
+  aimGauge.lastLockAt = now;
+  aimGauge.focusU = 0;
+  aimGauge.focusRes = is2Beat ? { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056 } : null;
+  aimGauge.horizU = 0;
+  aimGauge.vertV = 0;
+  aimGauge.curDrop = null;
+  aimGauge.phase = (Math.random() < 0.5 ? -1 : 1) * (0.92 + Math.random() * 0.35);
+
+  const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
+  if (nerves.active && !bevActive) {
+    audio.playHeartbeat();
+    spawnCallout(
+      on180Dart ? '❤️ 180 DART! BREATHE!' : rivalLow ? '❤️ MATCH DART · RIVAL SITTING!' : '❤️ MATCH DART! BREATHE!',
+      { x: pt.x, y: pt.y + 0.25, style: 'gold' }
+    );
+    const strugglingDoubles = (state.missedDoubleStreak || 0) >= 3;
+    if (!state.ghostMode && onMatchDart && strugglingDoubles && !mastery.data.bevFinishingIntroDone) {
+      state.lastNerveVoiceAt = now;
+      trev.triggerBevFinishingHandover();
+    } else if (!state.ghostMode && now - (state.lastNerveVoiceAt || 0) > 14000) {
+      state.lastNerveVoiceAt = now;
+      if (onMatchDart && strugglingDoubles) {
+        trev.unlockCast('bev');
+        const bevTxt = bankedBevs > 0
+          ? `Three missed doubles on the trot, darling — you've got ${bankedBevs} Bev in the Bank! Hit Call Bev [V] and I'll steady your arm right now!`
+          : "Deep breath, darling! Ignore the noisy lot at the bar — steady hand, pin that double, and the next gin's on Trevor!";
+        trev.say(bevTxt, {
+          speaker: 'bev', mood: 'cheer', holdMs: 3200, speak: true, clipId: 'bev_voice_nerves',
+        });
+      } else {
+        trev.say("Shhh, whole boozer's gone quiet, mate — Match Dart! Hit Deep Breath [S] to steady those knees and pin that double!", {
+          speaker: 'trev', mood: 'toast', holdMs: 2800, speak: true, clipId: 'nerve_breathe',
+        });
+      }
+    }
+  }
+
+  elAimTarget.textContent = mode === 'finish'
+    ? `FINISH · ${bed.code} (${state.dartsLeft > 1 ? `DART 2/3` : `FINAL DART`})`
+    : `AIMING ${bed.code} · DART ${dartNum}/3`;
+  if (isPracticePace && mode !== 'tutorial') {
+    elAimFlowPill.textContent = 'PRACTICE PACE';
+    elAimFlowPill.className = 'aim-flow-pill visible practice';
+  } else if (mode === '501') {
+    elAimFlowPill.textContent = bevActive ? '🍸 BEV STEADY' : 'MATCH 501';
+    elAimFlowPill.className = 'aim-flow-pill visible ' + (bevActive ? 'flow-hot' : 'flow-warm');
+  } else {
+    elAimFlowPill.textContent = '';
+    elAimFlowPill.className = 'aim-flow-pill';
+  }
+  elAimLeft.textContent = sides.left;
+  elAimRight.textContent = sides.right;
+  if (elAimLow)  elAimLow.textContent = sides.low;
+  if (elAimHigh) elAimHigh.textContent = sides.high;
+  elAimFStat.textContent = 'GRP';
+  elAimFNeedle.style.left = '50%';
+  elAimHNeedle.style.left = '50%';
+  elAimVNeedle.style.left = '50%';
+  applyAimCorridorBars();
+  renderFlowBarUI();
+  syncAimRowClasses();
+  syncAimTacUI();
+  elAimPanel.classList.add('visible');
+  document.body.classList.add('aim-open');
+
+  aimAnchorRing.position.set(pt.x, pt.y, 0);
+  aimCrosshair.scale.setScalar(1.0);
+  aimLineGuide.visible = false;
+  aimGroup.visible = true;
+  updateHoverBed(null);
+  updateAimGauge(0);
+  if (bevActive) {
+    setFeedback(`🍸 Bev's Steady Hand active for this visit — calm bars & wider green zone on ${bed.code}!`, 'ok');
+  } else if (nerves.active) {
+    const bevHint = bankedBevs > 0 ? ` or 🍸 Call Bev [V] (${bankedBevs} banked)!` : '!';
+    setFeedback(`❤️ Game Nerves (${nerves.bpm} BPM) on ${bed.code}! Tap 🫁 Deep Breath [S]${bevHint}`, 'cue');
+  } else if (wireBias) {
+    setFeedback(`${wireBias.cue} (Tap Bias [B]!)`, 'cue');
+  } else if (bedLie) {
+    setFeedback(bedLie.cue, bedLie.lie === 'guide' ? 'ok' : 'warn');
+  } else if (cleanCoverSwitch) {
+    setFeedback('Smart switch to T19 cover around the blocked T20 bed!', 'ok');
+  } else if (isPracticePace && mode !== 'tutorial') {
+    setFeedback(`Practice Pace (${mf.meter}% Flow) — calmer bars while learning checkouts! Lock ${is2Beat ? 'Line (1/2)' : 'Focus (1/3)'} on ${bed.code}.`, 'cue');
+  } else {
+    setFeedback(is2Beat
+      ? `Locked on ${bed.code}! 1/2: Click or press Space to lock Horizontal Line (${sides.left} ← ${bed.sector || 'BULL'} → ${sides.right})!`
+      : `Locked on ${bed.code}! 1/3: Lock Focus/Grip on GREEN to steady your Line & Height!`, 'cue');
+  }
+}
+
+function cancelAimGauge() {
+  elRelockPill.classList.remove('visible');
+  if (!aimGauge.active) return;
+  aimGauge.active = false;
+  aimGauge.mode = null;
+  aimGauge.finishCtx = null;
+  aimGauge.aimedBed = null;
+  aimGauge.aimXY = null;
+  aimGauge.baseAimXY = null;
+  aimGauge.baseCfg = null;
+  aimGauge.cfg = null;
+  aimGauge.focusRes = null;
+  aimGauge.curDrop = null;
+  aimGauge.bedLie = null;
+  aimGauge.wireBias = null;
+  aimGauge.biasActive = false;
+  aimGauge.cleanCoverSwitch = false;
+  aimGauge.nerves = null;
+  aimGauge.nerveParams = null;
+  aimGauge.breathUsed = false;
+  aimLineGuide.visible = false;
+  aimCrosshair.scale.setScalar(1.0);
+  aimGroup.visible = false;
+  if (elAimTacRow) elAimTacRow.classList.remove('visible');
+  elAimPanel.classList.remove('visible', 'nervous');
+  document.body.classList.remove('aim-open');
+}
+
+function updateAimGauge(dt) {
+  if (!aimGauge.active) return;
+  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty);
+  const allowMiss = aimGauge.mode === '501' || aimGauge.mode === 'finish';
+  const biasU = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftU || 0) : 0;
+  const biasV = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftV || 0) : 0;
+
+  // Match-Dart Game Nerves: subtle organic hand tremor + live accelerating BPM heartbeat!
+  const nerves = aimGauge.nerves;
+  let tremor = 0;
+  if (nerves && nerves.active && !nerves.calmed) {
+    tremor = Math.sin(clockSec * 21.3) * nerves.tremorAmp + Math.sin(clockSec * 33.7) * (nerves.tremorAmp * 0.42);
+    if (dt > 0) {
+      const beatPeriod = 60 / Math.max(60, nerves.bpm || 96);
+      state.nerveBeatAcc = (state.nerveBeatAcc || 0) + dt;
+      if (state.nerveBeatAcc >= beatPeriod) {
+        state.nerveBeatAcc -= beatPeriod;
+        audio.playHeartbeat();
+      }
+    }
+  }
+
+  if (aimGauge.step === 'focus') {
+    aimGauge.phase += dt * cfg.focusSpeed;
+    const u = Math.max(-1, Math.min(1, Math.sin(aimGauge.phase) + tremor));
+    aimGauge.focusU = u;
+    elAimFNeedle.style.left = `${(u + 1) * 50}%`;
+    const fPrev = evaluateFocusBeat(u, cfg);
+    elAimFStat.textContent = fPrev.zone === 'green' ? 'LOCK' : fPrev.zone === 'amber' ? 'LOSE' : 'SNCH';
+    elAimLive.textContent = `1/3 ${fPrev.label}`;
+    elAimLive.className = 'aim-live-bed zone-' + fPrev.zone;
+    aimCrosshair.position.set(aimGauge.aimXY.x + tremor * 0.14, aimGauge.aimXY.y - tremor * 0.10, 0);
+    aimCrosshair.scale.setScalar(fPrev.zone === 'green' ? 0.84 : fPrev.zone === 'amber' ? 1.18 : 1.56);
+    aimCrossMat.color.setHex(fPrev.zone === 'green' ? 0x7ae09f : fPrev.zone === 'amber' ? 0xf3cc7d : 0xf0685e);
+    aimLineGuide.visible = false;
+    return;
+  }
+
+  const f = aimGauge.focusRes || { zone: 'amber', speedMult: 1.0, zoneMult: 1.0, jitter: 0.035 };
+  const calcDrop = (u, v, jit = null) => aimGauge.mode === 'sector_combo'
+    ? computeSectorComboThrowDrop(aimGauge.aimedBed, aimGauge.aimXY, f, u, v, cfg, jit)
+    : computeMultiAxisDrop(aimGauge.aimedBed, aimGauge.aimXY, f, u, v, cfg, allowMiss, jit);
+  if (aimGauge.step === 'horiz') {
+    aimGauge.phase += dt * cfg.horizSpeed * f.speedMult;
+    const u = Math.max(-1, Math.min(1, Math.sin(aimGauge.phase) + tremor));
+    aimGauge.horizU = u;
+    elAimHNeedle.style.left = `${(u + 1) * 50}%`;
+    const effU = Math.max(-1, Math.min(1, u + biasU));
+    const drop = calcDrop(effU, biasV);
+    aimGauge.curDrop = drop;
+    aimCrosshair.scale.setScalar(1.0);
+    aimCrosshair.position.set(drop.x, drop.y, 0);
+    aimCrossMat.color.setHex(drop.horizZone === 'green' ? 0x7ae09f : drop.horizZone === 'amber' ? 0xf3cc7d : 0xf0685e);
+    setAimLineGuide3D(drop);
+    elAimLive.textContent = `LINE · ${drop.bed.code}`;
+    elAimLive.className = 'aim-live-bed zone-' + drop.horizZone;
+    return;
+  }
+
+  // Step 3: Vertical Height release along the locked horizontal line!
+  aimGauge.phase += dt * cfg.vertSpeed * f.speedMult;
+  const v = Math.max(-1, Math.min(1, Math.sin(aimGauge.phase) + tremor));
+  aimGauge.vertV = v;
+  elAimVNeedle.style.left = `${(v + 1) * 50}%`;
+  const effU = Math.max(-1, Math.min(1, aimGauge.horizU + biasU));
+  const effV = Math.max(-1, Math.min(1, v + biasV));
+  const drop = calcDrop(effU, effV);
+  aimGauge.curDrop = drop;
+  aimCrosshair.scale.setScalar(1.0);
+  aimCrosshair.position.set(drop.x, drop.y, 0);
+  aimCrossMat.color.setHex(drop.zone === 'green' ? 0x7ae09f : drop.zone === 'amber' ? 0xf3cc7d : 0xf0685e);
+  elAimLive.textContent = bedPretty(drop.bed.code);
+  elAimLive.className = 'aim-live-bed zone-' + drop.zone;
+}
+
+function releaseAimGauge() {
+  if (!aimGauge.active) return;
+  const now = performance.now();
+  // Ignore accidental double-click within 115ms of locking or advancing a beat
+  if (now - aimGauge.lastLockAt < 115) return;
+  aimGauge.lastLockAt = now;
+  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty);
+  const allowMiss = aimGauge.mode === '501' || aimGauge.mode === 'sector_combo';
+  const biasU = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftU || 0) : 0;
+  const biasV = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftV || 0) : 0;
+
+  // Beat 1: Lock Focus / Grip Steadiness
+  if (aimGauge.step === 'focus') {
+    const fRes = evaluateFocusBeat(aimGauge.focusU, cfg);
+    aimGauge.focusRes = fRes;
+    audio.playBeatLock(fRes.zone, 1);
+    elAimFStat.textContent = fRes.zone === 'green' ? 'OK' : fRes.zone === 'amber' ? 'LOSE' : 'SNCH';
+    applyAimCorridorBars();
+    aimGauge.step = 'horiz';
+    aimGauge.phase = (Math.random() < 0.5 ? -1 : 1) * (0.90 + Math.random() * 0.35);
+    syncAimRowClasses();
+    updateAimGauge(0);
+    setFeedback(`1/3 Focus: ${fRes.label}! Now lock Horizontal Line (2/3) — keep inside the wire!`, fRes.zone === 'green' ? 'ok' : fRes.zone === 'red' ? 'warn' : 'cue');
+    return;
+  }
+
+  // Beat 2: Lock Horizontal Line (stays visible as a 3D radial spoke!)
+  if (aimGauge.step === 'horiz') {
+    const effU = Math.max(-1, Math.min(1, aimGauge.horizU + biasU));
+    const dropH = aimGauge.mode === 'sector_combo'
+      ? computeSectorComboThrowDrop(aimGauge.aimedBed, aimGauge.aimXY, aimGauge.focusRes, effU, biasV, cfg)
+      : computeMultiAxisDrop(aimGauge.aimedBed, aimGauge.aimXY, aimGauge.focusRes, effU, biasV, cfg, allowMiss);
+    audio.playBeatLock(dropH.horizZone, 2);
+    setAimLineGuide3D(dropH);
+    aimGauge.step = 'vert';
+    aimGauge.phase = (Math.random() < 0.5 ? -1 : 1) * (0.90 + Math.random() * 0.35);
+    syncAimRowClasses();
+    updateAimGauge(0);
+    const lineNote = dropH.horizZone === 'green' ? 'DEAD STRAIGHT' : dropH.horizZone === 'amber' ? 'TIGHT ON WIRE' : 'PULLED WIDE';
+    setFeedback(`Line locked (${lineNote})! Now release Vertical Height (${aimGauge.is2Beat ? '2/2' : '3/3'})!`, dropH.horizZone === 'green' ? 'ok' : dropH.horizZone === 'red' ? 'warn' : 'cue');
+    return;
+  }
+
+  // Beat 3: Final Vertical Height Release + Focus Grip & Maths-Flow Dispersion Jitter!
+  const mode = aimGauge.mode;
+  const finishCtx = aimGauge.finishCtx;
+  const aimedBed = aimGauge.aimedBed;
+  const usedBreath = Boolean(aimGauge.breathUsed);
+  const biasUsed = Boolean(aimGauge.biasActive && aimGauge.wireBias);
+  const biasTag = aimGauge.wireBias ? aimGauge.wireBias.tag : null;
+  const cleanCover = Boolean(aimGauge.cleanCoverSwitch);
+  const lieSnap = aimGauge.bedLie;
+  const f = aimGauge.focusRes || { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056 };
+  const ja = Math.random() * Math.PI * 2;
+  const jr = Math.random() * f.jitter * (cfg.jitterMult || 1.0);
+  const jitterXY = { x: Math.cos(ja) * jr, y: Math.sin(ja) * jr };
+  const effU = Math.max(-1, Math.min(1, aimGauge.horizU + biasU));
+  const effV = Math.max(-1, Math.min(1, aimGauge.vertV + biasV));
+  const drop = mode === 'sector_combo'
+    ? computeSectorComboThrowDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, jitterXY)
+    : computeMultiAxisDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, allowMiss || mode === 'finish', jitterXY);
+  audio.playBeatLock(drop.zone, 3);
+  cancelAimGauge();
+  state.lastPlayerInputAt = now;
+
+  if (mode === '301') {
+    commit301Dart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone);
+  } else if (mode === '501') {
+    commit501Dart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone, { biasUsed, biasTag, cleanCover, lieSnap });
+  } else if (mode === 'sector_combo') {
+    commitSectorComboDart(drop.bed, { x: drop.x, y: drop.y }, drop.zone);
+  } else if (mode === 'tutorial' && finishCtx && typeof finishCtx.onDone === 'function') {
+    state.dartsLeft = Math.max(0, state.dartsLeft - 1);
+    const ringHex = drop.zone === 'green' ? 0x7ae09f : 0xf3cc7d;
+    throwDartTo(drop.x, drop.y, {
+      kind: drop.bed ? drop.bed.ring : 'S',
+      wireTink: false,
+      ringHex,
+      ringScale: 3.2,
+    });
+    updateHudStats();
+    finishCtx.onDone(drop);
+  } else if (mode === 'finish' && finishCtx && typeof finishCtx.onDone === 'function') {
+    state.dartsLeft = Math.max(0, state.dartsLeft - 1);
+    const res = resolveFinishMissStep(state.remainingScore, aimedBed, drop.bed, state.dartsLeft);
+    const ringHex = res.outcome === 'pinned' ? 0x7ae09f : res.outcome === 'bust' ? 0xf0685e : 0xf0a152;
+    throwDartTo(drop.x, drop.y, {
+      kind: drop.bed ? drop.bed.ring : 'MISS',
+      wireTink: res.outcome === 'bust',
+      ringHex,
+      ringScale: res.outcome === 'pinned' ? 3.8 : 2.3,
+    });
+    finishCtx.onDone(res, usedBreath, { x: drop.x, y: drop.y });
+  }
+}
+
+/* ---------- Full-Screen Pub Family Chalk-Talk Theater (Trev, Kev & Bev!) ---------- */
+function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = false } = {}) {
+  const lesson = TREV_THEATER_LESSONS[lessonId];
+  if (!lesson || !elTheater) {
+    if (typeof onGo === 'function') onGo();
+    return false;
+  }
+  cancelAimGauge();
+  dismissWelcome();
+  trev.cancelExchange();
+  state.theaterOpen = true;
+  state.theaterClosing = false;
+  state.theaterCtx = { lessonId, onGo, onSkip, isReview, lesson };
+
+  // Progressive Family Cast Unlocks as the player reaches Kev (Level 1+) and Bev (Level 5+)!
+  if (['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(lessonId)) {
+    trev.unlockCast('kev');
+  }
+  if (['LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(lessonId)) {
+    trev.unlockCast('bev');
+  }
+
+  const hostSpec = FAMILY_CAST[lesson.speaker] || FAMILY_CAST.trev;
+  const applyTheaterSpeaker = (spec, quoteTxt) => {
+    elTheater.classList.remove('char-trev', 'char-bev', 'char-kev');
+    elTheater.classList.add(spec.cls);
+    if (trev.elTheaterImg) {
+      trev.elTheaterImg.src = spec.img();
+      trev.elTheaterImg.alt = spec.alt;
+    }
+    if (elTheaterBadge) elTheaterBadge.textContent = spec.badge;
+    if (elTheaterQuote) elTheaterQuote.innerHTML = `“${formatRichPubText(quoteTxt, { playChime: false })}”`;
+  };
+  applyTheaterSpeaker(hostSpec, lesson.quote);
+  if (elTheaterTag)   elTheaterTag.textContent = lesson.tag;
+  if (elTheaterTitle) elTheaterTitle.innerHTML = formatRichPubText(lesson.title, { playChime: false });
+  if (elTheaterPurp)  elTheaterPurp.innerHTML = `<strong>Purpose:</strong> ${formatRichPubText(adaptCopyForInput(lesson.purpose), { playChime: false })}`;
+  if (elTheaterCards) {
+    elTheaterCards.innerHTML = (lesson.cards || []).map(c => `
+      <div class="t-card">
+        <div class="t-card-head"><span>${c.icon || '🎯'}</span><span>${formatRichPubText(adaptCopyForInput(c.title), { playChime: false })}</span></div>
+        <div class="t-card-body">${formatRichPubText(adaptCopyForInput(c.body), { playChime: false })}</div>
+      </div>
+    `).join('');
+  }
+  if (elTheaterBanter) {
+    if (lesson.banter) {
+      const bSpec = FAMILY_CAST[lesson.banter.who] || FAMILY_CAST.kev;
+      if (elTheaterBanterImg) { elTheaterBanterImg.src = bSpec.img(); elTheaterBanterImg.alt = bSpec.alt; }
+      if (elTheaterBanterLbl) elTheaterBanterLbl.textContent = lesson.banter.label || bSpec.name;
+      if (elTheaterBanterTxt) elTheaterBanterTxt.innerHTML = formatRichPubText(lesson.banter.text, { playChime: false });
+      if (elTheaterBanterBtn) elTheaterBanterBtn.textContent = lesson.banter.reply
+        ? `🔊 Hear ${bSpec.id === 'bev' ? 'Bev & Kev' : 'Banter'}`
+        : `🔊 Hear ${bSpec.id === 'kev' ? 'Kev' : bSpec.id === 'bev' ? 'Bev' : 'Trev'}`;
+      elTheaterBanter.classList.add('visible');
+    } else {
+      elTheaterBanter.classList.remove('visible');
+    }
+  }
+  if (elTheaterGo)   elTheaterGo.textContent = isReview ? 'Back to the Board →' : (lesson.ctaLabel || 'Step Up to the Oche! →');
+  if (elTheaterSkip) elTheaterSkip.textContent = isReview ? 'Close' : (lesson.skipLabel || 'Skip Lesson');
+  if (elTheaterDemo) {
+    if (lesson.isWelcomeTour) {
+      elTheaterDemo.classList.add('visible');
+      elTheaterDemo.textContent = '🎯 Take Trev\'s 60s Interactive Tutorial';
+    } else {
+      const hasDemo = Boolean(lesson.boardDemoId && KEV_BOARD_DEMOS[lesson.boardDemoId]);
+      elTheaterDemo.classList.toggle('visible', hasDemo);
+      elTheaterDemo.textContent = '🎬 Watch & Try With Kev';
+    }
+  }
+  elTheater.classList.remove('leaving');
+  elTheater.classList.add('open');
+
+  // Speak lesson in host's authentic London voice — when Kev hosts (L3–L6), Proud Dad Trev introduces Kev FIRST ("taught 'im everything he knows!") then hands straight over to Kev!
+  if (!audio.ctx) { try { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); } catch (_) {} }
+  const theaterSeq = ++state.theaterVoiceSeq;
+  const speakMainHost = () => {
+    if (!state.theaterOpen || state.theaterVoiceSeq !== theaterSeq) return;
+    applyTheaterSpeaker(hostSpec, lesson.quote);
+    if (GOLDEN_44_RE.test(lesson.title + ' ' + lesson.quote)) {
+      GOLDEN_44_RE.lastIndex = 0;
+      audio.playGolden44Chime();
+    }
+    trev.speakNow(lesson.quote, lesson.clipId);
+  };
+  if (lesson.introLead && !isReview) {
+    state.introducedKevLive = true;
+    const leadSpec = FAMILY_CAST[lesson.introLead.who] || FAMILY_CAST.trev;
+    applyTheaterSpeaker(leadSpec, lesson.introLead.text);
+    if (elTheaterBadge) elTheaterBadge.textContent = 'Coach Trev · Proud Dad Introducing Kev!';
+    if (trev.voiceOn && audio.enabled && trev.voiceMode === 'cockney') {
+      trev.speakNow(lesson.introLead.text, lesson.introLead.clipId, () => {
+        setTimeout(speakMainHost, 280);
+      });
+    } else {
+      setTimeout(speakMainHost, 2200);
+    }
+  } else {
+    speakMainHost();
+  }
+  updateRelockPill();
+  return true;
+}
+
+function closeTrevTheater(action = 'go') {
+  if (!state.theaterOpen || state.theaterClosing || !elTheater) return;
+  state.theaterClosing = true;
+  state.theaterVoiceSeq++;
+  const closeSeq = ++state.theaterCloseSeq;
+  const ctx = state.theaterCtx;
+  trevClips.cancelPending();
+  kokoro.cancelPending();
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  trev._setTalking(false);
+  elTheater.classList.add('leaving');
+  setTimeout(() => {
+    if (state.theaterCloseSeq !== closeSeq) return;
+    elTheater.classList.remove('open', 'leaving');
+    state.theaterOpen = false;
+    state.theaterClosing = false;
+    state.theaterCtx = null;
+    state.lastPlayerInputAt = performance.now();
+    updateRelockPill();
+    if (ctx) {
+      if (action === 'demo' && ctx.lesson && ctx.lesson.isWelcomeTour) {
+        mastery.data.seenMenuTour = true;
+        mastery.data.welcomed = true;
+        mastery.save();
+        startTrevTutorial(0);
+        return;
+      }
+      if (action === 'demo' && ctx.lesson && ctx.lesson.boardDemoId && KEV_BOARD_DEMOS[ctx.lesson.boardDemoId]) {
+        const demoId = (ctx.lesson.id === 'LEVEL_5')
+          ? getKevDemoForContext(null, 'LEVEL_5', state.favDouble)
+          : ctx.lesson.boardDemoId;
+        if (typeof ctx.onGo === 'function') ctx.onGo();
+        startKevBoardDemo(demoId);
+        return;
+      }
+      if (action === 'skip' && typeof ctx.onSkip === 'function') ctx.onSkip();
+      else if (action === 'go' && typeof ctx.onGo === 'function') ctx.onGo();
+    }
+  }, 320);
+}
+
+/* ---------- Kev's Live Synchronized 3D Dartboard Watch → Try It! Engine ---------- */
+function syncKevDemoNavButtons() {
+  const kd = state.kevDemo;
+  if (!state.kevDemoActive || !kd || !kd.demo) return;
+  const beats = kd.demo.beats || [];
+  const hasPractice = Boolean(kd.demo.practice);
+  if (elKevDemoTry) {
+    elKevDemoTry.style.display = (hasPractice && !kd.inPractice) ? '' : 'none';
+    elKevDemoTry.classList.toggle('pulse', hasPractice && !kd.inPractice && Boolean(kd.finishedAt));
+  }
+  if (elKevDemoPrev) {
+    elKevDemoPrev.disabled = kd.inPractice ? false : (kd.lastBeatIdx <= 0);
+  }
+  if (elKevDemoNext) {
+    elKevDemoNext.disabled = kd.inPractice ? true : (!hasPractice && kd.lastBeatIdx >= beats.length - 1);
+  }
+}
+
+function renderKevDemoControls(demoId, activeIdx = 0) {
+  const demo = KEV_BOARD_DEMOS[demoId];
+  if (!demo) return;
+  if (elKevDemoDots) {
+    elKevDemoDots.innerHTML = demo.beats.map((b, i) => `
+      <button class="kev-demo-dot ${i < activeIdx ? 'done' : i === activeIdx ? 'active' : ''}" data-kdb="${i}" type="button" title="${b.stepLabel || ('Step ' + (i + 1))}"></button>
+    `).join('');
+    elKevDemoDots.querySelectorAll('.kev-demo-dot').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        jumpKevDemoBeat(Number(btn.dataset.kdb), { manual: true });
+      });
+    });
+  }
+  if (elKevDemoPills) {
+    let grp = KEV_DEMO_GROUPS[state.stage] || [];
+    if (!grp.some(item => item.id === demoId)) {
+      const found = Object.values(KEV_DEMO_GROUPS).find(g => g.some(item => item.id === demoId));
+      if (found) grp = found;
+    }
+    const showPills = grp.length > 1;
+    elKevDemoPills.classList.toggle('visible', showPills);
+    if (showPills) {
+      elKevDemoPills.innerHTML = grp.map(item => `
+        <button class="kev-demo-pill ${item.id === demoId ? 'active' : ''}" data-kdp="${item.id}" type="button">${item.label}</button>
+      `).join('');
+      elKevDemoPills.querySelectorAll('.kev-demo-pill').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          startKevBoardDemo(btn.dataset.kdp, { onDone: state.kevDemo ? state.kevDemo.onDone : null });
+        });
+      });
+    } else {
+      elKevDemoPills.innerHTML = '';
+    }
+  }
+  syncKevDemoNavButtons();
+}
+
+function applyKevDemoBeat(demo, idx) {
+  if (!demo || !demo.beats || !demo.beats[idx]) return;
+  const beat = demo.beats[idx];
+  if (beat.clear) {
+    clearDarts();
+    clearGroup(overlayGroup);
+  }
+  if (beat.overlays) {
+    showBoardOverlays(beat.overlays);
+  }
+  if (Array.isArray(beat.darts)) {
+    beat.darts.forEach((d, di) => {
+      const pt = bedToXY(d.bed);
+      const px = pt.x + (d.offsetX || 0);
+      const py = pt.y + (d.offsetY || 0);
+      const parsed = parseBedCode(d.bed);
+      const kind = parsed ? parsed.ring : 'S';
+      throwDartTo(px, py, {
+        kind,
+        delay: d.delay || (di * 0.14),
+        ringHex: d.ringHex ?? 0xffd76a,
+        accent: di === 1 ? 0x2b6b45 : 0x8f231e,
+      });
+    });
+  }
+  if (beat.callout && beat.callout.text) {
+    const cp = beat.callout.bed ? bedToXY(beat.callout.bed) : { x: 0, y: 0.35 };
+    spawnCallout(beat.callout.text, { x: cp.x, y: cp.y + 0.20, style: beat.callout.style || 'gold' });
+  }
+  if (beat.slate) {
+    renderChalkboard(beat.slate);
+  }
+  if (elKevDemoStep) elKevDemoStep.textContent = beat.stepLabel || `STEP ${idx + 1}/${demo.beats.length}`;
+  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(adaptCopyForInput(beat.headline || demo.title), { playChime: false });
+  if (elKevDemoDots) {
+    elKevDemoDots.querySelectorAll('.kev-demo-dot').forEach((dot, i) => {
+      dot.classList.toggle('done', i < idx);
+      dot.classList.toggle('active', i === idx);
+    });
+  }
+  syncKevDemoNavButtons();
+}
+
+function jumpKevDemoBeat(idx, { manual = true } = {}) {
+  const kd = state.kevDemo;
+  if (!state.kevDemoActive || !kd || !kd.demo) return;
+  const beats = kd.demo.beats || [];
+  if (kd.inPractice) {
+    if (kd.practiceTimer) { clearTimeout(kd.practiceTimer); kd.practiceTimer = null; }
+    kd.inPractice = false;
+    kd.practiceDone = false;
+    document.body.classList.remove('kev-demo-practice');
+    if (elKevDemoBanner) elKevDemoBanner.classList.remove('in-practice');
+    if (elKevDemoBadge) {
+      elKevDemoBadge.textContent = '🎬 Kev Live Demo';
+      elKevDemoBadge.classList.remove('practice');
+    }
+    if (elKevDemoDone) elKevDemoDone.classList.remove('pulse');
+    showNumpad(false);
+    trevClips.cancelPending();
+    kokoro.cancelPending();
+    audio.stopVoice();
+  }
+  if (manual) {
+    kd.manualPaused = true;
+    kd.finishedAt = 0;
+  }
+  const clamped = Math.max(0, Math.min(beats.length - 1, idx));
+  kd.lastBeatIdx = clamped;
+  const targetAt = beats[clamped].at || 0;
+  kd.startedAt = performance.now() - targetAt * kd.durationSec * 1000;
+  if (elKevDemoFill) {
+    const frac = beats.length > 1 ? Math.max(targetAt, (clamped + 1) / beats.length) : 1;
+    elKevDemoFill.style.transform = `scaleX(${Math.min(1, frac).toFixed(4)})`;
+  }
+  // Replay darts from the most recent `clear: true` beat up to `clamped` so out-of-order jumps show every cumulative dart!
+  let startIdx = clamped;
+  while (startIdx > 0 && !beats[startIdx].clear) startIdx--;
+  clearDarts();
+  clearGroup(overlayGroup);
+  for (let i = startIdx; i < clamped; i++) {
+    const prevDarts = beats[i].darts || [];
+    prevDarts.forEach((d, di) => {
+      const pt = bedToXY(d.bed);
+      const parsed = parseBedCode(d.bed);
+      throwDartTo(pt.x + (d.offsetX || 0), pt.y + (d.offsetY || 0), {
+        kind: parsed ? parsed.ring : 'S',
+        delay: 0,
+        ringHex: d.ringHex ?? 0xffd76a,
+        accent: di === 1 ? 0x2b6b45 : 0x8f231e,
+      });
+    });
+  }
+  applyKevDemoBeat(kd.demo, clamped);
+}
+
+function enterKevDemoPractice() {
+  const kd = state.kevDemo;
+  if (!state.kevDemoActive || !kd || !kd.demo || !kd.demo.practice) return false;
+  const p = kd.demo.practice;
+  if (kd.practiceTimer) { clearTimeout(kd.practiceTimer); kd.practiceTimer = null; }
+  trevClips.cancelPending();
+  kokoro.cancelPending();
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  audio.stopVoice();
+
+  kd.inPractice = true;
+  kd.practiceStepIdx = 0;
+  kd.practiceMisses = 0;
+  kd.practiceDone = false;
+  kd.manualPaused = true;
+
+  document.body.classList.add('kev-demo-practice');
+  if (elKevDemoBanner) elKevDemoBanner.classList.add('in-practice');
+  if (elKevDemoBadge) {
+    elKevDemoBadge.textContent = '🎯 YOUR TURN · TRY IT!';
+    elKevDemoBadge.classList.add('practice');
+  }
+  if (elKevDemoStep) {
+    elKevDemoStep.textContent = (p.mode === 'click_beds' && p.steps && p.steps.length > 1)
+      ? `DART 1/${p.steps.length} · HANDS-ON CHECK (UNTIMED)`
+      : 'HANDS-ON CHECK (UNTIMED)';
+  }
+  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(adaptCopyForInput(p.prompt || 'Give it a go right on the board!'), { playChime: false });
+  if (elKevDemoFill) elKevDemoFill.style.transform = 'scaleX(1)';
+  if (elKevDemoDone) elKevDemoDone.classList.remove('pulse');
+  if (elKevDemoDots) {
+    elKevDemoDots.querySelectorAll('.kev-demo-dot').forEach(dot => {
+      dot.classList.add('done');
+      dot.classList.remove('active');
+    });
+  }
+  syncKevDemoNavButtons();
+
+  clearDarts();
+  clearGroup(overlayGroup);
+  if (Array.isArray(p.darts)) {
+    p.darts.forEach((d, di) => {
+      const pt = bedToXY(d.bed);
+      const parsed = parseBedCode(d.bed);
+      throwDartTo(pt.x + (d.offsetX || 0), pt.y + (d.offsetY || 0), {
+        kind: parsed ? parsed.ring : 'S',
+        delay: d.delay || (di * 0.10),
+        ringHex: d.ringHex ?? 0xffd76a,
+        accent: di === 1 ? 0x2b6b45 : 0x8f231e,
+      });
+    });
+  }
+  if (p.overlays) showBoardOverlays(p.overlays);
+  if (p.slate) renderChalkboard(p.slate);
+
+  state.dartsLeft = (p.mode === 'click_beds') ? ((p.steps && p.steps.length) || 1) : 0;
+  if (typeof renderHandDarts === 'function') renderHandDarts();
+  updateHudStats();
+  setFeedback(`Kev's Hands-On Check (untimed): ${p.prompt}`, 'cue');
+
+  if (p.mode === 'numpad') {
+    showNumpad(true);
+    trev.say(p.prompt, {
+      speaker: 'kev',
+      mood: 'cheer',
+      holdMs: 5200,
+      forceOpen: true,
+      speak: true,
+      allowInGhost: true,
+      clipId: 'kev_try_prompt_num',
+    });
+  } else {
+    showNumpad(false);
+    trev.say(p.prompt, {
+      speaker: 'kev',
+      mood: 'cheer',
+      holdMs: 5200,
+      forceOpen: true,
+      speak: true,
+      allowInGhost: true,
+      clipId: 'kev_try_prompt_bed',
+    });
+  }
+  return true;
+}
+
+function completeKevDemoPractice() {
+  const kd = state.kevDemo;
+  if (!state.kevDemoActive || !kd || !kd.demo || !kd.demo.practice || kd.practiceDone) return;
+  const p = kd.demo.practice;
+  kd.practiceDone = true;
+  audio.playCrowdRoar(0.85);
+  triggerHaptic([20, 40, 35]);
+  spawnBurst(0, 0.25, 'gold');
+  spawnCallout(p.successCallout || 'NAILED IT ✓', { center: true, style: 'gold' });
+  if (elKevDemoBadge) elKevDemoBadge.textContent = '✓ NAILED IT!';
+  if (elKevDemoStep) elKevDemoStep.textContent = 'READY FOR THE OCHE!';
+  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(p.successText || 'Spot-on! You nailed it!', { playChime: false });
+  if (elKevDemoDone) elKevDemoDone.classList.add('pulse');
+  setFeedback(p.successText || 'Spot-on! Returning to the board…', 'ok');
+  trev.say(p.successText || 'Bang on! You nailed it — back to the oche!', {
+    speaker: 'kev',
+    mood: 'cheer',
+    holdMs: 4200,
+    forceOpen: true,
+    speak: true,
+    allowInGhost: true,
+    clipId: 'kev_try_ok',
+  });
+  const finishSeq = kd.seq;
+  kd.practiceTimer = setTimeout(() => {
+    if (state.kevDemoActive && state.kevDemo && state.kevDemo.seq === finishSeq && state.kevDemo.practiceDone) {
+      stopKevBoardDemo({ restoreChallenge: true });
+    }
+  }, 4200);
+}
+
+function handleKevDemoBoardClick(bed, rawXY) {
+  const kd = state.kevDemo;
+  if (!state.kevDemoActive || !kd || !kd.inPractice || kd.practiceDone || !bed) return;
+  const p = kd.demo && kd.demo.practice;
+  if (!p || p.mode !== 'click_beds') return;
+  const steps = p.steps || [];
+  const step = steps[kd.practiceStepIdx];
+  if (!step) return;
+
+  const targetCodes = Array.isArray(step.anyOf) && step.anyOf.length ? step.anyOf : [step.bed];
+  const matched = targetCodes.includes(bed.code);
+  const pt = rawXY || bedToXY(bed.code);
+
+  if (matched) {
+    state.dartsLeft = Math.max(0, state.dartsLeft - 1);
+    throwDartTo(pt.x, pt.y, {
+      kind: bed.ring,
+      ringHex: 0x7ae09f,
+      ringScale: 3.3,
+      accent: kd.practiceStepIdx === 1 ? 0x2b6b45 : 0x8f231e,
+    });
+    audio.playBell('ok');
+    triggerHaptic(18);
+    spawnBurst(pt.x, pt.y, 'gold');
+    if (typeof renderHandDarts === 'function') renderHandDarts();
+    updateHudStats();
+    kd.practiceStepIdx++;
+    kd.practiceMisses = 0;
+
+    if (kd.practiceStepIdx < steps.length) {
+      const nextStep = steps[kd.practiceStepIdx];
+      const nextPrompt = step.nextPrompt || `Nice ${bed.code}! Now tap the next bed!`;
+      spawnCallout(`${bed.code} ✓`, { x: pt.x, y: pt.y + 0.22, style: 'gold' });
+      if (elKevDemoStep) elKevDemoStep.textContent = `DART ${kd.practiceStepIdx + 1}/${steps.length} · TAP NEXT BED`;
+      if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(nextPrompt, { playChime: false });
+      setFeedback(nextPrompt, 'ok');
+      const nextTargets = Array.isArray(nextStep.anyOf) && nextStep.anyOf.length ? nextStep.anyOf : [nextStep.bed];
+      const nextRings = nextTargets.map(c => {
+        const ps = parseBedCode(c);
+        return ps && ps.sector ? { sector: ps.sector, color: 0xffd76a, opacity: 0.78, pulse: true } : null;
+      }).filter(Boolean);
+      showBoardOverlays(nextRings.length ? { numberRings: nextRings } : {});
+    } else {
+      completeKevDemoPractice();
+    }
+  } else {
+    throwDartTo(pt.x, pt.y, { kind: bed.ring, wireTink: true, bounceOut: true });
+    audio.playWireTink(true);
+    triggerHaptic([18, 28, 12]);
+    kd.practiceMisses = (kd.practiceMisses || 0) + 1;
+    const label = targetCodes.join(' or ');
+    spawnCallout(`TRY ${label}`, { x: pt.x, y: pt.y + 0.22, style: 'warn' });
+    // Gently highlight the target bed(s) on the 3D board so the player never gets stuck!
+    const numRings = targetCodes.map(c => {
+      const ps = parseBedCode(c);
+      return ps && ps.sector ? { sector: ps.sector, color: 0xffd76a, opacity: 0.92, pulse: true } : null;
+    }).filter(Boolean);
+    showBoardOverlays({
+      highlights: targetCodes.map(c => ({ code: c, color: 0x7ae09f, opacity: 0.62, pulse: true })),
+      numberRings: numRings,
+    });
+    const hintText = step.hint || `Have another go — tap ${label} glowing on the board!`;
+    if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(hintText, { playChime: false });
+    setFeedback(`That was ${bed.code} — ${hintText}`, 'warn');
+    if (kd.practiceMisses === 1 || kd.practiceMisses % 2 === 1) {
+      trev.say(hintText, {
+        speaker: 'kev',
+        mood: 'cheer',
+        holdMs: 3800,
+        forceOpen: true,
+        speak: true,
+        allowInGhost: true,
+        clipId: 'kev_try_nudge',
+      });
+    }
+  }
+}
+
+function handleKevDemoNumSubmit(rawStr) {
+  const kd = state.kevDemo;
+  if (!state.kevDemoActive || !kd || !kd.inPractice || kd.practiceDone) return false;
+  const p = kd.demo && kd.demo.practice;
+  if (!p || p.mode !== 'numpad') return false;
+  const val = parseInt(rawStr, 10);
+  if (Number.isNaN(val)) return true;
+  if (val === p.expected) {
+    showNumpad(false);
+    audio.playBell('ok');
+    completeKevDemoPractice();
+    return true;
+  }
+  kd.practiceMisses = (kd.practiceMisses || 0) + 1;
+  audio.playWireTink(false);
+  triggerHaptic([18, 28, 12]);
+  flashNumpadDelta(val, p.expected);
+  const hintText = p.hint || `Close! Give it another go on the Pub Till!`;
+  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(hintText, { playChime: false });
+  setFeedback(`${val} isn't quite right — ${hintText}`, 'warn');
+  if (kd.practiceMisses === 1 || kd.practiceMisses % 2 === 1) {
+    trev.say(hintText, {
+      speaker: 'kev',
+      mood: 'cheer',
+      holdMs: 3800,
+      forceOpen: true,
+      speak: true,
+      allowInGhost: true,
+      clipId: 'kev_try_nudge',
+    });
+  }
+  return true;
+}
+
+function startKevBoardDemo(demoId, { onDone = null, startInPractice = false } = {}) {
+  const demo = KEV_BOARD_DEMOS[demoId];
+  if (!demo) return false;
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.busy = false;
+  if (state.kevDemo && state.kevDemo.practiceTimer) {
+    clearTimeout(state.kevDemo.practiceTimer);
+    state.kevDemo.practiceTimer = null;
+  }
+  cancelAimGauge();
+  dismissWelcome();
+  trev.cancelExchange();
+  trevClips.cancelPending();
+  kokoro.cancelPending();
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  showNumpad(false);
+  if (elRelockPill) elRelockPill.classList.remove('visible');
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
+
+  state.kevDemoActive = true;
+  const seq = ((state.kevDemo && state.kevDemo.seq) || 0) + 1;
+  state.kevDemo = {
+    seq,
+    id: demoId,
+    demo,
+    startedAt: performance.now(),
+    durationSec: demo.defaultDurSec || 18.0,
+    lastBeatIdx: -1,
+    audioPlaying: false,
+    audioEnded: false,
+    finishedAt: 0,
+    manualPaused: false,
+    inPractice: false,
+    practiceStepIdx: 0,
+    practiceMisses: 0,
+    practiceDone: false,
+    practiceTimer: null,
+    onDone,
+  };
+  document.body.classList.add('kev-demo-active');
+  document.body.classList.remove('kev-demo-practice');
+  if (elKevDemoBanner) elKevDemoBanner.classList.remove('in-practice');
+  if (elKevDemoBadge) {
+    elKevDemoBadge.textContent = '🎬 Kev Live Demo';
+    elKevDemoBadge.classList.remove('practice');
+  }
+  if (elKevDemoDone) elKevDemoDone.classList.remove('pulse');
+  if (elKevDemoFill) elKevDemoFill.style.transform = 'scaleX(0)';
+  trev.unlockCast('kev');
+  renderKevDemoControls(demoId, 0);
+
+  if (!audio.ctx) {
+    try { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); } catch (_) {}
+  }
+
+  if (startInPractice && demo.practice) {
+    state.kevDemo.lastBeatIdx = Math.max(0, (demo.beats ? demo.beats.length : 1) - 1);
+    enterKevDemoPractice();
+    updateRelockPill();
+    return true;
+  }
+
+  // Immediately fire Beat 0 so the 3D board lights up on frame 1!
+  state.kevDemo.lastBeatIdx = 0;
+  applyKevDemoBeat(demo, 0);
+  setFeedback(`Kev is showing ${demo.title} live — tap ◀/▶ to step, 🎯 Try It anytime, or Play [Esc]!`, 'cue');
+
+  const willUseClip = Boolean(trev.voiceOn && audio.enabled && trev.voiceMode === 'cockney' && demo.clipId);
+  state.kevDemo.audioPlaying = willUseClip;
+  trev.say(demo.captionText || demo.title, {
+    speaker: 'kev',
+    mood: 'cheer',
+    holdMs: Math.ceil((demo.defaultDurSec || 18) * 1000) + 1800,
+    forceOpen: true,
+    speak: true,
+    allowInGhost: true,
+    clipId: demo.clipId,
+    onAudioMeta: (durSec) => {
+      if (!state.kevDemoActive || !state.kevDemo || state.kevDemo.seq !== seq || state.kevDemo.inPractice) return;
+      if (Number.isFinite(durSec) && durSec > 1.5) {
+        state.kevDemo.durationSec = durSec;
+        if (!state.kevDemo.manualPaused) state.kevDemo.startedAt = performance.now();
+      }
+    },
+    onClipEnded: () => {
+      if (!state.kevDemoActive || !state.kevDemo || state.kevDemo.seq !== seq || state.kevDemo.inPractice) return;
+      state.kevDemo.audioEnded = true;
+      if (state.kevDemo.manualPaused) return;
+      // Ensure every remaining beat has fired even if audio ended slightly early
+      const beats = demo.beats || [];
+      while (state.kevDemo.lastBeatIdx + 1 < beats.length) {
+        state.kevDemo.lastBeatIdx++;
+        applyKevDemoBeat(demo, state.kevDemo.lastBeatIdx);
+      }
+      state.kevDemo.finishedAt = performance.now();
+      syncKevDemoNavButtons();
+      if (!demo.practice && elKevDemoDone) elKevDemoDone.classList.add('pulse');
+    },
+  });
+  updateRelockPill();
+  return true;
+}
+
+function tickKevBoardDemo(now) {
+  const kd = state.kevDemo;
+  if (!state.kevDemoActive || !kd || !kd.demo) return;
+  if (kd.inPractice || kd.manualPaused) return;
+  const durMs = Math.max(3000, (kd.durationSec || 16) * 1000);
+  const elapsed = Math.max(0, now - kd.startedAt);
+  const progress = Math.min(1, elapsed / durMs);
+  if (elKevDemoFill) elKevDemoFill.style.transform = `scaleX(${progress.toFixed(4)})`;
+
+  const beats = kd.demo.beats || [];
+  while (kd.lastBeatIdx + 1 < beats.length && progress >= (beats[kd.lastBeatIdx + 1].at ?? 1)) {
+    kd.lastBeatIdx++;
+    applyKevDemoBeat(kd.demo, kd.lastBeatIdx);
+  }
+  const doneSpeaking = kd.audioEnded || !kd.audioPlaying || !trev.voiceOn || !audio.enabled;
+  if (progress >= 1 && doneSpeaking) {
+    if (!kd.finishedAt) {
+      kd.finishedAt = now;
+      syncKevDemoNavButtons();
+      if (!kd.demo.practice && elKevDemoDone) elKevDemoDone.classList.add('pulse');
+    } else if (kd.demo.practice && now - kd.finishedAt >= 850) {
+      enterKevDemoPractice();
+    }
+  }
+}
+
+function stopKevBoardDemo({ restoreChallenge = true } = {}) {
+  if (!state.kevDemoActive) return;
+  const kd = state.kevDemo;
+  if (kd && kd.practiceTimer) { clearTimeout(kd.practiceTimer); kd.practiceTimer = null; }
+  state.kevDemoActive = false;
+  state.kevDemo = null;
+  document.body.classList.remove('kev-demo-active', 'kev-demo-practice');
+  if (elKevDemoBanner) elKevDemoBanner.classList.remove('in-practice');
+  if (elKevDemoBadge) {
+    elKevDemoBadge.textContent = '🎬 Kev Live Demo';
+    elKevDemoBadge.classList.remove('practice');
+  }
+  if (elKevDemoDone) elKevDemoDone.classList.remove('pulse');
+  showNumpad(false);
+  trevClips.cancelPending();
+  kokoro.cancelPending();
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  audio.stopVoice();
+  trev._setTalking(false);
+  clearDarts();
+  clearGroup(overlayGroup);
+  state.lastPlayerInputAt = performance.now();
+  state.challengeStartMs = performance.now();
+  if (kd && typeof kd.onDone === 'function') {
+    kd.onDone();
+    return;
+  }
+  if (restoreChallenge && state.challenge) {
+    loadChallenge(state.challenge);
+  } else {
+    updateRelockPill();
+  }
+}
+
+/* ---------- Coach Trev's Optional 6-Step Interactive Guided Tutorial ---------- */
+const TUT_SPOTLIGHT_IDS = ['trev-dock', 'hand-darts', 'brand-plate', 'controls-row', 'numpad-panel'];
+const TUT_PIN_KEYS = ['left-slate', 'right-slate', 'trev', 'hand', 'levels', 'tools'];
+
+function clearTutorialSpotlights() {
+  for (const id of TUT_SPOTLIGHT_IDS) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('tut-spotlight');
+  }
+  for (const key of TUT_PIN_KEYS) {
+    const pin = document.getElementById(`tut-pin-${key}`);
+    if (pin) pin.classList.remove('visible');
+  }
+}
+
+function positionTrevTutorialPin() {
+  const trevPin = document.getElementById('tut-pin-trev');
+  const trevDockEl = document.getElementById('trev-dock');
+  if (!trevPin || !trevDockEl || !trevPin.classList.contains('visible')) return;
+  const r = trevDockEl.getBoundingClientRect();
+  if (r.top > 84) {
+    trevPin.style.bottom = `${Math.round(window.innerHeight - r.top + 14)}px`;
+  }
+}
+
+function applyTutorialSpotlights(step) {
+  clearTutorialSpotlights();
+  if (!step) return;
+  for (const id of (step.spotlights || [])) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('tut-spotlight');
+  }
+  for (const key of (step.pins || [])) {
+    const pin = document.getElementById(`tut-pin-${key}`);
+    if (pin) pin.classList.add('visible');
+  }
+  requestAnimationFrame(positionTrevTutorialPin);
+}
+
+function startTrevTutorial(startIdx = 0) {
+  state.theaterCloseSeq++;
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  cancelAimGauge();
+  dismissWelcome();
+  elLevelUp.classList.remove('show');
+  trev.cancelExchange();
+  trevClips.cancelPending();
+  kokoro.cancelPending();
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  if (state.tutorialTimer) { clearTimeout(state.tutorialTimer); state.tutorialTimer = null; }
+
+  state.tutorialReturnStage = (state.challenge && state.stage && state.stage !== 'CALIBRATION') ? state.stage : 'LEVEL_0';
+  state.ghostMode = false;
+  state.inTrial = false;
+  state.inIntroDemo = false;
+  state.tutorialActive = true;
+  closeDrawer(true);
+  state.tutorialIdx = Math.max(0, Math.min(TREV_TUTORIAL_STEPS.length - 1, startIdx));
+  state.dartsLeft = 3;
+  clearDarts();
+  clearGroup(overlayGroup);
+  document.body.classList.add('tut-active');
+  if (elRelockPill) elRelockPill.classList.remove('visible');
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
+  if (elGhostPill) {
+    elGhostPill.textContent = 'Tutorial';
+    elGhostPill.classList.add('active-player');
+  }
+  if (!audio.ctx) {
+    try { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); } catch (_) {}
+  }
+  renderTutorialStep(state.tutorialIdx);
+}
+
+function renderTutorialStep(idx) {
+  const step = TREV_TUTORIAL_STEPS[idx];
+  if (!step) { stopTrevTutorial('LEVEL_0'); return; }
+  if (state.tutorialTimer) { clearTimeout(state.tutorialTimer); state.tutorialTimer = null; }
+  state.tutorialIdx = idx;
+  state.tutorialStep = step;
+  document.body.classList.toggle('tut-step-controls', step.id === 'controls');
+  document.body.classList.toggle('tut-step-board', step.mode === 'click_bed' || step.mode === 'numpad' || step.mode === 'aim_throw');
+  cancelAimGauge();
+  showNumpad(false);
+  applyTutorialSpotlights(step);
+
+  if (elTutTag) elTutTag.textContent = step.tag;
+  if (elTutHeadline) elTutHeadline.innerHTML = formatRichPubText(adaptCopyForInput(step.headline), { playChime: false });
+
+  // Build bottom progress dots + step action buttons
+  if (elTutFoot) {
+    const dotsHtml = `<span class="tut-dots">${TREV_TUTORIAL_STEPS.map((_, i) =>
+      `<span class="tut-dot ${i < idx ? 'done' : i === idx ? 'active' : ''}"></span>`
+    ).join('')}</span>`;
+    let btnsHtml = '';
+    if (step.mode === 'next') {
+      if (idx > 0) btnsHtml += `<button class="tut-btn ghost" data-tact="prev" type="button">← Back</button>`;
+      btnsHtml += `<button class="tut-btn" data-tact="next" type="button">${step.nextLabel || 'Next →'}</button>`;
+    } else if (step.mode === 'click_bed' || step.mode === 'numpad' || step.mode === 'aim_throw') {
+      btnsHtml += `<button class="tut-btn ghost" data-tact="prev" type="button">← Back</button>`;
+      btnsHtml += `<button class="tut-btn ghost" data-tact="next" type="button">Skip Step →</button>`;
+    } else if (step.mode === 'choose_start') {
+      btnsHtml += `<button class="tut-btn emerald" data-tact="start_l0" type="button">Level 0 · Meet the Board</button>`;
+      btnsHtml += `<button class="tut-btn" data-tact="start_l1" type="button">Level 1 · Doubles by Heart</button>`;
+      btnsHtml += `<button class="tut-btn ghost" data-tact="start_cal" type="button">⚡ 60s Placement Check</button>`;
+    }
+    elTutFoot.innerHTML = dotsHtml + btnsHtml;
+    elTutFoot.querySelectorAll('[data-tact]').forEach(b => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const act = b.dataset.tact;
+        if (act === 'next') renderTutorialStep(idx + 1);
+        else if (act === 'prev') renderTutorialStep(Math.max(0, idx - 1));
+        else if (act === 'start_l0') stopTrevTutorial('LEVEL_0');
+        else if (act === 'start_l1') stopTrevTutorial('LEVEL_1');
+        else if (act === 'start_cal') stopTrevTutorial('CALIBRATION');
+      });
+    });
+  }
+
+  if (step.leftSlate) renderChalkboard(step.leftSlate);
+  if (step.rightSlate) renderRightTutorialSlate(step.rightSlate);
+  else renderProgressSlate();
+
+  clearGroup(overlayGroup);
+  if (step.mode === 'cabinet' || step.id === 'cabinet') {
+    state.dartsLeft = 3;
+    clearDarts();
+  } else if (step.mode === 'click_bed') {
+    state.dartsLeft = 3;
+    clearDarts();
+    showBoardOverlays({
+      highlights: [{ code: 'D20', color: 0x7ae09f, opacity: 0.68, pulse: true }],
+      numberRings: [{ sector: 20, color: 0xffd76a, opacity: 0.96, pulse: true }],
+    });
+  } else if (step.mode === 'numpad') {
+    showBoardOverlays({
+      highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.68, pulse: true }],
+      numberRings: [{ sector: 20, color: 0xffd76a, opacity: 0.96, pulse: true }],
+    });
+    showNumpad(true);
+    applyTutorialSpotlights(step);
+  } else if (step.mode === 'aim_throw') {
+    showBoardOverlays({
+      highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.68, pulse: true }],
+      numberRings: [{ sector: 20, color: 0xffd76a, opacity: 0.96, pulse: true }],
+    });
+  } else if (step.mode === 'choose_start') {
+    showBoardOverlays({});
+  }
+
+  updateHudStats();
+  if (typeof renderHandDarts === 'function') renderHandDarts();
+  setFeedback(`Trev's Guided Tutorial (${step.stepNum}/${step.totalSteps}): ${step.headline}`, 'cue');
+
+  trev.say(step.trevText, {
+    speaker: 'trev',
+    mood: step.mode === 'choose_start' ? 'toast' : 'cheer',
+    holdMs: 4200,
+    forceOpen: true,
+    speak: true,
+    allowInGhost: true,
+    clipId: step.clipId,
+  });
+  // Reposition Trev's callout pin AFTER his updated quote text renders & expands the speech bubble!
+  requestAnimationFrame(() => requestAnimationFrame(positionTrevTutorialPin));
+  setTimeout(positionTrevTutorialPin, 90);
+}
+
+function handleTutorialBoardClick(bed, rawXY) {
+  const step = state.tutorialStep;
+  if (!state.tutorialActive || !step || !bed) return;
+  if (step.mode === 'click_bed') {
+    if (bed.code === step.targetBed) {
+      const pt = rawXY || bedToXY(bed.code);
+      state.dartsLeft = Math.max(0, state.dartsLeft - 1);
+      throwDartTo(pt.x, pt.y, { kind: 'D', ringHex: 0x7ae09f, ringScale: 3.4 });
+      audio.playBell('ok');
+      spawnBurst(pt.x, pt.y, 'gold');
+      spawnCallout('🎯 TOPS! (2 IN HAND)', { x: pt.x, y: pt.y + 0.24, style: 'gold' });
+      if (typeof renderHandDarts === 'function') renderHandDarts();
+      updateHudStats();
+      setFeedback('Cracking arrow into D20! Look bottom-right — down from 3 to 2 darts in hand!', 'ok');
+      state.tutorialTimer = setTimeout(() => renderTutorialStep(state.tutorialIdx + 1), 950);
+    } else {
+      const pt = rawXY || bedToXY(bed.code);
+      throwDartTo(pt.x, pt.y, { kind: bed.ring, wireTink: true, bounceOut: true });
+      audio.playWireTink(true);
+      spawnCallout('PING! TRY D20 (12 O\'CLOCK)', { x: pt.x, y: pt.y + 0.22, style: 'warn' });
+      setFeedback(`That was ${bed.code} — wrong beds bounce off the wire! Click the thin outer D20 ring right at 12 o'clock.`, 'warn');
+      trev.say(step.bounceText || "Ping! Wrong beds bounce off the wire — click glowing Double 20 right at 12 o'clock!", {
+        speaker: 'trev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: step.bounceClipId || 'tut_bounce_nudge',
+      });
+    }
+    return;
+  }
+  if (step.mode === 'aim_throw') {
+    const t20Bed = { code: 'T20', ring: 'T', sector: 20, value: 60 };
+    const t20XY = bedToXY('T20');
+    startAimGauge('tutorial', t20Bed, t20XY, {
+      onDone: (drop) => {
+        audio.playCrowdRoar(0.85);
+        spawnBurst(drop.x, drop.y, 'gold');
+        spawnCallout(`🎯 THREW ${drop.bed ? drop.bed.code : 'DART'}!`, { x: drop.x, y: drop.y + 0.24, style: 'gold' });
+        if (typeof renderHandDarts === 'function') renderHandDarts();
+        setFeedback(`Nice live throw into ${drop.bed ? drop.bed.code : 'the board'}! You've mastered the 3-beat oche bars!`, 'ok');
+        state.tutorialTimer = setTimeout(() => renderTutorialStep(state.tutorialIdx + 1), 1100);
+      },
+    });
+  }
+}
+
+function handleTutorialNumSubmit(rawStr) {
+  const step = state.tutorialStep;
+  if (!state.tutorialActive || !step || step.mode !== 'numpad') return false;
+  const val = parseInt(rawStr, 10);
+  if (Number.isNaN(val)) return true;
+  if (val === step.expected) {
+    audio.playBell('ok');
+    showNumpad(false);
+    spawnCallout(`✓ ${step.expected} (T20)!`, { x: 0, y: 0.35, style: 'gold' });
+    setFeedback(`Spot-on! T20 = ${step.expected} — Auto-Call snaps exact scores right in!`, 'ok');
+    state.tutorialTimer = setTimeout(() => renderTutorialStep(state.tutorialIdx + 1), 850);
+  } else {
+    audio.playWireTink(false);
+    flashNumpadDelta(val, step.expected);
+    setFeedback(`Close! Treble 20 is 3 × 20 = ${step.expected} — type ${step.expected} on the Pub Till!`, 'warn');
+  }
+  return true;
+}
+
+function stopTrevTutorial(targetStage = null, { skipReload = false } = {}) {
+  if (!state.tutorialActive) return;
+  if (state.tutorialTimer) { clearTimeout(state.tutorialTimer); state.tutorialTimer = null; }
+  state.tutorialActive = false;
+  state.tutorialStep = null;
+  document.body.classList.remove('tut-active', 'tut-step-controls', 'tut-step-board');
+  clearTutorialSpotlights();
+  cancelAimGauge();
+  showNumpad(false);
+  trevClips.cancelPending();
+  kokoro.cancelPending();
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  audio.stopVoice();
+  trev._setTalking(false);
+  if (trev.elBubble) trev.elBubble.classList.add('hidden');
+  clearDarts();
+  clearGroup(overlayGroup);
+  mastery.data.seenMenuTour = true;
+  mastery.data.welcomed = true;
+  mastery.save();
+  state.ghostMode = false;
+  state.dartsLeft = 3;
+  if (typeof renderHandDarts === 'function') renderHandDarts();
+  state.lastPlayerInputAt = performance.now();
+  state.challengeStartMs = performance.now();
+  if (skipReload) return;
+  const destStage = targetStage || state.tutorialReturnStage || 'LEVEL_0';
+  if (destStage && (!state.challenge || destStage !== state.stage || targetStage)) {
+    selectStage(destStage, true, false);
+  } else if (state.challenge) {
+    loadChallenge(state.challenge);
+  } else {
+    selectStage('LEVEL_0', true, false);
+  }
+}
+
+function openStageBriefing(stageId) {
+  if (TREV_THEATER_LESSONS[stageId]) {
+    openTrevTheater(stageId, { isReview: true });
+    return;
+  }
+  const card = STAGE_BRIEFING_CARDS[stageId];
+  if (!card) return;
+  cancelAimGauge();
+  state.briefingOpen = true;
+  state.seenBriefings.add(stageId);
+  elBriefTag.textContent = card.tag;
+  elBriefTitle.textContent = card.title;
+  elBriefGoal.textContent = stageId === 'LEVEL_9' ? card.goal.replace('"Big Dave"', currentRival().name) : card.goal;
+  elBriefBody.innerHTML = card.html;
+  if (elBriefDemoBtn) {
+    const hasDemo = Boolean(getLevelIntroDemo(stageId));
+    elBriefDemoBtn.style.display = hasDemo ? 'inline-block' : 'none';
+    elBriefDemoBtn.dataset.stageId = stageId;
+  }
+  trev.onStageBriefing(stageId);
+  elBriefBg.classList.add('open');
+}
+
+function startLevelIntro(stageId, { silentIntro = false } = {}) {
+  const demo = getLevelIntroDemo(stageId);
+  if (!demo) {
+    state.inIntroDemo = false;
+    state.introDemo = null;
+    loadChallenge(nextChallengeForStage(stageId));
+    return;
+  }
+  state.inIntroDemo = true;
+  state.introDemo = demo;
+  state.stage = stageId;
+  state.inTrial = false;
+  state.weakSpotMode = false;
+  const chCopy = JSON.parse(JSON.stringify(demo.challenge));
+  loadChallenge(chCopy);
+  if (silentIntro) {
+    trev.say(`Untimed warm-up shot, mate — ${demo.hook}`, { mood: 'cheer', holdMs: 2000, speak: false });
+  } else {
+    trev.onStageBriefing(stageId);
+  }
+  setFeedback(`Chalk-Talk Warm-Up (untimed): ${demo.hook}`, 'cue');
+}
+
+function skipLevelIntro() {
+  if (!state.inIntroDemo) return;
+  const stageId = state.stage;
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  mastery.data.seenIntros = mastery.data.seenIntros || {};
+  mastery.data.seenIntros[stageId] = true;
+  mastery.save();
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
+  setFeedback('Intro skipped — jumping straight into Pip 1!', 'cue');
+  loadChallenge(nextChallengeForStage(stageId));
+}
+
+function buildLevelDebrief(lvlId) {
+  let pool = [];
+  if (lvlId === 'LEVEL_0') {
+    pool = BOARD_BASICS_ITEMS.map(b => ({ id: b.id, label: b.score ? `${b.score} (${b.target})` : b.target }));
+  } else if (lvlId === 'LEVEL_1') {
+    pool = [...SECTORS.map(s => ({ id: 'D' + s, label: 'D' + s })), { id: 'BULL', label: 'BULL' }];
+  } else if (lvlId === 'LEVEL_2') {
+    pool = SECTORS.map(s => ({ id: 'T' + s, label: 'T' + s }));
+  } else if (lvlId === 'LEVEL_3') {
+    pool = MARKING_ITEMS.map(m => ({ id: m.id, label: `${m.total} (${m.darts[0]})` }));
+  } else if (lvlId === 'LEVEL_5') {
+    pool = BELOW_60_ITEMS.map(b => ({ id: b.id, label: `${b.score}→${b.targetD}` }));
+  } else if (lvlId === 'LEVEL_6') {
+    pool = GOLDEN_44.map(g => ({ id: 'G44_' + g.score, label: `${g.score} (${g.route[0]})` }));
+  } else if (lvlId === 'LEVEL_7') {
+    pool = [
+      ...MISS_RULE_ITEMS.map(m => ({ id: m.id, label: `${m.score}−${m.landed}` })),
+      ...TON_PLUS_ITEMS.map(t => ({ id: t.id, label: `${t.score} (${t.open[0]})` })),
+    ];
+  } else if (lvlId === 'LEVEL_8') {
+    pool = [
+      ...SODS_LAW_ITEMS.map(s => ({ id: s.id, label: `Sod ${s.score}` })),
+      ...BOARD_AUDIT_101_109.map(a => ({ id: a.id, label: `Audit ${a.score}` })),
+      ...BOGEY_ITEMS.map(b => ({ id: b.id, label: `Bogey ${b.rem}` })),
+    ];
+  }
+  const seen = pool.map(p => ({ ...p, st: mastery.get(p.id) })).filter(x => x.st.ok > 0 || x.st.miss > 0);
+  const fastest = seen
+    .filter(x => x.st.ok > 0 && x.st.bestMs < 90000)
+    .sort((a, b) => a.st.bestMs - b.st.bestMs)
+    .slice(0, 3)
+    .map(x => ({ label: x.label, detail: `${(x.st.bestMs / 1000).toFixed(1)}s` }));
+  const needsWork = seen
+    .filter(x => x.st.miss > 0 || (x.st.bestMs >= 3200 && x.st.bestMs < 90000))
+    .sort((a, b) => (b.st.miss * 4000 + (b.st.lastMs || b.st.bestMs || 0)) - (a.st.miss * 4000 + (a.st.lastMs || a.st.bestMs || 0)))
+    .slice(0, 3)
+    .map(x => ({
+      label: x.label,
+      detail: x.st.miss > 0 ? `${x.st.miss} slip${x.st.miss > 1 ? 's' : ''}` : `${(x.st.bestMs / 1000).toFixed(1)}s`,
+    }));
+  return { fastest, needsWork };
+}
+
+function closeStageBriefing() {
+  if (!state.briefingOpen) return;
+  state.briefingOpen = false;
+  elBriefBg.classList.remove('open');
+  state.lastPlayerInputAt = performance.now();
+  updateRelockPill();
+}
+
+function setBridgeBadge(fdi, suffix = '') {
+  if (!fdi) {
+    elBridgeTag.style.display = 'none';
+    return;
+  }
+  elBridgeTag.style.display = 'inline-block';
+  elBridgeTag.className = 'bridge-tag ' + fdi.cls;
+  elBridgeTag.textContent = `${fdi.decade} FDI · Rule of ${fdi.sum}${suffix ? ' · ' + suffix : ''}`;
+}
+
+function setMethodBadge(text, cls = 'fdi-70') {
+  if (!text) {
+    elBridgeTag.style.display = 'none';
+    return;
+  }
+  elBridgeTag.style.display = 'inline-block';
+  elBridgeTag.className = 'bridge-tag ' + cls;
+  elBridgeTag.textContent = text;
+}
+
+function syncX01LeftSlate(mode = '501') {
+  const ch = state.challenge;
+  if (state.spectator && state.spectator.active) {
+    const bA = BOT_PROFILES[state.spectator.botA];
+    const bB = BOT_PROFILES[state.spectator.botB];
+    renderLeftSlate({
+      header: 'BOT EXHIBITION',
+      big: 'LIVE 501',
+      sub: `${bA.short} vs ${bB.short}`,
+      lines: [
+        'Watch real-physics bots trade visits!',
+        'Click anywhere on the board to step up and take over.',
+      ],
+    });
+    return;
+  }
+  if (mode === '301') {
+    const phase = ch ? ch.phase : 'throw';
+    if (phase === 'chalk_visit') {
+      renderLeftSlate({
+        header: '301 · STEP 1: ADD',
+        big: 'CALL VISIT',
+        sub: 'Add the 3 darts in the board',
+        lines: [
+          '1. Spot 2 easy darts first (e.g. T20+S20=80).',
+          '2. Add the 3rd dart onto that pair.',
+          '3. Press [Tab] to circle a known pair!',
+        ],
+      });
+    } else if (phase === 'chalk_rem') {
+      const c = ch ? buildSubtractionChunk(ch.startScore, ch.visitTotal) : null;
+      const blind = state.inTrial || state.hintMode === 'blind';
+      let subLine = 'Subtract visit in clean round hops';
+      let lines = [
+        '1. Take off a clean round chunk (-100, -60, -20, -10).',
+        '2. Adjust the small remainder (press [Tab] to hop!).',
+        '3. Fast clean math builds ⚡ IN FLOW!',
+      ];
+      if (c && c.canHop && c.adjustVal > 0) {
+        subLine = `Take ${c.hopChunk} off first, then add ${c.adjustVal} back!`;
+        lines = blind
+          ? [`1. Hop off a clean ${c.hopChunk} first.`, `2. You over-subtracted — add the spare back on!`, '3. Fast chalk widens your next aim bars!']
+          : [
+              `1. Subtract ${c.hopChunk} first: ${ch.startScore} - ${c.hopChunk} = ${c.hopMid}`,
+              `2. You took ${c.adjustVal} too much (${c.hopChunk} - ${ch.visitTotal} = ${c.adjustVal}).`,
+              `3. Add ${c.adjustVal} back to ${c.hopMid} (or press [Tab] to hop!).`,
+            ];
+      } else if (c && c.canHop && c.adjustVal < 0) {
+        const extra = Math.abs(c.adjustVal);
+        subLine = `Take ${c.hopChunk} off first, then take ${extra} more!`;
+        lines = blind
+          ? [`1. Hop off a clean ${c.hopChunk} first.`, `2. Take off the remaining ${extra}.`, '3. Fast chalk widens your next aim bars!']
+          : [
+              `1. Subtract ${c.hopChunk} first: ${ch.startScore} - ${c.hopChunk} = ${c.hopMid}`,
+              `2. Now take the extra ${extra} off ${c.hopMid}.`,
+              `3. Press [Tab] to hop the slate to ${c.hopMid}!`,
+            ];
+      }
+      renderLeftSlate({
+        header: '301 · HOW TO SUBTRACT',
+        big: ch ? `${ch.startScore} - ${ch.visitTotal}` : 'TAKE IT OFF',
+        sub: subLine,
+        lines,
+      });
+    } else {
+      const verb = state.isTouch ? 'Tap' : 'Click';
+      const aimHint301 = state.aimMode === 'scatter'
+        ? `1. ${verb} any bed for an instant pub throw.`
+        : state.aimMode === '2beat'
+          ? `1. ${verb} any bed to open the 2-Beat aim bezel.`
+          : `1. ${verb} any bed to open the 3-Beat aim bezel.`;
+      renderLeftSlate({
+        header: 'LEVEL 4 · 301 GUIDE',
+        big: 'THROW & CHALK',
+        sub: 'Score down & dodge Bogeys (159-169)',
+        lines: [
+          aimHint301,
+          '2. After 3 darts, add your visit & subtract it.',
+          '3. On 179-189, cover teens to dodge bogeys!',
+        ],
+      });
+    }
+    return;
+  }
+  // Championship 501 Left Door Coaching Guide
+  const m = state.match501;
+  const rv = currentRival();
+  const phase = ch ? ch.phase : 'throw';
+  const rem = ch && typeof ch.liveRem === 'number' ? ch.liveRem : m.playerScore;
+  if (phase === 'mark_rival') {
+    renderLeftSlate({
+      header: "YOU'RE ON THE SLATE!",
+      big: `MARK ${rv.short}`,
+      sub: 'Live Pub Marker Challenge',
+      lines: [
+        `1. Add ${rv.short}'s 3 darts on the board.`,
+        '2. Press [Tab] to Snap 2 known darts first.',
+        '3. Call it fast to carry ⚡ IN FLOW into YOUR throw!',
+      ],
+    });
+  } else if (phase === 'oche_prep' && ch.ochePrep) {
+    const p = ch.ochePrep;
+    renderLeftSlate({
+      header: 'PRE-CALC OFF OCHE',
+      big: `${p.score} -> ${p.openBed}`,
+      sub: `${p.formulaName} while rival throws!`,
+      lines: [
+        `1. Add +${p.addConst} onto the last 2 digits (${String(p.score % 100).padStart(2, '0')}).`,
+        `2. That reveals your 2-dart finish right away.`,
+        '3. Nail it to step up ⚡ LOCKED IN!',
+      ],
+    });
+  } else if (phase === 'miss_check') {
+    renderLeftSlate({
+      header: 'SLIP RECOVERY',
+      big: 'ADAPT FAST',
+      sub: 'Call what is left for your next dart!',
+      lines: [
+        ch.slipInfo ? ch.slipInfo.badge : 'Subtract the single using -20 or -10 hops.',
+        'Fast call grants ⚡ IN FLOW on your recovery dart!',
+        'Press [Tab] to Hop a round chunk.',
+      ],
+    });
+  } else if (phase === 'chalk_visit') {
+    renderLeftSlate({
+      header: '501 · STEP 1: ADD',
+      big: 'ADD 3 DARTS',
+      sub: 'Croupier grouping beats counting 1-by-1',
+      lines: [
+        '1. Group 2 familiar darts first (press [Tab] to Snap).',
+        '2. Add the 3rd dart & press CALL.',
+        '3. Fast Step 1 earns ⚡ SMALL CALC (+2.5s)!',
+      ],
+    });
+  } else if (phase === 'chalk_rem') {
+    const c = ch ? buildSubtractionChunk(ch.startScore, ch.visitTotal) : null;
+    const blind = state.inTrial || state.hintMode === 'blind';
+    let subLine = 'Fast chalk widens your next aim bars!';
+    let lines = [
+      '1. Take off a clean round chunk ([Tab] to hop!).',
+      '2. Keep the last digit steady where you can.',
+      '3. Reverse-Add check flashes after you CALL.',
+    ];
+    if (c && c.canHop && c.adjustVal > 0) {
+      subLine = `Take ${c.hopChunk} off first, then add ${c.adjustVal} back!`;
+      lines = blind
+        ? [`1. Hop off a clean ${c.hopChunk} first.`, `2. Add back the extra you over-subtracted!`, '3. Fast clean math puts you ⚡ IN FLOW!']
+        : [
+            `1. Subtract ${c.hopChunk} first: ${ch.startScore} - ${c.hopChunk} = ${c.hopMid}`,
+            `2. You took ${c.adjustVal} too much (${c.hopChunk} - ${ch.visitTotal} = ${c.adjustVal}).`,
+            `3. Add ${c.adjustVal} back to ${c.hopMid} (press [Tab] to hop!).`,
+          ];
+    } else if (c && c.canHop && c.adjustVal < 0) {
+      const extra = Math.abs(c.adjustVal);
+      subLine = `Take ${c.hopChunk} off first, then take ${extra} more!`;
+      lines = blind
+        ? [`1. Hop off a clean ${c.hopChunk} first.`, `2. Take off the remaining ${extra}.`, '3. Fast clean math puts you ⚡ IN FLOW!']
+        : [
+            `1. Subtract ${c.hopChunk} first: ${ch.startScore} - ${c.hopChunk} = ${c.hopMid}`,
+            `2. Now take the extra ${extra} off ${c.hopMid}.`,
+            `3. Press [Tab] to hop the slate to ${c.hopMid}!`,
+          ];
+    }
+    renderLeftSlate({
+      header: '501 · HOW TO SUBTRACT',
+      big: ch ? `${ch.startScore} - ${ch.visitTotal}` : 'SUBTRACT',
+      sub: subLine,
+      lines,
+    });
+  } else if (rem <= 59 && rem > 1 && !isCheckoutable1Dart(rem)) {
+    const pref = preferredDoubleSetup(rem, state.favDouble);
+    renderLeftSlate({
+      header: `FAV DOUBLE: ${state.favDouble}`,
+      big: String(rem),
+      sub: pref ? pref.formulaTag : 'Set up your double!',
+      lines: [
+        pref ? pref.cue : 'Leave an even double (D20, D16, or D18).',
+        'Watch for [B] Wire-Bias on S20/S18 so you never bust!',
+      ],
+    });
+  } else if (rem >= 61 && rem <= 100 && rem !== 99) {
+    const fdi = getFdiRule(rem);
+    renderLeftSlate({
+      header: '2-DART FINISH ZONE',
+      big: String(rem),
+      sub: fdi ? `${fdi.decade} FDI · Rule of ${fdi.sum}` : 'Golden 44 Checkout',
+      lines: fdi
+        ? [
+          `Open ${fdi.treble} — hit it for Live No-Peek!`,
+          `Rule of ${fdi.sum}: ${fdi.tNum} + D(?) = ${fdi.sum}.`,
+          `Single miss leaves ${fdi.miss} (Bull / 60 / 70)!`,
+        ]
+        : [
+          'Hit your opening treble to leave a clean double.',
+          'With 1 dart left on 62-70, bin odd FDIs for T10!',
+        ],
+    });
+  } else if (rem >= 101 && rem <= 170 && !BOGEY_NUMBERS.has(rem)) {
+    renderLeftSlate({
+      header: 'TON-PLUS ZONE',
+      big: String(rem),
+      sub: 'Rule of 40 (T20) · Rule of 43 (T19)',
+      lines: [
+        'Dodge neighbor splash traps (S1->102, S2/S3->99).',
+        'On 106 & 109, tap [B] to bias left toward 20/5 wire!',
+        'Hit T20 -> 2-dart finish + 25/30/35 FDI bridge.',
+      ],
+    });
+  } else {
+    const verb = state.isTouch ? 'Tap' : 'Click';
+    const aimHint501 = state.aimMode === 'scatter'
+      ? `1. ${verb} any bed for an instant pub throw.`
+      : state.aimMode === '2beat'
+        ? `1. ${verb} a bed to open the 2-Beat aim bezel.`
+        : `1. ${verb} a bed to open the 3-Beat aim bezel.`;
+    renderLeftSlate({
+      header: `501 vs ${rv.short.toUpperCase()}`,
+      big: 'DOUBLE OUT',
+      sub: `Fav Double: ${state.favDouble} · Board IQ Live`,
+      lines: [
+        aimHint501,
+        '2. Watch for Blocked Bed -> T19 Cover or Guide Dart!',
+        '3. Fast chalking builds ⚡ IN FLOW (+18% sweet spot).',
+      ],
+    });
+  }
+}
+
+function draw301Slate({ pending = null, footer = '', footer2 = '', startOverride = null } = {}) {
+  const isCal = state.stage === 'CALIBRATION';
+  const rows = isCal
+    ? [{ scored: null, rem: startOverride ?? state.challenge?.startScore ?? 241 }]
+    : (state.leg301.rows && state.leg301.rows.length ? state.leg301.rows : [{ scored: null, rem: state.leg301.score }]);
+  renderMatchChalkboard({
+    title: isCal ? 'PLACEMENT · 301' : (state.inTrial ? 'PUB TRIAL · 260' : '301 COUNTDOWN'),
+    leftName: 'YOU',
+    leftRows: rows,
+    rightRows: null,
+    pendingLeft: pending,
+    footer,
+    footer2,
+  });
+  syncX01LeftSlate('301');
+}
+
+function draw501Slate({ pendingLeft = null, pendingRight = null, footer = '', footer2 = '' } = {}) {
+  const m = state.match501;
+  const rv = currentRival();
+  const title = state.matchFormat === 'bo3'
+    ? `501 PUB NIGHT (L${m.legsYou}-${m.legsRival})`
+    : 'CHAMPIONSHIP 501';
+  renderMatchChalkboard({
+    title,
+    leftName: 'YOU',
+    rightName: rv.short,
+    leftRows: m.playerRows && m.playerRows.length ? m.playerRows : [{ scored: null, rem: m.playerScore }],
+    rightRows: m.rivalRows && m.rivalRows.length ? m.rivalRows : [{ scored: null, rem: m.rivalScore }],
+    pendingLeft,
+    pendingRight,
+    footer,
+    footer2,
+  });
+  syncX01LeftSlate('501');
+}
+
+function setFeedback(text, cls = 'cue') {
+  elFeedback.dataset.rawText = String(text || '');
+  elFeedback.dataset.rawCls = cls;
+  elFeedback.innerHTML = formatRichPubText(adaptCopyForInput(elFeedback.dataset.rawText), { playChime: !state.ghostMode });
+  elFeedback.className = 'plate feedback-strip ' + cls;
+}
+
+let promptTaskObserver = null;
+function syncPromptTaskCopy(forceRaw = null) {
+  if (!elPromptTask) return;
+  const raw = forceRaw !== null ? forceRaw : (elPromptTask.dataset.rawText || elPromptTask.textContent || '');
+  elPromptTask.dataset.rawText = raw;
+  const adapted = adaptCopyForInput(raw);
+  elPromptTask.dataset.lastAdapted = adapted;
+  if (elPromptTask.textContent !== adapted) {
+    elPromptTask.textContent = adapted;
+    if (promptTaskObserver) promptTaskObserver.takeRecords();
+  }
+}
+if (elPromptTask && typeof MutationObserver !== 'undefined') {
+  promptTaskObserver = new MutationObserver(() => {
+    const cur = elPromptTask.textContent || '';
+    if (cur === elPromptTask.dataset.lastAdapted) return;
+    elPromptTask.dataset.rawText = cur;
+    const adapted = adaptCopyForInput(cur);
+    elPromptTask.dataset.lastAdapted = adapted;
+    if (adapted !== cur) {
+      elPromptTask.textContent = adapted;
+      promptTaskObserver.takeRecords();
+    }
+  });
+  promptTaskObserver.observe(elPromptTask, { childList: true, characterData: true, subtree: true });
+}
+
+function setInputMode(mode, { force = false } = {}) {
+  const nextTouch = mode === 'touch';
+  if (!force && state.inputMode === mode && state.isTouch === nextTouch && document.body.classList.contains(nextTouch ? 'input-touch' : 'input-desktop')) {
+    return;
+  }
+  state.inputMode = nextTouch ? 'touch' : 'desktop';
+  state.isTouch = nextTouch;
+  document.body.classList.toggle('input-touch', nextTouch);
+  document.body.classList.toggle('input-desktop', !nextTouch);
+  if (elSoundPill && !audio.ctx) {
+    elSoundPill.textContent = nextTouch ? 'Tap for Sound' : 'Click for Sound';
+  }
+  syncPromptTaskCopy();
+  if (elFeedback && elFeedback.dataset.rawText) {
+    elFeedback.innerHTML = formatRichPubText(adaptCopyForInput(elFeedback.dataset.rawText), { playChime: false });
+  }
+  if (aimGauge.active) {
+    syncAimRowClasses();
+    syncAimTacUI();
+  }
+  updateRelockPill();
+  syncChalkAssistUI();
+  renderNumpadDisplay();
+  if (lastLeftSlateDraw) renderLeftSlate(lastLeftSlateDraw);
+  if (lastChalkDraw && lastChalkDraw.fn === 'match' && lastChalkDraw.args) {
+    renderMatchChalkboard(lastChalkDraw.args);
+  }
+}
+// Apply accurate initial Touch vs Desktop mode immediately & switch live on actual touch/mouse/keyboard input!
+setInputMode(state.inputMode, { force: true });
+window.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') setInputMode('touch');
+  else if (e.pointerType === 'mouse' || e.pointerType === 'pen') setInputMode('desktop');
+}, { capture: true, passive: true });
+window.addEventListener('keydown', (e) => {
+  if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) setInputMode('desktop');
+}, { capture: true, passive: true });
+
+function dismissWelcome() {
+  elWelcome.classList.remove('show');
+  if (!mastery.data.welcomed) { mastery.data.welcomed = true; mastery.save(); }
+}
+
+function showLevelUpBanner(title, msg, actions = []) {
+  elLevelUpTitle.textContent = title;
+  elLevelUpMsg.textContent = msg;
+  elLevelUpActs.innerHTML = '';
+  for (const act of actions) {
+    const b = document.createElement('button');
+    b.className = 'chip-btn' + (act.ghost ? ' ghost' : '');
+    b.textContent = act.label;
+    b.addEventListener('click', () => {
+      elLevelUp.classList.remove('show');
+      if (act.onClick) act.onClick();
+    });
+    elLevelUpActs.appendChild(b);
+  }
+  elLevelUp.classList.add('show');
+}
+
+function setDifficulty(diffId, announce = true) {
+  if (!DIFFICULTY_PROFILES[diffId]) return;
+  state.difficulty = diffId;
+  mastery.data.difficulty = diffId;
+  mastery.save();
+  state.challengeStartMs = performance.now();
+  state.bellChimed = false;
+  updateHudStats();
+  if (announce) {
+    const p = currentProfile();
+    setFeedback(`Countdown Pace: ${p.label} — ${p.desc}`, 'cue');
+  }
+}
+
+function buildTrialQueue(levelId) {
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  if (levelId === 'LEVEL_0') {
+    const a1 = BOARD_BASICS_ITEMS.filter(x => x.act === 1);
+    const a2 = BOARD_BASICS_ITEMS.filter(x => x.act === 2);
+    const a3 = BOARD_BASICS_ITEMS.filter(x => x.act === 3);
+    return [
+      { kind: 'board_basics', item: pick(a1), speedMs: 7000 },
+      { kind: 'board_basics', item: pick(a1), speedMs: 7000 },
+      { kind: 'board_basics', item: pick(a2), speedMs: 7000 },
+      { kind: 'board_basics', item: pick(a3), speedMs: 8000 },
+      { kind: 'board_basics', item: a3[a3.length - 1], speedMs: 7000 },
+    ];
+  }
+  if (levelId === 'LEVEL_1') {
+    const dPool = [...SECTORS.map(s => ({ code: 'D' + s, val: s * 2, sec: s })), { code: 'BULL', val: 50, sec: 20 }];
+    const pickD = (avoid) => mastery.pickNext(dPool, x => x.code, avoid, x => sectorWeight(x.sec));
+    const a = pickD(null), b = pickD(a.code), c = pickD(b.code), d = pickD(c.code);
+    const h = HALVING_CHAINS[Math.floor(Math.random() * HALVING_CHAINS.length)];
+    return [
+      { kind: 'double_find', id: a.code, target: a.code, val: a.val, speedMs: 2600, cue: `${a.code} = ${a.val}` },
+      { kind: 'double_val',  id: b.code, target: b.code, val: b.val, speedMs: 5200, cue: `${b.code} = ${b.val}` },
+      { kind: 'double_find', id: c.code, target: c.code, val: c.val, speedMs: 2600, cue: `${c.code} = ${c.val}` },
+      { kind: 'double_val',  id: d.code, target: d.code, val: d.val, speedMs: 5200, cue: `${d.code} = ${d.val}` },
+      { kind: 'halving',     id: h.id,   start: h.start, target: h.next, speedMs: 2800, cue: h.cue },
+    ];
+  }
+  if (levelId === 'LEVEL_2') {
+    const tPool = SECTORS.map(n => ({ code: 'T' + n, val: n * 3, sec: n }));
+    const out = []; let prev = null;
+    for (let i = 0; i < 5; i++) {
+      const p = mastery.pickNext(tPool, x => x.code, prev, x => sectorWeight(x.sec));
+      prev = p.code;
+      out.push({ kind: i % 2 === 0 ? 'treble_find' : 'treble_val', id: p.code, target: p.code, val: p.val, speedMs: i % 2 === 0 ? 2500 : 5200, cue: `${p.code} = 3 × ${p.sec} = ${p.val}` });
+    }
+    return out;
+  }
+  if (levelId === 'LEVEL_3') {
+    const missOrBull = MARKING_ITEMS.filter(m => m.cat === 'miss' || m.cat === 'bull');
+    const core = MARKING_ITEMS.filter(m => m.cat === 'core' || m.cat === 'cross' || m.cat === 'big');
+    return [
+      { kind: 'marking', item: pick(core), speedMs: 8500 },
+      { kind: 'marking', item: pick(missOrBull), speedMs: 8500 },
+      { kind: 'marking', item: generatePub3DartVisit({ biasBull: true }), speedMs: 8800 },
+      { kind: 'marking', item: pick(missOrBull), speedMs: 8500 },
+      { kind: 'marking', item: generatePub3DartVisit({ biasBull: false }), speedMs: 8800 },
+    ];
+  }
+  if (levelId === 'LEVEL_4') {
+    resetLeg301(260);
+    return [];
+  }
+  if (levelId === 'LEVEL_5') {
+    const coreB60 = BELOW_60_ITEMS.filter(x => x.targetD !== 'ANY');
+    const wedges = BELOW_60_ITEMS.filter(x => x.targetD === 'ANY');
+    return [
+      { kind: 'below60', item: pick(coreB60), speedMs: 3600 },
+      { kind: 'below60', item: pick(wedges), speedMs: 3800 },
+      { kind: 'below60', item: pick(coreB60), speedMs: 3600 },
+      { kind: 'below60', item: pick(BELOW_60_ITEMS), speedMs: 3600 },
+      { kind: 'below60', item: pick(coreB60), speedMs: 3600 },
+    ];
+  }
+  if (levelId === 'LEVEL_6') {
+    const reds = GOLDEN_44.filter(x => x.group === 'red');
+    const fdis = GOLDEN_44.filter(x => x.group.startsWith('yellow'));
+    const greens = GOLDEN_44.filter(x => x.group === 'green');
+    const pairScore = pick(FDI_SCORES);
+    return [
+      { kind: 'g44',      item: pick(reds), speedMs: 4000 },
+      { kind: 'fdi_pair', id: 'FDIP_' + pairScore, score: pairScore, variant: 'both', speedMs: 7500 },
+      { kind: 'g44',      item: pick(fdis), speedMs: 3800 },
+      { kind: 'g44',      item: pick(greens), speedMs: 3800 },
+    ];
+  }
+  if (levelId === 'LEVEL_7') {
+    const bridges = TON_PLUS_ITEMS.filter(x => x.fdiBridge && !x.traps);
+    const two19s = TON_PLUS_ITEMS.filter(x => x.twoT19);
+    return [
+      { kind: 'miss_rule', item: pick(MISS_RULE_ITEMS), speedMs: 6500 },
+      { kind: 'tonplus',   item: pick(bridges.length ? bridges : TON_PLUS_ITEMS), speedMs: 4400 },
+      { kind: 'tonplus',   item: pick(two19s.length ? two19s : TON_PLUS_ITEMS), speedMs: 4400 },
+      { kind: 'tonplus',   item: pick(TON_PLUS_ITEMS), speedMs: 4400 },
+    ];
+  }
+  if (levelId === 'LEVEL_8') {
+    const traps = TON_PLUS_ITEMS.filter(x => x.traps && Object.keys(x.traps).length > 0);
+    return [
+      { kind: 'sods',        item: pick(SODS_LAW_ITEMS), speedMs: 3800 },
+      { kind: 'board_audit', item: pick(BOARD_AUDIT_101_109), speedMs: 5200 },
+      { kind: 'tonplus',     item: pick(traps.length ? traps : TON_PLUS_ITEMS), speedMs: 4400 },
+      { kind: 'bogey',       item: pick(BOGEY_ITEMS), speedMs: 3600 },
+    ];
+  }
+  return [];
+}
+
+function clearArcadeSubmodes() {
+  state.weakSpotMode = false;
+  state.auditOnly = false;
+  state.fdiPairsOnly = false;
+  state.fdiBridgesOnly = false;
+  state.gauntlet170Mode = false;
+  state.sectorComboTarget = 'off';
+}
+
+function startLevelTrial(levelId = state.stage) {
+  if (levelId === 'CALIBRATION' || levelId === 'LEVEL_9') return;
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  clearArcadeSubmodes();
+  claimPlayerControl();
+  elLevelUp.classList.remove('show');
+  state.stage = levelId;
+  state.inTrial = true;
+  state.trialStep = 0;
+  state.trialFails = 0;
+  state.trialTotal = LEVEL_TRIAL_TARGETS[levelId] || 5;
+  state.trialQueue = buildTrialQueue(levelId);
+  const st = STAGES.find(s => s.id === levelId);
+  const stStars = starsForDifficulty();
+  trev.say(
+    `Right then, sunshine — ${st.short} Pub Trial! Hints are locked off, ${state.trialTotal} clean shots on ${currentProfile().label} earns ${stStars} Brass Star${stStars > 1 ? 's' : ''}! Let's av' it!`,
+    { mood: 'toast', holdMs: 2800, forceOpen: true, speak: true, clipId: 'trev_trial_start' }
+  );
+  setFeedback(`PUB TRIAL LIVE (${state.trialTotal} shots · Hints OFF · Max 1 slip) — Win ${formatStars(stStars)}!`, 'cue');
+  loadChallenge(nextChallengeForStage(levelId));
+}
+
+function finishLevelTrial(passed) {
+  const lvlId = state.stage;
+  state.inTrial = false;
+  state.trialQueue = [];
+  const curSt = STAGES.find(s => s.id === lvlId);
+  const idx = LEVEL_FLOW_ORDER.indexOf(lvlId);
+  const nextId = idx >= 0 && idx < LEVEL_FLOW_ORDER.length - 1 ? LEVEL_FLOW_ORDER[idx + 1] : null;
+  const nextSt = nextId ? STAGES.find(s => s.id === nextId) : null;
+
+  if (passed) {
+    const prevTotalStars = mastery.totalStars();
+    const earned = starsForDifficulty();
+    mastery.awardStars(lvlId, earned);
+    const newTotalStars = mastery.totalStars();
+    mastery.data.promotedStages = mastery.data.promotedStages || {};
+    mastery.data.promotedStages[lvlId] = true;
+    mastery.data.xp = (mastery.data.xp || 0) + 60;
+    mastery.save();
+    audio.playCrowdRoar(1.2);
+    spawnBurst(0, 0.25, 'gold');
+    spawnCallout(`TRIAL PASSED! ${formatStars(earned)}`, { center: true, style: 'big' });
+    const debrief = buildLevelDebrief(lvlId);
+    renderTrialDebriefSlate({ stageShort: curSt ? curSt.short : lvlId, stars: earned, ...debrief });
+    const unlockedBevDarts = prevTotalStars < 8 && newTotalStars >= 8;
+    if (unlockedBevDarts) {
+      trev.triggerBevCardiganUnlock();
+    } else {
+      trev.sayDeck('pint', { mood: 'pint', holdMs: 9500, forceOpen: true, speak: true });
+    }
+    const acts = [];
+    if (nextSt) acts.push({ label: `Advance to ${nextSt.short} →`, onClick: () => selectStage(nextId, true) });
+    if (earned < 3) {
+      const faster = (state.difficulty === 'relaxed' || state.difficulty === 'adaptive') ? 'league' : 'pro';
+      acts.push({ label: `Try ${DIFFICULTY_PROFILES[faster].label} for ${starsForDifficulty(faster)}★`, onClick: () => { setDifficulty(faster, false); startLevelTrial(lvlId); } });
+    }
+    acts.push({ label: 'Keep Practicing Here', ghost: true, onClick: () => loadChallenge(nextChallengeForStage(lvlId)) });
+    const fastSummary = debrief.fastest.length ? ` · Sharpest: ${debrief.fastest.slice(0, 2).map(x => `${x.label} (${x.detail})`).join(', ')}` : '';
+    const weakSummary = debrief.needsWork.length ? ` · Drill next: ${debrief.needsWork.slice(0, 2).map(x => x.label).join(', ')}` : '';
+    const dartUnlockNote = unlockedBevDarts ? " · 🐆 UNLOCKED: Bev's Leopard-Print Flights (Armory)!" : '';
+    showLevelUpBanner(
+      `${curSt.short} Trial Passed! ${formatStars(earned)}`,
+      `Smashing darts! You earned ${formatStars(earned)} on ${currentProfile().label} (+60 XP)${fastSummary}${weakSummary}${dartUnlockNote}`,
+      acts
+    );
+  } else {
+    audio.playPubGroan();
+    spawnCallout('TRIAL SLIP!', { center: true, style: 'warn' });
+    trev.say("Unlucky off the wire, mate — two slips in the Trial. Warm up a couple more arrows and smash it next go!", {
+      mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'trial_fail',
+    });
+    setFeedback(`Trial ended (2 slips) — practice pips kept at 8/8! Hit "Take Trial" anytime for another crack.`, 'warn');
+  }
+  updateHudStats();
+}
+
+function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { keepArcade = false } = {}) {
+  state.theaterCloseSeq++;
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  cancelAimGauge();
+  if (startAsPlayer) claimPlayerControl();
+  dismissWelcome();
+  elLevelUp.classList.remove('show');
+  state.inTrial = false;
+  state.trialQueue = [];
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  if (!keepArcade) {
+    clearArcadeSubmodes();
+  } else {
+    state.weakSpotMode = false;
+    state.auditOnly = false;
+  }
+  state.stage = stageId;
+  if (startAsPlayer && !keepArcade && LEVEL_FLOW_ORDER.includes(stageId)) {
+    mastery.data.lastStage = stageId;
+    mastery.save();
+  }
+  if (['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(stageId)) {
+    trev.unlockCast('kev');
+  }
+  if (['LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(stageId)) {
+    trev.unlockCast('bev');
+  }
+  if (stageId === 'CALIBRATION') { state.calibQueue = []; state.calibIndex = 0; }
+  if (stageId === 'LEVEL_4') resetLeg301(301);
+  if (stageId === 'LEVEL_9') resetMatch501(false);
+
+  const seenIntro = Boolean(mastery.data.seenIntros && mastery.data.seenIntros[stageId]);
+  const seenLesson = Boolean(mastery.data.seenLessons && mastery.data.seenLessons[stageId]);
+  const hasIntroDemo = Boolean(getLevelIntroDemo(stageId));
+  const hasTheaterLesson = Boolean(TREV_THEATER_LESSONS[stageId]);
+  const isSpecialArcade = Boolean(state.fdiPairsOnly || state.fdiBridgesOnly || state.gauntlet170Mode || state.sectorComboTarget !== 'off');
+
+  // Full-Screen Pub Family Level Explainer & Lesson Reminder on first visit to Levels 0–9 (1-click skippable!)
+  if (startAsPlayer && hasTheaterLesson && !isSpecialArcade && (forceBriefing || !seenLesson)) {
+    loadChallenge(nextChallengeForStage(stageId));
+    openTrevTheater(stageId, {
+      isReview: false,
+      onGo: () => {
+        mastery.data.seenLessons = mastery.data.seenLessons || {};
+        mastery.data.seenLessons[stageId] = true;
+        mastery.save();
+        if (hasIntroDemo && !seenIntro) {
+          startLevelIntro(stageId, { silentIntro: true });
+        } else if (STAGE_BRIEFS[stageId]) {
+          const briefTxt = stageId === 'LEVEL_9' ? STAGE_BRIEFS[stageId].replace('Big Dave', currentRival().name) : STAGE_BRIEFS[stageId];
+          setFeedback(briefTxt, 'cue');
+        }
+      },
+      onSkip: () => {
+        mastery.data.seenLessons = mastery.data.seenLessons || {};
+        mastery.data.seenLessons[stageId] = true;
+        mastery.data.seenIntros = mastery.data.seenIntros || {};
+        mastery.data.seenIntros[stageId] = true;
+        mastery.save();
+        state.inIntroDemo = false;
+        state.introDemo = null;
+        if (stageId === 'LEVEL_0') {
+          selectStage('LEVEL_1', true, false);
+          return;
+        }
+        if (STAGE_BRIEFS[stageId]) {
+          const briefTxt = stageId === 'LEVEL_9' ? STAGE_BRIEFS[stageId].replace('Big Dave', currentRival().name) : STAGE_BRIEFS[stageId];
+          setFeedback(`Lesson skipped — ${briefTxt}`, 'cue');
+        }
+      },
+    });
+    return;
+  }
+
+  const useInteractiveIntro = startAsPlayer && !forceBriefing && hasIntroDemo && !seenIntro && !isSpecialArcade;
+  if (useInteractiveIntro) {
+    startLevelIntro(stageId);
+    return;
+  }
+
+  loadChallenge(nextChallengeForStage(stageId));
+  if (STAGE_BRIEFS[stageId]) {
+    const briefTxt = stageId === 'LEVEL_9' ? STAGE_BRIEFS[stageId].replace('Big Dave', currentRival().name) : STAGE_BRIEFS[stageId];
+    setFeedback(briefTxt, 'cue');
+  }
+  if (startAsPlayer && (forceBriefing || (!hasIntroDemo && !hasTheaterLesson && !state.seenBriefings.has(stageId)))) {
+    openStageBriefing(stageId);
+  }
+}
+
+function updateHudStats() {
+  const streak = mastery.data.streak || 0;
+  const fMult = mastery.flowMultiplier();
+  elFlowVal.textContent = String(streak);
+  elFlowPlate.classList.toggle('hot', fMult >= 2);
+  renderFlowBarUI();
+  if (elPromptPlate) elPromptPlate.classList.toggle('on-fire', fMult >= 3);
+  if (fMult >= 2) {
+    elMultPill.textContent = fMult >= 4 ? '×4 🔥' : fMult === 3 ? '×3 🔥' : '×2';
+    elMultPill.className = 'mult-pill show' + (fMult >= 3 ? ' fire' : '');
+  } else {
+    elMultPill.className = 'mult-pill';
+  }
+  const avg = mastery.avgMs();
+  elAvgMs.textContent = avg ? (avg / 1000).toFixed(2) + 's' : '—';
+  const rk = mastery.getRank();
+  elRankPill.textContent = rk.cur.title;
+  const prof = currentProfile();
+  if (state.difficulty === 'adaptive') {
+    const am = effectiveTimerMult(state.stage);
+    elPaceBtn.textContent = `Pace: Auto ${am.toFixed(1)}×`;
+  } else {
+    elPaceBtn.textContent = `Pace: ${prof.short}`;
+  }
+  const st = STAGES.find(s => s.id === state.stage);
+  const stars = mastery.getStars(state.stage);
+  const starTxt = stars > 0 ? ` ${formatStars(stars)}` : '';
+  elStageLabel.textContent = state.weakSpotMode
+    ? '🎯 Weak-Spot Warm-Up'
+    : state.auditOnly
+      ? '🛡️ 5-Treble Trap Audit'
+      : st ? `${st.short}${starTxt}` : state.stage;
+  elGhostPill.textContent = state.spectator.active ? 'Bot vs Bot' : state.ghostMode ? 'Ghost Demo' : state.inIntroDemo ? 'Chalk-Talk' : state.weakSpotMode ? 'Warm-Up' : (state.inTrial ? 'Pub Trial' : 'Your Throw');
+  elGhostPill.classList.toggle('active-player', !state.ghostMode);
+  const dartPips = elDartIcons.querySelectorAll('.dart-pip');
+  dartPips.forEach((p, idx) => p.classList.toggle('spent', idx >= state.dartsLeft));
+  if (typeof renderHandDarts === 'function') renderHandDarts();
+  if (typeof renderRecordsPlaque === 'function') renderRecordsPlaque();
+  if (elMFinishPill) {
+    const showMFinish = !state.ghostMode && !state.inTrial && (state.stage === 'LEVEL_5' || state.stage === 'LEVEL_6' || state.stage === 'LEVEL_7' || state.stage === 'LEVEL_8');
+    elMFinishPill.classList.toggle('visible', showMFinish);
+    elMFinishPill.classList.toggle('on', !!state.matchFinishThrow);
+    elMFinishPill.textContent = state.matchFinishThrow ? '🎯 Throw Finish: ON' : '🎯 Throw Finish: Off';
+  }
+
+  // Render Practice Pips / Pub Trial / 501 Scoreboard Bar
+  if (state.spectator.active) {
+    elPipRow.style.display = 'flex';
+    elTrialBtn.style.display = 'none';
+    const bA = BOT_PROFILES[state.spectator.botA];
+    const bB = BOT_PROFILES[state.spectator.botB];
+    elPipDots.innerHTML = '';
+    elPipLabel.textContent = `${bA.short} ${state.spectator.scores[0]} vs ${bB.short} ${state.spectator.scores[1]}`;
+  } else if (state.stage === 'CALIBRATION') {
+    elPipRow.style.display = 'flex';
+    elTrialBtn.style.display = 'none';
+    const done = Math.min(12, state.calibIndex);
+    elPipDots.innerHTML = Array.from({ length: 12 }, (_, i) => `<span class="pip-dot ${i < done ? 'filled' : ''}"></span>`).join('');
+    elPipLabel.textContent = `CHECK ${done}/12`;
+  } else if (state.stage === 'LEVEL_9') {
+    elPipRow.style.display = 'flex';
+    elTrialBtn.style.display = 'none';
+    const m = state.match501;
+    const rv = currentRival();
+    const iqPct = m.auditTotal ? Math.round((m.auditGood / m.auditTotal) * 100) : 100;
+    const iqGrade = iqPct >= 90 ? 'S' : iqPct >= 75 ? 'A' : iqPct >= 55 ? 'B' : 'C';
+    const bo3Tag = state.matchFormat === 'bo3' ? `L${m.legsYou}-${m.legsRival} · ` : '';
+    elPipDots.innerHTML = '';
+    elPipLabel.textContent = `${bo3Tag}YOU ${m.playerScore} · ${rv.short} ${m.rivalScore} · IQ ${m.auditTotal ? iqGrade : '—'}`;
+  } else if (state.inTrial) {
+    elPipRow.style.display = 'flex';
+    elTrialBtn.style.display = 'none';
+    elPipDots.innerHTML = Array.from({ length: state.trialTotal }, (_, i) =>
+      `<span class="pip-dot ${i < state.trialStep ? 'trial' : ''}"></span>`
+    ).join('');
+    elPipLabel.textContent = `TRIAL ${state.trialStep}/${state.trialTotal}`;
+  } else {
+    elPipRow.style.display = 'flex';
+    const pips = mastery.getPips(state.stage);
+    elPipDots.innerHTML = Array.from({ length: PRACTICE_PIPS_NEEDED }, (_, i) =>
+      `<span class="pip-dot ${i < pips ? 'filled' : ''}"></span>`
+    ).join('');
+    const ready = pips >= PRACTICE_PIPS_NEEDED;
+    elPipLabel.textContent = ready ? (stars > 0 ? `Trial Ready` : `8/8 Ready!`) : `${pips}/${PRACTICE_PIPS_NEEDED} Pips`;
+    elTrialBtn.style.display = ready ? 'inline-block' : 'none';
+    elTrialBtn.textContent = stars > 0 ? `Retry Trial →` : `Take Trial →`;
+  }
+  updateRelockPill();
+  syncSectorComboUI();
+}
+
+const elSectorComboBar = document.getElementById('sector-combo-bar');
+const elScThrowRow = document.getElementById('sc-throw-row');
+function syncSectorComboUI() {
+  if (!elSectorComboBar) return;
+  const show = state.stage === 'LEVEL_3' && !state.ghostMode && !state.inTrial && !state.weakSpotMode && !state.spectator.active;
+  elSectorComboBar.classList.toggle('visible', show);
+  if (!show) return;
+  elSectorComboBar.querySelectorAll('.sc-pill').forEach(b => {
+    b.classList.toggle('active', String(state.sectorComboTarget) === String(b.dataset.sct));
+  });
+  const activeCombo = state.sectorComboTarget !== 'off';
+  if (elScThrowRow) {
+    elScThrowRow.classList.toggle('visible', activeCombo);
+    elScThrowRow.querySelectorAll('.sc-mode-btn').forEach(b => {
+      b.classList.toggle('active', state.sectorComboThrowMode === b.dataset.scm);
+    });
+  }
+}
+if (elSectorComboBar) {
+  elSectorComboBar.querySelectorAll('.sc-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.blur();
+      claimPlayerControl();
+      const v = btn.dataset.sct;
+      state.sectorComboTarget = (v === 'off' || v === 'random' || v === 'switch') ? v : parseInt(v, 10);
+      state.inIntroDemo = false;
+      state.introDemo = null;
+      if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
+      syncSectorComboUI();
+      loadChallenge(nextChallengeForStage('LEVEL_3'));
+    });
+  });
+}
+if (elScThrowRow) {
+  elScThrowRow.querySelectorAll('.sc-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.blur();
+      claimPlayerControl();
+      state.sectorComboThrowMode = btn.dataset.scm === 'throw' ? 'throw' : 'machine';
+      syncSectorComboUI();
+      loadChallenge(nextChallengeForStage('LEVEL_3'));
+    });
+  });
+}
+
+function getChalkAssistSpec() {
+  if (state.kevDemoActive || state.tutorialActive) return null;
+  const ch = state.challenge;
+  if (!ch || state.inTrial || state.hintMode === 'blind') return null;
+  if (ch.kind === 'marking' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501') && (ch.phase === 'chalk_visit' || ch.phase === 'mark_rival'))) {
+    const darts = ch.kind === 'marking' ? ch.item?.darts
+      : ch.kind === 'sector_combo' ? ch.darts
+      : (ch.phase === 'mark_rival' ? ch.rivalVisitDarts : ch.darts);
+    if (!darts || darts.length !== 3) return null;
+    const snap = buildCroupierSnap(darts);
+    return {
+      mode: 'snap',
+      btnLabel: ch.snappedPair ? `✓ ${snap.shapeTag}` : 'Snap Known Pair [Tab]',
+      used: !!ch.snappedPair,
+      readout: ch.snappedPair ? snap.snapPrompt : '',
+      snap,
+    };
+  }
+  if (ch.kind === 'match501' && ch.phase === 'oche_prep' && ch.ochePrep) {
+    const p = ch.ochePrep;
+    const last2 = String(p.score % 100).padStart(2, '0');
+    return {
+      mode: 'prep_cue',
+      btnLabel: ch.hopped ? `✓ ${p.formulaName}` : `Show ${p.formulaName} [Tab]`,
+      used: !!ch.hopped,
+      readout: ch.hopped ? `${last2} + ${p.addConst} = ?` : `Add +${p.addConst} to ${last2}!`,
+      prep: p,
+    };
+  }
+  if ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase === 'chalk_rem') {
+    const chunk = buildSubtractionChunk(ch.startScore, ch.visitTotal);
+    if (!chunk.canHop) return null;
+    return {
+      mode: 'hop',
+      btnLabel: ch.hopped ? `✓ Hopped -${chunk.hopChunk}` : `${chunk.hopLabel} [Tab]`,
+      used: !!ch.hopped,
+      readout: ch.hopped ? chunk.hopPrompt : `${chunk.tag} · tap to hop!`,
+      chunk,
+    };
+  }
+  if (ch.kind === 'match501' && ch.phase === 'miss_check') {
+    const sv = bedValue(ch.missSingle);
+    const chunk = buildSubtractionChunk(ch.missPromptFrom, sv);
+    if (!chunk.canHop) return null;
+    return {
+      mode: 'hop_miss',
+      btnLabel: ch.hopped ? `✓ Hopped -${chunk.hopChunk}` : `${chunk.hopLabel} [Tab]`,
+      used: !!ch.hopped,
+      readout: ch.hopped ? chunk.hopPrompt : `${chunk.tag} · tap to hop!`,
+      chunk,
+    };
+  }
+  if (ch.kind === 'gauntlet170' && ch.phase === 'miss_check' && ch.afterOpen) {
+    const a = ch.afterOpen;
+    const chunk = buildSubtractionChunk(a.rem1, a.miss2Val);
+    if (!chunk.canHop) return null;
+    return {
+      mode: 'hop_g170',
+      btnLabel: ch.hopped ? `✓ Hopped -${chunk.hopChunk}` : `${chunk.hopLabel} [Tab]`,
+      used: !!ch.hopped,
+      readout: ch.hopped ? chunk.hopPrompt : `${chunk.tag} · tap to hop!`,
+      chunk,
+    };
+  }
+  if (ch.kind === 'miss_rule' && ch.item) {
+    const sv = bedValue(ch.item.landed);
+    const chunk = buildSubtractionChunk(ch.item.score, sv);
+    if (!chunk.canHop) return null;
+    return {
+      mode: 'hop_mr',
+      btnLabel: ch.hopped ? `✓ Hopped -${chunk.hopChunk}` : `${chunk.hopLabel} [Tab]`,
+      used: !!ch.hopped,
+      readout: ch.hopped ? chunk.hopPrompt : `${chunk.tag} · tap to hop!`,
+      chunk,
+    };
+  }
+  if (ch.missPrompt && ch.item) {
+    const sv = bedValue('S' + ch.item.route[0].slice(1));
+    const chunk = buildSubtractionChunk(ch.item.score, sv);
+    if (!chunk.canHop) return null;
+    return {
+      mode: 'hop_g44',
+      btnLabel: ch.hopped ? `✓ Hopped -${chunk.hopChunk}` : `${chunk.hopLabel} [Tab]`,
+      used: !!ch.hopped,
+      readout: ch.hopped ? chunk.hopPrompt : `${chunk.tag} · tap to hop!`,
+      chunk,
+    };
+  }
+  return null;
+}
+
+function syncChalkAssistUI() {
+  if (!elChalkAssist) return;
+  const spec = elNumpad.classList.contains('visible') ? getChalkAssistSpec() : null;
+  if (!spec) {
+    elChalkAssist.classList.remove('visible');
+    return;
+  }
+  elChalkAssist.classList.add('visible');
+  const adjLabel = adaptCopyForInput(spec.btnLabel);
+  if (elChalkAssistBtn.textContent !== adjLabel && document.activeElement === elChalkAssistBtn) {
+    elChalkAssistBtn.blur();
+  }
+  elChalkAssistBtn.textContent = adjLabel;
+  elChalkAssistBtn.classList.toggle('used', !!spec.used);
+  if (spec.readout) {
+    elChalkAssistOut.textContent = adaptCopyForInput(spec.readout);
+    elChalkAssistOut.classList.add('visible');
+  } else {
+    elChalkAssistOut.textContent = '';
+    elChalkAssistOut.classList.remove('visible');
+  }
+}
+
+function triggerChalkAssist() {
+  const ch = state.challenge;
+  const spec = getChalkAssistSpec();
+  if (!ch || !spec) return;
+  claimPlayerControl();
+  if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+  ch.usedMethodAssist = true;
+
+  if (spec.mode === 'snap') {
+    ch.snappedPair = true;
+    const snap = spec.snap;
+    audio.playBeatLock('green');
+    const coords = ch.phase === 'mark_rival' ? ch.rivalDartCoords : ch.dartCoords;
+    if (coords && coords.length === 3) {
+      const rings = coords.map((dc, idx) => ({
+        x: dc.x, y: dc.y, color: idx === snap.oddIdx ? 0x7ba3c4 : 0xffe082,
+      }));
+      const numRings = ch.kind === 'sector_combo'
+        ? (ch.isSwitch && ch.route
+            ? ch.route.map((s, i) => ({ sector: s, color: i === 0 ? 0xffd76a : i === 1 ? 0xf3a85b : 0x8cc9f0, opacity: 0.90, pulse: i === 0 }))
+            : [{ sector: ch.targetSector, color: 0xffd76a, opacity: 0.96, pulse: true }])
+        : [];
+      showBoardOverlays({ groupRings: rings, numberRings: numRings });
+    }
+    setFeedback(`Croupier Snap (${snap.shapeTag}): ${snap.snapPrompt} = ?`, 'cue');
+    if (ch.kind === 'countdown301') {
+      draw301Slate({ startOverride: ch.startScore, pending: { scored: '?', rem: '…' }, footer: snap.snapPrompt, footer2: `${snap.shapeTag} — add the 3rd dart!` });
+    } else if (ch.kind === 'match501' && ch.phase === 'mark_rival') {
+      draw501Slate({ pendingRight: { scored: '?', rem: '…' }, footer: snap.snapPrompt, footer2: `${snap.shapeTag} — call ${currentRival().short}'s visit!` });
+    } else if (ch.kind === 'match501') {
+      draw501Slate({ pendingLeft: { scored: '?', rem: '…' }, footer: snap.snapPrompt, footer2: `${snap.shapeTag} — add the 3rd dart!` });
+    }
+    syncChalkAssistUI();
+    renderNumpadDisplay();
+    return;
+  }
+
+  if (spec.mode === 'prep_cue') {
+    ch.hopped = true;
+    const p = spec.prep;
+    const last2 = String(p.score % 100).padStart(2, '0');
+    audio.playChalk();
+    elScoreBig.textContent = `${last2} + ${p.addConst}`;
+    setFeedback(`Oche Prep (${p.formulaName}): add +${p.addConst} onto ${last2} to reveal your 2-dart finish!`, 'cue');
+    draw501Slate({ footer: `OCHE PREP: ${p.score} -> ${p.openBed}`, footer2: `${p.formulaName}: ${last2} + ${p.addConst} = ?` });
+    syncChalkAssistUI();
+    renderNumpadDisplay();
+    return;
+  }
+
+  // Tactile Chunk Hop (-100, -60, -20, -10) -> slides the score cleanly on screen!
+  ch.hopped = true;
+  const c = spec.chunk;
+  audio.playChalk();
+  elScoreBig.textContent = `${c.hopMid} ${c.adjustText}`;
+  elPromptTask.textContent = `Hopped -${c.hopChunk} to ${c.hopMid}! Now ${c.hopPrompt} & press CALL!`;
+  setFeedback(`Chunk Hop (${c.tag}): -${c.hopChunk} -> ${c.hopMid}, now ${c.adjustText}!`, 'cue');
+  if (spec.mode === 'hop' && ch.kind === 'countdown301') {
+    draw301Slate({ startOverride: ch.startScore, pending: { scored: ch.visitTotal, rem: '?' }, footer: `${ch.startScore} -> ${c.hopMid} (${c.adjustText})`, footer2: c.hopPrompt });
+  } else if (spec.mode === 'hop' && ch.kind === 'match501') {
+    draw501Slate({ pendingLeft: { scored: ch.visitTotal, rem: '?' }, footer: `${ch.startScore} -> ${c.hopMid} (${c.adjustText})`, footer2: c.hopPrompt });
+  } else if (spec.mode === 'hop_miss' && ch.kind === 'match501') {
+    draw501Slate({ pendingLeft: { scored: bedValue(ch.missSingle), rem: '?' }, footer: `${ch.missPromptFrom} -> ${c.hopMid} (${c.adjustText})`, footer2: c.hopPrompt });
+  } else if (spec.mode === 'hop_g170' && ch.kind === 'gauntlet170') {
+    renderChalkboard({ header: '170 DOWN · MISS RULE', big: `${c.hopMid} ${c.adjustText}`, sub: `Hopped -${c.hopChunk} from ${ch.afterOpen.rem1}`, lines: [c.hopPrompt] });
+  } else if (spec.mode === 'hop_mr' && ch.kind === 'miss_rule') {
+    renderChalkboard({ header: 'MISS RULE · HOPPED', big: `${c.hopMid} ${c.adjustText}`, sub: `Hopped -${c.hopChunk} from ${ch.item.score}`, lines: [c.hopPrompt] });
+  } else if (spec.mode === 'hop_g44') {
+    renderChalkboard({ header: 'MISS RULE · HOPPED', big: `${c.hopMid} ${c.adjustText}`, sub: `Hopped -${c.hopChunk} from ${ch.item.score}`, lines: [c.hopPrompt] });
+  }
+  syncChalkAssistUI();
+  renderNumpadDisplay();
+}
+
+function getExpectedNumericAnswer(ch = state.challenge) {
+  if (state.kevDemoActive && state.kevDemo && state.kevDemo.inPractice && state.kevDemo.demo?.practice?.mode === 'numpad') {
+    return state.kevDemo.demo.practice.expected;
+  }
+  if (state.tutorialActive && state.tutorialStep && state.tutorialStep.mode === 'numpad') {
+    return state.tutorialStep.expected;
+  }
+  if (!ch) return null;
+  if (ch.kind === 'double_val' || ch.kind === 'treble_val') return ch.val;
+  if (ch.kind === 'miss_rule' && ch.item) return ch.item.answer;
+  if (ch.missPrompt) return ch.missAns;
+  if (ch.kind === 'gauntlet170' && ch.phase === 'miss_check' && ch.afterOpen) return ch.afterOpen.miss2Rem;
+  if (ch.kind === 'marking' && ch.item) return ch.item.total;
+  if (ch.kind === 'sector_combo' && ch.phase === 'call') return ch.total;
+  if (ch.kind === 'countdown301') {
+    if (ch.phase === 'chalk_visit') return ch.visitTotal;
+    if (ch.phase === 'chalk_rem') return ch.expectedRem;
+  }
+  if (ch.kind === 'match501') {
+    if (ch.phase === 'mark_rival') return ch.rivalExpected;
+    if (ch.phase === 'oche_prep' && ch.ochePrep) return ch.ochePrep.answer;
+    if (ch.phase === 'miss_check') return ch.missExpected;
+    if (ch.phase === 'chalk_visit') return ch.visitTotal;
+    if (ch.phase === 'chalk_rem') return ch.expectedRem;
+  }
+  return null;
+}
+
+function getNumpadEquationPrefix(ch = state.challenge) {
+  if (state.kevDemoActive && state.kevDemo && state.kevDemo.inPractice && state.kevDemo.demo?.practice?.mode === 'numpad') {
+    return state.kevDemo.demo.practice.eqLabel || '';
+  }
+  if (state.tutorialActive && state.tutorialStep && state.tutorialStep.mode === 'numpad') {
+    return `${state.tutorialStep.targetBed} (3 × 20) =`;
+  }
+  if (!ch) return '';
+  if (ch.kind === 'double_val' || ch.kind === 'treble_val') return `${ch.target} =`;
+  if (ch.kind === 'miss_rule' && ch.item) {
+    const sv = bedValue(ch.item.landed);
+    if (ch.hopped) {
+      const c = buildSubtractionChunk(ch.item.score, sv);
+      if (c.canHop) return `${c.hopMid} ${c.adjustText} =`;
+    }
+    return `${ch.item.score} − ${sv} =`;
+  }
+  if (ch.missPrompt && ch.item) {
+    const sv = bedValue('S' + ch.item.route[0].slice(1));
+    if (ch.hopped) {
+      const c = buildSubtractionChunk(ch.item.score, sv);
+      if (c.canHop) return `${c.hopMid} ${c.adjustText} =`;
+    }
+    return `${ch.item.score} − ${sv} =`;
+  }
+  if (ch.kind === 'gauntlet170' && ch.phase === 'miss_check' && ch.afterOpen) {
+    const a = ch.afterOpen;
+    if (ch.hopped) {
+      const c = buildSubtractionChunk(a.rem1, a.miss2Val);
+      if (c.canHop) return `${c.hopMid} ${c.adjustText} =`;
+    }
+    return `${a.rem1} − ${a.miss2Val} =`;
+  }
+  if (ch.kind === 'marking' && ch.snappedPair && ch.item) {
+    const snap = buildCroupierSnap(ch.item.darts);
+    if (snap && snap.snapPrompt) return `${snap.snapPrompt} =`;
+  }
+  if (ch.kind === 'sector_combo' && ch.phase === 'call' && ch.snappedPair && ch.darts) {
+    const snap = buildCroupierSnap(ch.darts);
+    if (snap && snap.snapPrompt) return `${snap.snapPrompt} =`;
+  }
+  if (ch.kind === 'countdown301' || ch.kind === 'match501') {
+    if (ch.phase === 'chalk_visit' && ch.snappedPair && ch.darts) {
+      const snap = buildCroupierSnap(ch.darts);
+      if (snap && snap.snapPrompt) return `${snap.snapPrompt} =`;
+    }
+    if (ch.phase === 'mark_rival' && ch.snappedPair && ch.rivalVisitDarts) {
+      const snap = buildCroupierSnap(ch.rivalVisitDarts);
+      if (snap && snap.snapPrompt) return `${snap.snapPrompt} =`;
+    }
+    if (ch.phase === 'oche_prep' && ch.ochePrep) {
+      const last2 = String(ch.ochePrep.score % 100).padStart(2, '0');
+      return ch.hopped ? `${last2} + ${ch.ochePrep.addConst} =` : `${ch.ochePrep.score} − ${ch.ochePrep.openBed} =`;
+    }
+    if (ch.phase === 'chalk_rem') {
+      if (ch.hopped) {
+        const c = buildSubtractionChunk(ch.startScore, ch.visitTotal);
+        if (c.canHop) return `${c.hopMid} ${c.adjustText} =`;
+      }
+      return `${ch.startScore} − ${ch.visitTotal} =`;
+    }
+    if (ch.phase === 'miss_check' && ch.missSingle) {
+      const sv = bedValue(ch.missSingle);
+      if (ch.hopped) {
+        const c = buildSubtractionChunk(ch.missPromptFrom, sv);
+        if (c.canHop) return `${c.hopMid} ${c.adjustText} =`;
+      }
+      return `${ch.missPromptFrom} − ${sv} =`;
+    }
+  }
+  return '';
+}
+
+function clearNumpadTimers() {
+  if (state.autoCallTimer) { clearTimeout(state.autoCallTimer); state.autoCallTimer = null; }
+  if (state.numDeltaTimer) { clearTimeout(state.numDeltaTimer); state.numDeltaTimer = null; }
+  state.numDeltaText = '';
+  if (elNumDisp) elNumDisp.classList.remove('delta', 'snap-ok');
+}
+
+function syncAutoCallUI() {
+  if (!elAutoCallBtn) return;
+  elAutoCallBtn.classList.toggle('on', !!state.autoCall);
+  elAutoCallBtn.textContent = state.autoCall ? 'Auto-Call ✓' : 'Manual Call';
+}
+
+function toggleAutoCall(forceVal = null) {
+  state.autoCall = forceVal === null ? !state.autoCall : !!forceVal;
+  mastery.data.autoCall = state.autoCall;
+  mastery.save();
+  syncAutoCallUI();
+  setFeedback(state.autoCall
+    ? 'Smart Auto-Call ON — right scores snap in automatically (typos still wait for CALL or ⌫)!'
+    : 'Manual Call ON — press CALL or Enter to submit every score.', 'cue');
+}
+
+function flashNumpadDelta(entered, expected) {
+  clearNumpadTimers();
+  state.numInput = '';
+  if (typeof expected === 'number' && !Number.isNaN(entered)) {
+    const absDiff = Math.abs(entered - expected);
+    const dir = entered > expected ? 'high' : 'low';
+    state.numDeltaText = `${entered}? Off by ${absDiff} (${dir})!`;
+    renderNumpadDisplay();
+    state.numDeltaTimer = setTimeout(() => {
+      state.numDeltaTimer = null;
+      state.numDeltaText = '';
+      renderNumpadDisplay();
+    }, 1150);
+  } else {
+    renderNumpadDisplay();
+  }
+}
+
+function appendNumpadDigit(digit) {
+  if (!elNumpad.classList.contains('visible') || state.busy) return;
+  if (state.numDeltaTimer) { clearTimeout(state.numDeltaTimer); state.numDeltaTimer = null; state.numDeltaText = ''; }
+  if (state.autoCallTimer) { clearTimeout(state.autoCallTimer); state.autoCallTimer = null; }
+  if (state.numInput.length >= 3) return;
+  state.numInput += String(digit);
+  renderNumpadDisplay();
+  // Smart Auto-Call: snap-accept exact right numeric answer in 135ms (wrong digits NEVER auto-fail!)
+  if (state.autoCall && !state.ghostMode) {
+    const exp = getExpectedNumericAnswer(state.challenge);
+    if (exp !== null && state.numInput === String(exp)) {
+      elNumDisp.classList.add('snap-ok');
+      const snapStr = state.numInput;
+      state.autoCallTimer = setTimeout(() => {
+        state.autoCallTimer = null;
+        if (elNumpad.classList.contains('visible') && !state.busy && state.numInput === snapStr) {
+          submitNumericAnswer(snapStr);
+        }
+      }, 135);
+    }
+  }
+}
+
+function backspaceNumpad() {
+  if (state.autoCallTimer) { clearTimeout(state.autoCallTimer); state.autoCallTimer = null; }
+  if (state.numDeltaTimer) { clearTimeout(state.numDeltaTimer); state.numDeltaTimer = null; state.numDeltaText = ''; }
+  elNumDisp.classList.remove('delta', 'snap-ok');
+  state.numInput = state.numInput.slice(0, -1);
+  renderNumpadDisplay();
+}
+
+function showNumpad(show) {
+  clearNumpadTimers();
+  elNumpad.classList.toggle('visible', show);
+  document.body.classList.toggle('numpad-open', show);
+  state.numInput = '';
+  syncAutoCallUI();
+  renderNumpadDisplay();
+  syncChalkAssistUI();
+}
+
+function renderNumpadDisplay() {
+  const eq = getNumpadEquationPrefix(state.challenge);
+  if (elNumEq) elNumEq.textContent = eq;
+  elNumDisp.classList.remove('delta', 'snap-ok', 'placeholder');
+  if (state.numDeltaText) {
+    elNumDisp.classList.add('delta');
+    if (elNumVal) elNumVal.textContent = state.numDeltaText;
+    return;
+  }
+  if (!state.numInput) {
+    elNumDisp.classList.add('placeholder');
+    if (elNumVal) elNumVal.textContent = eq ? '?' : (state.isTouch ? 'Tap digits…' : 'Type score…');
+  } else {
+    if (elNumVal) elNumVal.textContent = state.numInput;
+  }
+}
+
+function updateTierBadge(tier) {
+  elTierBadge.className = 'tier-badge t' + tier;
+  elTierBadge.textContent = state.inTrial ? 'Pub Trial' : tier === 1 ? 'Guided' : tier === 2 ? 'Hint on Pause' : 'Match Speed';
+}
+
+/* ---------- Challenge Generators for All 10 Levels + Placement Check ---------- */
+function buildCalibrationQueue() {
+  return [
+    { kind: 'board_basics', item: BOARD_BASICS_ITEMS[0], speedMs: 6500, stageTag: 'LEVEL_0' },
+    { kind: 'double_find',  id: 'D18', target: 'D18', val: 36, speedMs: 2700, stageTag: 'LEVEL_1', cue: 'D18 = 2 × 18 = 36' },
+    { kind: 'double_val',   id: 'D16', target: 'D16', val: 32, speedMs: 5200, stageTag: 'LEVEL_1', cue: 'D16 = 2 × 16 = 32' },
+    { kind: 'treble_find',  id: 'T19', target: 'T19', val: 57, speedMs: 2500, stageTag: 'LEVEL_2', cue: 'T19 = 3 × 19 = 57' },
+    { kind: 'treble_val',   id: 'T17', target: 'T17', val: 51, speedMs: 5200, stageTag: 'LEVEL_2', cue: 'T17 = 3 × 17 = 51' },
+    { kind: 'marking',      item: MARKING_ITEMS.find(x => x.id === 'MK_PM4') || MARKING_ITEMS[0], speedMs: 8500, stageTag: 'LEVEL_3' },
+    { kind: 'countdown301', id: 'CAL_301', startScore: 241, visitMode: 'chalker', visit: { darts: ['T20', 'S20', 'S5'], ...buildVisitCue(['T20', 'S20', 'S5']) }, speedMs: 13500, chalkSpeedMs: 13500, stageTag: 'LEVEL_4' },
+    { kind: 'below60',      item: BELOW_60_ITEMS.find(x => x.id === 'B60_49_D16'), speedMs: 3600, stageTag: 'LEVEL_5' },
+    { kind: 'g44',          item: G44_BY_SCORE[75], speedMs: 3800, stageTag: 'LEVEL_6' },
+    { kind: 'miss_rule',    item: MISS_RULE_ITEMS[0], speedMs: 6500, stageTag: 'LEVEL_7' },
+    { kind: 'tonplus',      item: TON_PLUS_ITEMS.find(x => x.id === 'TP_148'), speedMs: 4600, stageTag: 'LEVEL_7' },
+    { kind: 'sods',         item: SODS_LAW_ITEMS.find(x => x.id === 'SL_62_1D'), speedMs: 3800, stageTag: 'LEVEL_8' },
+  ];
+}
+
+function pickWeakSpotChallenge() {
+  // Gather missed or slow items across Levels 1, 2, 3, 5, 6 and build an immediate targeted warm-up rep!
+  const candidates = [];
+  const scoreItem = (id, chBuilder) => {
+    const st = mastery.get(id);
+    if (st.miss > 0 || (st.ok > 0 && st.bestMs >= 2900)) {
+      const weight = st.miss * 5 + (st.bestMs < 90000 ? st.bestMs / 1200 : 2) + (st.streak === 0 ? 3 : 0);
+      candidates.push({ id, weight, chBuilder });
+    }
+  };
+  SECTORS.forEach(s => {
+    scoreItem('D' + s, () => ({ kind: Math.random() < 0.5 ? 'double_find' : 'double_val', id: 'D' + s, target: 'D' + s, val: s * 2, speedMs: 3000, cue: `D${s} = 2 × ${s} = ${s * 2}` }));
+    scoreItem('T' + s, () => ({ kind: Math.random() < 0.5 ? 'treble_find' : 'treble_val', id: 'T' + s, target: 'T' + s, val: s * 3, speedMs: 3000, cue: `T${s} = 3 × ${s} = ${s * 3}` }));
+  });
+  scoreItem('BULL', () => ({ kind: 'double_find', id: 'BULL', target: 'BULL', val: 50, speedMs: 2800, cue: 'Inner Bull = 50' }));
+  MARKING_ITEMS.forEach(m => scoreItem(m.id, () => ({ kind: 'marking', item: m, speedMs: 8500 })));
+  GOLDEN_44.forEach(g => scoreItem('G44_' + g.score, () => ({ kind: 'g44', item: g, speedMs: 4000 })));
+  BELOW_60_ITEMS.forEach(b => scoreItem(b.id, () => ({ kind: 'below60', item: b, speedMs: 3800 })));
+  MISS_RULE_ITEMS.forEach(mr => scoreItem(mr.id, () => ({ kind: 'miss_rule', item: mr, speedMs: 6500 })));
+  SODS_LAW_ITEMS.forEach(s => scoreItem(s.id, () => ({ kind: 'sods', item: s, speedMs: 3800 })));
+  TON_PLUS_ITEMS.forEach(t => scoreItem(t.id, () => ({ kind: 'tonplus', item: t, speedMs: 4600 })));
+  BOARD_AUDIT_101_109.forEach(a => scoreItem(a.id, () => ({ kind: 'board_audit', item: a, speedMs: 5400 })));
+  BOGEY_ITEMS.forEach(b => scoreItem(b.id, () => ({ kind: 'bogey', item: b, speedMs: 3800 })));
+
+  const filtered = candidates.filter(c => c.id !== state.lastItemId);
+  const pool = filtered.length ? filtered : candidates;
+  if (pool.length) {
+    pool.sort((a, b) => b.weight - a.weight);
+    const top = pool.slice(0, Math.min(8, pool.length));
+    const chosen = top[Math.floor(Math.random() * top.length)];
+    return { ...chosen.chBuilder(), isWeakSpot: true };
+  }
+  // If brand-new player has zero misses yet, serve classic notorious pub tricky beds (T14, D14, T17, 75 FDI, 104 trap!)
+  const starterTricky = [
+    () => ({ kind: 'treble_val', id: 'T14', target: 'T14', val: 42, speedMs: 5200, cue: 'T14 = 3 × 14 = 42 (classic pub stumper!)' }),
+    () => ({ kind: 'double_find', id: 'D14', target: 'D14', val: 28, speedMs: 2800, cue: 'D14 = 2 × 14 = 28' }),
+    () => ({ kind: 'treble_find', id: 'T17', target: 'T17', val: 51, speedMs: 2800, cue: 'T17 = 3 × 17 = 51' }),
+    () => ({ kind: 'g44', item: G44_BY_SCORE[75] || GOLDEN_44[0], speedMs: 4200 }),
+    () => ({ kind: 'board_audit', item: BOARD_AUDIT_101_109.find(x => x.score === 104) || BOARD_AUDIT_101_109[0], speedMs: 5400 }),
+  ];
+  return { ...starterTricky[Math.floor(Math.random() * starterTricky.length)](), isWeakSpot: true };
+}
+
+function nextChallengeForStage(stageId) {
+  if (state.weakSpotMode && !state.inTrial && !state.ghostMode) {
+    return pickWeakSpotChallenge();
+  }
+
+  if (stageId === 'CALIBRATION') {
+    if (!state.calibQueue.length || state.calibIndex >= state.calibQueue.length) {
+      state.calibQueue = buildCalibrationQueue();
+      state.calibIndex = 0;
+      state.calibStats = { ok: 0, total: 0, weakStages: new Set() };
+    }
+    return state.calibQueue[state.calibIndex];
+  }
+
+  // Pull scripted Trial shot when inside a Pub Trial (Levels 1-3, 5-6)
+  if (state.inTrial && state.trialQueue.length && state.trialStep < state.trialQueue.length) {
+    return state.trialQueue[state.trialStep];
+  }
+
+  // 3-Act 8-Pip Curriculum Staircase (Pips 0-2 Foundation -> Pips 3-5 Pub Twist -> Pips 6-7+ Cold Match-Prep!)
+  const pips = mastery.getPips(stageId);
+  const act = (state.ghostMode || state.inTrial) ? 3 : getPipBandForStage(stageId, pips).act;
+
+  // LEVEL 0: Meet the Board (Pure Beginner · Act 1: 4 Rings -> Act 2: Clock & Wire Neighbors -> Act 3: Odd->Even & Double-Out!)
+  if (stageId === 'LEVEL_0') {
+    const pool = BOARD_BASICS_ITEMS.filter(x => x.act === act);
+    const item = mastery.pickNext(pool.length ? pool : BOARD_BASICS_ITEMS, x => x.id, state.lastItemId);
+    return { kind: 'board_basics', item, speedMs: 8500 };
+  }
+
+  // LEVEL 1: Doubles Mastery (Act 1: D20-D15+Bull -> Act 2: Halving Escapes + Wire Neighbors -> Act 3: Full Clock Cold Mix)
+  if (stageId === 'LEVEL_1') {
+    const roll = Math.random();
+    if ((act === 2 && roll < 0.35) || (act === 3 && roll < 0.22)) {
+      const h = mastery.pickNext(HALVING_CHAINS, x => x.id, state.lastItemId);
+      return { kind: 'halving', id: h.id, start: h.start, target: h.next, speedMs: 2600, cue: h.cue };
+    }
+    const allDoubles = [...SECTORS.map(s => ({ code: 'D' + s, val: s * 2, sec: s })), { code: 'BULL', val: 50, sec: 20 }];
+    const act1Sectors = new Set([20, 19, 18, 17, 16, 15]);
+    const act2Sectors = new Set([20, 19, 18, 17, 16, 15, 14, 12, 10, 8, 7, 5, 4, 3, 2, 1]);
+    const pool = act === 1
+      ? allDoubles.filter(x => x.code === 'BULL' || act1Sectors.has(x.sec))
+      : act === 2
+        ? allDoubles.filter(x => act2Sectors.has(x.sec))
+        : allDoubles;
+    const picked = mastery.pickNext(pool, x => x.code, state.lastItemId, x => sectorWeight(x.sec));
+    const askVal = act === 1 ? roll > 0.55 : roll > 0.58;
+    return {
+      kind: askVal ? 'double_val' : 'double_find',
+      id: picked.code, target: picked.code, val: picked.val, speedMs: askVal ? 5200 : 2500,
+      cue: picked.code === 'BULL' ? 'Inner Bull = 50' : `${picked.code} = 2 × ${picked.val / 2} = ${picked.val}`,
+    };
+  }
+
+  // LEVEL 2: Trebles by Heart (Act 1: 10 Essential Trebles T10, T12-T20 -> Act 2: Wire Neighbors -> Act 3: Full Clock Cold Mix)
+  if (stageId === 'LEVEL_2') {
+    const allTrebles = SECTORS.map(n => ({ code: 'T' + n, val: n * 3, sec: n }));
+    const act1Sec = new Set(ESSENTIAL_TREBLES);
+    const act2Sec = new Set([20, 19, 18, 17, 16, 15, 14, 13, 12, 10, 8, 7, 5, 4, 3, 1]);
+    const pool = act === 1
+      ? allTrebles.filter(x => act1Sec.has(x.sec))
+      : act === 2
+        ? allTrebles.filter(x => act2Sec.has(x.sec))
+        : allTrebles;
+    const picked = mastery.pickNext(pool, x => x.code, state.lastItemId, x => sectorWeight(x.sec));
+    const askVal = Math.random() < 0.50;
+    return {
+      kind: askVal ? 'treble_val' : 'treble_find',
+      id: picked.code, target: picked.code, val: picked.val, speedMs: askVal ? 5200 : 2400,
+      cue: `${picked.code} = 3 × ${picked.sec} = ${picked.val}`,
+    };
+  }
+
+  // LEVEL 3: Croupier 3-Dart Adding + Target-Sector Combos (20–15 + ±1/±2 Strays, Doubles, Miss=0 & 25/Bull!)
+  if (stageId === 'LEVEL_3') {
+    const buildSectorComboChallenge = (sec, throwMode = 'machine') => {
+      const spreadMap = getSectorSpreadMap(sec);
+      if (throwMode === 'throw') {
+        return {
+          kind: 'sector_combo',
+          id: `SC_${sec}_THROW`,
+          targetSector: sec,
+          spreadMap,
+          throwMode: 'throw',
+          phase: 'throw',
+          darts: [],
+          dartCoords: [],
+          total: 0,
+          oddIdx: 2,
+          shapeTag: '',
+          cue: '',
+          speedMs: 9200,
+          chalkSpeedMs: 9200,
+        };
+      }
+      const vis = generateSectorComboVisit(sec);
+      return {
+        kind: 'sector_combo',
+        id: vis.id,
+        targetSector: sec,
+        spreadMap: vis.spreadMap,
+        throwMode: 'machine',
+        phase: 'call',
+        darts: vis.darts,
+        dartCoords: vis.dartCoords,
+        total: vis.total,
+        oddIdx: vis.oddIdx,
+        shapeTag: vis.shapeTag,
+        cue: vis.cue,
+        speedMs: 9200,
+        chalkSpeedMs: 9200,
+      };
+    };
+
+    const buildSwitchComboChallenge = (throwMode = 'machine') => {
+      if (throwMode === 'throw') {
+        const spec = pickSwitchComboRoute();
+        return {
+          kind: 'sector_combo',
+          id: `${spec.id}_THROW`,
+          isSwitch: true,
+          route: spec.route,
+          routeLabel: spec.label,
+          targetSector: spec.route[0],
+          spreadMap: getSectorSpreadMap(spec.route[0]),
+          throwMode: 'throw',
+          phase: 'throw',
+          darts: [],
+          dartCoords: [],
+          total: 0,
+          oddIdx: 2,
+          shapeTag: '',
+          cue: '',
+          speedMs: 9600,
+          chalkSpeedMs: 9600,
+        };
+      }
+      const vis = generateSwitchComboVisit();
+      return {
+        kind: 'sector_combo',
+        id: vis.id,
+        isSwitch: true,
+        route: vis.route,
+        routeLabel: vis.routeLabel,
+        targetSector: vis.route[0],
+        spreadMap: vis.spreadMap,
+        throwMode: 'machine',
+        phase: 'call',
+        darts: vis.darts,
+        dartCoords: vis.dartCoords,
+        total: vis.total,
+        oddIdx: vis.oddIdx,
+        shapeTag: vis.shapeTag,
+        cue: vis.cue,
+        speedMs: 9600,
+        chalkSpeedMs: 9600,
+      };
+    };
+
+    if (!state.inTrial && state.sectorComboTarget === 'switch') {
+      return buildSwitchComboChallenge(state.sectorComboThrowMode);
+    }
+    if (!state.inTrial && state.sectorComboTarget !== 'off') {
+      const sec = state.sectorComboTarget === 'random'
+        ? SECTOR_COMBO_TARGETS[Math.floor(Math.random() * SECTOR_COMBO_TARGETS.length)]
+        : state.sectorComboTarget;
+      return buildSectorComboChallenge(sec, state.sectorComboThrowMode);
+    }
+    if (!state.inTrial) {
+      const rMix = Math.random();
+      if (act === 3 && rMix < 0.22) return buildSwitchComboChallenge('machine');
+      if ((act === 2 && rMix < 0.30) || (act === 3 && rMix < 0.44)) {
+        const sec = SECTOR_COMBO_TARGETS[Math.floor(Math.random() * SECTOR_COMBO_TARGETS.length)];
+        return buildSectorComboChallenge(sec, 'machine');
+      }
+    }
+    const coreAndCross = MARKING_ITEMS.filter(m => m.cat === 'core' || m.cat === 'cross' || m.cat === 'big');
+    const twistPool = MARKING_ITEMS.filter(m => m.cat === 'miss' || m.cat === 'bull');
+    const pool = act === 1 && coreAndCross.length
+      ? coreAndCross
+      : act === 2 && twistPool.length
+        ? twistPool
+        : MARKING_ITEMS;
+    const item = mastery.pickNext(pool, x => x.id, state.lastItemId, m =>
+      (m.cat === 'cross') ? 1.45 : (m.cat === 'miss' || m.cat === 'bull') ? 1.55 : 1.0
+    );
+    return { kind: 'marking', item, speedMs: 8500 };
+  }
+
+  // LEVEL 4: 301 / Under-260 Chalk & Countdown (Act 1: Clean Chalker Hops -> Act 2: Your Throw + Bogey Watch -> Act 3: Full Mix)
+  if (stageId === 'LEVEL_4') {
+    if (state.leg301.score <= 120) resetLeg301();
+    const visitMode = state.ghostMode ? 'chalker'
+      : act === 1 ? 'chalker'
+      : state.leg301.nextMode;
+    if (act >= 2) state.leg301.nextMode = visitMode === 'throw' ? 'chalker' : 'throw';
+    const maxV = Math.max(40, Math.min(140, state.leg301.score - 32));
+    const visit = visitMode === 'chalker' ? generatePub3DartVisit({ maxTotal: maxV, biasBull: act >= 2 && Math.random() < 0.25 }) : null;
+    return {
+      kind: 'countdown301',
+      id: 'L4_' + state.leg301.score + '_' + state.leg301.visitsDone,
+      startScore: state.leg301.score,
+      visitMode,
+      visit,
+      speedMs: visitMode === 'throw' ? 16000 : 13500,
+      chalkSpeedMs: 13500,
+    };
+  }
+
+  // LEVEL 5: Dedicated Below-60 Double Smiths (Act 1: Core D20/D16/D18 -> Act 2: 50 Playbook, 46/48 Wedges & Aim High -> Act 3: Full Mix incl. D14/D4/D12)
+  if (stageId === 'LEVEL_5') {
+    const sideFor = (d) => d === 'D16' ? ['D16', 'D8', 'D4'] : d === 'D18' ? ['D18', 'D9'] : ['D20', 'D10'];
+    const preferredSet = new Set(sideFor(state.favDouble));
+    let pool = BELOW_60_ITEMS;
+    if (act === 1) {
+      pool = BELOW_60_ITEMS.filter(x => x.tier === 'core' && x.targetD !== 'ANY');
+    } else if (act === 2) {
+      const playbook = BELOW_60_ITEMS.filter(x => x.targetD === 'ANY' || x.aimHigh || x.no25Trap);
+      pool = Math.random() < 0.65 && playbook.length ? playbook : BELOW_60_ITEMS.filter(x => x.tier === 'core');
+    }
+    const item = mastery.pickNext(pool.length ? pool : BELOW_60_ITEMS, x => x.id, state.lastItemId, x => {
+      if (x.targetD === 'ANY') return 1.5;
+      const onMySide = preferredSet.has(x.targetD);
+      return state.weakSideMode ? (onMySide ? 0.45 : 2.6) : (onMySide ? 2.4 : 0.85);
+    });
+    return { kind: 'below60', item, speedMs: 3600 };
+  }
+
+  // LEVEL 6: Dedicated Golden 44 & 25/30/35 FDIs (Act 1: 5 Red Outlaws + Rule 25 -> Act 2: Rule 30/Comp-10 & Rule 35 -> Act 3: Green & Full Golden 44!)
+  if (stageId === 'LEVEL_6') {
+    const roll = Math.random();
+    if (state.fdiPairsOnly) {
+      const score = mastery.pickNext(FDI_SCORES, s => 'FDIP_' + s, state.lastItemId);
+      const st = mastery.get('FDIP_' + score);
+      const variant = (st.ok < 1 && Math.random() < 0.72) ? 'partner' : (Math.random() < 0.45 ? 'partner' : 'both');
+      return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant, speedMs: variant === 'both' ? 8500 : 6500 };
+    }
+    const reds = GOLDEN_44.filter(x => x.group === 'red');
+    const y60 = GOLDEN_44.filter(x => x.group === 'yellow60' || x.score === 70);
+    const y7080 = GOLDEN_44.filter(x => x.group === 'yellow70' || x.group === 'yellow80' || x.score === 90);
+    const greens = GOLDEN_44.filter(x => x.group === 'green');
+    if (act === 1) {
+      if (roll < 0.34) {
+        const item = mastery.pickNext(reds, x => 'G44_' + x.score, state.lastItemId);
+        return { kind: 'g44', item, speedMs: 4000 };
+      }
+      if (roll < 0.72) {
+        const fdi60 = FDI_SCORES.filter(s => s <= 70);
+        const score = mastery.pickNext(fdi60, s => 'FDIP_' + s, state.lastItemId);
+        return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant: 'partner', speedMs: 6800 };
+      }
+      const item = mastery.pickNext(y60, x => 'G44_' + x.score, state.lastItemId);
+      return { kind: 'g44', item, speedMs: 3800 };
+    }
+    if (act === 2) {
+      if (roll < 0.35) {
+        const fdi7080 = FDI_SCORES.filter(s => s > 70);
+        const score = mastery.pickNext(fdi7080, s => 'FDIP_' + s, state.lastItemId);
+        return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant: Math.random() < 0.5 ? 'partner' : 'both', speedMs: 7600 };
+      }
+      const item = mastery.pickNext(y7080, x => 'G44_' + x.score, state.lastItemId);
+      return { kind: 'g44', item, speedMs: 3800 };
+    }
+    if (roll < 0.24) {
+      const score = mastery.pickNext(FDI_SCORES, s => 'FDIP_' + s, state.lastItemId);
+      return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant: 'both', speedMs: 8000 };
+    }
+    const pool = roll < 0.58 ? greens : GOLDEN_44;
+    const item = mastery.pickNext(pool, x => 'G44_' + x.score, state.lastItemId);
+    return { kind: 'g44', item, speedMs: 3800 };
+  }
+
+  // LEVEL 7: The Miss Rule (-20 Add-Back & 90-95 Bull/25) & 101-170 Bridges (+40, +43, Two-T19 -14 & T18 Starts!)
+  if (stageId === 'LEVEL_7') {
+    if (state.gauntlet170Mode && !state.inTrial) {
+      const idx = state.gauntlet170Idx % GAUNTLET_170_SCORES.length;
+      const score = GAUNTLET_170_SCORES[idx];
+      return {
+        kind: 'gauntlet170',
+        id: 'G170_' + score,
+        score,
+        step: build170GauntletStep(score),
+        phase: 'open',
+        speedMs: 10000,
+        chalkSpeedMs: 10000,
+      };
+    }
+    const cleanBridges = TON_PLUS_ITEMS.filter(x => !x.traps || x.score >= 122);
+    const twoT19Pool = TON_PLUS_ITEMS.filter(x => x.twoT19 || x.score === 122 || x.score === 128);
+    if (act === 1) {
+      if (Math.random() < 0.68) {
+        const item = mastery.pickNext(MISS_RULE_ITEMS, x => x.id, state.lastItemId);
+        return { kind: 'miss_rule', item, speedMs: 6500 };
+      }
+      const item = mastery.pickNext(cleanBridges.filter(x => x.fdiBridge), x => x.id, state.lastItemId);
+      return { kind: 'tonplus', item, speedMs: 4400 };
+    }
+    if (act === 2) {
+      const pool = TON_PLUS_ITEMS.filter(x => x.fdiBridge || x.score >= 115);
+      const item = mastery.pickNext(pool.length ? pool : TON_PLUS_ITEMS, x => x.id, state.lastItemId);
+      return { kind: 'tonplus', item, speedMs: 4400 };
+    }
+    const r7 = Math.random();
+    if (r7 < 0.25) {
+      const item = mastery.pickNext(MISS_RULE_ITEMS, x => x.id, state.lastItemId);
+      return { kind: 'miss_rule', item, speedMs: 6200 };
+    }
+    if (r7 < 0.60 && twoT19Pool.length) {
+      const item = mastery.pickNext(twoT19Pool, x => x.id, state.lastItemId);
+      return { kind: 'tonplus', item, speedMs: 4400 };
+    }
+    const item = mastery.pickNext(TON_PLUS_ITEMS, x => x.id, state.lastItemId);
+    return { kind: 'tonplus', item, speedMs: 4400 };
+  }
+
+  // LEVEL 8: Board Management & Bogey Warfare (Act 1: Sod's Law & <70 -> Act 2: 5-Treble Splash Audits -> Act 3: 7 Bogeys & Teen Covers!)
+  if (stageId === 'LEVEL_8') {
+    if (state.auditOnly && !state.inTrial) {
+      const item = mastery.pickNext(BOARD_AUDIT_101_109, x => x.id, state.lastItemId);
+      return { kind: 'board_audit', item, speedMs: 5200 };
+    }
+    const trapTon = TON_PLUS_ITEMS.filter(x => x.traps && Object.keys(x.traps).length > 0);
+    if (act === 1) {
+      const item = mastery.pickNext(SODS_LAW_ITEMS, x => x.id, state.lastItemId);
+      return { kind: 'sods', item, speedMs: 3800 };
+    }
+    if (act === 2) {
+      if (Math.random() < 0.60) {
+        const item = mastery.pickNext(BOARD_AUDIT_101_109, x => x.id, state.lastItemId);
+        return { kind: 'board_audit', item, speedMs: 5200 };
+      }
+      const item = mastery.pickNext(trapTon.length ? trapTon : TON_PLUS_ITEMS, x => x.id, state.lastItemId);
+      return { kind: 'tonplus', item, speedMs: 4400 };
+    }
+    const r8 = Math.random();
+    if (r8 < 0.42) {
+      const item = mastery.pickNext(BOGEY_ITEMS, x => x.id, state.lastItemId);
+      return { kind: 'bogey', item, speedMs: 3600 };
+    }
+    if (r8 < 0.72) {
+      const item = mastery.pickNext(BOARD_AUDIT_101_109, x => x.id, state.lastItemId);
+      return { kind: 'board_audit', item, speedMs: 5200 };
+    }
+    const item = mastery.pickNext(SODS_LAW_ITEMS, x => x.id, state.lastItemId);
+    return { kind: 'sods', item, speedMs: 3800 };
+  }
+
+  // LEVEL 9: Championship 501 vs. 5 Physics Bots + Live Board-Management Auditor
+  if (stageId === 'LEVEL_9') {
+    if (state.match501.finished) resetMatch501();
+    return {
+      kind: 'match501',
+      id: 'L9_V' + state.match501.visitNum,
+      startScore: state.match501.playerScore,
+      rivalScore: state.match501.rivalScore,
+      speedMs: 18000,
+      chalkSpeedMs: 14500,
+    };
+  }
+
+  return nextChallengeForStage('LEVEL_0');
+}
+
+function challengeItemId(ch) {
+  if (!ch) return 'NONE';
+  if (ch.kind === 'g44') return 'G44_' + ch.item.score;
+  if (ch.item) return ch.item.id;
+  return ch.id;
+}
+
+function loadChallenge(ch) {
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.bevMatchVisitActive = false;
+  cancelAimGauge();
+  clearDarts();
+  clearGroup(overlayGroup);
+  state.challenge = ch;
+  state.lastItemId = challengeItemId(ch);
+  state.stepIndex = 0;
+  state.usedHint = false;
+  state.hintShown = false;
+  state.busy = false;
+  state.bellChimed = false;
+  state.challengeStartMs = performance.now();
+  state.ghostTimer = 0;
+
+  const id = state.lastItemId;
+  const tier = state.inTrial ? 3 : state.hintMode === 'always' ? 1 : state.hintMode === 'blind' ? 3 : mastery.tier(id, ch.speedMs || 3000);
+  updateTierBadge(tier);
+  elRivalTag.style.display = 'none';
+  setBridgeBadge(null);
+  const V = actionVerb();
+  const modeTag = state.stage === 'CALIBRATION' ? 'Placement' : state.inTrial ? 'Pub Trial' : null;
+
+  // Configure per challenge type
+  if (ch.kind === 'board_basics') {
+    const it = ch.item;
+    state.dartsLeft = 3;
+    if (typeof renderHandDarts === 'function') renderHandDarts();
+    elPromptSub.textContent = `${modeTag || 'Level 0'} · Meet the Board (Act ${it.act || 1}/3)`;
+    elScoreBig.textContent = it.score ? String(it.score) : it.target;
+    elPromptTask.textContent = it.prompt;
+    showNumpad(false);
+    renderChalkboard({
+      header: 'LEVEL 0 · BOARD ANATOMY',
+      big: it.score ? it.score : it.target,
+      sub: it.mode === 'odd_even' ? 'Odd → Even Double-Out Setup' : it.mode === 'sector' ? 'Clock-Face Geography' : 'Read the 4 Rings',
+      lines: [
+        tier === 1 ? it.cue : 'Outer thin = Double · Inner thin = Treble · Green = 25 · Red = 50',
+        it.mode === 'odd_even' ? 'Odd scores need an odd single to leave an EVEN double!' : 'Hover any bed on the 3D board to preview its name!',
+      ],
+    });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'miss_rule') {
+    const it = ch.item;
+    state.dartsLeft = 0;
+    state.remainingScore = it.score;
+    const sv = bedValue(it.landed);
+    const addBack = 20 - sv;
+    elPromptSub.textContent = `${modeTag || 'Level 7'} · Miss Rule (${it.kind === 'bull90' ? '90–95 Center' : '−20 Add-Back'})`;
+    elScoreBig.textContent = `${it.score} − ${it.landed}`;
+    elPromptTask.textContent = `Aimed ${it.aimed}, slipped into ${it.landed} (${sv}) — CALL what's left!`;
+    showNumpad(true);
+    const p = bedToXY(it.landed, { jitter: 0.04 });
+    throwDartTo(p.x, p.y, { kind: it.landed === 'BULL' ? 'BULL' : it.landed === '25' ? '25' : 'S', accent: 0x2b4a69 });
+    setMethodBadge(it.kind === 'bull90' ? '90–95 BULL/25' : `−20, +${addBack}`, 'fdi-70');
+    renderChalkboard({
+      header: 'LEVEL 7 · MISS RULE',
+      big: `${it.score} − ${sv}`,
+      sub: `Aimed ${it.aimed} → landed ${it.landed}`,
+      lines: it.kind === 'bull90'
+        ? [
+            '90–95 Bull (50) → leaves 40–45 (exact same last digit!)',
+            '90–95 Outer Bull (25) → add +5 to last digit (60s FDI)!',
+            tier === 1 ? it.cue : 'Type remaining score & press CALL!',
+          ]
+        : [
+            `Drop 20 from ${it.score}, then add back +${addBack}!`,
+            'Press [Tab] to Hop −20 on screen!',
+            tier === 1 ? it.cue : 'Type remaining score & press CALL!',
+          ],
+    });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'double_find') {
+    state.dartsLeft = 1;
+    elPromptSub.textContent = `${modeTag || 'Level 1'} · Find Double`;
+    elScoreBig.textContent = String(ch.val);
+    elPromptTask.textContent = `${V} the double worth ${ch.val}`;
+    showNumpad(false);
+    renderChalkboard({ header: 'LEVEL 1 · DOUBLES', big: ch.val, sub: 'Find the double bed', lines: tier === 1 ? [ch.cue] : ['Locate on the 3D board (<2s)'] });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'double_val') {
+    state.dartsLeft = 1;
+    elPromptSub.textContent = `${modeTag || 'Level 1'} · Double Value`;
+    elScoreBig.textContent = ch.target;
+    elPromptTask.textContent = `Enter the value of ${ch.target} & press CALL`;
+    showNumpad(true);
+    showBoardOverlays({ highlights: [{ code: ch.target, color: 0xf3cc7d, opacity: 0.56 }] });
+    renderChalkboard({ header: 'LEVEL 1 · DOUBLES', big: ch.target, sub: 'Type total & press CALL', lines: ['2 × sector number (press Cue [H] if stuck)'] });
+  } else if (ch.kind === 'halving') {
+    state.dartsLeft = 2;
+    elPromptSub.textContent = `${modeTag || 'Level 1'} · Halving Escape`;
+    elScoreBig.textContent = ch.start;
+    elPromptTask.textContent = `Missed ${ch.start} inside -> ${V.toLowerCase()} next double!`;
+    showNumpad(false);
+    const p = bedToXY('S' + ch.start.slice(1), { inner: false });
+    throwDartTo(p.x, p.y, { kind: 'S' });
+    renderChalkboard({ header: 'HALVING ESCAPE', big: ch.start, sub: `Inside single hit!`, lines: [tier === 1 ? ch.cue : 'Halve the double cleanly'] });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'treble_find') {
+    state.dartsLeft = 1;
+    elPromptSub.textContent = `${modeTag || 'Level 2'} · Find Treble`;
+    elScoreBig.textContent = String(ch.val);
+    elPromptTask.textContent = `${V} the treble worth ${ch.val}`;
+    showNumpad(false);
+    renderChalkboard({ header: 'LEVEL 2 · TREBLES', big: ch.val, sub: '1.4× weighted (20–15 + neighbors)', lines: [tier === 1 ? ch.cue : 'Instant recall (<2s)'] });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'treble_val') {
+    state.dartsLeft = 1;
+    elPromptSub.textContent = `${modeTag || 'Level 2'} · Treble Value`;
+    elScoreBig.textContent = ch.target;
+    elPromptTask.textContent = `Enter the value of ${ch.target} & press CALL`;
+    showNumpad(true);
+    showBoardOverlays({ highlights: [{ code: ch.target, color: 0xf3cc7d, opacity: 0.62 }] });
+    renderChalkboard({ header: 'LEVEL 2 · TREBLES', big: ch.target, sub: 'Type value (<2s)', lines: ['3 × sector number (press Cue [H] if stuck)'] });
+  } else if (ch.kind === 'marking') {
+    const it = ch.item;
+    state.dartsLeft = 0;
+    elPromptSub.textContent = `${modeTag || 'Level 3'} · 3-Dart Adding`;
+    elScoreBig.textContent = '???';
+    elPromptTask.textContent = 'Add the 3 darts in the board & press CALL!';
+    showNumpad(true);
+    ch.dartCoords = [];
+    it.darts.forEach((code, idx) => {
+      const p = bedToXY(code, { jitter: 0.05, inner: idx === 2 && code[0] === 'S' });
+      ch.dartCoords.push({ code, x: p.x, y: p.y });
+      throwDartTo(p.x, p.y, { kind: code === 'BULL' ? 'BULL' : code[0], delay: idx * 0.13, accent: idx === it.oddIdx ? 0x2b4a69 : 0x8f231e });
+    });
+    const snap = buildCroupierSnap(it.darts);
+    const nDarts = it.darts.length;
+    renderChalkboard({
+      header: 'LEVEL 3 · HOW TO ADD',
+      big: `ADD ${nDarts} DARTS`,
+      sub: nDarts === 2 ? 'Read the 2 anchor darts & call the total!' : 'Group 2 easy darts first — then add the 3rd!',
+      lines: nDarts === 2
+        ? [
+            '1. Read both darts stuck in the board.',
+            tier === 1 ? `2. Anchor sum: ${snap.snapPrompt} = ?` : '2. Anchor on Bull (50) or Outer Bull (25) first.',
+            '3. Type the total below & press CALL!',
+          ]
+        : [
+            '1. Read the 3 darts stuck in the board.',
+            tier === 1
+              ? `2. Pair first: ${snap.snapPrompt} = ?`
+              : '2. Spot 2 familiar darts first (20/19/18/17).',
+            '3. Press [Tab] (Snap Pair) to circle 2 easy darts!',
+          ],
+      footer: 'Type total below & press CALL',
+    });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'sector_combo') {
+    const sec = ch.targetSector;
+    const m = ch.spreadMap || getSectorSpreadMap(sec);
+    const isSw = Boolean(ch.isSwitch && ch.route);
+    const swRingsThrow = isSw
+      ? ch.route.map((s, i) => ({ sector: s, color: i === 0 ? 0xffd76a : 0xcfa95c, opacity: i === 0 ? 0.96 : 0.36, pulse: i === 0 }))
+      : [{ sector: sec, color: 0xffd76a, opacity: 0.96, pulse: true }];
+    const swRingsCall = isSw
+      ? ch.route.map((s, i) => ({ sector: s, color: i === 0 ? 0xffd76a : i === 1 ? 0xf3a85b : 0x8cc9f0, opacity: 0.92, pulse: i === 0 }))
+      : [{ sector: sec, color: 0xffd76a, opacity: 0.96, pulse: true }];
+    setMethodBadge(isSw ? `SWITCH · ${ch.routeLabel}` : `TARGET ${sec} · ±1:${m.adj.join('/')}`, 'fdi-70');
+    if (ch.throwMode === 'throw') {
+      ch.phase = 'throw';
+      ch.darts = [];
+      ch.dartCoords = [];
+      if (isSw) {
+        ch.targetSector = ch.route[0];
+        ch.spreadMap = getSectorSpreadMap(ch.route[0]);
+      }
+      state.dartsLeft = 3;
+      elPromptSub.textContent = isSw
+        ? `${modeTag || 'Level 3'} · Cover Switch ${ch.routeLabel} (You Throw)`
+        : `${modeTag || 'Level 3'} · Target ${sec} Combos (You Throw)`;
+      elScoreBig.textContent = `T${ch.targetSector}`;
+      elPromptTask.textContent = isSw
+        ? `Dart 1/3: Throw at Target ${ch.route[0]} (gold ring) — then switch ${ch.route[1]} → ${ch.route[2]}!`
+        : `Throw 3 darts at Target ${sec} (gold ring) — then add your combo!`;
+      showNumpad(false);
+      showBoardOverlays({
+        numberRings: swRingsThrow,
+        highlights: [{ code: 'T' + ch.targetSector, color: 0xf3cc7d, opacity: 0.38, pulse: true }],
+      });
+      renderChalkboard({
+        header: isSw ? `SWITCH · ${ch.routeLabel}` : `TARGET ${sec} · YOUR THROW`,
+        big: `T${ch.targetSector}`,
+        sub: isSw ? `High → Low Cover Route (3 darts)` : `±1: ${m.adj.join('/')} · Wild ±2: ${m.wild.join('/')}`,
+        lines: isSw
+          ? [
+              `1. Dart 1 -> Target ${ch.route[0]} (12 o'clock / high).`,
+              `2. Dart 2 -> Switch to ${ch.route[1]} · Dart 3 -> ${ch.route[2]}!`,
+              '3. Watch all 3 land — then call the total!',
+            ]
+          : [
+              `1. Aim T${sec} & throw 3 darts (wide scatter live!).`,
+              '2. High = Double/Miss(0) · Low = 25/Bull!',
+              '3. Watch all 3 land — then call the total!',
+            ],
+        footer: isSw ? 'Press [Space] after each dart to jump to next target!' : 'Press [Space] between darts to re-lock!',
+      });
+    } else {
+      ch.phase = 'call';
+      state.dartsLeft = 0;
+      elPromptSub.textContent = isSw
+        ? `${modeTag || 'Level 3'} · Cover Switch ${ch.routeLabel} (Machine)`
+        : `${modeTag || 'Level 3'} · Target ${sec} Combos (Machine)`;
+      elScoreBig.textContent = '???';
+      elPromptTask.textContent = isSw
+        ? `High→Low Switch (${ch.routeLabel}) — add all 3 darts & CALL!`
+        : `Target ${sec} (±1: ${m.adj.join('/')}, ±2: ${m.wild.join('/')}) — add all 3 darts & CALL!`;
+      showNumpad(true);
+      showBoardOverlays({ numberRings: swRingsCall });
+      ch.dartCoords.forEach((dc, idx) => {
+        const k = dc.code === 'BULL' ? 'BULL' : dc.code === 'MISS' ? 'MISS' : dc.code[0];
+        throwDartTo(dc.x, dc.y, { kind: k, delay: idx * (isSw ? 0.18 : 0.13), accent: idx === ch.oddIdx ? 0x2b4a69 : 0x8f231e });
+      });
+      const snap = buildCroupierSnap(ch.darts);
+      renderChalkboard({
+        header: isSw ? `SWITCH · ${ch.routeLabel}` : `TARGET ${sec} · COMBOS`,
+        big: 'ADD 3 DARTS',
+        sub: isSw ? 'High → Low across 3 beds + strays!' : `±1: ${m.adj.join('/')} · Wild ±2: ${m.wild.join('/')} · Bull/Miss`,
+        lines: [
+          '1. Read all 3 arrows (watch D, 25/Bull & Miss 0!).',
+          tier === 1 ? `2. ${snap.snapPrompt} = ?` : '2. Snap the 2 biggest darts first (Croupier Snap).',
+          '3. Press [Tab] to circle 2 easy darts, then CALL!',
+        ],
+        footer: 'Type total below & press CALL',
+      });
+      if (tier === 1) applyChallengeHint(true);
+    }
+    if (isSw && !state.ghostMode && !state.theaterOpen && !state.seenSwitchComboTip) {
+      state.seenSwitchComboTip = true;
+      trev.unlockCast('kev');
+      trev.say("Cover-Shot Switches! 20 down to 19, then 18 or 17! Follow the gold circle around the clock — snap the two biggest darts together first (like T20+T19 = 117), and use +20 minus 2 or 3 for sneaky 18s and 17s!", {
+        speaker: 'kev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'kev_switch_combos',
+      });
+    } else if (!isSw && !state.ghostMode && !state.theaterOpen && !state.seenSectorComboTip) {
+      state.seenSectorComboTip = true;
+      trev.unlockCast('kev');
+      trev.say("Target-Sector Combos! Watch the gold circle around 20 down to 15 — darts can nail the treble, slip into wire neighbours, fly wild two slices out, go high for double or off the board, or drop low into 25 and Bull! Add all three fast using Croupier Snap!", {
+        speaker: 'kev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'kev_sector_combos',
+      });
+    }
+  } else if (ch.kind === 'countdown301') {
+    ch.darts = [];
+    ch.dartCoords = [];
+    ch.visitTotal = 0;
+    ch.expectedRem = ch.startScore;
+    ch.bogeyWatchRem = null;
+    ch.subMethod = null;
+    if (ch.visitMode === 'throw') {
+      ch.phase = 'throw';
+      state.dartsLeft = 3;
+      state.remainingScore = ch.startScore;
+      elPromptSub.textContent = `${modeTag || 'Level 4'} · 301 (Your Throw)`;
+      elScoreBig.textContent = String(ch.startScore);
+      elPromptTask.textContent = `${V} 3 darts on the board — then chalk & subtract!`;
+      showNumpad(false);
+      draw301Slate({
+        startOverride: ch.startScore,
+        footer: 'YOUR THROW · 3 DARTS',
+        footer2: state.aimMode === '3beat' ? '1·Focus → 2·Line → 3·Height' : state.aimMode === '2beat' ? '1·Line → 2·Height' : 'Throw 3 darts, then chalk!',
+      });
+    } else {
+      ch.phase = 'chalk_visit';
+      state.dartsLeft = 0;
+      const v = ch.visit;
+      ch.darts = v.darts.slice();
+      ch.visitTotal = v.total;
+      ch.expectedRem = ch.startScore - v.total;
+      elPromptSub.textContent = `${modeTag || 'Level 4'} · Pub Chalker (Step 1/2)`;
+      elScoreBig.textContent = String(ch.startScore);
+      elPromptTask.textContent = 'Step 1: Add the 3 darts & CALL the visit total!';
+      showNumpad(true);
+      v.darts.forEach((code, idx) => {
+        const p = bedToXY(code, { jitter: 0.05, inner: idx === 2 && code[0] === 'S' });
+        ch.dartCoords.push({ code, x: p.x, y: p.y });
+        throwDartTo(p.x, p.y, { kind: code === 'BULL' ? 'BULL' : code[0], delay: idx * 0.13, accent: idx === v.oddIdx ? 0x2b4a69 : 0x8f231e });
+      });
+      draw301Slate({
+        startOverride: ch.startScore,
+        pending: { scored: '?', rem: '…' },
+        footer: `DARTS: ${v.darts.join(' + ')}`,
+        footer2: tier === 1 ? v.cue : 'Step 1: Call the 3-dart visit total!',
+      });
+      if (tier === 1) applyChallengeHint(true);
+    }
+  } else if (ch.kind === 'fdi_pair') {
+    const fdi = getFdiRule(ch.score);
+    ch.fdi = fdi;
+    ch.foundT = ch.variant === 'partner';
+    ch.foundD = false;
+    state.remainingScore = ch.score;
+    state.dartsLeft = ch.foundT ? 1 : 2;
+    setBridgeBadge(fdi, 'PAIR HUNTER');
+    elPromptSub.textContent = `${modeTag || 'Level 6'} · FDI Pair Hunter (Rule of ${fdi.sum})`;
+    elScoreBig.textContent = String(ch.score);
+    elPromptTask.textContent = ch.foundT
+      ? `${fdi.tNum} is circled! ${V} its partner on the outer ring (${fdi.tNum} + ? = ${fdi.sum})`
+      : `${V} BOTH outer-ring numbers adding to ${fdi.sum} (T + D = ${fdi.sum})!`;
+    showNumpad(false);
+    const eqLine = ch.foundT
+      ? `${fdi.tNum} + ? = ${fdi.sum}`
+      : `? + ? = ${fdi.sum} (T = 10 + ${ch.score % 10 === 0 ? '10' : ch.score % 10})`;
+    const isZeroPair = (ch.score % 10 === 0);
+    renderChalkboard({
+      header: `RULE OF ${fdi.sum} · RING HUNT`, big: ch.score,
+      sub: isZeroPair ? `${fdi.decade} Zero-Ending Rule -> T20 + ? = ${fdi.sum}` : `${fdi.decade} FDI · Put 1 in front -> Add to ${fdi.sum}`,
+      lines: [
+        isZeroPair
+          ? `1. Zero-Ending Rule (${ch.score}) -> always T20!`
+          : `1. Put 1 in front of ${ch.score % 10} -> T${fdi.tNum}`,
+        `2. Double: ${fdi.tNum} + ? = ${fdi.sum} (Rule of ${fdi.sum})`,
+        `Safety net: miss S${fdi.tNum} -> leaves ${fdi.miss}!`,
+      ],
+    });
+    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && fdi && !state.seenFdiRules[fdi.sum]) {
+      state.seenFdiRules[fdi.sum] = true;
+      trev.explainFdiRule(fdi, { withProudDad: !state.introducedKevLive });
+      state.introducedKevLive = true;
+    }
+    if (tier === 1) {
+      applyChallengeHint(true);
+    } else if (ch.foundT) {
+      // Anchor T number glows brightly in gold; player hunts its D partner cold!
+      showBoardOverlays(buildFdiNumberOverlays(fdi, { showT: true, showD: false, link: false }));
+    }
+  } else if (ch.kind === 'below60') {
+    const it = ch.item;
+    ch.recoveryMode = null;
+    state.remainingScore = it.score;
+    const use3Darts = state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo;
+    state.dartsLeft = use3Darts ? 3 : (it.darts || 2);
+    const modeLbl = state.weakSideMode ? `Weak-Side (Off ${state.favDouble})` : `Fav: ${state.favDouble}`;
+    elPromptSub.textContent = `${modeTag || 'Level 5'} · Below-60 (${modeLbl})`;
+    elScoreBig.textContent = String(it.score);
+    elPromptTask.textContent = it.targetD === 'ANY'
+      ? `${V} smart setup on ${it.score}`
+      : `${V} single setup to leave ${it.targetD}`;
+    showNumpad(false);
+    renderChalkboard({
+      header: state.weakSideMode ? 'WEAK-SIDE DRILL' : `BELOW 60 · ${state.favDouble}`,
+      big: it.score,
+      sub: it.targetD === 'ANY' ? 'Safe setup / wedge' : `Target Double: ${it.targetD}`,
+      lines: [
+        tier === 1 ? it.cue : 'D20: read off 40 · D16: -2 · D18/D8: +4',
+        use3Darts ? '3 darts in hand: Dart 2 double + live Dart 3 recovery!' : 'Switch Fav Double or Weak-Side in Pub Ladder!',
+      ],
+    });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'g44') {
+    const it = ch.item;
+    ch.recoveryMode = null;
+    state.remainingScore = it.score;
+    const use3Darts = state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo;
+    state.dartsLeft = use3Darts ? 3 : 2;
+    const fdi = getFdiRule(it.score);
+    if (fdi) setBridgeBadge(fdi);
+    const grpName = it.group === 'green' ? 'Green Quick Win' : it.group === 'red' ? 'Red Outlaw' : 'Yellow FDI';
+    const visLink = GOLDEN_44_VISUAL_LINKS[it.score] || '';
+    elPromptSub.innerHTML = formatRichPubText(`${modeTag || 'Level 6'} · Golden 44 (${grpName})`, { playChime: !state.ghostMode });
+    elScoreBig.textContent = String(it.score);
+    elPromptTask.textContent = `2-dart checkout on ${it.score} — ${V.toLowerCase()} Dart 1`;
+    showNumpad(false);
+    const isZeroFdi = Boolean(fdi && it.score % 10 === 0);
+    renderChalkboard({ header: 'GOLDEN 44', big: it.score, sub: fdi ? `${fdi.decade} FDI · Rule of ${fdi.sum}` : grpName,
+      lines: fdi
+        ? (tier === 1 && !state.inTrial
+            ? [
+                isZeroFdi
+                  ? `1. Zero-Ending Rule (${it.score}) -> always T20!`
+                  : `1. Put 1 in front of ${it.score % 10} -> ${fdi.treble}`,
+                `2. Double: ${fdi.tNum} + ? = ${fdi.sum} -> ${fdi.dbl}`,
+                visLink ? `Link: ${visLink}` : `Safety net: single S${fdi.tNum} leaves ${fdi.miss}!`,
+              ]
+            : [
+                isZeroFdi
+                  ? `1. Zero-Ending Rule (70/80/90/100/110) -> T20!`
+                  : `1. Put 1 in front of last digit (digits 1–9)`,
+                `2. Partner adds to ${fdi.sum} (Rule of ${fdi.sum})`,
+                `Single miss ALWAYS leaves ${fdi.miss}!`,
+              ])
+        : [tier === 1 ? it.cue : 'Dart 1 -> Double -> Miss Rule', ...(tier === 1 && visLink ? [`Link: ${visLink}`] : [])] });
+    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && fdi && !state.seenFdiRules[fdi.sum]) {
+      state.seenFdiRules[fdi.sum] = true;
+      trev.explainFdiRule(fdi, { withProudDad: !state.introducedKevLive });
+      state.introducedKevLive = true;
+    }
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'sods') {
+    const it = ch.item;
+    state.remainingScore = it.score;
+    state.dartsLeft = it.darts;
+    const rival = it.rivalClose || state.rivalPressure;
+    if (rival) {
+      elRivalTag.style.display = 'inline-block';
+      elRivalTag.textContent = 'Rival on D16!';
+      elRivalTag.className = 'rival-tag';
+    }
+    elPromptSub.textContent = `${modeTag || 'Level 8'} · Sod's Law (${it.darts} ${it.darts === 1 ? 'Dart' : 'Darts'})`;
+    elScoreBig.textContent = String(it.score);
+    elPromptTask.textContent = it.darts === 1
+      ? `1 dart left on ${it.score} — ${V.toLowerCase()} best setup!`
+      : `Play ${it.score} safely (watch for single-miss!)`;
+    showNumpad(false);
+    renderChalkboard({ header: "SOD'S LAW", big: it.score, sub: `${it.darts} dart(s) in hand`,
+      lines: [tier === 1 ? it.cue : 'Track darts in hand & <70 safety'] });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'board_audit') {
+    const it = ch.item;
+    state.remainingScore = it.score;
+    state.dartsLeft = 3;
+    elPromptSub.textContent = `${modeTag || 'Level 8'} · 5-Treble Danger Audit`;
+    elScoreBig.textContent = String(it.score);
+    elPromptTask.textContent = `3 darts on ${it.score} — inspect T20–T16 & ${V.toLowerCase()} a trap-free opener!`;
+    showNumpad(false);
+    showBoardOverlays({
+      highlights: ['T20', 'T19', 'T18', 'T17', 'T16'].map(code => ({
+        code, color: 0xf3cc7d, opacity: 0.34, pulse: true,
+      })),
+    });
+    renderChalkboard({
+      header: '5-TREBLE BOARD AUDIT',
+      big: it.score,
+      sub: '3 darts · Inspect T20, T19, T18, T17 & T16',
+      lines: [
+        '1. Check both neighboring singles on each treble.',
+        '2. Dodge dead leaves (99, 102, 103, 105, 106, 108)!',
+        tier === 1 ? it.cue : `Tap a danger-free winner (press Cue [H] if stuck).`,
+      ],
+    });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'gauntlet170') {
+    const stp = ch.step;
+    ch.phase = 'open';
+    ch.afterOpen = null;
+    state.remainingScore = ch.score;
+    state.dartsLeft = 3;
+    setMethodBadge(`170 DOWN · #${stp.index + 1}/34`, 'fdi-70');
+    elPromptSub.textContent = `170 Down Gauntlet · #${stp.index + 1}/${stp.total}`;
+    elScoreBig.textContent = String(ch.score);
+    elPromptTask.textContent = `Walk-Down ${ch.score}: ${V} your opening treble!`;
+    showNumpad(false);
+    renderChalkboard({
+      header: `170 DOWN · #${stp.index + 1}/34`,
+      big: ch.score,
+      sub: '10s Walk-Down Blitz (Bogeys Skipped!)',
+      lines: [
+        '1. Tap opening treble (+40 T20 / +43 T19).',
+        '2. Complete the 2-dart Golden 44 finish.',
+        '3. Nail the 2nd-dart Big-Single Miss Rule!',
+      ],
+      footer: tier === 1 ? stp.cue : `Streak: ${state.gauntlet170Streak} · Best: ${mastery.data.gauntlet170Best || 0}/34`,
+    });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'tonplus') {
+    const it = ch.item;
+    state.remainingScore = it.score;
+    state.dartsLeft = 3;
+    elPromptSub.textContent = `${modeTag || 'Level 7'} · 3-Dart Finish (101–170)`;
+    elScoreBig.textContent = String(it.score);
+    elPromptTask.textContent = `3 darts on ${it.score} — ${V.toLowerCase()} opening treble`;
+    showNumpad(false);
+    renderChalkboard({ header: 'LEVEL 7 · 101–170', big: it.score, sub: '3 darts in hand',
+      lines: [tier === 1 ? it.cue : 'Rule of 40 (+40), Rule of 43 (+43), Two-T19 (-14)'] });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'bogey') {
+    const it = ch.item;
+    state.remainingScore = it.rem;
+    state.dartsLeft = 1;
+    elPromptSub.textContent = `${modeTag || 'Level 8'} · Bogey Dodger (Started ${it.score})`;
+    elScoreBig.textContent = String(it.rem);
+    elPromptTask.textContent = `Dart 3 after ${it.prior.join('+')} — avoid bogey!`;
+    showNumpad(false);
+    it.prior.forEach((b, i) => {
+      const p = bedToXY(b, { jitter: 0.08 });
+      throwDartTo(p.x, p.y, { kind: b[0], delay: i * 0.08 });
+    });
+    renderChalkboard({ header: 'BOGEY DODGER', big: it.rem, sub: `Started ${it.score} · 1 dart left`,
+      lines: [tier === 1 ? it.cue : 'Teen Cover S(10+d) -> 170/160 (avoid 159,162,163,165,166,168,169)'] });
+    if (tier === 1) applyChallengeHint(true);
+  } else if (ch.kind === 'match501') {
+    const m = state.match501;
+    const rv = currentRival();
+    ch.phase = 'throw';
+    ch.darts = [];
+    ch.dartCoords = [];
+    ch.visitTotal = 0;
+    ch.liveRem = ch.startScore;
+    ch.expectedRem = ch.startScore;
+    ch.noPeekFdi = null;
+    ch.missExpected = null;
+    ch.missPromptFrom = null;
+    ch.missSingle = null;
+    ch.subMethod = null;
+    state.remainingScore = ch.startScore;
+    state.dartsLeft = 3;
+    elRivalTag.style.display = 'inline-block';
+    elRivalTag.textContent = `${rv.name}: ${m.rivalScore}`;
+    elRivalTag.className = 'rival-tag';
+    if (ch.startScore <= 90) setBridgeBadge(getFdiRule(ch.startScore));
+    elPromptSub.textContent = `Level 9 · 501 Visit #${m.visitNum}`;
+    elScoreBig.textContent = String(ch.startScore);
+    let taskMsg = `Scoring phase (${ch.startScore}) — ${V.toLowerCase()} 3 darts, then chalk!`;
+    if (ch.startScore <= 40 || ch.startScore === 50) {
+      taskMsg = `Double-Out zone (${ch.startScore}) — ${V.toLowerCase()} the winning double!`;
+    } else if (ch.startScore <= 100 && !BOGEY_NUMBERS.has(ch.startScore)) {
+      taskMsg = `2-dart checkout zone (${ch.startScore}) — No-Peek 25/30/35 FDIs & Board IQ live!`;
+    } else if (ch.startScore <= 170 && !BOGEY_NUMBERS.has(ch.startScore)) {
+      taskMsg = `Ton-Plus zone (${ch.startScore}) — dodge splash traps & bridge into FDIs!`;
+    } else if (ch.startScore <= 219) {
+      taskMsg = `Approaching checkout (${ch.startScore}) — watch out for Bogey leaves (159–169)!`;
+    }
+    elPromptTask.textContent = taskMsg;
+    showNumpad(false);
+    if (m.preppedBed) {
+      showBoardOverlays({ highlights: [{ code: m.preppedBed, color: 0xf3cc7d, opacity: 0.36, pulse: true }] });
+      m.preppedBed = null;
+    }
+    draw501Slate({
+      footer: m.lastDaveNote || 'Double Out · Board IQ Live!',
+      footer2: state.aimMode === '3beat' ? '1·Focus → 2·Line → 3·Height' : state.aimMode === '2beat' ? '1·Line → 2·Height' : 'Instant throw · Auditor active!',
+    });
+  }
+
+  // Interactive 10s Chalk-Talk Intro override: show untimed warm-up badge, Skip Intro button, guided overlays & Left Slate!
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.toggle('visible', Boolean(ch.isIntroDemo));
+  if (ch.isIntroDemo && state.introDemo) {
+    const demo = state.introDemo;
+    elPromptSub.textContent = `${demo.title} · Untimed Intro`;
+    if (ch.kind !== 'countdown301') {
+      renderLeftSlate({
+        header: demo.title.toUpperCase(),
+        big: ch.val || (ch.item && (ch.item.score || ch.item.total)) || ch.score || 'DEMO',
+        sub: 'Untimed 1-shot warm-up',
+        lines: demo.coachLines,
+        footer: 'Complete this shot or click Skip Intro →',
+      });
+    }
+    if (!state.hintShown) applyChallengeHint(true);
+    state.usedHint = false; // intro warm-up never penalizes hint usage
+  }
+
+  audio.playChalk();
+  updateHudStats();
+}
+
+function applyChallengeHint(auto = false) {
+  const ch = state.challenge;
+  if (!ch) return;
+  if (state.inTrial && !auto) {
+    setFeedback("Pub Trial active — hints are locked off! Trust yer loaf, sunshine!", 'warn');
+    trev.say("No peeking in a Pub Trial, pal! Put the crib sheet away — you've got this wired in!", { mood: 'toast', holdMs: 1800, speak: true, clipId: 'trial_nopeek' });
+    return;
+  }
+  if (!auto) state.usedHint = true;
+  state.hintShown = true;
+
+  if (ch.kind === 'board_basics' && ch.item) {
+    const it = ch.item;
+    if (it.mode === 'sector' && it.acceptSectors) {
+      showBoardOverlays({ highlights: it.acceptSectors.map(sec => ({ code: 'S' + sec, color: 0xf3cc7d, opacity: 0.50, pulse: true })) });
+    } else {
+      showBoardOverlays({ highlights: [{ code: it.target, color: 0xf3cc7d, opacity: 0.56, pulse: true }] });
+    }
+    setFeedback(`Cue: ${it.cue}`, 'cue');
+  } else if (ch.kind === 'miss_rule' && ch.item) {
+    setFeedback(`Cue: ${ch.item.cue}`, 'cue');
+  } else if (ch.kind === 'double_find' || ch.kind === 'treble_find' || ch.kind === 'halving') {
+    showBoardOverlays({ highlights: [{ code: ch.target, color: 0xf3cc7d, opacity: 0.55 }] });
+    setFeedback(`Cue: ${ch.cue}`, 'cue');
+  } else if (ch.kind === 'double_val' || ch.kind === 'treble_val') {
+    setFeedback(`Cue: ${ch.cue}`, 'cue');
+  } else if (ch.kind === 'countdown301') {
+    if (ch.phase === 'throw') {
+      showBoardOverlays({ highlights: [{ code: 'T20', color: 0xf3cc7d, opacity: 0.44 }, { code: 'T19', color: 0xf3cc7d, opacity: 0.34 }] });
+      setFeedback(`Cue: Aim T20 or T19 to knock ${ch.startScore} down smoothly, then add & subtract!`, 'cue');
+    } else if (ch.phase === 'chalk_visit') {
+      const info = buildVisitCue(ch.darts);
+      const rings = ch.dartCoords.map((dc, idx) => ({ x: dc.x, y: dc.y, color: idx === info.oddIdx ? 0x7ba3c4 : 0xf3cc7d }));
+      showBoardOverlays({ groupRings: rings });
+      setFeedback(`Cue: ${info.cue}`, 'cue');
+    } else if (ch.phase === 'chalk_rem') {
+      setFeedback(`Cue: ${subtractionShortcut(ch.startScore, ch.visitTotal)} (${ch.startScore} - ${ch.visitTotal})`, 'cue');
+    }
+  } else if (ch.kind === 'match501') {
+    if (ch.phase === 'mark_rival') {
+      const info = buildVisitCue(ch.rivalVisitDarts || []);
+      const rings = (ch.rivalDartCoords || []).map((dc, idx) => ({ x: dc.x, y: dc.y, color: idx === info.oddIdx ? 0x7ba3c4 : 0xf3cc7d }));
+      showBoardOverlays({ groupRings: rings });
+      setFeedback(`Marker Cue: ${info.cue}`, 'cue');
+    } else if (ch.phase === 'oche_prep' && ch.ochePrep) {
+      setFeedback(`Oche Prep Cue: ${ch.ochePrep.formulaHint}`, 'cue');
+    } else if (ch.phase === 'miss_check') {
+      const sv = bedValue(ch.missSingle);
+      setFeedback(ch.slipInfo ? `Recovery Cue: ${ch.slipInfo.cue}` : `Miss Rule Cue: ${ch.missPromptFrom} - ${sv} = ${ch.missExpected}`, 'cue');
+    } else if (ch.phase === 'chalk_visit') {
+      const info = buildVisitCue(ch.darts);
+      const rings = ch.dartCoords.map((dc, idx) => ({ x: dc.x, y: dc.y, color: idx === info.oddIdx ? 0x7ba3c4 : 0xf3cc7d }));
+      showBoardOverlays({ groupRings: rings });
+      setFeedback(`Cue: ${info.cue}`, 'cue');
+    } else if (ch.phase === 'chalk_rem') {
+      setFeedback(`Cue: ${subtractionShortcut(ch.startScore, ch.visitTotal)}`, 'cue');
+    } else if (ch.noPeekFdi) {
+      const nf = ch.noPeekFdi;
+      const ringOv = buildFdiNumberOverlays(nf, { showT: true, showD: true, link: true });
+      showBoardOverlays({ highlights: [{ code: nf.dbl, color: 0x79d499, opacity: 0.56 }], ...ringOv });
+      setFeedback(`Cue (Rule of ${nf.sum}): ${nf.tNum} + ${nf.dNum} = ${nf.sum} -> finish on ${nf.dbl}!`, 'cue');
+    } else {
+      const rem = ch.liveRem;
+      const tp = TON_PLUS_ITEMS.find(x => x.score === rem);
+      const g = G44_BY_SCORE[rem];
+      const fdi = getFdiRule(rem);
+      if (rem === 50 || (rem >= 2 && rem <= 40 && rem % 2 === 0)) {
+        const out = rem === 50 ? 'BULL' : 'D' + (rem / 2);
+        showBoardOverlays({ highlights: [{ code: out, color: 0x79d499, opacity: 0.56 }] });
+        setFeedback(`Cue: Finish the leg on ${out} (${rem})!`, 'cue');
+      } else if (state.dartsLeft === 1 && rem >= 179 && rem <= 189) {
+        const cov = 'S' + (rem - 170);
+        showBoardOverlays({ highlights: [{ code: cov, color: 0xf3cc7d, opacity: 0.5 }] });
+        setFeedback(`Cue (Bogey Cover): Throw ${cov} on ${rem} to leave 170!`, 'cue');
+      } else if (state.dartsLeft === 1 && rem >= 62 && rem <= 70) {
+        showBoardOverlays({ highlights: [{ code: 'T10', color: 0xf3cc7d, opacity: 0.5 }] });
+        setFeedback(`Cue (1 Dart Left on ${rem}): Bin the FDI — throw T10 or single setup for a clean double!`, 'cue');
+      } else if (tp && state.dartsLeft === 3) {
+        showBoardOverlays({ highlights: tp.open.map(c => ({ code: c, color: 0xf3cc7d, opacity: 0.5 })), trapBeds: tp.traps ? Object.keys(tp.traps) : [] });
+        setFeedback(`Cue (${rem}): ${tp.cue}`, 'cue');
+      } else if (g && state.dartsLeft >= 2) {
+        const ringOv = fdi ? buildFdiNumberOverlays(fdi, { showT: true, showD: true, link: true }) : {};
+        showBoardOverlays({ highlights: [{ code: g.route[0], color: 0xf3cc7d, opacity: 0.5 }], link: fdi ? [fdi.treble, fdi.dbl] : null, ...ringOv });
+        setFeedback(`Cue (${rem}): ${g.cue}`, 'cue');
+      } else if (rem >= 41 && rem <= 59 && rem !== 50) {
+        const sD16 = rem - 32;
+        const bed = (sD16 >= 1 && sD16 <= 20) ? 'S' + sD16 : 'S' + (rem - 36);
+        showBoardOverlays({ highlights: [{ code: bed, color: 0xf3cc7d, opacity: 0.5 }] });
+        setFeedback(`Cue (${rem}): Throw ${bed} to leave a fat double!`, 'cue');
+      } else {
+        showBoardOverlays({ highlights: [{ code: 'T20', color: 0xf3cc7d, opacity: 0.42 }, { code: 'T19', color: 0xf3cc7d, opacity: 0.34 }] });
+        setFeedback(`Cue: Score heavy on T20/T19 and get below 170 cleanly!`, 'cue');
+      }
+    }
+  } else if (ch.kind === 'fdi_pair') {
+    const fdi = ch.fdi || getFdiRule(ch.score);
+    const ringOv = buildFdiNumberOverlays(fdi, {
+      showT: true, showD: true, link: true,
+      dim: auto && (!ch.foundT || !ch.foundD),
+    });
+    showBoardOverlays(ringOv);
+    setFeedback(`Cue (${fdi.decade} Rule of ${fdi.sum}): Circle ${fdi.tNum} (${fdi.treble}) + ${fdi.dNum} (${fdi.dbl}) -> ${fdi.tNum} + ${fdi.dNum} = ${fdi.sum}!`, 'cue');
+  } else if (ch.kind === 'below60') {
+    const it = ch.item;
+    if (ch.recoveryMode === 'odd_setup') {
+      const rem = state.remainingScore;
+      const bestOdd = [32, 16, 8, 4, 20, 12, 2].map(d => rem - d).find(s => s >= 1 && s <= 20 && s % 2 === 1) || 1;
+      showBoardOverlays({ highlights: [{ code: 'S' + bestOdd, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
+      setFeedback(`Dart 3 Recovery Cue: Click S${bestOdd} on ${rem} to leave D${(rem - bestOdd) / 2}!`, 'cue');
+    } else if (ch.recoveryMode === 'live_double') {
+      const liveD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+      showBoardOverlays({ highlights: [{ code: liveD, color: 0x79d499, opacity: 0.56, pulse: true }] });
+      setFeedback(`Dart 3 Recovery Cue: Pin ${liveD} (${state.remainingScore}) to save the checkout!`, 'cue');
+    } else {
+      const hl = state.stepIndex === 0
+        ? it.setup.map(c => ({ code: c, color: 0xf3cc7d, opacity: 0.45 }))
+        : [{ code: state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2), color: 0x79d499, opacity: 0.52 }];
+      const needAimHigh = (it.aimHigh || it.score === 56 || it.score === 52 || it.score === 50) && state.stepIndex === 0;
+      showBoardOverlays({ highlights: hl, aimHigh: needAimHigh ? it.setup[0] : null });
+      setFeedback(`Cue: ${it.cue}`, 'cue');
+    }
+  } else if (ch.kind === 'g44') {
+    const it = ch.item;
+    const fdi = getFdiRule(it.score);
+    if (ch.missPrompt) {
+      setFeedback(`Miss Rule: ${it.score} - ${bedValue('S' + it.route[0].slice(1))} = ${it.miss}`, 'cue');
+    } else if (ch.recoveryMode === 'odd_setup') {
+      const rem = state.remainingScore;
+      const bestOdd = [32, 16, 8, 4, 20, 12, 2].map(d => rem - d).find(s => s >= 1 && s <= 20 && s % 2 === 1) || 1;
+      showBoardOverlays({ highlights: [{ code: 'S' + bestOdd, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
+      setFeedback(`Dart 3 Recovery Cue: Click S${bestOdd} on ${rem} to leave D${(rem - bestOdd) / 2}!`, 'cue');
+    } else if (ch.recoveryMode === 'live_double') {
+      const liveD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+      showBoardOverlays({ highlights: [{ code: liveD, color: 0x79d499, opacity: 0.56, pulse: true }] });
+      setFeedback(`Dart 3 Recovery Cue: Pin ${liveD} (${state.remainingScore}) to save the checkout!`, 'cue');
+    } else {
+      const target = it.route[state.stepIndex] || it.route[0];
+      const ringOv = fdi ? buildFdiNumberOverlays(fdi, { showT: true, showD: true, link: true }) : {};
+      showBoardOverlays({
+        highlights: [{ code: target, color: state.stepIndex === 1 ? 0x79d499 : 0xf3cc7d, opacity: 0.52 }],
+        link: it.link || (fdi ? [fdi.treble, fdi.dbl] : null),
+        aimHigh: (it.aimHigh || it.score === 60) && state.stepIndex === 0 ? 'S20' : null,
+        ...ringOv,
+      });
+      const visLink = GOLDEN_44_VISUAL_LINKS[it.score];
+      const linkSuffix = visLink ? ` · Link: ${visLink}` : '';
+      setFeedback(fdi
+        ? `Cue (${fdi.decade} Rule of ${fdi.sum}): ${fdi.tNum} + ${fdi.dNum} = ${fdi.sum} -> ${fdi.treble} ${fdi.dbl}${linkSuffix}`
+        : `Cue: ${it.cue}${linkSuffix}`, 'cue');
+    }
+  } else if (ch.kind === 'sods') {
+    const it = ch.item;
+    const trapBeds = it.trap ? Object.keys(it.trap) : [];
+    const hl = state.stepIndex === 0
+      ? it.valid.map(c => ({ code: c, color: 0xf3cc7d, opacity: 0.48 }))
+      : [];
+    showBoardOverlays({ highlights: hl, trapBeds });
+    setFeedback(`Cue: ${it.cue}`, 'cue');
+  } else if (ch.kind === 'board_audit') {
+    const it = ch.item;
+    showBoardOverlays({
+      highlights: [
+        ...it.winners.map(code => ({ code, color: 0x7ae09f, opacity: 0.52, pulse: true })),
+        ...Object.keys(it.traps || {}).map(code => ({ code, color: 0xf0685e, opacity: 0.34 })),
+      ],
+    });
+    setFeedback(`Board Audit Cue: ${it.cue}`, 'cue');
+  } else if (ch.kind === 'gauntlet170') {
+    const stp = ch.step;
+    if (ch.phase === 'open') {
+      showBoardOverlays({ highlights: stp.validOpeners.map(c => ({ code: c, color: 0xf3cc7d, opacity: 0.52, pulse: true })) });
+      setFeedback(`170 Down Cue: ${stp.cue}`, 'cue');
+    } else if (ch.phase === 'dart2' && ch.afterOpen) {
+      showBoardOverlays({ highlights: [{ code: ch.afterOpen.route2[0], color: 0xf3cc7d, opacity: 0.54, pulse: true }] });
+      setFeedback(`2-Dart Finish on ${ch.afterOpen.rem1}: ${ch.afterOpen.route2.join(' -> ')}!`, 'cue');
+    } else if (ch.phase === 'dart3' && ch.afterOpen) {
+      showBoardOverlays({ highlights: [{ code: ch.afterOpen.route2[1], color: 0x7ae09f, opacity: 0.56, pulse: true }] });
+      setFeedback(`Finish ${ch.score} on ${ch.afterOpen.route2[1]}!`, 'cue');
+    } else if (ch.phase === 'miss_check' && ch.afterOpen) {
+      const a = ch.afterOpen;
+      setFeedback(`Miss Rule Cue: ${a.rem1} - ${a.miss2Val} (${a.miss2Label}) = ${a.miss2Rem}!`, 'cue');
+    }
+  } else if (ch.kind === 'tonplus') {
+    const it = ch.item;
+    const trapBeds = it.traps ? Object.keys(it.traps) : [];
+    if (state.stepIndex === 0) {
+      showBoardOverlays({ highlights: it.open.map(c => ({ code: c, color: 0xf3cc7d, opacity: 0.48 })), trapBeds });
+      setFeedback(`Cue: ${it.cue}`, 'cue');
+    } else if (state.stepIndex === 1) {
+      const fdi = getFdiRule(state.remainingScore);
+      const g = G44_BY_SCORE[state.remainingScore];
+      const nextT = fdi ? fdi.treble : (g ? g.route[0] : it.next[0]);
+      const ringOv = fdi ? buildFdiNumberOverlays(fdi, { showT: true, showD: true, link: true }) : {};
+      showBoardOverlays({
+        highlights: [{ code: nextT, color: 0xf3cc7d, opacity: 0.52 }],
+        link: fdi ? [fdi.treble, fdi.dbl] : null,
+        ...ringOv,
+      });
+      setFeedback(fdi
+        ? `Cue (${fdi.decade} FDI · Rule of ${fdi.sum}): ${fdi.tNum} + ${fdi.dNum} = ${fdi.sum} circled! Hit ${fdi.treble} -> ${fdi.dbl}!`
+        : `Cue: On ${state.remainingScore}, throw ${nextT}!`, 'cue');
+    } else {
+      const outBed = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+      const fdi = ch.activeFdi;
+      const ringOv = (fdi && ch.usedFdiTreble) ? buildFdiNumberOverlays(fdi, { showT: true, showD: true, link: true }) : {};
+      showBoardOverlays({ highlights: [{ code: outBed, color: 0x79d499, opacity: 0.56 }], ...ringOv });
+      setFeedback(fdi && ch.usedFdiTreble
+        ? `Cue: ${fdi.tNum} + ${fdi.dNum} = ${fdi.sum} -> finish on ${fdi.dbl}!`
+        : `Cue: Finish on ${outBed} (${state.remainingScore})!`, 'cue');
+    }
+  } else if (ch.kind === 'bogey') {
+    const it = ch.item;
+    showBoardOverlays({
+      highlights: [{ code: it.cover, color: 0xf3cc7d, opacity: 0.45 }],
+      trapBeds: it.centerOk ? ['S20'] : ['S20', '25', 'BULL'],
+    });
+    setFeedback(`Cue: ${it.cue}`, 'cue');
+  } else if (ch.kind === 'marking') {
+    const it = ch.item;
+    const rings = [];
+    if (ch.dartCoords) {
+      ch.dartCoords.forEach((dc, idx) => {
+        const isOdd = idx === it.oddIdx;
+        rings.push({ x: dc.x, y: dc.y, color: isOdd ? 0x7ba3c4 : 0xf3cc7d });
+      });
+    }
+    showBoardOverlays({ groupRings: rings });
+    setFeedback(`Cue: ${it.cue}`, 'cue');
+  } else if (ch.kind === 'sector_combo') {
+    const isSw = Boolean(ch.isSwitch && ch.route);
+    if (ch.phase === 'throw') {
+      const idx = ch.darts ? ch.darts.length : 0;
+      const curSec = isSw ? (ch.route[idx] ?? ch.targetSector) : ch.targetSector;
+      const numRings = isSw
+        ? ch.route.map((s, i) => ({ sector: s, color: i === idx ? 0xffd76a : 0xcfa95c, opacity: i === idx ? 0.96 : (i > idx ? 0.36 : 0.22), pulse: i === idx }))
+        : [{ sector: curSec, color: 0xffd76a, opacity: 0.96, pulse: true }];
+      showBoardOverlays({
+        numberRings: numRings,
+        highlights: [{ code: 'T' + curSec, color: 0xf3cc7d, opacity: 0.48, pulse: true }],
+      });
+      setFeedback(`Cue: Aim at T${curSec} (gold ring) & throw Dart ${idx + 1}/3 — then call the total!`, 'cue');
+    } else {
+      const numRings = isSw
+        ? ch.route.map((s, i) => ({ sector: s, color: i === 0 ? 0xffd76a : i === 1 ? 0xf3a85b : 0x8cc9f0, opacity: 0.92, pulse: i === 0 }))
+        : [{ sector: ch.targetSector, color: 0xffd76a, opacity: 0.96, pulse: true }];
+      const rings = (ch.dartCoords || []).map((dc, idx) => ({
+        x: dc.x, y: dc.y, color: idx === ch.oddIdx ? 0x7ba3c4 : 0xf3cc7d,
+      }));
+      showBoardOverlays({ groupRings: rings, numberRings: numRings });
+      setFeedback(`Cue: ${ch.cue}`, 'cue');
+    }
+  }
+}
+
+function advanceAfter(delayMs = 1150) {
+  if (state.advanceTimerId) clearTimeout(state.advanceTimerId);
+  state.busy = true;
+  state.advanceTimerId = setTimeout(() => {
+    state.advanceTimerId = null;
+    if (state.stage === 'CALIBRATION') {
+      state.calibIndex++;
+      if (state.calibIndex >= state.calibQueue.length) {
+        finishCalibration();
+        return;
+      }
+    }
+    loadChallenge(nextChallengeForStage(state.stage));
+  }, delayMs);
+}
+
+function finishCalibration() {
+  if (state.advanceTimerId) clearTimeout(state.advanceTimerId);
+  const { ok, total, weakStages } = state.calibStats;
+  const order = ['LEVEL_0', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8'];
+  const rec = order.find(s => weakStages.has(s)) || 'LEVEL_6';
+  const recTitle = STAGES.find(s => s.id === rec)?.short || rec;
+  setFeedback(`Placement Check Complete (${ok}/${total})! Recommended start: ${recTitle}`, 'ok');
+  audio.playApplause();
+  renderChalkboard({
+    header: 'PLACEMENT DONE', big: `${ok}/${total}`, sub: 'Recommended Level:',
+    lines: [{ text: recTitle, kind: 'ok' }, 'Slow beds queued for spaced review!'],
+  });
+  state.stage = rec;
+  state.advanceTimerId = setTimeout(() => {
+    state.advanceTimerId = null;
+    loadChallenge(nextChallengeForStage(state.stage));
+  }, 2400);
+}
+
+function checkStagePromotion(rankUpTitle) {
+  if (state.ghostMode || state.stage === 'CALIBRATION') return false;
+  if (rankUpTitle) {
+    audio.playApplause();
+    showLevelUpBanner(
+      `Rank Up — ${rankUpTitle}!`,
+      `Your speed & accuracy promoted you to ${rankUpTitle} (${mastery.data.xp} XP).`,
+      [
+        { label: 'View Mastery Ledger', onClick: () => openDrawer('ledger') },
+        { label: 'Keep Throwing', ghost: true },
+      ]
+    );
+  }
+  return false;
+}
+
+function stopSpectatorMode() {
+  if (state.spectator.timerId) {
+    clearTimeout(state.spectator.timerId);
+    state.spectator.timerId = null;
+  }
+  state.spectator.active = false;
+}
+
+function startSpectatorMatch(botAId = null, botBId = null) {
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  cancelAimGauge();
+  closeDrawer();
+  closeStageBriefing();
+  dismissWelcome();
+  elLevelUp.classList.remove('show');
+  showNumpad(false);
+
+  const chosenA = botAId && BOT_PROFILES[botAId] ? botAId : resolveRivalId(state.rivalId);
+  const chosenB = botBId && BOT_PROFILES[botBId] && botBId !== chosenA
+    ? botBId
+    : (BOT_IDS.find(id => id !== chosenA && id !== 'big_dave') || 'pub_shark');
+
+  state.stage = 'LEVEL_9';
+  state.ghostMode = false;
+  state.inTrial = false;
+  state.busy = true;
+  state.challenge = null;
+  state.spectator = {
+    active: true,
+    botA: chosenA,
+    botB: chosenB,
+    scores: [501, 501],
+    d1Darts: [0, 0],
+    rowsA: [{ scored: null, rem: 501 }],
+    rowsB: [{ scored: null, rem: 501 }],
+    turn: 0,
+    visitNum: 1,
+    timerId: null,
+  };
+
+  const bA = BOT_PROFILES[chosenA];
+  const bB = BOT_PROFILES[chosenB];
+  elRivalTag.style.display = 'inline-block';
+  elRivalTag.textContent = `${bA.short} vs ${bB.short}`;
+  elRivalTag.className = 'rival-tag';
+  setBridgeBadge(null);
+  elPromptSub.textContent = 'LIVE 3D PUB SPECTATOR · 501';
+  elScoreBig.textContent = '501';
+  elPromptTask.textContent = `${bA.name} vs ${bB.name} — click board anytime to grab the darts!`;
+  renderMatchChalkboard({
+    title: 'PUB NIGHT EXHIBITION',
+    leftName: bA.short,
+    rightName: bB.short,
+    leftRows: state.spectator.rowsA,
+    rightRows: state.spectator.rowsB,
+    footer: `${bA.name} (${bA.avgLabel})`,
+    footer2: `vs ${bB.name} (${bB.avgLabel})`,
+  });
+  trev.say(`Grab a pint, sunshine! Live pub exhibition: ${bA.name} taking on ${bB.name} — real board physics, watch every arrow!`, {
+    mood: 'toast', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: 'trev_spec_start',
+  });
+  updateHudStats();
+  state.spectator.timerId = setTimeout(stepSpectatorTurn, 950);
+}
+
+function stepSpectatorTurn() {
+  if (!state.spectator.active) return;
+  const sp = state.spectator;
+  const idx = sp.turn % 2;
+  const opp = 1 - idx;
+  const bot = BOT_PROFILES[idx === 0 ? sp.botA : sp.botB];
+  const oppBot = BOT_PROFILES[opp === 0 ? sp.botA : sp.botB];
+  const startScore = sp.scores[idx];
+
+  clearDarts();
+  clearGroup(overlayGroup);
+
+  const visit = simulateBot501Visit(bot, {
+    startScore,
+    rivalScore: sp.scores[opp],
+    rivalName: oppBot.name,
+    priorD1Darts: sp.d1Darts[idx],
+  });
+  sp.scores[idx] = visit.endScore;
+  sp.d1Darts[idx] += visit.d1Darts;
+  const targetRows = idx === 0 ? sp.rowsA : sp.rowsB;
+  targetRows.push({ scored: visit.busted ? 'BUST' : visit.visitTotal, rem: visit.endScore });
+
+  const landedCodes = visit.throws.map(t => t.landed.code);
+  const missedMatchDart = visit.throws.some(t => t.isMatchDart && !t.isWin);
+
+  visit.throws.forEach((t, i) => {
+    const isWireBounce = t.isBust || t.landed.code === 'MISS';
+    const isHot = t.zone === 'green' && (t.landed.ring === 'T' || t.landed.ring === 'D' || t.landed.ring === 'BULL');
+    throwDartTo(t.x, t.y, {
+      kind: t.landed.ring === 'MISS' ? 'S' : t.landed.ring,
+      accent: bot.flightHex,
+      delay: i * 0.28,
+      wireTink: isWireBounce,
+      ringHex: t.isWin ? 0xffe494 : isHot ? 0x7ae09f : null,
+      ringScale: t.isWin ? 4.4 : 2.8,
+      onLand: () => {
+        if (!state.spectator.active) return;
+        if (t.isBust) spawnCallout('BUST!', { x: t.x, y: t.y + 0.16, style: 'warn' });
+        else if (t.landed.code === 'MISS') spawnCallout('WIRE MISS!', { x: t.x, y: t.y + 0.16, style: 'warn' });
+        else if (t.isWin) spawnCallout(`GAME SHOT! ${t.landed.code}`, { x: t.x, y: t.y + 0.2, style: 'gold' });
+        else spawnCallout(`${t.landed.code} (+${t.landed.value})`, { x: t.x, y: t.y + 0.14, style: isHot ? 'gold' : 'ok' });
+      },
+    });
+  });
+
+  const note = visit.won
+    ? `${bot.name} CHECKS OUT ${startScore} (${landedCodes.join('+')})!`
+    : visit.busted
+      ? `${bot.name} BUSTS on ${startScore}!`
+      : `${bot.name}: ${landedCodes.join('+')} (${visit.visitTotal}) -> ${visit.endScore}`;
+
+  audio.playChalk();
+  elPromptSub.textContent = `BOT VS BOT · VISIT #${Math.floor(sp.turn / 2) + 1}`;
+  elScoreBig.textContent = String(visit.endScore);
+  elPromptTask.textContent = `${note} · Click board to take over`;
+  renderMatchChalkboard({
+    title: 'PUB NIGHT EXHIBITION',
+    leftName: BOT_PROFILES[sp.botA].short,
+    rightName: BOT_PROFILES[sp.botB].short,
+    leftRows: sp.rowsA,
+    rightRows: sp.rowsB,
+    footer: note,
+    footer2: visit.won ? `${bot.name} wins the leg!` : `${oppBot.name} stepping up on ${sp.scores[opp]}...`,
+  });
+  syncX01LeftSlate('501');
+  setFeedback(`${note} — Tap/click the 3D board anytime to play 501 yourself!`, visit.won ? 'ok' : 'cue');
+  updateHudStats();
+
+  if (visit.visitTotal === 180) {
+    audio.playCrowdRoar(1.3);
+    spawnBurst(0, 0.9, 'gold');
+    spawnCallout(`${bot.short}: ONE HUNDRED & EIGHTY!!`, { center: true, style: 'big' });
+    trev.say(`ONE HUNDRED AND EIGHTY from ${bot.name}! Roof's comin' off the boozer!`, { mood: 'cheer', holdMs: 2800, speak: true, allowInGhost: true, clipId: 'trev_spec_180' });
+  } else if (visit.visitTotal === 26) {
+    audio.playPubGroan();
+    spawnCallout(`${bot.short}: 26 BREAKFAST!`, { center: true, style: 'warn' });
+    trev.say(`Haha! ${bot.name} just served up a 26 Breakfast — sausage, egg an' beans!`, { mood: 'wince', holdMs: 2200, speak: true, allowInGhost: true, clipId: 'trev_spec_26' });
+  } else if (missedMatchDart && !visit.won) {
+    audio.playPubGroan();
+    trev.say(bot.missQuip || `Ooh! ${bot.name} missed a match dart at double — drama at the oche!`, { mood: 'wince', holdMs: 2400, speak: true, allowInGhost: true, clipId: 'trev_spec_miss' });
+  }
+
+  if (visit.won) {
+    audio.playCrowdRoar(1.25);
+    spawnBurst(0, 0.25, 'gold');
+    spawnCallout(`${bot.short} TAKES THE LEG!!`, { center: true, style: 'big' });
+    trev.say(`Game shot and the leg to ${bot.name} on ${visit.finishingBed}! Proper pub exhibition, that!`, {
+      mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'trev_spec_win',
+    });
+    sp.timerId = setTimeout(() => {
+      if (!state.spectator.active) return;
+      showLevelUpBanner(
+        `${bot.name} Wins the Exhibition Leg!`,
+        `Checked out ${startScore} (${landedCodes.join('+')}) while ${oppBot.name} sat on ${sp.scores[opp]}.`,
+        [
+          { label: 'Watch Rematch', onClick: () => startSpectatorMatch(sp.botB, sp.botA) },
+          { label: 'New Bot Matchup', onClick: () => {
+            const nextA = BOT_IDS[(BOT_IDS.indexOf(sp.botA) + 1) % BOT_IDS.length];
+            const nextB = BOT_IDS[(BOT_IDS.indexOf(sp.botB) + 2) % BOT_IDS.length];
+            startSpectatorMatch(nextA, nextB === nextA ? BOT_IDS[0] : nextB);
+          } },
+          { label: `Play 501 vs ${bot.name} →`, ghost: true, onClick: () => { state.rivalId = bot.id; selectStage('LEVEL_9', true, false); } },
+        ]
+      );
+    }, 1350);
+    return;
+  }
+
+  sp.turn++;
+  sp.timerId = setTimeout(stepSpectatorTurn, 1650);
+}
+
+function runBigDaveTurn() {
+  const m = state.match501;
+  const rv = currentRival();
+  state.busy = true;
+  elRelockPill.classList.remove('visible');
+  clearDarts();
+  clearGroup(overlayGroup);
+
+  const startScore = m.rivalScore;
+  const visit = simulateBot501Visit(rv, {
+    startScore,
+    rivalScore: m.playerScore,
+    rivalName: 'You',
+    priorD1Darts: m.rivalD1Darts || 0,
+  });
+
+  const daveScored = visit.visitTotal;
+  const daveWon = visit.won;
+  const landedCodes = visit.throws.map(t => t.landed.code);
+  const missedMatchDart = visit.throws.some(t => t.isMatchDart && !t.isWin);
+
+  const ochePrep = (!state.ghostMode && state.markRival && !daveWon)
+    ? buildOchePrepPrompt(m.playerScore)
+    : null;
+  const doMarkRival = Boolean(
+    !state.ghostMode && state.markRival && !daveWon && !visit.busted &&
+    !ochePrep && visit.throws.length === 3
+  );
+
+  const finalNote = daveWon
+    ? `${rv.name} checked out ${startScore} (${landedCodes.join('+')})!`
+    : visit.busted
+      ? `${rv.name} BUSTED on ${startScore}!`
+      : `${rv.name}: ${landedCodes.join('+')} (${daveScored}) -> ${visit.endScore}`;
+
+  // Physically fly your rival's colored darts to their EXACT computeAimDrop() coordinates!
+  visit.throws.forEach((t, idx) => {
+    const isWireBounce = t.isBust || t.landed.code === 'MISS';
+    const isHot = t.zone === 'green' && (t.landed.ring === 'T' || t.landed.ring === 'D' || t.landed.ring === 'BULL');
+    throwDartTo(t.x, t.y, {
+      kind: t.landed.ring === 'MISS' ? 'S' : t.landed.ring,
+      accent: rv.flightHex,
+      delay: idx * 0.25,
+      wireTink: isWireBounce,
+      ringHex: t.isWin ? 0xffe494 : isHot ? 0xf3cc7d : null,
+      ringScale: t.isWin ? 4.2 : 2.6,
+      onLand: () => {
+        if (t.isBust) spawnCallout(`${rv.short} BUST!`, { x: t.x, y: t.y + 0.16, style: 'warn' });
+        else if (t.landed.code === 'MISS') spawnCallout('WIRE MISS!', { x: t.x, y: t.y + 0.16, style: 'warn' });
+        else if (t.isWin) spawnCallout(`${rv.short} ${t.landed.code}!`, { x: t.x, y: t.y + 0.18, style: 'warn' });
+      },
+    });
+  });
+
+  // MECHANIC #1: "You're on the Slate!" — Hold rival's total & let the player call their 3 darts for Marker Flow!
+  if (doMarkRival) {
+    m.rivalD1Darts = (m.rivalD1Darts || 0) + visit.d1Darts;
+    draw501Slate({
+      pendingRight: { scored: '?', rem: '…' },
+      footer: `${rv.short} throwing… get ready to chalk!`,
+      footer2: "You're on the Slate! (Pause-Button Drill)",
+    });
+    setFeedback(`${rv.name} throws ${landedCodes.join(' + ')} — step up to the slate and call their total!`, 'cue');
+    state.advanceTimerId = setTimeout(() => {
+      state.advanceTimerId = null;
+      const ch = state.challenge;
+      if (!ch || ch.kind !== 'match501') return;
+      state.busy = false;
+      ch.phase = 'mark_rival';
+      ch.rivalVisitDarts = landedCodes;
+      ch.rivalDartCoords = visit.throws.map(t => ({ code: t.landed.code, x: t.x, y: t.y }));
+      ch.rivalExpected = daveScored;
+      ch.rivalStartScore = startScore;
+      ch.rivalEndScore = visit.endScore;
+      ch.rivalNote = finalNote;
+      ch.rivalMissedMatchDart = missedMatchDart;
+      ch.snappedPair = false;
+      ch.usedMethodAssist = false;
+      ch.mathRatios = [];
+      ch.mathWrongCount = 0;
+      ch.mathTimedOut = false;
+      ch.chalkSpeedMs = 7500;
+      state.hintShown = false;
+      state.challengeStartMs = performance.now();
+      state.bellChimed = false;
+      setMethodBadge("You're on the Slate!", 'fdi-60');
+      elPromptSub.textContent = `Level 9 · Mark ${rv.name}'s Visit`;
+      elScoreBig.textContent = `${rv.short} ?`;
+      elPromptTask.textContent = `${rv.short}: ${landedCodes.join(' + ')} — call the total!`;
+      showNumpad(true);
+      draw501Slate({
+        pendingRight: { scored: '?', rem: '…' },
+        footer: `${rv.short.toUpperCase()}: ${landedCodes.join(' + ')}`,
+        footer2: 'Call fast for ⚡ MARKER FLOW on your throw!',
+      });
+      setFeedback(`You're on the Slate! Call ${rv.name}'s 3 darts (${landedCodes.join(' + ')}) fast for ⚡ IN FLOW!`, 'cue');
+    }, 960);
+    return;
+  }
+
+  m.rivalScore = visit.endScore;
+  m.rivalD1Darts = (m.rivalD1Darts || 0) + visit.d1Darts;
+  m.rivalRows = m.rivalRows || [{ scored: null, rem: 501 }];
+  m.rivalRows.push({ scored: visit.busted ? 'BUST' : daveScored, rem: m.rivalScore });
+  m.lastDaveNote = finalNote;
+
+  audio.playChalk();
+  spawnCallout(
+    daveWon ? `${rv.short} CHECKS OUT!` : visit.busted ? `${rv.short} BUSTS!` : daveScored === 180 ? `${rv.short}: 180!!` : daveScored === 26 ? `${rv.short}: 26 BREAKFAST!` : `${rv.short}: ${daveScored}!`,
+    { x: 0, y: 0.4, style: daveWon || visit.busted || daveScored === 26 ? 'warn' : daveScored >= 100 ? 'gold' : 'ok', center: daveScored === 180 }
+  );
+  draw501Slate({
+    footer: m.lastDaveNote,
+    footer2: daveWon ? `${rv.name} takes the leg!` : (ochePrep ? `Oche Prep: ${ochePrep.score} -> ${ochePrep.openBed} = ?` : `Your throw on ${m.playerScore}!`),
+  });
+  updateHudStats();
+
+  if (daveWon) {
+    audio.playPubGroan();
+    state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; finish501Leg(false); }, 1650);
+    return;
+  }
+
+  // MECHANIC #2: "Pre-Calc While They Throw!" — Off-the-Oche Setup Flash for finishable 101..170 scores!
+  if (ochePrep) {
+    setFeedback(`${m.lastDaveNote} — Pre-calc ${ochePrep.score} off the oche!`, 'cue');
+    state.advanceTimerId = setTimeout(() => {
+      state.advanceTimerId = null;
+      const ch = state.challenge;
+      if (!ch || ch.kind !== 'match501') return;
+      state.busy = false;
+      ch.phase = 'oche_prep';
+      ch.ochePrep = ochePrep;
+      ch.hopped = false;
+      ch.usedMethodAssist = false;
+      ch.mathRatios = [];
+      ch.mathWrongCount = 0;
+      ch.mathTimedOut = false;
+      ch.chalkSpeedMs = 8000;
+      state.hintShown = false;
+      state.challengeStartMs = performance.now();
+      state.bellChimed = false;
+      setMethodBadge(`OCHE PREP · ${ochePrep.formulaName}`, 'fdi-70');
+      elPromptSub.textContent = `Level 9 · Pre-Calc Off the Oche`;
+      elScoreBig.textContent = `${ochePrep.score} -> ${ochePrep.openBed}`;
+      elPromptTask.textContent = `You're on ${ochePrep.score}! ${ochePrep.openBed} (${ochePrep.formulaName}) leaves what?`;
+      showBoardOverlays({ highlights: [{ code: ochePrep.openBed, color: 0xf3cc7d, opacity: 0.45, pulse: true }] });
+      showNumpad(true);
+      draw501Slate({
+        footer: `OCHE PREP: ${ochePrep.score} - ${ochePrep.openBed} = ?`,
+        footer2: `Nail ${ochePrep.formulaName} for ⚡ IN FLOW!`,
+      });
+      setFeedback(ochePrep.cue, 'cue');
+    }, 1150);
+    return;
+  }
+
+  if (daveScored === 180) {
+    audio.playCrowdRoar(1.1);
+    trev.say(`Blimey, ${rv.name} just banged in a 180! Hold your nerve and hit straight back, mate!`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'rival_180' });
+  } else if (daveScored === 26) {
+    audio.playPubGroan();
+    trev.sayDeck('rival_26', { mood: 'cheer', holdMs: 2200, speak: true });
+  } else if (visit.busted) {
+    audio.playPubGroan();
+    trev.sayDeck('rival_bust', { mood: 'cheer', holdMs: 2400, speak: true });
+  } else if (missedMatchDart) {
+    audio.playPubGroan();
+    trev.sayDeck('rival_miss_dbl', { mood: 'toast', holdMs: 2400, speak: true });
+  } else if (m.rivalScore <= 50) {
+    trev.say(`Heads up, mate — ${rv.name}'s sitting on ${m.rivalScore}! Time to show a bit of bottle.`, { mood: 'wince', holdMs: 2200, speak: true, clipId: 'rival_low' });
+  }
+  setFeedback(`${m.lastDaveNote} — Back to you on ${m.playerScore}!`, 'cue');
+  state.advanceTimerId = setTimeout(() => {
+    state.advanceTimerId = null;
+    loadChallenge(nextChallengeForStage('LEVEL_9'));
+  }, 1650);
+}
+
+function pickPintReportDemoId(score, tag = '') {
+  const t = String(tag || '').toUpperCase();
+  if (t.includes('BOGEY') || (score >= 159 && score <= 189)) return 'kev_bogey_stat';
+  if (t.includes('SPLASH') || (score >= 101 && score <= 129)) return 'kev_tip_board_audit';
+  if (t.includes('1-DART') || t.includes('SOD')) return 'kev_tip_sods';
+  if (score >= 101 && score <= 170) return 'kev_rule40_43';
+  if (score >= 81 && score <= 90) return 'kev_rule_35';
+  if (score >= 72 && score <= 79) return 'kev_rule_30';
+  if (score >= 61 && score <= 70) return 'kev_rule_25';
+  if (score >= 2 && score <= 59) return 'kev_tip_below60';
+  return 'kev_rule_25';
+}
+
+function finish501Leg(playerWon) {
+  const m = state.match501;
+  const rv = currentRival();
+  if (m.finished) return;
+  m.finished = true;
+  state.busy = true;
+  elRelockPill.classList.remove('visible');
+  const avg3 = m.dartsThrown ? ((m.totalScored / m.dartsThrown) * 3).toFixed(1) : '0.0';
+  const chalkPct = m.chalkAttempts ? Math.round((m.chalkOk / m.chalkAttempts) * 100) : 100;
+  const iqPct = m.auditTotal ? Math.round((m.auditGood / m.auditTotal) * 100) : 100;
+  const iqGrade = iqPct >= 90 ? 'S' : iqPct >= 75 ? 'A' : iqPct >= 55 ? 'B' : 'C';
+  const dblAtt = m.doubleAttempts || 0;
+  const dblHits = m.doubleHits || 0;
+  const dblTxt = dblAtt > 0 ? `${dblHits}/${dblAtt} (${Math.round((dblHits / dblAtt) * 100)}%)` : '—';
+  const slip = m.worstSlip || null;
+  const pintDemoId = slip && slip.demoId && KEV_BOARD_DEMOS[slip.demoId]
+    ? slip.demoId
+    : pickPintReportDemoId(m.playerScore > 0 ? m.playerScore : 68, '');
+  const pintDemoMeta = KEV_BOARD_DEMOS[pintDemoId];
+  const pintTakeaway = slip
+    ? `Kev's Pint Note (${slip.score}): ${slip.msg}`
+    : (m.auditTotal > 0 ? "Kev's Pint Note: Spotless board management all leg!" : "Kev's Pint Note: Clean scoring — keep drilling 25/30/35 FDIs!");
+
+  // Best-of-3 Pub Night series handling
+  if (state.matchFormat === 'bo3') {
+    if (playerWon) m.legsYou = (m.legsYou || 0) + 1;
+    else m.legsRival = (m.legsRival || 0) + 1;
+    const matchOver = m.legsYou >= 2 || m.legsRival >= 2;
+    if (!matchOver) {
+      if (playerWon) {
+        mastery.record501Win(m.dartsThrown);
+        audio.playCrowdRoar(1.15);
+        triggerHaptic([20, 40, 35]);
+        spawnBurst(0, 0.2, 'gold');
+        spawnCallout(`LEG ${m.legNum} TO YOU! (${m.legsYou}-${m.legsRival})`, { center: true, style: 'big' });
+        trev.say(`Lovely jubbly! That's Leg ${m.legNum} in the bag — ${m.legsYou} to ${m.legsRival} up in this Best-of-3! One more leg for the Pub Night Cup!`, {
+          mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_match_leg_win',
+        });
+      } else {
+        audio.playPubGroan();
+        spawnCallout(`${rv.short} TAKES LEG ${m.legNum} (${m.legsYou}-${m.legsRival})`, { center: true, style: 'warn' });
+        trev.say(`${rv.name} nicked Leg ${m.legNum} — ${m.legsYou} to ${m.legsRival}! Dust yerself off an' grab the next leg, sunshine!`, {
+          mood: 'wince', holdMs: 3200, forceOpen: true, speak: true, clipId: 'trev_match_leg_loss',
+        });
+      }
+      const nextLegNum = (m.legNum || 1) + 1;
+      const bo3Acts = [
+        { label: `Start Leg ${nextLegNum} →`, onClick: () => {
+          resetMatch501(true);
+          loadChallenge(nextChallengeForStage('LEVEL_9'));
+          if (nextLegNum === 2) runBigDaveTurn(); // alternate throw-first in Leg 2!
+        } },
+      ];
+      if (pintDemoMeta) {
+        bo3Acts.push({ label: `🎬 Watch Kev: ${pintDemoMeta.shortLabel || 'Route'}`, ghost: true, onClick: () => {
+          elLevelUp.classList.remove('show');
+          startKevBoardDemo(pintDemoId);
+        } });
+      }
+      bo3Acts.push({ label: 'Pub Ladder', ghost: true, onClick: () => openDrawer('stages') });
+      showLevelUpBanner(
+        playerWon ? `Leg ${m.legNum} Won! (Best of 3: ${m.legsYou}–${m.legsRival})` : `${rv.name} Wins Leg ${m.legNum} (Best of 3: ${m.legsYou}–${m.legsRival})`,
+        `Pint Report · Avg ${avg3} · Doubles ${dblTxt} · Board IQ ${iqGrade} (${iqPct}%) · Chalk ${chalkPct}%. ${pintTakeaway}`,
+        bo3Acts
+      );
+      updateHudStats();
+      return;
+    }
+  }
+
+  if (playerWon) {
+    const prevStars = mastery.totalStars();
+    const stars = starsForDifficulty();
+    mastery.awardStars('LEVEL_9', stars);
+    const unlockedBevDarts = prevStars < 8 && mastery.totalStars() >= 8;
+    mastery.record501Win(m.dartsThrown);
+    const bo3Bonus = state.matchFormat === 'bo3' ? 60 : 0;
+    mastery.data.xp = (mastery.data.xp || 0) + 100 + bo3Bonus;
+    mastery.save();
+    audio.playCrowdRoar(1.35);
+    triggerHaptic([25, 35, 25, 35, 50]);
+    spawnBurst(0, 0.2, 'gold');
+    const cupTxt = state.matchFormat === 'bo3' ? `PUB NIGHT CUP (${m.legsYou}-${m.legsRival})!!` : 'GAME SHOT & THE LEG!!';
+    spawnCallout(cupTxt, { center: true, style: 'big' });
+    if (unlockedBevDarts) {
+      trev.triggerBevCardiganUnlock();
+    } else {
+      trev.sayDeck('pint', { mood: 'pint', holdMs: 9500, forceOpen: true, speak: true });
+    }
+    draw501Slate({
+      footer: `GAME SHOT! ${m.dartsThrown}d · Avg ${avg3} · Dbl ${dblTxt}`,
+      footer2: `Board IQ ${iqGrade} (${iqPct}%) · Chalk ${chalkPct}%`,
+    });
+    const rIdx = RIVAL_LADDER.indexOf(rv.id);
+    const nextRivalId = rIdx >= 0 && rIdx < RIVAL_LADDER.length - 1 ? RIVAL_LADDER[rIdx + 1] : null;
+    const acts = [{ label: `Play ${rv.name} Again`, onClick: () => selectStage('LEVEL_9', true, false) }];
+    if (nextRivalId) {
+      acts.push({ label: `Challenge ${BOT_PROFILES[nextRivalId].name} →`, onClick: () => { state.rivalId = nextRivalId; selectStage('LEVEL_9', true, false); } });
+    }
+    if (pintDemoMeta) {
+      acts.push({ label: `🎬 Watch Kev: ${pintDemoMeta.shortLabel || 'Route'}`, ghost: true, onClick: () => {
+        elLevelUp.classList.remove('show');
+        startKevBoardDemo(pintDemoId);
+      } });
+    }
+    acts.push({ label: 'View Pub Ladder', ghost: true, onClick: () => openDrawer('stages') });
+    showLevelUpBanner(
+      `${state.matchFormat === 'bo3' ? `MATCH WON ${m.legsYou}–${m.legsRival}!` : 'GAME SHOT & THE LEG!'} (Board IQ: ${iqGrade}) ${formatStars(stars)}`,
+      `Pint Report: ${m.dartsThrown}d (${avg3} avg) · Doubles ${dblTxt} · Chalk ${chalkPct}% · Board IQ ${iqPct}% (+${100 + bo3Bonus} XP). ${pintTakeaway}`,
+      acts
+    );
+  } else {
+    draw501Slate({
+      footer: `${rv.short} WINS · Avg ${avg3} · Dbl ${dblTxt}`,
+      footer2: `Board IQ ${iqGrade} (${iqPct}%) · Chalk ${chalkPct}%`,
+    });
+    trev.say(`Unlucky, sunshine — ${rv.name} nicked that ${state.matchFormat === 'bo3' ? 'match' : 'leg'}! Your Board IQ was Grade ${iqGrade} (${iqPct}%) — av' a rematch an' send 'em back to the bar!`, {
+      mood: 'wince', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_match_loss',
+    });
+    const lossActs = [
+      { label: `Rematch ${rv.name}!`, onClick: () => selectStage('LEVEL_9', true, false) },
+    ];
+    if (pintDemoMeta) {
+      lossActs.push({ label: `🎬 Watch Kev: ${pintDemoMeta.shortLabel || 'Route'}`, ghost: true, onClick: () => {
+        elLevelUp.classList.remove('show');
+        startKevBoardDemo(pintDemoId);
+      } });
+    }
+    lossActs.push({ label: 'Practice Checkouts (Level 7)', ghost: true, onClick: () => selectStage('LEVEL_7', true) });
+    showLevelUpBanner(
+      `${rv.name} Takes the ${state.matchFormat === 'bo3' ? `Match (${m.legsRival}–${m.legsYou})` : 'Leg'} (Board IQ: ${iqGrade})`,
+      `Pint Report: Left ${m.playerScore} (${avg3} avg) · Doubles ${dblTxt} · Chalk ${chalkPct}% · Board IQ ${iqPct}%. ${pintTakeaway}`,
+      lossActs
+    );
+  }
+  updateHudStats();
+}
+
+function formatShotLogEntry(ch) {
+  if (!ch) return 'Shot';
+  if (ch.kind === 'board_basics' && ch.item) return `Board: ${ch.item.target}`;
+  if (ch.kind === 'miss_rule' && ch.item) return `${ch.item.score}−${ch.item.landed} = ${ch.item.answer}`;
+  if (ch.kind === 'double_find' || ch.kind === 'double_val' || ch.kind === 'treble_find' || ch.kind === 'treble_val') return `${ch.target} = ${ch.val}`;
+  if (ch.kind === 'halving') return `${ch.start} -> ${ch.target}`;
+  if (ch.kind === 'marking' && ch.item) return `${ch.item.darts.join('+')} = ${ch.item.total}`;
+  if (ch.kind === 'sector_combo') return `${ch.isSwitch ? ch.routeLabel : 'T' + ch.targetSector}: ${(ch.darts || []).join('+')} = ${ch.total}`;
+  if (ch.kind === 'fdi_pair' && ch.fdi) return `${ch.score}: T${ch.fdi.tNum} D${ch.fdi.dNum}`;
+  if (ch.kind === 'below60' && ch.item) return `${ch.item.score}: ${ch.item.setup[0]} -> ${ch.item.targetD}`;
+  if (ch.kind === 'g44' && ch.item) return `${ch.item.score}: ${ch.item.route.join(' ')}`;
+  if (ch.kind === 'sods' && ch.item) return `${ch.item.score}: ${ch.item.valid[0]}`;
+  if (ch.kind === 'tonplus' && ch.item) return `${ch.item.score} OUT`;
+  if (ch.kind === 'board_audit' && ch.item) return `Audit ${ch.item.score}: ${ch.item.best}`;
+  if (ch.kind === 'gauntlet170') return `170 Down: ${ch.score}`;
+  if (ch.kind === 'bogey' && ch.item) return `${ch.item.rem} -> ${ch.item.cover}`;
+  return ch.id || 'Shot';
+}
+
+function completeChallenge(correct, customMsg = null, customCueLines = null) {
+  const ch = state.challenge;
+  if (!ch) return;
+  const id = challengeItemId(ch);
+  const ms = performance.now() - state.challengeStartMs;
+  let rec = { xpGain: 0, flowMult: 1, lightning: false, rankedUp: null };
+  if (!state.ghostMode) {
+    rec = mastery.record(id, correct, ms, state.usedHint, ch.speedMs || 3000);
+    const isMathPhase = ch.missPrompt || ch.kind === 'miss_rule' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase !== 'throw');
+    const parMs = computeComplexityParMs(ch, isMathPhase) * effectiveTimerMult(state.stage);
+    const flowRatio = parMs > 0 ? (ms / parMs) : 0.6;
+    if (!ch.isIntroDemo && !isLearningRep(ch)) {
+      mastery.updateAdaptive(state.stage, {
+        correct, ratio: flowRatio, ms, usedHint: state.usedHint, timedOut: state.bellChimed,
+      });
+    }
+    if (!ch.isIntroDemo) {
+      if (correct) {
+        applyFlowEvent({
+          type: 'answer_ok',
+          ratio: flowRatio,
+          streak: mastery.data.streak || 1,
+          usedHint: state.usedHint,
+          usedAssist: !!ch.usedMethodAssist,
+          wrongCount: ch.mathWrongCount || 0,
+        });
+      } else {
+        applyFlowEvent({ type: 'answer_miss', timedOut: state.bellChimed });
+      }
+    }
+    state.sessionTotal = (state.sessionTotal || 0) + 1;
+    if (correct) state.sessionOk = (state.sessionOk || 0) + 1;
+    state.sessionLog.push({ ok: !!correct, label: formatShotLogEntry(ch) });
+    if (state.sessionLog.length > 12) state.sessionLog.shift();
+    if (state.stage === 'CALIBRATION') {
+      state.calibStats.total++;
+      const gate = (ch.speedMs || 3200) * currentProfile().masteryMult;
+      if (correct && ms <= gate * 1.35) state.calibStats.ok++;
+      else if (ch.stageTag) state.calibStats.weakStages.add(ch.stageTag);
+    }
+  }
+
+  if (correct) {
+    if (rec.lightning && !state.ghostMode) {
+      audio.playSweetSpot();
+      spawnCallout(`⚡ LIGHTNING! ${(ms / 1000).toFixed(1)}s`, { x: 0, y: 0.42, style: 'gold' });
+    } else {
+      audio.playBell('ok');
+      if (!state.ghostMode) {
+        const popTxt = rec.flowMult >= 3 ? `🔥 ×${rec.flowMult} FLOW! +${rec.xpGain}` : rec.flowMult === 2 ? `×2 FLOW! +${rec.xpGain}` : `CLEAN! +${rec.xpGain} XP`;
+        spawnCallout(popTxt, { x: 0, y: 0.35, style: rec.flowMult >= 2 ? 'gold' : 'ok' });
+      }
+    }
+    if (mastery.data.streak > 0 && mastery.data.streak % 5 === 0 && !state.ghostMode) {
+      audio.playCrowdRoar(1.0);
+      spawnBurst(0, 0.25, 'gold');
+    }
+    const multTxt = !state.ghostMode && rec.flowMult > 1 ? ` ×${rec.flowMult}` : '';
+    const xpTxt = !state.ghostMode && rec.xpGain ? ` (+${rec.xpGain} XP${multTxt})` : '';
+    setFeedback((customMsg || `Clean! (${(ms / 1000).toFixed(2)}s)`) + xpTxt, 'ok');
+    if (customCueLines) {
+      renderChalkboard({ header: 'CHECKED OUT', big: '✓', sub: `${(ms / 1000).toFixed(2)}s`, lines: customCueLines });
+    }
+
+    if (!state.ghostMode && state.inTrial) {
+      state.trialStep++;
+      updateHudStats();
+      if (state.trialStep >= state.trialTotal) {
+        state.busy = true;
+        finishLevelTrial(true);
+        return;
+      }
+      setFeedback(`Pub Trial ${state.trialStep}/${state.trialTotal} CLEAN! ${(customMsg || '')}`, 'ok');
+      trev.onCorrect(ms, ch, { rankedUp: rec.rankedUp, stageCleared: false });
+      advanceAfter(840);
+      return;
+    }
+
+    if (!state.ghostMode && ch.isIntroDemo) {
+      const stageId = state.stage;
+      state.inIntroDemo = false;
+      state.introDemo = null;
+      mastery.data.seenIntros = mastery.data.seenIntros || {};
+      mastery.data.seenIntros[stageId] = true;
+      mastery.data.xp = (mastery.data.xp || 0) + 15;
+      mastery.save();
+      if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
+      spawnCallout('CHALK-TALK ✓ · PIP 1!', { center: true, style: 'gold' });
+      setFeedback('Chalk-Talk nailed (+15 XP)! Now let\'s light your 8 Brass Pips!', 'ok');
+      trev.sayDeck('praise', { mood: 'cheer', holdMs: 2200, speak: true });
+      updateHudStats();
+      if (ch.kind !== 'countdown301' && ch.kind !== 'match501') renderProgressSlate();
+      advanceAfter(950);
+      return;
+    }
+
+    let justUnlockedTrial = false;
+    let justEarnedFirstPip = false;
+    if (!state.ghostMode && !state.weakSpotMode && state.stage !== 'CALIBRATION' && state.stage !== 'LEVEL_9') {
+      const prevPips = mastery.getPips(state.stage);
+      const nextPips = mastery.addPip(state.stage);
+      if (prevPips === 0 && nextPips === 1 && !mastery.data.pipsExplained) {
+        mastery.data.pipsExplained = true;
+        mastery.save();
+        justEarnedFirstPip = true;
+      }
+      if (prevPips < PRACTICE_PIPS_NEEDED && nextPips >= PRACTICE_PIPS_NEEDED && !state.trialReadyNotified[state.stage]) {
+        state.trialReadyNotified[state.stage] = true;
+        justUnlockedTrial = true;
+      }
+    }
+
+    updateHudStats();
+    if (ch.kind !== 'countdown301' && ch.kind !== 'match501') renderProgressSlate();
+    const stageCleared = checkStagePromotion(rec.rankedUp);
+    if (justUnlockedTrial) {
+      spawnCallout('TRIAL UNLOCKED!', { center: true, style: 'big' });
+      trev.say("Eight out of eight pips in the bag, mate! Hit Take Trial up top whenever you're ready to go for your Brass Stars!", {
+        mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'eight_pips',
+      });
+    } else if (justEarnedFirstPip) {
+      trev.say("Nice one! That's your first brass pip lit up top-left (1/8). Seven more clean shots unlocks the Pub Trial — keep those arrows flying!", {
+        mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'first_pip',
+      });
+    } else {
+      trev.onCorrect(ms, ch, { rankedUp: rec.rankedUp, stageCleared });
+    }
+    advanceAfter(state.ghostMode ? 1200 : 840);
+  } else {
+    updateHudStats();
+    const isNumeric = ch.kind === 'double_val' || ch.kind === 'treble_val' || ch.kind === 'marking' || ch.kind === 'miss_rule'
+      || (ch.kind === 'sector_combo' && ch.phase === 'call')
+      || ch.missPrompt || (ch.kind === 'countdown301' && ch.phase !== 'throw')
+      || (ch.kind === 'match501' && ch.phase !== 'throw');
+    if (isNumeric) audio.playWireTink(false);
+    if (!state.ghostMode) spawnCallout(isNumeric ? 'CHECK CHALK!' : 'CLINK! WIRE!', { x: 0, y: 0.25, style: 'warn' });
+
+    if (!state.ghostMode && state.inTrial) {
+      state.trialFails++;
+      if (state.trialFails >= 2) {
+        finishLevelTrial(false);
+        advanceAfter(1700);
+        return;
+      }
+      setFeedback(`Trial Warning (1 slip left!) — ${customMsg || 'Steady yer hand!'}`, 'warn');
+      trev.say("Clipped the wire — one slip left in this Trial, mate! Steady up, you've got this.", { mood: 'wince', holdMs: 1800, speak: true, clipId: 'trial_slip1' });
+      return;
+    }
+    setFeedback(customMsg || 'Try again — check the chalk cue!', 'warn');
+    trev.onMistake(customMsg, ch);
+  }
+}
+
+// Honest Missed-Double / Bust Resolution for Match-Finish Throw (Levels 5–7):
+// Keeps the Maths Ledger accurate (Route ✓) while NEVER faking "GAME SHOT!" or gifting a Brass Pip on a miss!
+function completeMissedFinish(ch, res, routeLabel = 'Route') {
+  const id = challengeItemId(ch);
+  const ms = performance.now() - state.challengeStartMs;
+  if (!state.ghostMode) {
+    // Credit route knowledge in spaced-repetition ledger without falsely marking maths as forgotten
+    const st = mastery.get(id);
+    st.ok++;
+    if (!state.usedHint && ms < st.bestMs) st.bestMs = ms;
+    st.lastMs = ms;
+    mastery.data.xp = (mastery.data.xp || 0) + 5; // +5 XP Route Credit
+    mastery.data.streak = 0; // Flow cools down when the double isn't pinned
+    mastery.save();
+    state.sessionTotal = (state.sessionTotal || 0) + 1;
+    state.sessionLog.push({ ok: false, label: `${formatShotLogEntry(ch)} (${res.outcome === 'bust' ? 'BUST' : 'Left ' + res.remLeft})` });
+    if (state.sessionLog.length > 12) state.sessionLog.shift();
+  }
+  state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+  const strugglingDoubles = state.missedDoubleStreak >= 3;
+  applyFlowEvent({ type: 'wire_miss', severity: res.outcome === 'bust' ? 'bust' : 'outside' }, { silent: true });
+  if (res.outcome === 'bust') {
+    audio.playPubGroan();
+    spawnCallout('💥 BUST! (ROUTE ✓)', { x: 0, y: 0.30, style: 'warn' });
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Oh, busted! Don't look at Trevor, love — he busted forty-two on our anniversary! Shake it off and smash the next visit!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, clipId: 'bev_voice_bust',
+        });
+      }
+    } else {
+      trev.sayDeck('bust', { speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true });
+    }
+  } else {
+    audio.playPubGasp();
+    spawnCallout(`ROUTE ✓ · LEFT ${res.remLeft}`, { x: 0, y: 0.30, style: 'warn' });
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Unlucky, love — your maths route was spot-on, the wire just didn't play fair this visit. Shake it off, next one's yours!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_miss_honest',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
+  }
+  renderChalkboard({
+    header: res.outcome === 'bust' ? 'ROUTE ✓ · BUST!' : 'ROUTE ✓ · MISSED DOUBLE',
+    big: res.outcome === 'bust' ? 'BUST' : `LEFT ${res.remLeft}`,
+    sub: `${routeLabel} logged (+5 XP) · Pin double for Pip!`,
+    lines: [
+      { text: res.label, kind: 'warn' },
+      'Hit Deep Breath [S] on nerves — or toggle Tap Direct for pure maths!',
+    ],
+  });
+  setFeedback(`${routeLabel} ✓ (${res.label}) — Route saved (+5 XP), no Brass Pip until pinned!`, 'warn');
+  updateHudStats();
+  renderProgressSlate();
+  advanceAfter(1550);
+}
+
+// Unified Live Real-Darts Follow-Through for Match-Finish Throw (Dart 2 -> Dart 3 Retry / Live Halve / Odd Leave / Pin / Honest Miss!)
+function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, onPinned }) {
+  if (res.outcome === 'pinned') {
+    const wasStruggling = (state.missedDoubleStreak || 0) >= 3;
+    state.missedDoubleStreak = 0;
+    mastery.data.xp = (mastery.data.xp || 0) + 15;
+    mastery.save();
+    applyFlowEvent({ type: 'throw_hit', quality: 'clutch' });
+    audio.playCrowdRoar(1.15);
+    spawnBurst(dropXY.x, dropXY.y, 'gold');
+    spawnCallout(`🎯 PINNED ${res.landedCode}! +15 XP`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'gold' });
+    onPinned();
+    if (wasStruggling && mastery.data.metBev) {
+      trev.say("Yes! Look at that — cool as a cucumber! See, Trevor? Calm and steady — not waving your arms about like a man directing traffic at Heathrow!", {
+        speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_breath_pin',
+      });
+    }
+    return;
+  }
+
+  if (res.outcome === 'outside_retry') {
+    state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+    const strugglingDoubles = state.missedDoubleStreak >= 3;
+    applyFlowEvent({ type: 'wire_miss', severity: 'outside' }, { silent: true });
+    ch.recoveryMode = 'live_double';
+    audio.playPubGasp();
+    spawnCallout(`😱 WIRED ${res.nextTarget} · DART 3 LEFT!`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'warn' });
+    elPromptSub.textContent = 'Dart 3 · Wire Retry (1 Dart Left)';
+    elPromptTask.textContent = `Wired ${res.nextTarget} (${res.remLeft} left) — 1 dart in hand! Click ${res.nextTarget} to try again!`;
+    renderChalkboard({
+      header: 'DART 3 · WIRE RETRY',
+      big: res.remLeft,
+      sub: `Missed outside (${res.landedCode}) · 1 dart left!`,
+      lines: [
+        `Still on ${res.nextTarget} (${res.remLeft})!`,
+        'Practice Pace — calm release on Dart 3!',
+      ],
+    });
+    setFeedback(`Right on the wire! 1 dart still in hand — click ${res.nextTarget} to go again!`, 'warn');
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Straight glass, steady hand — go again!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
+    updateHudStats();
+    return;
+  }
+
+  if (res.outcome === 'live_halve') {
+    state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+    const strugglingDoubles = state.missedDoubleStreak >= 3;
+    applyFlowEvent({ type: 'wire_miss', severity: 'outside' }, { silent: true });
+    state.remainingScore = res.remLeft;
+    ch.recoveryMode = 'live_double';
+    ch.usedFdi = false;
+    clearGroup(overlayGroup);
+    audio.playPubGasp();
+    spawnCallout(`INSIDE ${res.landedCode} → ${res.remLeft} LEFT!`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'warn' });
+    elPromptSub.textContent = 'Dart 3 · Live Halve Recovery';
+    elScoreBig.textContent = String(res.remLeft);
+    elPromptTask.textContent = `Dropped into ${res.landedCode} → ${res.remLeft} left! Click ${res.nextTarget} to save the checkout!`;
+    renderChalkboard({
+      header: 'DART 3 · HALVE IT!',
+      big: res.remLeft,
+      sub: `Dropped inside (${res.landedCode}) · 1 dart left`,
+      lines: [
+        `Live halve: ${res.remLeft} = ${res.nextTarget}!`,
+        `Click ${res.nextTarget} & pin Dart 3!`,
+      ],
+    });
+    setFeedback(`Dropped inside into ${res.landedCode}! Halve cleanly to ${res.nextTarget} (${res.remLeft}) with Dart 3!`, 'warn');
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Dropped inside, no drama at all, sweetheart! Half it cleanly — you've still got your third dart in hand to pin the new double!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_inside_halve',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
+    updateHudStats();
+    return;
+  }
+
+  if (res.outcome === 'odd_setup') {
+    state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+    const strugglingDoubles = state.missedDoubleStreak >= 3;
+    applyFlowEvent({ type: 'wire_miss', severity: 'outside' }, { silent: true });
+    state.remainingScore = res.remLeft;
+    ch.recoveryMode = 'odd_setup';
+    ch.usedFdi = false;
+    clearGroup(overlayGroup);
+    audio.playPubGasp();
+    spawnCallout(`ODD LEAVE (${res.remLeft}) · SAVE DOUBLE!`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'warn' });
+    elPromptSub.textContent = 'Dart 3 · Save the Leave';
+    elScoreBig.textContent = String(res.remLeft);
+    elPromptTask.textContent = `Dropped into ${res.landedCode} (${res.remLeft} odd)! Click an odd single to leave a clean double!`;
+    renderChalkboard({
+      header: 'DART 3 · SAVE LEAVE',
+      big: res.remLeft,
+      sub: `Dropped into ${res.landedCode} (odd) · 1 dart left`,
+      lines: [
+        'Odd score — can\'t finish in 1 dart!',
+        'Click any odd single to leave a fat even double!',
+      ],
+    });
+    setFeedback(`Dropped into ${res.landedCode} (${res.remLeft} odd) — tap an odd single with Dart 3 to save a double!`, 'warn');
+    if (strugglingDoubles) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Ooh, dropped inside to an odd number — no panic, love! Tap an odd single with your last dart to leave a lovely fat double for when you come back!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_odd_leave',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
+    updateHudStats();
+    return;
+  }
+
+  // Final dart missed OR Bust -> Honest outcome (NEVER fake "GAME SHOT!")
+  completeMissedFinish(ch, res, routeLabel);
+}
+
+/* ---------- Player & Ghost Interaction Handlers ---------- */
+function celebrate3DartVisit(visitTotal, darts) {
+  if (state.ghostMode) return;
+  const isNewPB = mastery.recordVisitScore(visitTotal);
+  if (visitTotal === 180) {
+    audio.playCrowdRoar(1.45);
+    spawnBurst(0, 1.0, 'gold');
+    spawnCallout('ONE HUNDRED & EIGHTY!!', { center: true, style: 'big' });
+    trev.say(TREV_PINT_LINE, { mood: 'pint', holdMs: 9500, forceOpen: true, speak: true, clipId: 'pint_classic' });
+  } else if (visitTotal >= 140) {
+    audio.playCrowdRoar(1.2);
+    spawnBurst(0, 0.7, 'gold');
+    spawnCallout(`TON FORTY+! (${visitTotal})`, { center: true, style: 'big' });
+    trev.sayDeck('tonbig', { mood: 'cheer', holdMs: 2600, speak: true });
+  } else if (visitTotal >= 100) {
+    audio.playCrowdRoar(0.95);
+    spawnCallout(`TON! (${visitTotal})`, { center: true, style: 'big' });
+    if (isNewPB) trev.sayDeck('tonbig', { mood: 'toast', holdMs: 2600, speak: true });
+  } else if (visitTotal === 26) {
+    audio.playPubGroan();
+    spawnCallout('26 · BREAKFAST!', { center: true, style: 'warn' });
+    trev.sayDeck('breakfast', { mood: 'wince', holdMs: 2600, speak: true });
+  } else if (isNewPB) {
+    spawnCallout(`NEW BEST: ${visitTotal}!`, { x: 0, y: 0.45, style: 'gold' });
+  }
+}
+
+function commit301Dart(aimedBed, landedBed, pt, zone = null) {
+  const ch = state.challenge;
+  if (!ch || ch.kind !== 'countdown301' || ch.phase !== 'throw') return;
+  const clamped301 = clamp301Dart(ch.startScore, ch.visitTotal, landedBed, pt);
+  const landed = clamped301.landed;
+  const dartPt = clamped301.pt;
+  const pulled = landed.code !== aimedBed.code;
+  const sweetHit = zone === 'green' && (landed.ring === 'T' || landed.ring === 'BULL' || landed.ring === 'D');
+  const ringHex = sweetHit ? 0x7ae09f : (zone === 'red' && pulled) ? 0xf0685e : null;
+  const ringScale = sweetHit ? 3.5 : 2.3;
+  throwDartTo(dartPt.x, dartPt.y, {
+    kind: landed.ring, accent: 0x8f231e, ringHex, ringScale,
+    onLand: !state.ghostMode ? () => {
+      if (sweetHit) {
+        audio.playSweetSpot();
+        spawnCallout(landed.code === 'BULL' ? 'BULLSEYE! +50' : `DEAD ON! +${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'gold' });
+      } else if (zone === 'red' && pulled) {
+        spawnCallout(`WIRE PULL! ${landed.code}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
+      } else {
+        spawnCallout(`+${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.14, style: 'ok' });
+      }
+    } : null,
+  });
+  ch.darts.push(landed.code);
+  ch.dartCoords.push({ code: landed.code, x: dartPt.x, y: dartPt.y });
+  ch.visitTotal += landed.value;
+  state.dartsLeft = Math.max(0, 3 - ch.darts.length);
+  if (!state.ghostMode) {
+    if (sweetHit) applyFlowEvent({ type: 'throw_hit', quality: 'clean' }, { silent: true });
+    else if (zone === 'red' && pulled) applyFlowEvent({ type: 'wire_miss', severity: 'stray' }, { silent: true });
+  }
+  const liveAfter = ch.startScore - ch.visitTotal;
+  updateHudStats();
+
+  const zoneTag = zone === 'green' ? 'DEAD ON! ' : zone === 'amber' ? 'SLIPPED OFF WIRE! ' : zone === 'red' ? 'PULLED NEIGHBOUR! ' : '';
+  const driftNote = pulled
+    ? `${zoneTag}Aimed ${aimedBed.code} -> landed ${bedPretty(landed.code)}`
+    : `${zoneTag}Nailed ${bedPretty(landed.code)}!`;
+
+  // Level 4 Bogey Watch (Dart 2 -> Dart 3 Teen Cover grading!)
+  if (ch.darts.length === 3 && ch.bogeyWatchRem && !state.ghostMode) {
+    if (BOGEY_NUMBERS.has(liveAfter)) {
+      spawnCallout(`BOGEY TRAP (${liveAfter})!`, { x: 0, y: 0.32, style: 'warn' });
+      trev.say(`Ooh, left bogey ${liveAfter}! Needed Teen Cover S${ch.bogeyWatchRem - 170} from ${ch.bogeyWatchRem} to leave 170!`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'trev_bogey_hit_warn' });
+    } else if (liveAfter >= 100 && liveAfter <= 170) {
+      mastery.data.xp = (mastery.data.xp || 0) + 20;
+      mastery.save();
+      audio.playSweetSpot();
+      spawnCallout('TEEN COVER ✓ +20 XP', { x: 0, y: 0.38, style: 'gold' });
+      trev.say(`Textbook Teen Cover, sunshine! Left a clean ${liveAfter} — no bogey in sight!`, { mood: 'cheer', holdMs: 2200, speak: true, clipId: 'trev_bogey_hit_good' });
+    }
+    setMethodBadge(null);
+  }
+
+  draw301Slate({
+    startOverride: ch.startScore,
+    pending: { scored: '…', rem: '…' },
+    footer: ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + '),
+    footer2: state.dartsLeft ? `${state.dartsLeft} dart(s) left` : 'Step 1: Chalk your visit!',
+  });
+  setFeedback(driftNote, !pulled ? 'ok' : zone === 'red' ? 'warn' : 'cue');
+
+  if (!state.ghostMode && ch.darts.length === 2 && ch.darts[0] === 'T20' && ch.darts[1] === 'T20') {
+    audio.playHeartbeat();
+    spawnCallout('120! ONE MORE FOR 180!!', { center: true, style: 'gold' });
+    trev.sayDeck('two_t20', { mood: 'toast', holdMs: 2800, forceOpen: true, speak: true });
+  } else if (!state.ghostMode && zone === 'red' && pulled && landed.sector !== aimedBed.sector) {
+    trev.sayDeck('wire_pull', { mood: 'wince', holdMs: 2000, speak: true });
+  } else if (state.dartsLeft === 1 && liveAfter >= 179 && liveAfter <= 189) {
+    ch.bogeyWatchRem = liveAfter;
+    setMethodBadge(`BOGEY WATCH (${liveAfter}) · Teen Cover S${liveAfter - 170}!`, 'fdi-80');
+    trev.say(`Oi, Bogey Watch on ${liveAfter}! Throw Teen Cover S${liveAfter - 170} so yer don't leave a bogey!`, { mood: 'toast', holdMs: 2400, speak: true, clipId: 'trev_bogey_watch_cue' });
+  }
+
+  if (ch.darts.length >= 3) {
+    elRelockPill.classList.remove('visible');
+    celebrate3DartVisit(ch.visitTotal, ch.darts);
+    ch.expectedRem = ch.startScore - ch.visitTotal;
+    const dartList = ch.darts.join(' + ');
+    state.busy = true;
+    state.advanceTimerId = setTimeout(() => {
+      state.advanceTimerId = null;
+      state.busy = false;
+      ch.phase = 'chalk_visit';
+      ch.snappedPair = false;
+      ch.hopped = false;
+      ch.usedMethodAssist = false;
+      ch.chalkChainBonusMs = 0;
+      state.hintShown = false;
+      state.challengeStartMs = performance.now();
+      state.bellChimed = false;
+      setMethodBadge('Method: Group 2 Known Darts + 3rd', 'fdi-60');
+      elPromptSub.textContent = `${state.inTrial ? 'Pub Trial' : 'Level 4'} · Step 1: Chalk Visit`;
+      elPromptTask.textContent = `Darts: ${dartList} — add them & press CALL!`;
+      showNumpad(true);
+      draw301Slate({
+        startOverride: ch.startScore,
+        pending: { scored: '?', rem: '…' },
+        footer: `DARTS: ${dartList}`,
+        footer2: 'Step 1: Add your 3 darts & CALL!',
+      });
+    }, 480);
+  }
+}
+
+function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
+  const ch = state.challenge;
+  if (!ch || ch.kind !== 'match501' || ch.phase !== 'throw') return;
+  const m = state.match501;
+  const rv = currentRival();
+  const remBefore = ch.liveRem;
+  const isCheckoutZone = remBefore <= 189;
+  const audit = isCheckoutZone ? audit501Decision(remBefore, state.dartsLeft, aimedBed, m.rivalScore, rv.name, state.favDouble) : null;
+
+  if (tac.biasUsed && !state.ghostMode && !ch.awardedBiasXp) {
+    ch.awardedBiasXp = true;
+    mastery.data.xp = (mastery.data.xp || 0) + 10;
+    mastery.save();
+    spawnCallout(`${tac.biasTag || 'SAFE WIRE'} ✓ +10`, { x: pt.x, y: pt.y + 0.34, style: 'gold' });
+  }
+  if (tac.cleanCover && landedBed.sector === 19 && !state.ghostMode && !ch.awardedCoverXp) {
+    ch.awardedCoverXp = true;
+    mastery.data.xp = (mastery.data.xp || 0) + 10;
+    mastery.save();
+    spawnCallout('CLEAN T19 COVER ✓ +10', { x: pt.x, y: pt.y + 0.34, style: 'gold' });
+  }
+
+  if (audit) {
+    m.auditTotal++;
+    if (audit.grade === 'great') m.auditGood++;
+    else {
+      m.auditNotes.push(audit.msg);
+      if (!m.worstSlip || audit.grade === 'bad') {
+        m.worstSlip = {
+          score: remBefore,
+          aimed: aimedBed.code,
+          tag: audit.tag || '',
+          msg: audit.msg,
+          demoId: pickPintReportDemoId(remBefore, audit.tag),
+        };
+      }
+    }
+  }
+
+  let landed = landedBed;
+  let dartPt = pt;
+  if (!zone && isCheckoutZone && audit && audit.trapDrift && Math.random() < 0.72) {
+    const dc = audit.trapDrift;
+    landed = { code: dc, ring: dc === 'BULL' ? 'BULL' : dc === '25' ? '25' : dc[0], value: bedValue(dc), sector: parseInt(dc.slice(1), 10) || 25 };
+    dartPt = bedToXY(dc, { jitter: 0.06 });
+  }
+
+  const res501 = resolve501Dart(remBefore, ch.startScore, landed);
+  const newRem = res501.rawRem;
+  m.dartsThrown++;
+  const isWin = res501.isWin;
+  const isBust = res501.isBust;
+  const wasMatchDoubleAttempt = !state.ghostMode && (
+    (remBefore === 50 && aimedBed.code === 'BULL') ||
+    (remBefore >= 2 && remBefore <= 40 && remBefore % 2 === 0 && aimedBed.ring === 'D' && aimedBed.value === remBefore)
+  );
+  if (wasMatchDoubleAttempt) m.doubleAttempts = (m.doubleAttempts || 0) + 1;
+  if (isWin) m.doubleHits = (m.doubleHits || 0) + 1;
+  triggerHaptic(isWin ? [25, 35, 45] : isBust ? [18, 28, 12] : 12);
+
+  if (isBust) {
+    elRelockPill.classList.remove('visible');
+    ch.noPeekFdi = null;
+    state.bevMatchVisitActive = false;
+    applyFlowEvent({ type: 'wire_miss', severity: 'bust' }, { silent: true });
+    if (wasMatchDoubleAttempt) {
+      state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+      audio.playPubGasp();
+    } else {
+      audio.playPubGroan();
+    }
+    throwDartTo(dartPt.x, dartPt.y, { kind: landed.ring === 'MISS' ? 'S' : landed.ring, wireTink: true });
+    spawnCallout(wasMatchDoubleAttempt ? '😱 OOOOOH! BUSTED DOUBLE!' : 'BUST!!', { center: true, style: 'warn' });
+    state.dartsLeft = 0;
+    m.playerRows = m.playerRows || [{ scored: null, rem: 501 }];
+    m.playerRows.push({ scored: 'BUST', rem: ch.startScore });
+    setFeedback(`BUST! ${bedPretty(landed.code)} on ${remBefore} — score stays ${ch.startScore}!`, 'warn');
+    if (wasMatchDoubleAttempt && state.missedDoubleStreak >= 3) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        trev.say("Oh, busted! Don't look at Trevor, love — he busted forty-two on our anniversary! Shake it off and smash the next visit!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, clipId: 'bev_voice_bust',
+        });
+      }
+    } else if (wasMatchDoubleAttempt) {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    } else if (mastery.data.metBev && Math.random() < 0.35) {
+      trev.sayExchange([
+        { who: 'bev', mood: 'wince', holdMs: 3200, clipId: 'bev_voice_bust', txt: "Oh, busted! Don't look at Trevor, love — he busted 42 on our anniversary! Shake it off and smash the next visit!" },
+        { who: 'trev', mood: 'wince', holdMs: 2400, clipId: 'trev_reply_bev', txt: "Oi, watch it Bev! That 42 bust on our anniversary was a dodgy dart flight and you know it!" },
+      ]);
+    } else {
+      trev.sayDeck('bust', { mood: 'wince', holdMs: 2400, speak: true });
+    }
+    draw501Slate({
+      footer: `BUST! ${landed.code} on ${remBefore}`,
+      footer2: `Reverts to ${ch.startScore} · ${rv.short}'s throw`,
+    });
+    state.busy = true;
+    state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; runBigDaveTurn(); }, 1250);
+    return;
+  }
+
+  const pulled = landed.code !== aimedBed.code;
+  const sweetHit = zone === 'green' && (landed.ring === 'T' || landed.ring === 'BULL' || landed.ring === 'D');
+  const ringHex = isWin ? 0xffe494 : sweetHit ? 0x7ae09f : (zone === 'red' && pulled) ? 0xf0685e : null;
+  const ringScale = isWin ? 4.6 : sweetHit ? 3.5 : 2.3;
+  throwDartTo(dartPt.x, dartPt.y, {
+    kind: landed.ring === 'MISS' ? 'S' : landed.ring, accent: 0x8f231e, ringHex, ringScale,
+    onLand: (!state.ghostMode && !isWin) ? () => {
+      if (sweetHit) {
+        audio.playSweetSpot();
+        spawnCallout(landed.code === 'BULL' ? 'BULLSEYE! +50' : `DEAD ON! +${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'gold' });
+      } else if (landed.code === 'MISS') {
+        spawnCallout('OUTSIDE WIRE · 0', { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
+      } else if (zone === 'red' && pulled) {
+        spawnCallout(`WIRE PULL! ${landed.code}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
+      } else {
+        spawnCallout(`+${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.14, style: 'ok' });
+      }
+    } : null,
+  });
+  ch.darts.push(landed.code);
+  ch.dartCoords.push({ code: landed.code, x: dartPt.x, y: dartPt.y });
+  ch.visitTotal += landed.value;
+  ch.liveRem = newRem;
+  state.remainingScore = newRem;
+  state.dartsLeft = Math.max(0, 3 - ch.darts.length);
+
+  if (isWin) {
+    state.missedDoubleStreak = 0;
+    state.bevMatchVisitActive = false;
+    applyFlowEvent({ type: 'throw_hit', quality: 'clutch' }, { silent: true });
+    elRelockPill.classList.remove('visible');
+    if (ch.noPeekFdi && landed.code === ch.noPeekFdi.dbl && !state.ghostMode) {
+      mastery.data.xp = (mastery.data.xp || 0) + 25;
+      mastery.save();
+      spawnCallout(`RULE OF ${ch.noPeekFdi.sum} ✓ +25 XP`, { x: 0, y: 0.48, style: 'gold' });
+    }
+    ch.noPeekFdi = null;
+    m.totalScored += ch.visitTotal;
+    m.playerScore = 0;
+    m.playerRows = m.playerRows || [{ scored: null, rem: 501 }];
+    m.playerRows.push({ scored: ch.visitTotal, rem: 0 });
+    updateHudStats();
+    finish501Leg(true);
+    return;
+  }
+
+  // Proportional Flow updates on non-winning 501 darts (sweet hits charge, wire clips / strays drain proportionally!)
+  if (!state.ghostMode) {
+    if (wasMatchDoubleAttempt || landed.code === 'MISS') {
+      applyFlowEvent({ type: 'wire_miss', severity: 'outside' }, { silent: true });
+    } else if (sweetHit) {
+      applyFlowEvent({ type: 'throw_hit', quality: 'clean' }, { silent: true });
+    } else if (zone === 'red' && pulled) {
+      applyFlowEvent({ type: 'wire_miss', severity: 'stray' }, { silent: true });
+    }
+  }
+
+  // Match-Dart Wire Agony: missed a winning double without busting (outside wire or inside single)!
+  if (wasMatchDoubleAttempt) {
+    state.missedDoubleStreak = Math.min(6, (state.missedDoubleStreak || 0) + 1);
+    audio.playPubGasp();
+    spawnCallout(landed.code === 'MISS' ? '😱 OOOOOH! OUTSIDE WIRE!' : `😱 OOOOOH! INSIDE ${landed.code}!`, { x: dartPt.x, y: dartPt.y + 0.24, style: 'warn' });
+    const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
+    if (state.missedDoubleStreak >= 3) {
+      if (!mastery.data.bevFinishingIntroDone) {
+        trev.triggerBevFinishingHandover();
+      } else {
+        trev.unlockCast('bev');
+        const bevTxt = (bankedBevs > 0 && !state.bevMatchVisitActive)
+          ? `Right on the wire, love — you've missed ${state.missedDoubleStreak} doubles on the trot, and you've got ${bankedBevs} Bev in the Bank! Hit Call Bev [V] on your next dart and I'll steady your arm!`
+          : "Right on the wire, love — don't snatch at it! Hit Deep Breath, straight glass, steady hand — go again!";
+        trev.say(bevTxt, {
+          speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
+        });
+      }
+    } else {
+      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+        speaker: 'trev', mood: 'wince', holdMs: 2600, speak: true, clipId: 'nerve_wire_gasp',
+      });
+    }
+  }
+
+  // Clear prior No-Peek lock if player threw at double and missed without busting
+  if (ch.noPeekFdi) ch.noPeekFdi = null;
+
+  // Check if player just hit a 25/30/35 FDI treble on 61-90 with >=1 dart left -> activate live NO-PEEK FDI!
+  const fdiHit = state.dartsLeft >= 1 ? getFdiRule(remBefore) : null;
+  const triggeredNoPeek = !!(fdiHit && landed.code === fdiHit.treble && newRem === bedValue(fdiHit.dbl));
+  if (triggeredNoPeek) {
+    ch.noPeekFdi = fdiHit;
+  }
+
+  // Universal Live Slip-Recovery Check (<=170 Treble/Bull -> Big Single, Neighbor Single, Neighbor Treble, or 25!)
+  const slip = (!state.ghostMode && state.liveSlipChecks && !triggeredNoPeek && state.dartsLeft >= 1)
+    ? slipRecoveryInfo(remBefore, aimedBed, landed, state.dartsLeft)
+    : null;
+
+  if (audit) {
+    const landTag = pulled ? ` (landed ${landed.code})` : '';
+    setFeedback(`[${audit.tag}] ${audit.msg}${landTag}`, audit.grade === 'great' ? 'ok' : 'warn');
+    if (audit.grade === 'bad') {
+      trev.say(`Oi, Board Management check! ${audit.msg}`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'trev_audit_warn' });
+    } else if (audit.grade === 'great' && !state.ghostMode) {
+      if (audit.tag === 'BOGEY COVER' || audit.tag === '1-DART SWITCH' || audit.tag === 'FDI BRIDGE' || audit.tag === 'RIVAL PRESSURE' || audit.tag === 'SPLASH DODGE') {
+        mastery.data.xp = (mastery.data.xp || 0) + 15;
+        mastery.save();
+        spawnCallout(`${audit.tag} ✓ +15 XP`, { x: 0, y: 0.42, style: 'gold' });
+        trev.say(`Lovely jubbly — proper match brain! ${audit.msg}`, { mood: 'cheer', holdMs: 2000, speak: true, clipId: 'trev_audit_good' });
+      }
+    }
+  } else {
+    const zoneTag = zone === 'green' ? 'DEAD ON! ' : zone === 'red' ? 'WIRE PULL! ' : '';
+    const driftNote = pulled
+      ? `${zoneTag}Aimed ${aimedBed.code} -> ${bedPretty(landed.code)}`
+      : `${zoneTag}${bedPretty(landed.code)}`;
+    setFeedback(`${driftNote} · ${state.dartsLeft} dart(s) left`, !pulled ? 'ok' : zone === 'red' ? 'warn' : 'cue');
+    if (!state.ghostMode && ch.darts.length === 2 && ch.darts[0] === 'T20' && ch.darts[1] === 'T20') {
+      audio.playHeartbeat();
+      spawnCallout('120! ONE MORE FOR 180!!', { center: true, style: 'gold' });
+      trev.sayDeck('two_t20', { mood: 'toast', holdMs: 2800, forceOpen: true, speak: true });
+    } else if (!state.ghostMode && newRem === 2 && remBefore > 2) {
+      spawnCallout('MADHOUSE (D1)!', { x: 0, y: 0.36, style: 'warn' });
+      trev.sayDeck('madhouse', { mood: 'wince', holdMs: 2600, speak: true });
+    } else if (!state.ghostMode && zone === 'red' && pulled) {
+      trev.sayDeck(landed.code === 'MISS' ? 'wire_miss' : 'wire_pull', { mood: 'wince', holdMs: 2000, speak: true });
+    }
+  }
+
+  if (triggeredNoPeek) {
+    // Hold displayed score at remBefore & circle the opening treble number on the outer ring (No Peek!)
+    elScoreBig.textContent = String(remBefore);
+    setBridgeBadge(fdiHit, 'NO PEEK!');
+    elPromptTask.textContent = `${fdiHit.treble} hits! Solve ${fdiHit.tNum} + D(?) = ${fdiHit.sum} — hit the double!`;
+    showBoardOverlays(buildFdiNumberOverlays(fdiHit, { showT: true, showD: false, link: false }));
+    if (!state.ghostMode) spawnCallout(`NO PEEK · RULE OF ${fdiHit.sum}!`, { x: 0, y: 0.36, style: 'gold' });
+    draw501Slate({
+      pendingLeft: { scored: '…', rem: '…' },
+      footer: `${fdiHit.treble} HIT · NO PEEK!`,
+      footer2: `Solve ${fdiHit.tNum} + D(?) = ${fdiHit.sum}!`,
+    });
+    updateHudStats();
+    return;
+  }
+
+  if (slip) {
+    elRelockPill.classList.remove('visible');
+    ch.phase = 'miss_check';
+    ch.slipInfo = slip;
+    ch.missExpected = slip.newRem;
+    ch.missPromptFrom = remBefore;
+    ch.missSingle = landed.code;
+    ch.usedMethodAssist = false;
+    ch.hopped = false;
+    state.numInput = '';
+    renderNumpadDisplay();
+    state.challengeStartMs = performance.now();
+    state.bellChimed = false;
+    setMethodBadge(slip.badge, slip.kind === 'neighbor_treble' ? 'fdi-80' : 'fdi-70');
+    elPromptSub.textContent = `Level 9 · ${slip.headline}`;
+    elScoreBig.textContent = `${remBefore} - ${landed.code}`;
+    elPromptTask.textContent = `${aimedBed.code} slipped into ${bedPretty(landed.code)}! Call what's left for Dart ${ch.darts.length + 1}!`;
+    showNumpad(true);
+    draw501Slate({
+      pendingLeft: { scored: landed.value, rem: '?' },
+      footer: `${slip.headline}: ${remBefore} - ${landed.value} = ?`,
+      footer2: slip.badge,
+    });
+    setFeedback(`${slip.headline}! ${slip.badge} — fast call grants IN FLOW for Dart ${ch.darts.length + 1}!`, 'cue');
+    trev.say(slip.kind === 'neighbor_treble'
+      ? `Blimey, stray ${landed.code} (${landed.value}) instead of ${aimedBed.code}! Stay sharp — call what's left to calm the throwing arm!`
+      : `Sod's Law, mate — ${aimedBed.code} slipped into ${landed.code}! Call what's left quick to keep your rhythm!`,
+      { mood: 'toast', holdMs: 2400, speak: true, clipId: slip.kind === 'neighbor_treble' ? 'slip_stray_treble' : 'slip_big_single' });
+    updateHudStats();
+    return;
+  }
+
+  if (newRem <= 189) {
+    elScoreBig.textContent = String(newRem);
+    setBridgeBadge(newRem <= 90 ? getFdiRule(newRem) : null);
+  }
+  draw501Slate({
+    pendingLeft: { scored: '…', rem: '…' },
+    footer: ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + '),
+    footer2: audit ? `${audit.tag}: ${audit.grade === 'great' ? 'Smart ✓' : 'Check!'}` : `${state.dartsLeft} dart(s) left`,
+  });
+  updateHudStats();
+
+  if (ch.darts.length >= 3) {
+    elRelockPill.classList.remove('visible');
+    celebrate3DartVisit(ch.visitTotal, ch.darts);
+    ch.expectedRem = ch.startScore - ch.visitTotal;
+    const dartList = ch.darts.join(' + ');
+    state.busy = true;
+    state.advanceTimerId = setTimeout(() => {
+      state.advanceTimerId = null;
+      state.busy = false;
+      ch.phase = 'chalk_visit';
+      ch.snappedPair = false;
+      ch.hopped = false;
+      ch.usedMethodAssist = false;
+      ch.chalkChainBonusMs = 0;
+      state.hintShown = false;
+      state.challengeStartMs = performance.now();
+      state.bellChimed = false;
+      setMethodBadge('Method: Group 2 Known Darts + 3rd', 'fdi-60');
+      elScoreBig.textContent = String(ch.startScore);
+      elPromptSub.textContent = `Level 9 · Chalk Visit #${m.visitNum}`;
+      elPromptTask.textContent = `Darts: ${dartList} — add them & press CALL!`;
+      showNumpad(true);
+      draw501Slate({
+        pendingLeft: { scored: '?', rem: '…' },
+        footer: `DARTS: ${dartList}`,
+        footer2: 'Step 1: Add your 3 darts & CALL!',
+      });
+    }, 520);
+  }
+}
+
+function commitSectorComboDart(landedBed, pt, zone = null) {
+  const ch = state.challenge;
+  if (!ch || ch.kind !== 'sector_combo' || ch.phase !== 'throw') return;
+  const code = landedBed ? landedBed.code : 'MISS';
+  const ring = landedBed ? landedBed.ring : 'MISS';
+  ch.darts.push(code);
+  ch.dartCoords.push({ code, x: pt.x, y: pt.y });
+  state.dartsLeft = Math.max(0, 3 - ch.darts.length);
+  const ringHex = code === 'MISS' ? 0xf0685e : zone === 'green' ? 0x7ae09f : zone === 'red' ? 0xf0a152 : 0xf3cc7d;
+  throwDartTo(pt.x, pt.y, { kind: ring, wireTink: code === 'MISS', ringHex, accent: ch.darts.length === 3 ? 0x2b4a69 : 0x8f231e });
+  if (!state.ghostMode) {
+    spawnCallout(code === 'MISS' ? 'MISS (0)' : code, { x: pt.x, y: pt.y + 0.18, style: code === 'MISS' ? 'warn' : zone === 'green' ? 'gold' : 'ok' });
+  }
+  const left = 3 - ch.darts.length;
+  const isSw = Boolean(ch.isSwitch && ch.route);
+  if (left > 0) {
+    if (isSw) {
+      const nextIdx = ch.darts.length;
+      const nextSec = ch.route[nextIdx] ?? ch.targetSector;
+      ch.targetSector = nextSec;
+      ch.spreadMap = getSectorSpreadMap(nextSec);
+      const numRings = ch.route.map((s, i) => ({
+        sector: s,
+        color: i === nextIdx ? 0xffd76a : 0xcfa95c,
+        opacity: i === nextIdx ? 0.96 : (i > nextIdx ? 0.36 : 0.22),
+        pulse: i === nextIdx,
+      }));
+      showBoardOverlays({
+        numberRings: numRings,
+        highlights: [{ code: 'T' + nextSec, color: 0xf3cc7d, opacity: 0.40, pulse: true }],
+      });
+      elScoreBig.textContent = `T${nextSec}`;
+      elPromptTask.textContent = `Landed ${bedPretty(code)} — now switch to Target ${nextSec} (Dart ${nextIdx + 1}/3)!`;
+      setFeedback(`Dart ${ch.darts.length}/3 landed ${bedPretty(code)} — switch to Target ${nextSec} (press [Space] or click T${nextSec})!`, code === 'MISS' ? 'warn' : 'cue');
+      renderChalkboard({
+        header: `SWITCH · ${ch.routeLabel}`,
+        big: `NEXT: T${nextSec}`,
+        sub: `Landed: ${ch.darts.join(' · ')}`,
+        lines: [
+          `Dart ${nextIdx + 1}/3 -> Switch to Target ${nextSec}!`,
+          `${left} dart${left > 1 ? 's' : ''} left in hand`,
+          'Running total stays hidden — count all 3 at the end!',
+        ],
+        footer: `Press [Space] to lock T${nextSec}!`,
+      });
+    } else {
+      const m = ch.spreadMap || getSectorSpreadMap(ch.targetSector);
+      elPromptTask.textContent = `Landed ${bedPretty(code)} — ${left} dart${left > 1 ? 's' : ''} left at Target ${ch.targetSector}!`;
+      setFeedback(`Dart ${ch.darts.length}/3 landed ${bedPretty(code)} — throw ${left} more, then add the 3-dart total!`, code === 'MISS' ? 'warn' : 'cue');
+      renderChalkboard({
+        header: `TARGET ${ch.targetSector} · YOUR THROW`,
+        big: `DART ${ch.darts.length}/3`,
+        sub: `Landed: ${ch.darts.join(' · ')}`,
+        lines: [
+          `${left} dart${left > 1 ? 's' : ''} still in hand!`,
+          `Wire ±1: ${m.adj.join('/')} · Wild ±2: ${m.wild.join('/')}`,
+          'Running total stays hidden — count all 3 at the end!',
+        ],
+      });
+    }
+    updateHudStats();
+    return;
+  }
+
+  // All 3 darts in the board — switch cleanly to rapid Croupier total calculation!
+  const snap = buildCroupierSnap(ch.darts);
+  ch.total = snap.total;
+  ch.oddIdx = snap.oddIdx;
+  ch.shapeTag = snap.shapeTag;
+  ch.cue = snap.cue;
+  ch.phase = 'call';
+  ch.snappedPair = false;
+  ch.chalkSpeedMs = 9600;
+  state.challengeStartMs = performance.now();
+  state.bellChimed = false;
+  const finalRings = isSw
+    ? ch.route.map((s, i) => ({ sector: s, color: i === 0 ? 0xffd76a : i === 1 ? 0xf3a85b : 0x8cc9f0, opacity: 0.90, pulse: i === 0 }))
+    : [{ sector: ch.targetSector, color: 0xffd76a, opacity: 0.96, pulse: true }];
+  showBoardOverlays({ numberRings: finalRings });
+  elPromptSub.textContent = isSw
+    ? `Level 3 · Switch ${ch.routeLabel} — Call Your 3 Darts!`
+    : `Level 3 · Target ${ch.targetSector} — Call Your 3 Darts!`;
+  elScoreBig.textContent = '???';
+  elPromptTask.textContent = isSw
+    ? `Switch combo (${ch.routeLabel}) landed — CALL your 3-dart total!`
+    : `Your 3 darts landed — CALL the total!`;
+  showNumpad(true);
+  renderChalkboard({
+    header: isSw ? `SWITCH · ${ch.routeLabel}` : `TARGET ${ch.targetSector} · CALL TOTAL`,
+    big: 'ADD 3 DARTS',
+    sub: 'Add the 3 arrows you just threw!',
+    lines: [
+      '1. Watch for Trebles, Doubles, 25/Bull & Miss (0)!',
+      '2. Snap 2 easy darts first (press [Tab] to circle).',
+      '3. Type your 3-dart total below & press CALL!',
+    ],
+    footer: 'Type total below & press CALL',
+  });
+  setFeedback('All 3 darts stuck! Add up your combo & CALL the total!', 'cue');
+  updateHudStats();
+}
+
+function handleBoardClick(bed, rawXY) {
+  if (!bed || state.busy || !state.challenge) return;
+  if (!state.ghostMode && !audio.ctx) {
+    audio.unlock();
+    elSoundPill.textContent = 'Sound: On';
+    elSoundPill.classList.add('on');
+  }
+  const ch = state.challenge;
+  if (ch.kind === 'double_val' || ch.kind === 'treble_val' || ch.kind === 'marking' || ch.kind === 'miss_rule' || ch.missPrompt) {
+    return; // numeric response expected
+  }
+  if ((ch.kind === 'countdown301' || ch.kind === 'match501' || ch.kind === 'sector_combo') && ch.phase !== 'throw') {
+    return; // waiting for chalking numpad entry
+  }
+
+  const fallbackXY = bed.ring === 'NUM' ? sectorNumberXY(bed.sector) : bedToXY(bed.code);
+  const x = rawXY ? rawXY.x : fallbackXY.x;
+  const y = rawXY ? rawXY.y : fallbackXY.y;
+
+  // 0S. Level 3 — Target-Sector Combos "You Throw" Mode (Wide ±1/±2/Double/Miss/Bull scatter!)
+  if (ch.kind === 'sector_combo' && ch.phase === 'throw') {
+    if (state.useAimGauge && !state.ghostMode) {
+      startAimGauge('sector_combo', bed, { x, y });
+      return;
+    }
+    const d = generateSectorComboDart(ch.targetSector);
+    commitSectorComboDart(d, { x: d.x, y: d.y }, d.spread === 'target' ? 'green' : d.spread === 'adj' ? 'amber' : 'red');
+    return;
+  }
+
+  // 0A. Level 4 — 301 / 260 Chalk & Countdown (Skill Aim Gauge or Instant Auto Scatter)
+  if (ch.kind === 'countdown301' && ch.phase === 'throw') {
+    if (state.useAimGauge && !state.ghostMode) {
+      startAimGauge('301', bed, { x, y });
+      return;
+    }
+    const maxAllowed = Math.max(1, ch.startScore - ch.visitTotal - 32);
+    const landed = applyPubScatter(bed, { maxVal: maxAllowed, tight: false });
+    const pt = landed.scattered ? bedToXY(landed.code, { jitter: 0.08 }) : { x, y };
+    commit301Dart(bed, landed, pt, null);
+    return;
+  }
+
+  // 0B. Level 7 — Championship 501 vs. Big Dave (Skill Aim Gauge + Live Board-Management Auditor!)
+  if (ch.kind === 'match501' && ch.phase === 'throw') {
+    if (state.useAimGauge && !state.ghostMode) {
+      startAimGauge('501', bed, { x, y });
+      return;
+    }
+    const isCheckoutZone = ch.liveRem <= 189;
+    const landed = isCheckoutZone ? bed : applyPubScatter(bed, { maxVal: 180, tight: false });
+    const pt = landed.scattered ? bedToXY(landed.code, { jitter: 0.06 }) : { x, y };
+    commit501Dart(bed, landed, pt, null);
+    return;
+  }
+
+  // 0C. Level 0 — Meet the Board (Ring Anatomy, Clock Geography & Odd->Even Double-Out Basics!)
+  if (ch.kind === 'board_basics' && ch.item) {
+    const it = ch.item;
+    let isRight = false;
+    let okMsg = `Spot on! ${it.cue}`;
+    if (it.mode === 'exact') {
+      isRight = (it.accept || [it.target]).includes(bed.code);
+    } else if (it.mode === 'sector') {
+      isRight = (it.acceptSectors || []).includes(bed.sector);
+    } else if (it.mode === 'odd_even') {
+      const rem = it.score - bed.value;
+      if (bed.ring === 'S' && bed.value % 2 === 1 && rem >= 2 && rem <= 40 && rem % 2 === 0) {
+        isRight = true;
+        okMsg = `Class setup! ${bed.code} leaves ${rem} (D${rem / 2}) — ready to finish on a Double!`;
+      }
+    }
+    if (isRight) {
+      throwDartTo(x, y, { kind: bed.ring });
+      state.dartsLeft = 0;
+      completeChallenge(true, okMsg, [{ text: okMsg, kind: 'ok' }]);
+    } else {
+      throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+      if (!state.inTrial) applyChallengeHint(false);
+      const why = it.mode === 'odd_even'
+        ? `${bedPretty(bed.code)} leaves ${it.score - bed.value} — we need an ODD single smaller than ${it.score} to leave an EVEN double! ${it.cue}`
+        : `That's ${bedPretty(bed.code)} — ${it.cue}`;
+      completeChallenge(false, why);
+    }
+    return;
+  }
+
+  // 1. Doubles / Trebles / Halving single-click modes
+  if (ch.kind === 'double_find' || ch.kind === 'treble_find' || ch.kind === 'halving') {
+    if (bed.code === ch.target) {
+      throwDartTo(x, y, { kind: bed.ring });
+      state.dartsLeft = Math.max(0, state.dartsLeft - 1);
+      completeChallenge(true, `Spot on! ${ch.cue}`, [{ text: ch.cue, kind: 'ok' }]);
+    } else {
+      throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+      if (!state.inTrial) applyChallengeHint(false);
+      completeChallenge(false, `That's ${bedPretty(bed.code)} — look for ${ch.cue}`);
+    }
+    return;
+  }
+
+  // 1B. FDI Pair Hunter (Level 5 — Circle the two outer-ring numbers adding to 25 / 30 / 35!)
+  if (ch.kind === 'fdi_pair') {
+    const fdi = ch.fdi || getFdiRule(ch.score);
+    const sec = bed.sector;
+    if (!sec) return;
+    let matched = false;
+    if (!ch.foundT && sec === fdi.tNum) {
+      ch.foundT = true;
+      matched = true;
+    } else if (!ch.foundD && sec === fdi.dNum) {
+      ch.foundD = true;
+      matched = true;
+    }
+
+    if (matched) {
+      const np = sectorNumberXY(sec);
+      if (ch.foundT && ch.foundD) {
+        state.dartsLeft = 0;
+        const ringOv = buildFdiNumberOverlays(fdi, { showT: true, showD: true, link: true });
+        showBoardOverlays({
+          highlights: [
+            { code: fdi.treble, color: 0xffe082, opacity: 0.48 },
+            { code: fdi.dbl, color: 0x7ae09f, opacity: 0.56 },
+          ],
+          ...ringOv,
+        });
+        // Celebratory dual-dart flight straight from the circled pair into T & D!
+        const pT = bedToXY(fdi.treble, { jitter: 0.03 });
+        const pD = bedToXY(fdi.dbl, { jitter: 0.03 });
+        throwDartTo(pT.x, pT.y, { kind: 'T', accent: 0x8f231e, delay: 0.0, ringHex: 0xffe082, ringScale: 2.8 });
+        throwDartTo(pD.x, pD.y, { kind: 'D', accent: 0x2a6b48, delay: 0.16, ringHex: 0x7ae09f, ringScale: 3.4 });
+        audio.playSweetSpot();
+        if (!state.ghostMode) {
+          spawnCallout(`${fdi.tNum} + ${fdi.dNum} = ${fdi.sum} ✓`, { x: np.x * 0.65, y: np.y * 0.65, style: 'gold' });
+        }
+        const sumLine = `${fdi.tNum} + ${fdi.dNum} = ${fdi.sum} ✓ -> ${fdi.treble} ${fdi.dbl}`;
+        completeChallenge(true, `Rule of ${fdi.sum} nailed! ${sumLine}`, [
+          { text: `${fdi.tNum} + ${fdi.dNum} = ${fdi.sum} ✓`, kind: 'ok' },
+          `${fdi.treble} (${fdi.tNum * 3}) + ${fdi.dbl} (${fdi.dNum * 2}) = ${ch.score}`,
+          `Miss single -> ${fdi.miss}`,
+        ]);
+      } else {
+        // First of the two numbers locked in — circle it brightly & prompt for its partner!
+        state.dartsLeft = 1;
+        audio.playBeatLock('green');
+        const ringOv = buildFdiNumberOverlays(fdi, { showT: ch.foundT, showD: ch.foundD, link: false });
+        showBoardOverlays(ringOv);
+        if (!state.ghostMode) {
+          spawnCallout(ch.foundT ? `T${fdi.tNum} LOCKED!` : `D${fdi.dNum} LOCKED!`, { x: np.x * 0.72, y: np.y * 0.72, style: 'gold' });
+        }
+        const eq = ch.foundT ? `${fdi.tNum} + ? = ${fdi.sum}` : `? + ${fdi.dNum} = ${fdi.sum}`;
+        elPromptTask.textContent = ch.foundT
+          ? (fdi.tNum === fdi.dNum
+            ? `${fdi.tNum} locked! Tap ${fdi.tNum} again for All the 15s (15 + 15 = 30)!`
+            : `${fdi.tNum} circled! Now pick its partner on the outer ring (${fdi.tNum} + ? = ${fdi.sum})!`)
+          : `D${fdi.dNum} circled! Now pick the opening treble number (? + ${fdi.dNum} = ${fdi.sum})!`;
+        renderChalkboard({
+          header: `RULE OF ${fdi.sum} · RING HUNT`, big: ch.score, sub: ch.foundT ? `Gold: ${fdi.tNum} (T${fdi.tNum})` : `Emerald: ${fdi.dNum} (D${fdi.dNum})`,
+          lines: [eq, 'Tap its partner number on the outer ring!'],
+        });
+        setFeedback(`Locked ${sec}! Now find its partner: ${eq}`, 'ok');
+        updateHudStats();
+      }
+    } else {
+      // Wrong outer-ring number — flash crimson circle on the clicked number while preserving locked circle!
+      audio.playWireTink(false);
+      const baseOv = buildFdiNumberOverlays(fdi, { showT: ch.foundT, showD: ch.foundD, link: false });
+      baseOv.numberRings.push({ sector: sec, color: 0xf0685e, opacity: 0.92, pulse: true });
+      showBoardOverlays(baseOv);
+      const why = ch.foundT
+        ? `${fdi.tNum} + ${sec} = ${fdi.tNum + sec} — need ${fdi.sum}! (Rule of ${fdi.sum})`
+        : ch.foundD
+          ? `${sec} + ${fdi.dNum} = ${sec + fdi.dNum} — need ${fdi.sum}!`
+          : `${sec} isn't in ${ch.score}'s Rule of ${fdi.sum} pair (T = 10 + last digit)!`;
+      if (!state.inTrial) applyChallengeHint(false);
+      completeChallenge(false, why);
+    }
+    return;
+  }
+
+  // 2. Below-60 Double Smiths (Level 5)
+  if (ch.kind === 'below60') {
+    const it = ch.item;
+    if (state.stepIndex === 0) {
+      if (it.setup.includes(bed.code)) {
+        const aimWarn = it.aimHigh && bed.sub === 'IS';
+        throwDartTo(x, y, { kind: bed.ring });
+        state.remainingScore -= bed.value;
+        state.dartsLeft = Math.max(1, state.dartsLeft - 1);
+        state.stepIndex = 1;
+        clearGroup(overlayGroup);
+        elScoreBig.textContent = String(state.remainingScore);
+        const nextD = 'D' + (state.remainingScore / 2);
+        elPromptTask.textContent = `Leaves ${state.remainingScore} — finish on ${nextD}!`;
+        updateHudStats();
+        const extra = it.wedge ? 'Safe wire wedge! ' : aimWarn ? 'Good bed (tip: aim HIGH above treble!). ' : '';
+        setFeedback(`${extra}${bed.code} leaves ${state.remainingScore} (${nextD})`, 'ok');
+        renderChalkboard({ header: 'BELOW 60', big: state.remainingScore, sub: `Finish on ${nextD}`, lines: [it.cue] });
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        if (!state.inTrial) applyChallengeHint(false);
+        const bustWarn = it.no25Trap && (bed.code === '25' || bed.code === 'BULL')
+          ? `BUST TRAP! NEVER aim 25 on ${it.score} — hitting Bull (50) busts! `
+          : '';
+        completeChallenge(false, `${bustWarn}${bed.code} leaves ${it.score - bed.value}. ${it.cue}`);
+      }
+    } else {
+      if (ch.recoveryMode === 'odd_setup') {
+        const rem = state.remainingScore;
+        const left = rem - bed.value;
+        if (bed.ring === 'S' && bed.value % 2 === 1 && left >= 2 && left <= 40 && left % 2 === 0) {
+          throwDartTo(x, y, { kind: 'S' });
+          state.dartsLeft = 0;
+          const leftD = 'D' + (left / 2);
+          completeChallenge(true, `Leave saved! Route ✓ + ${bed.code} leaves ${leftD} (${left}) for next visit!`, [
+            { text: `ROUTE ✓ · SAVED ${leftD} (${left})`, kind: 'ok' },
+            'Smart Dart-3 pub recovery!',
+          ]);
+        } else {
+          throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+          completeChallenge(false, `${bed.code} leaves ${left} — click an ODD single smaller than ${rem} to leave a clean even double!`);
+        }
+        return;
+      }
+      const targetD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+      if (bed.code === targetD) {
+        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo) {
+          startAimGauge('finish', bed, { x, y }, {
+            onDone: (res, usedBreath, dropXY) => processFinishThrowOutcome(ch, res, usedBreath, dropXY, {
+              routeLabel: `${it.score} Setup`,
+              onPinned: () => completeChallenge(true, `🎯 GAME SHOT! Pinned ${res.landedCode}! ${it.cue}`, [{ text: `PINNED ${res.landedCode}!`, kind: 'ok' }, it.cue]),
+            }),
+          });
+          return;
+        }
+        throwDartTo(x, y, { kind: targetD === 'BULL' ? 'BULL' : 'D' });
+        state.dartsLeft = 0;
+        completeChallenge(true, `Game shot! ${it.cue}`, [{ text: it.cue, kind: 'ok' }]);
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        completeChallenge(false, `Need ${targetD} (${state.remainingScore}) to finish!`);
+      }
+    }
+    return;
+  }
+
+  // 3. The Golden 44 (Level 6 — No Chalkboard Peek on FDI doubles + live 25/30/35 ? equation + Live Dart 3 Recovery + Miss Rule!)
+  if (ch.kind === 'g44') {
+    const it = ch.item;
+    const fdi = getFdiRule(it.score);
+    const tier = state.inTrial ? 3 : state.hintMode === 'always' ? 1 : state.hintMode === 'blind' ? 3 : mastery.tier('G44_' + it.score, ch.speedMs || 3200);
+    const validFirsts = [it.route[0], ...it.alts.map(a => a[0])];
+    if (state.stepIndex === 0) {
+      if (validFirsts.includes(bed.code)) {
+        throwDartTo(x, y, { kind: bed.ring });
+        state.remainingScore -= bed.value;
+        state.dartsLeft = Math.max(1, state.dartsLeft - 1);
+        state.stepIndex = 1;
+        ch.chosenFirst = bed.code;
+        clearGroup(overlayGroup);
+        const usedFdi = fdi && bed.code === fdi.treble;
+        ch.usedFdi = usedFdi;
+        if (usedFdi) {
+          elScoreBig.textContent = String(it.score);
+          setBridgeBadge(fdi);
+          // Always circle the opening treble number on the outer ring as a visual anchor (and its double partner in Guided Tier 1!)
+          showBoardOverlays(buildFdiNumberOverlays(fdi, { showT: true, showD: tier === 1, link: tier === 1 }));
+          const compTip = fdi.comp10 !== undefined ? ` (or 10-${it.score % 10}=${fdi.comp10})` : '';
+          elPromptTask.textContent = tier === 1
+            ? `${bed.code} hits! Solve ${fdi.tNum} + D(?) = ${fdi.sum}`
+            : `${bed.code} hits! Hit the double (Rule of ${fdi.sum} — no peek!)`;
+          renderChalkboard({
+            header: `RULE OF ${fdi.sum}`, big: it.score, sub: `${bed.code} embedded · No peek!`,
+            lines: tier === 1
+              ? [`${fdi.tNum} + D(?) = ${fdi.sum}${compTip}`, 'Tap the double without dividing!']
+              : [`Use ${fdi.decade} Rule of ${fdi.sum} to snap the double!`],
+          });
+          setFeedback(tier === 1
+            ? `${bed.code} hits! Solve ${fdi.tNum} + D(?) = ${fdi.sum}${compTip} (press Cue [H] if stuck)`
+            : `${bed.code} hits! Snap the double using Rule of ${fdi.sum} — no chalkboard peek!`, 'cue');
+        } else {
+          elScoreBig.textContent = String(state.remainingScore);
+          elPromptTask.textContent = `${bed.code} hits! Finish ${state.remainingScore} on the double`;
+          renderChalkboard({ header: 'GOLDEN 44', big: state.remainingScore, sub: `${bed.code} hits!`, lines: ['Finish on the double!'] });
+          setFeedback(`${bed.code} leaves ${state.remainingScore} -> finish on the double!`, 'cue');
+        }
+        updateHudStats();
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        if (!state.inTrial) applyChallengeHint(false);
+        const visLink = GOLDEN_44_VISUAL_LINKS[it.score];
+        completeChallenge(false, `${bed.code} isn't the route on ${it.score}. ${it.cue}${visLink ? ` (${visLink})` : ''}`);
+      }
+    } else if (state.stepIndex === 1) {
+      if (ch.recoveryMode === 'odd_setup') {
+        const rem = state.remainingScore;
+        const left = rem - bed.value;
+        if (bed.ring === 'S' && bed.value % 2 === 1 && left >= 2 && left <= 40 && left % 2 === 0) {
+          throwDartTo(x, y, { kind: 'S' });
+          state.dartsLeft = 0;
+          const leftD = 'D' + (left / 2);
+          completeChallenge(true, `Leave saved! ${it.score} route ✓ + ${bed.code} leaves ${leftD} (${left}) for next visit!`, [
+            { text: `${it.score} ROUTE ✓ · SAVED ${leftD}`, kind: 'ok' },
+            'Smart Dart-3 pub recovery!',
+          ]);
+        } else {
+          throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+          completeChallenge(false, `${bed.code} leaves ${left} — click an ODD single smaller than ${rem} to leave a clean even double!`);
+        }
+        return;
+      }
+      const targetOut = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+      if (bed.code === targetOut) {
+        const finishG44Pinned = (pinnedCode = null) => {
+          state.dartsLeft = 0;
+          const verifyLine = ch.usedFdi && fdi ? `${fdi.treble} + ${fdi.dbl} = ${fdi.sum} ✓` : `${it.score}: ${ch.chosenFirst} + ${pinnedCode || targetOut}`;
+          const throwNote = pinnedCode ? ` · 🎯 Pinned ${pinnedCode}!` : '';
+          const firstIsTreble = ch.chosenFirst === it.route[0] && it.route[0][0] === 'T';
+          if (!state.ghostMode && !state.inTrial && firstIsTreble && state.stage === 'LEVEL_6' && Math.random() < 0.35) {
+            ch.missPrompt = true;
+            ch.missAns = it.miss;
+            ch.chalkSpeedMs = 9500;
+            state.challengeStartMs = performance.now();
+            state.bellChimed = false;
+            const singleName = 'S' + it.route[0].slice(1);
+            elPromptSub.textContent = 'Miss Rule Check';
+            elScoreBig.textContent = `${it.score} - ${singleName}`;
+            elPromptTask.textContent = `Quick! If ${it.route[0]} hits ${singleName}, what's left?`;
+            showNumpad(true);
+            renderChalkboard({ header: 'MISS RULE', big: '?', sub: verifyLine, lines: [`${it.score} hit ${singleName} -> what's left?`] });
+            setFeedback(`${verifyLine}${throwNote}! Quick Miss Rule: hit ${singleName} on ${it.score} -> what's left?`, 'cue');
+          } else {
+            completeChallenge(true, `Game shot ${it.score}! ${verifyLine}${throwNote} · Miss -> ${it.miss}`,
+              [{ text: verifyLine, kind: 'ok' }, `Miss Rule -> ${it.miss}`, it.cue]);
+          }
+        };
+        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo) {
+          startAimGauge('finish', bed, { x, y }, {
+            onDone: (res, usedBreath, dropXY) => processFinishThrowOutcome(ch, res, usedBreath, dropXY, {
+              routeLabel: `Golden 44 (${it.score})`,
+              onPinned: () => finishG44Pinned(res.landedCode),
+            }),
+          });
+        } else {
+          throwDartTo(x, y, { kind: targetOut === 'BULL' ? 'BULL' : 'D' });
+          finishG44Pinned(null);
+        }
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        const fdiTip = ch.usedFdi && fdi ? ` Solve ${fdi.tNum} + D(?) = ${fdi.sum}!` : ` Need ${targetOut} (${state.remainingScore})!`;
+        completeChallenge(false, `Not ${bed.code}!${fdiTip}`);
+      }
+    }
+    return;
+  }
+
+  // 4. Sod's Law (Level 5 — Live Misses, 1-Dart Abandonment & Safety!)
+  if (ch.kind === 'sods') {
+    const it = ch.item;
+    if (state.stepIndex === 0) {
+      if (it.trap && it.trap[bed.code]) {
+        const tr = it.trap[bed.code];
+        const dp = bedToXY(tr.drift);
+        throwDartTo(dp.x, dp.y, { kind: tr.drift[0], wireTink: true });
+        if (!state.inTrial) applyChallengeHint(false);
+        renderChalkboard({ header: 'TRAP TRIGGERED', big: it.score - bedValue(tr.drift), sub: `Drifted into ${tr.drift}!`, lines: [{ text: tr.why, kind: 'warn' }] });
+        completeChallenge(false, tr.why);
+        return;
+      }
+      if (it.valid.includes(bed.code)) {
+        if (it.forceMiss && it.darts >= 2 && (bed.code[0] === 'T' || bed.code[0] === 'D')) {
+          const single = 'S' + bed.code.slice(1);
+          const sp = bedToXY(single);
+          throwDartTo(sp.x, sp.y, { kind: 'S' });
+          state.remainingScore -= bedValue(single);
+          state.dartsLeft = 1;
+          state.stepIndex = 1;
+          elScoreBig.textContent = String(state.remainingScore);
+          elPromptTask.textContent = `Sod's Law! Hit ${single} -> ${state.remainingScore} left (1 dart). Click setup!`;
+          updateHudStats();
+          renderChalkboard({
+            header: "SOD'S LAW MISS", big: state.remainingScore, sub: `${bed.code} dropped to ${single}`,
+            lines: [`1 dart left on ${state.remainingScore}!`, 'Use -20 + add-back & set up a clean double!'],
+          });
+          setFeedback(`Sod's Law! ${bed.code} dropped into ${single} -> ${state.remainingScore} left (1 dart)!`, 'cue');
+          return;
+        }
+        throwDartTo(x, y, { kind: bed.ring });
+        state.dartsLeft = Math.max(0, state.dartsLeft - 1);
+        completeChallenge(true, `Smart oche play! ${it.cue}`, [{ text: it.cue, kind: 'ok' }]);
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        if (!state.inTrial) applyChallengeHint(false);
+        completeChallenge(false, `${bed.code} isn't optimal here. ${it.cue}`);
+      }
+    } else {
+      const rem = state.remainingScore;
+      const leaves = rem - bed.value;
+      const goodDoubles = new Set([40, 36, 32, 28, 24, 20, 16, 12, 8]);
+      if (leaves === 0 && (bed.ring === 'D' || bed.ring === 'BULL')) {
+        throwDartTo(x, y, { kind: bed.ring });
+        completeChallenge(true, `Checkout saved!`, [{ text: `Checked out ${rem}!`, kind: 'ok' }]);
+      } else if (goodDoubles.has(leaves) && (bed.ring === 'S' || bed.ring === 'T')) {
+        throwDartTo(x, y, { kind: bed.ring });
+        completeChallenge(true, `Clean save! ${bed.code} leaves D${leaves / 2} (${leaves}) when you return!`,
+          [{ text: `${bed.code} -> D${leaves / 2} (${leaves})`, kind: 'ok' }, '"When I return!"']);
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        completeChallenge(false, `${bed.code} leaves ${leaves}. Aim to leave a clean double (D20/D18/D16/D10/D8)!`);
+      }
+    }
+    return;
+  }
+
+  // 4b. 5-Treble Danger Audit (Level 6 — 101-109 T20..T16 splash-trap & dead-leave audit)
+  if (ch.kind === 'board_audit') {
+    const it = ch.item;
+    if (it.traps && it.traps[bed.code]) {
+      const tr = it.traps[bed.code];
+      const dp = bedToXY(tr.drift);
+      throwDartTo(dp.x, dp.y, { kind: tr.drift[0], wireTink: true });
+      if (!state.inTrial) applyChallengeHint(false);
+      renderChalkboard({
+        header: 'AUDIT TRAP!',
+        big: it.score - bedValue(tr.drift),
+        sub: `${bed.code} drifted -> ${tr.drift}`,
+        lines: [{ text: tr.why, kind: 'warn' }],
+      });
+      completeChallenge(false, tr.why);
+      return;
+    }
+    if (it.winners.includes(bed.code)) {
+      throwDartTo(x, y, { kind: bed.ring });
+      state.dartsLeft = 2;
+      const isBest = bed.code === it.best;
+      if (isBest && !state.ghostMode) {
+        mastery.data.xp = (mastery.data.xp || 0) + 10;
+        mastery.save();
+        spawnCallout(`BEST AUDIT: ${bed.code} ✓ +10`, { x, y: y + 0.24, style: 'gold' });
+      }
+      completeChallenge(true, `${isBest ? 'Textbook best opener!' : 'Safe opener!'} ${it.cue}`, [
+        { text: `${it.score}: ${bed.code} passes 5-Treble Audit!`, kind: 'ok' },
+        it.cue,
+      ]);
+    } else {
+      throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+      if (!state.inTrial) applyChallengeHint(false);
+      completeChallenge(false, `${bed.code} isn't a top trap-free opener on ${it.score}. ${it.cue}`);
+    }
+    return;
+  }
+
+  // 4c. "170 Down" Timed Walk-Down Gauntlet (Level 6 — 170 -> 130 skipping bogeys!)
+  if (ch.kind === 'gauntlet170') {
+    const stp = ch.step;
+    if (ch.phase === 'open') {
+      if (stp.validOpeners.includes(bed.code)) {
+        throwDartTo(x, y, { kind: bed.ring });
+        const after = stp.resolveAfterOpener(bed.code);
+        ch.afterOpen = after;
+        ch.phase = 'dart2';
+        state.remainingScore = after.rem1;
+        state.dartsLeft = 2;
+        clearGroup(overlayGroup);
+        elScoreBig.textContent = String(after.rem1);
+        setBridgeBadge(after.fdi || null);
+        const fNote = bed.code === 'T20' ? `+40 -> ${after.rem1}` : bed.code === 'T19' ? `+43 -> ${after.rem1}` : `${bed.code} -> ${after.rem1}`;
+        elPromptTask.textContent = `${fNote} — ${actionVerb().toLowerCase()} Dart 2 on ${after.rem1}!`;
+        renderChalkboard({
+          header: `170 DOWN · #${stp.index + 1}/34`,
+          big: after.rem1,
+          sub: `${ch.score} -> ${bed.code} = ${after.rem1}`,
+          lines: [
+            after.fdi ? `${after.fdi.decade} FDI · Rule of ${after.fdi.sum}` : `2-Dart Finish on ${after.rem1}`,
+            `Route: ${after.route2.join(' -> ')} (or any clean 2-dart finish)`,
+          ],
+        });
+        setFeedback(`${bed.code} hits! ${fNote} — finish ${after.rem1} in 2 darts!`, 'ok');
+        updateHudStats();
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        state.gauntlet170Streak = 0;
+        if (!state.inTrial) applyChallengeHint(false);
+        completeChallenge(false, `Check your opening treble on ${ch.score}. ${stp.cue}`);
+      }
+      return;
+    }
+    if (ch.phase === 'dart2' && ch.afterOpen) {
+      const rem = state.remainingScore;
+      const leaves = rem - bed.value;
+      const validSecond = (leaves === 50) || (leaves >= 2 && leaves <= 40 && leaves % 2 === 0);
+      if (validSecond) {
+        throwDartTo(x, y, { kind: bed.ring });
+        // Keep Miss Rule aligned with whichever valid 2nd dart the player actually picked
+        if (bed.code !== ch.afterOpen.route2[0]) {
+          const mLabel = bed.code === 'BULL' ? '25' : bed.code[0] === 'T' ? ('S' + bed.code.slice(1)) : bed.code;
+          const mVal = bedValue(mLabel);
+          ch.afterOpen = {
+            ...ch.afterOpen,
+            route2: [bed.code, leaves === 50 ? 'BULL' : 'D' + (leaves / 2)],
+            miss2Label: mLabel,
+            miss2Val: mVal,
+            miss2Rem: rem - mVal,
+          };
+        }
+        state.remainingScore = leaves;
+        state.dartsLeft = 1;
+        ch.phase = 'dart3';
+        clearGroup(overlayGroup);
+        const targetOut = leaves === 50 ? 'BULL' : 'D' + (leaves / 2);
+        elScoreBig.textContent = String(leaves);
+        elPromptTask.textContent = `${bed.code} hits! Finish ${ch.score} on ${targetOut}!`;
+        renderChalkboard({
+          header: `170 DOWN · #${stp.index + 1}/34`,
+          big: leaves,
+          sub: `1 dart left -> ${targetOut}`,
+          lines: [`Nail ${targetOut}, then call the Miss Rule!`],
+        });
+        setFeedback(`${bed.code} leaves ${targetOut} (${leaves})!`, 'ok');
+        updateHudStats();
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        state.gauntlet170Streak = 0;
+        completeChallenge(false, `${bed.code} leaves ${leaves} (not a 1-dart finish)! Route: ${ch.afterOpen.route2.join(' -> ')}.`);
+      }
+      return;
+    }
+    if (ch.phase === 'dart3' && ch.afterOpen) {
+      const targetOut = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+      if (bed.code === targetOut) {
+        throwDartTo(x, y, { kind: targetOut === 'BULL' ? 'BULL' : 'D' });
+        state.dartsLeft = 0;
+        ch.phase = 'miss_check';
+        ch.chalkSpeedMs = 8000;
+        state.numInput = '';
+        renderNumpadDisplay();
+        state.challengeStartMs = performance.now();
+        state.bellChimed = false;
+        const a = ch.afterOpen;
+        elPromptSub.textContent = `170 Down · Miss Rule Check`;
+        elScoreBig.textContent = `${a.rem1} - ${a.miss2Label}`;
+        elPromptTask.textContent = `Checkout ${ch.score}! Quick: if Dart 2 slipped into ${a.miss2Label}, what's left?`;
+        showNumpad(true);
+        renderChalkboard({
+          header: '170 DOWN · MISS RULE',
+          big: '?',
+          sub: `${a.rem1} - ${a.miss2Label} = ?`,
+          lines: [`Dart 2 (${a.route2[0]}) slipped into ${a.miss2Label} (${a.miss2Val}) — call what's left!`],
+        });
+        setFeedback(`Checkout ${ch.score} ✓! Now call the Miss Rule: ${a.rem1} - ${a.miss2Label} = ?`, 'cue');
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        state.gauntlet170Streak = 0;
+        completeChallenge(false, `Need ${targetOut} (${state.remainingScore}) to check out ${ch.score}!`);
+      }
+      return;
+    }
+    return;
+  }
+
+  // 5. Ton-Plus (Level 6 — 101-170, Live 25/30/35 FDI Bridges & Splash Traps)
+  if (ch.kind === 'tonplus') {
+    const it = ch.item;
+    const tier = state.inTrial ? 3 : state.hintMode === 'always' ? 1 : state.hintMode === 'blind' ? 3 : mastery.tier(it.id, ch.speedMs || 4400);
+    if (state.stepIndex === 0) {
+      if (it.traps && it.traps[bed.code]) {
+        const tr = it.traps[bed.code];
+        const dp = bedToXY(tr.drift);
+        throwDartTo(dp.x, dp.y, { kind: tr.drift[0], wireTink: true });
+        if (!state.inTrial) applyChallengeHint(false);
+        renderChalkboard({
+          header: 'SPLASH TRAP!', big: it.score - bedValue(tr.drift),
+          sub: `${bed.code} drifted -> ${tr.drift}`,
+          lines: [{ text: tr.why, kind: 'warn' }],
+        });
+        completeChallenge(false, tr.why);
+        return;
+      }
+      if (it.open.includes(bed.code)) {
+        throwDartTo(x, y, { kind: bed.ring });
+        state.remainingScore -= bed.value;
+        state.dartsLeft = 2;
+        state.stepIndex = 1;
+        ch.openedWith = bed.code;
+        ch.afterDart1Score = state.remainingScore;
+        clearGroup(overlayGroup);
+
+        const fdi = getFdiRule(state.remainingScore);
+        ch.activeFdi = fdi;
+        setBridgeBadge(fdi);
+        elScoreBig.textContent = String(state.remainingScore);
+
+        const formulaNote = bed.code === 'T20' ? `Rule of 40 (+40) -> ${state.remainingScore}`
+          : bed.code === 'T19' ? `Rule of 43 (+43) -> ${state.remainingScore}`
+          : `${bed.code} leaves ${state.remainingScore}`;
+
+        if (fdi) {
+          const bridgeLine = `${it.score} -> ${bed.code} = ${state.remainingScore}`;
+          elPromptTask.textContent = tier === 1
+            ? `${fdi.decade} FDI (Rule of ${fdi.sum}): ${actionVerb()} ${fdi.treble}, then ${fdi.tNum} + D(?) = ${fdi.sum}`
+            : `${formulaNote} -> ${fdi.decade} FDI (Rule of ${fdi.sum}) — ${actionVerb().toLowerCase()} Dart 2!`;
+          renderChalkboard({
+            header: `BRIDGE: RULE OF ${fdi.sum}`, big: state.remainingScore, sub: bridgeLine,
+            lines: tier === 1
+              ? [`${fdi.decade} FDI: Open ${fdi.treble}`, `Solve ${fdi.tNum} + D(?) = ${fdi.sum} for +10 Bonus XP!`]
+              : [`${fdi.decade} FDI · Rule of ${fdi.sum}`, 'Snap the FDI route for +10 Bonus XP!'],
+          });
+          setFeedback(`${bridgeLine} — ${fdi.decade} FDI (Rule of ${fdi.sum})!`, 'cue');
+          if (tier === 1) {
+            showBoardOverlays({
+              highlights: [{ code: fdi.treble, color: 0xf3cc7d, opacity: 0.48 }],
+              ...buildFdiNumberOverlays(fdi, { showT: true, showD: true, link: true }),
+            });
+          }
+        } else {
+          elPromptTask.textContent = `${formulaNote} — ${actionVerb().toLowerCase()} Dart 2!`;
+          renderChalkboard({ header: 'TON-PLUS', big: state.remainingScore, sub: formulaNote, lines: [tier === 1 ? it.cue : 'Finish the Golden 44!'] });
+          setFeedback(`${bed.code} hits! ${formulaNote}`, 'cue');
+        }
+        updateHudStats();
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        if (!state.inTrial) applyChallengeHint(false);
+        completeChallenge(false, `Check your opening treble on ${it.score}. ${it.cue}`);
+      }
+    } else if (state.stepIndex === 1) {
+      const rem = state.remainingScore;
+      const leaves = rem - bed.value;
+      const validSecond = (leaves === 50) || (leaves >= 2 && leaves <= 40 && leaves % 2 === 0);
+      if (validSecond) {
+        throwDartTo(x, y, { kind: bed.ring });
+        state.remainingScore = leaves;
+        state.dartsLeft = 1;
+        state.stepIndex = 2;
+        ch.dart2Code = bed.code;
+        clearGroup(overlayGroup);
+
+        const fdi = ch.activeFdi;
+        const usedFdiTreble = !!(fdi && bed.code === fdi.treble);
+        ch.usedFdiTreble = usedFdiTreble;
+
+        if (usedFdiTreble) {
+          elScoreBig.textContent = String(ch.afterDart1Score);
+          showBoardOverlays(buildFdiNumberOverlays(fdi, { showT: true, showD: tier === 1, link: tier === 1 }));
+          const compTip = fdi.comp10 !== undefined ? ` (or 10-${ch.afterDart1Score % 10}=${fdi.comp10})` : '';
+          elPromptTask.textContent = tier === 1
+            ? `${bed.code} hits! Solve ${fdi.tNum} + D(?) = ${fdi.sum}`
+            : `${bed.code} hits! Finish ${it.score} (Rule of ${fdi.sum} — no peek!)`;
+          renderChalkboard({
+            header: `RULE OF ${fdi.sum} FINISH`, big: ch.afterDart1Score,
+            sub: `${ch.openedWith} -> ${bed.code} embedded`,
+            lines: tier === 1
+              ? [`${fdi.tNum} + D(?) = ${fdi.sum}${compTip}`, 'No division peek — hit the double!']
+              : [`${it.score} on the wire!`, `Use Rule of ${fdi.sum} for Dart 3!`],
+          });
+          setFeedback(tier === 1
+            ? `${bed.code} hits! Solve ${fdi.tNum} + D(?) = ${fdi.sum}${compTip}`
+            : `${bed.code} hits! Hit Dart 3 using Rule of ${fdi.sum} (no peek!)`, 'cue');
+        } else {
+          elScoreBig.textContent = String(leaves);
+          elPromptTask.textContent = `Dart 3 for ${it.score} — finish ${leaves} on the double!`;
+          renderChalkboard({
+            header: 'TON-PLUS DART 3', big: leaves, sub: `${ch.openedWith} + ${bed.code}`,
+            lines: [fdi ? `Alt route! (FDI bridge was ${fdi.treble} + D(?) = ${fdi.sum})` : 'Finish on the double!'],
+          });
+        }
+        updateHudStats();
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        completeChallenge(false, `${bed.code} leaves ${leaves} (not a 1-dart out!). Try a Golden 44 finish on ${rem}!`);
+      }
+    } else {
+      const outBed = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+      if (bed.code === outBed) {
+        const finishTonPlusPinned = (pinnedCode = null) => {
+          state.dartsLeft = 0;
+          audio.playApplause();
+          const fdi = ch.activeFdi;
+          const throwNote = pinnedCode ? ` · 🎯 Pinned ${pinnedCode}!` : '';
+          if (ch.usedFdiTreble && fdi) {
+            if (!state.ghostMode) { mastery.data.xp = (mastery.data.xp || 0) + 10; mastery.save(); }
+            const sumEq = `${fdi.treble} + ${fdi.dbl} = ${fdi.sum} ✓`;
+            const bridgeSummary = `${it.score} -> ${ch.openedWith} = ${ch.afterDart1Score} -> ${sumEq}`;
+            completeChallenge(true, `TON-PLUS ${it.score}! ${sumEq}${throwNote} (+10 FDI Bridge Bonus!)`,
+              [{ text: `${it.score} CHECKED OUT!`, kind: 'ok' }, { text: bridgeSummary, kind: 'ok' }, '+10 FDI Bridge Bonus XP!']);
+          } else if (fdi) {
+            completeChallenge(true, `TON-PLUS ${it.score}!${throwNote} (Tip: ${ch.afterDart1Score} also has Rule of ${fdi.sum}: ${fdi.treble} + ${fdi.dbl} = ${fdi.sum})`,
+              [{ text: `${it.score} OUT (${ch.openedWith} ${ch.dart2Code} ${outBed})`, kind: 'ok' }, `FDI Bridge alt: ${fdi.treble} + ${fdi.dbl} = ${fdi.sum}`]);
+          } else {
+            completeChallenge(true, `TON-PLUS ${it.score} CHECKOUT!${throwNote} ${it.cue}`, [{ text: `${it.score} OUT!`, kind: 'ok' }, it.cue]);
+          }
+        };
+        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo) {
+          startAimGauge('finish', bed, { x, y }, {
+            onDone: (res, usedBreath, dropXY) => processFinishThrowOutcome(ch, res, usedBreath, dropXY, {
+              routeLabel: `Ton-Plus ${it.score}`,
+              onPinned: () => finishTonPlusPinned(res.landedCode),
+            }),
+          });
+        } else {
+          throwDartTo(x, y, { kind: outBed === 'BULL' ? 'BULL' : 'D' });
+          finishTonPlusPinned(null);
+        }
+      } else {
+        throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+        const fdi = ch.activeFdi;
+        const tip = ch.usedFdiTreble && fdi
+          ? `Solve ${fdi.tNum} + D(?) = ${fdi.sum}! (Tap Cue [H] for help)`
+          : `Need ${outBed} (${state.remainingScore}) to take out ${it.score}!`;
+        completeChallenge(false, `Not ${bed.code}! ${tip}`);
+      }
+    }
+    return;
+  }
+
+  // 6. Bogey Dodger (Level 6 — 220s/260s/300s Teen Cover + 228/268/308 center trap)
+  if (ch.kind === 'bogey') {
+    const it = ch.item;
+    if (bed.code === it.cover) {
+      throwDartTo(x, y, { kind: 'S' });
+      state.dartsLeft = 0;
+      completeChallenge(true, `Textbook Teen Cover! ${bed.code} leaves exact ${it.targetLeave}!`,
+        [{ text: `${it.rem} - ${bed.value} = ${it.targetLeave}!`, kind: 'ok' }, it.cue]);
+    } else if (bed.code === '25' || bed.code === 'BULL') {
+      if (!it.centerOk) {
+        const p25 = bedToXY('25');
+        throwDartTo(p25.x, p25.y, { kind: '25', wireTink: true });
+        if (!state.inTrial) applyChallengeHint(false);
+        renderChalkboard({ header: 'BOGEY TRAP!', big: '163', sub: '25 left BOGEY 163!',
+          lines: [{ text: 'NEVER throw center-board on 228, 268 or 308 — 25 leaves bogey 163!', kind: 'warn' }] });
+        completeChallenge(false, `Trap! Hitting 25 on ${it.rem} leaves BOGEY 163! Throw ${it.cover} -> 170!`);
+      } else {
+        throwDartTo(x, y, { kind: bed.ring });
+        state.dartsLeft = 0;
+        const lv = it.rem - bed.value;
+        completeChallenge(true, `Safe center-board cover (${lv} left)! Teen Cover ${it.cover} leaves ${it.targetLeave}.`,
+          [{ text: `${bed.code} leaves ${lv} (safe!)`, kind: 'ok' }, it.cue]);
+      }
+    } else {
+      const lv = it.rem - bed.value;
+      throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+      if (!state.inTrial) applyChallengeHint(false);
+      if (BOGEY_NUMBERS.has(lv)) {
+        renderChalkboard({ header: 'BOGEY LEFT!', big: lv, sub: `${lv} is uncheckoutable!`, lines: [{ text: it.cue, kind: 'warn' }] });
+        completeChallenge(false, `Ouch! ${bed.code} leaves BOGEY ${lv}! ${it.cue}`);
+      } else {
+        completeChallenge(false, `${bed.code} leaves ${lv}. Use the Teen Cover Shot: ${it.cover} -> ${it.targetLeave}!`);
+      }
+    }
+  }
+}
+
+function submitNumericAnswer(rawStr) {
+  clearNumpadTimers();
+  if (state.kevDemoActive && state.kevDemo && state.kevDemo.inPractice && state.kevDemo.demo?.practice?.mode === 'numpad') {
+    handleKevDemoNumSubmit(rawStr);
+    return;
+  }
+  if (state.tutorialActive && state.tutorialStep && state.tutorialStep.mode === 'numpad') {
+    handleTutorialNumSubmit(rawStr);
+    return;
+  }
+  const ch = state.challenge;
+  if (!ch || state.busy) return;
+  const val = parseInt(rawStr, 10);
+  if (Number.isNaN(val)) return;
+
+  if (ch.kind === 'double_val' || ch.kind === 'treble_val') {
+    if (val === ch.val) {
+      recordMathFlowStep(ch, { isFinal: true, silent: true });
+      showNumpad(false);
+      completeChallenge(true, `Instant! ${ch.cue}`, [{ text: ch.cue, kind: 'ok' }]);
+    } else {
+      ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+      if (!state.inTrial) applyChallengeHint(false);
+      flashNumpadDelta(val, ch.val);
+      completeChallenge(false, `${val} isn't right (off by ${Math.abs(val - ch.val)}) — ${ch.cue}`);
+    }
+    return;
+  }
+
+  if (ch.kind === 'miss_rule' && ch.item) {
+    const it = ch.item;
+    if (val === it.answer) {
+      recordMathFlowStep(ch, { isFinal: true });
+      showNumpad(false);
+      setMethodBadge(null);
+      elScoreBig.textContent = String(it.answer);
+      completeChallenge(true, `Miss Rule nailed! ${it.score} − ${it.landed} = ${it.answer} · ${it.cue}`, [
+        { text: `${it.score} − ${it.landed} = ${it.answer} ✓`, kind: 'ok' },
+        it.cue,
+      ]);
+    } else {
+      ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+      if (!state.inTrial) applyChallengeHint(false);
+      flashNumpadDelta(val, it.answer);
+      completeChallenge(false, `Off by ${Math.abs(val - it.answer)}! ${it.cue}`);
+    }
+    return;
+  }
+
+  if (ch.missPrompt) {
+    if (val === ch.missAns) {
+      recordMathFlowStep(ch, { isFinal: true, silent: true });
+      showNumpad(false);
+      ch.missPrompt = false;
+      completeChallenge(true, `Locked in! ${ch.item.score} (${ch.item.route.join(' ')}) · Miss -> ${ch.missAns}`,
+        [{ text: `${ch.item.score} + Miss ${ch.missAns}`, kind: 'ok' }, ch.item.cue]);
+    } else {
+      ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+      flashNumpadDelta(val, ch.missAns);
+      completeChallenge(false, `Off by ${Math.abs(val - ch.missAns)}! Check: ${ch.item.score} - ${bedValue('S' + ch.item.route[0].slice(1))} = ${ch.missAns}`);
+    }
+    return;
+  }
+
+  if (ch.kind === 'gauntlet170' && ch.phase === 'miss_check' && ch.afterOpen) {
+    const a = ch.afterOpen;
+    if (val === a.miss2Rem) {
+      recordMathFlowStep(ch, { isFinal: true, silent: true });
+      showNumpad(false);
+      state.gauntlet170Streak = (state.gauntlet170Streak || 0) + 1;
+      const clearedNum = state.gauntlet170Idx + 1;
+      state.gauntlet170Idx = (state.gauntlet170Idx + 1) % GAUNTLET_170_SCORES.length;
+      if (state.gauntlet170Streak > (mastery.data.gauntlet170Best || 0)) {
+        mastery.data.gauntlet170Best = state.gauntlet170Streak;
+      }
+      if (!state.ghostMode && state.gauntlet170Streak % 5 === 0) {
+        mastery.data.xp = (mastery.data.xp || 0) + 20;
+        spawnCallout(`🔥 170 DOWN ×${state.gauntlet170Streak}! +20 XP`, { x: 0, y: 0.44, style: 'gold' });
+      }
+      mastery.save();
+      const lapDone = state.gauntlet170Idx === 0;
+      completeChallenge(true,
+        lapDone
+          ? `CLEAN SWEEP! All 34 finishes 170→130 conquered! (${ch.score}: ${a.openBed} ${a.route2.join(' ')} · Miss ${a.miss2Rem})`
+          : `170 Down #${clearedNum}/34 ✓ (${ch.score}: ${a.openBed} ${a.route2.join(' ')} · Miss -> ${a.miss2Rem})`,
+        [{ text: `${ch.score}: ${a.openBed} → ${a.route2.join(' → ')}`, kind: 'ok' }, `Miss Rule: ${a.rem1} - ${a.miss2Val} = ${a.miss2Rem}`]);
+    } else {
+      ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+      state.gauntlet170Streak = 0;
+      flashNumpadDelta(val, a.miss2Rem);
+      completeChallenge(false, `Off by ${Math.abs(val - a.miss2Rem)}! Miss Rule: ${a.rem1} - ${a.miss2Val} (${a.miss2Label}) = ${a.miss2Rem}!`);
+    }
+    return;
+  }
+
+  if (ch.kind === 'marking') {
+    const it = ch.item;
+    if (val === it.total) {
+      recordMathFlowStep(ch, { isFinal: true, silent: true });
+      elScoreBig.textContent = String(it.total);
+      showNumpad(false);
+      applyChallengeHint(true);
+      completeChallenge(true, `GAME ON! ${it.total} — ${it.cue}`, [{ text: `Called ${it.total}!`, kind: 'ok' }, it.cue]);
+    } else {
+      ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+      if (!state.inTrial) applyChallengeHint(false);
+      flashNumpadDelta(val, it.total);
+      completeChallenge(false, `Not ${val} (off by ${Math.abs(val - it.total)})! Group the amber darts first: ${it.cue}`);
+    }
+    return;
+  }
+
+  if (ch.kind === 'sector_combo' && ch.phase === 'call') {
+    if (val === ch.total) {
+      recordMathFlowStep(ch, { isFinal: true, silent: true });
+      elScoreBig.textContent = String(ch.total);
+      showNumpad(false);
+      applyChallengeHint(true);
+      const hasTwist = ch.darts.some(d => d === 'MISS' || d === 'BULL' || d === '25' || d[0] === 'D');
+      const hdrTag = ch.isSwitch ? `SWITCH ${ch.routeLabel}` : `TARGET ${ch.targetSector} COMBO`;
+      completeChallenge(true, `${hdrTag}: ${ch.total}! ${ch.cue}`, [
+        { text: `Called ${ch.total} (${ch.darts.join(' + ')})!`, kind: 'ok' },
+        ch.cue,
+      ]);
+      if (ch.isSwitch && !state.ghostMode && Math.random() < 0.60) {
+        trev.say("Lovely cover shooting, mate — high to low right across the board and counted it without breaking sweat! Proper league player stuff!", {
+          speaker: 'trev', mood: 'cheer', holdMs: 2800, speak: true, clipId: 'trev_switch_champagne',
+        });
+      } else if (hasTwist && !state.ghostMode && Math.random() < 0.55) {
+        trev.say("Proper pub visit that, mate — strays, doubles, wire misses and bullseyes all in the mix! Counted it like a seasoned East End marker!", {
+          speaker: 'trev', mood: 'cheer', holdMs: 2800, speak: true, clipId: 'trev_sector_combos',
+        });
+      }
+    } else {
+      ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+      if (!state.inTrial) applyChallengeHint(false);
+      flashNumpadDelta(val, ch.total);
+      const breakdown = ch.darts.map(d => bedPretty(d)).join(' + ');
+      completeChallenge(false, `Not ${val} (off by ${Math.abs(val - ch.total)})! Arrows: ${breakdown} — ${ch.cue}`);
+    }
+    return;
+  }
+
+  // Level 4 — 301 / 260 Chalk & Countdown (Step 1: Visit Total -> Step 2: Subtract from Score!)
+  if (ch.kind === 'countdown301') {
+    if (ch.phase === 'chalk_visit') {
+      if (val === ch.visitTotal) {
+        const s1 = recordMathFlowStep(ch, { isFinal: false });
+        const fastSmallCalc = !state.ghostMode && !ch.usedMethodAssist && !state.usedHint && s1 && s1.lastStepRatio <= 0.45;
+        ch.chalkChainBonusMs = fastSmallCalc ? 2500 : 0;
+        if (fastSmallCalc) {
+          mastery.data.xp = (mastery.data.xp || 0) + 10;
+          mastery.save();
+          spawnCallout('⚡ SMALL CALC! +10 XP', { x: 0, y: 0.44, style: 'gold' });
+        }
+        audio.playChalk();
+        clearGroup(overlayGroup);
+        ch.phase = 'chalk_rem';
+        ch.hopped = false;
+        state.numInput = ''; renderNumpadDisplay();
+        state.challengeStartMs = performance.now();
+        state.bellChimed = false;
+        const method = subtractionMethodInfo(ch.startScore, ch.visitTotal);
+        ch.subMethod = method;
+        setMethodBadge(state.inTrial ? null : method.badge, 'fdi-70');
+        elPromptSub.textContent = `${state.inTrial ? 'Pub Trial' : 'Level 4'} · Step 2: Subtract!`;
+        elScoreBig.textContent = `${ch.startScore} - ${ch.visitTotal}`;
+        elPromptTask.textContent = `Take ${ch.visitTotal} off ${ch.startScore} & press CALL!`;
+        syncChalkAssistUI();
+        draw301Slate({
+          startOverride: ch.startScore,
+          pending: { scored: ch.visitTotal, rem: '?' },
+          footer: `${ch.startScore} - ${ch.visitTotal} = ?`,
+          footer2: state.inTrial ? 'Call the new score!' : method.badge,
+        });
+        setFeedback(`${fastSmallCalc ? 'Chalk Chain (+2.5s momentum)! ' : ''}Visit = ${ch.visitTotal} ✓! Now take ${ch.visitTotal} off ${ch.startScore} (${method.badge})!`, 'ok');
+        if (!state.ghostMode && !state.inTrial && !mastery.data.subTrickExplained && method.chunk && method.chunk.canHop && method.chunk.adjustVal > 0) {
+          mastery.data.subTrickExplained = true;
+          mastery.save();
+          trev.say(TREV_SUB_TRICK_LINE, { mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'sub_trick_intro' });
+        }
+      } else {
+        ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+        if (!state.inTrial) applyChallengeHint(false);
+        flashNumpadDelta(val, ch.visitTotal);
+        const breakdown = ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + ');
+        elPromptTask.textContent = `Try again: ${breakdown} — enter total & CALL!`;
+        completeChallenge(false, `Visit isn't ${val} (off by ${Math.abs(val - ch.visitTotal)})! Add: ${breakdown}`);
+      }
+      return;
+    }
+    if (ch.phase === 'chalk_rem') {
+      if (val === ch.expectedRem) {
+        const mf = recordMathFlowStep(ch, { isFinal: true });
+        const chunk = buildSubtractionChunk(ch.startScore, ch.visitTotal);
+        showNumpad(false);
+        setMethodBadge(null);
+        elScoreBig.textContent = String(ch.expectedRem);
+        if (state.stage !== 'CALIBRATION') {
+          state.leg301.score = ch.expectedRem;
+          state.leg301.visitsDone++;
+          state.leg301.rows = state.leg301.rows || [{ scored: null, rem: ch.startScore }];
+          state.leg301.rows.push({ scored: ch.visitTotal, rem: ch.expectedRem });
+        }
+        if (!state.ghostMode && !state.usedHint && ch.subMethod) {
+          const comboBonus = (ch.chalkChainBonusMs > 0 && !ch.usedMethodAssist) ? 15 : 10;
+          mastery.data.xp = (mastery.data.xp || 0) + comboBonus;
+          mastery.save();
+          spawnCallout(comboBonus === 15 ? '🔥 CHALK COMBO! +15' : `${ch.subMethod.tag} ✓ +10`, { x: 0, y: 0.44, style: 'gold' });
+        }
+        if (state.stage === 'CALIBRATION') {
+          renderMatchChalkboard({
+            title: 'PLACEMENT · 301',
+            leftName: 'YOU',
+            leftRows: [{ scored: null, rem: ch.startScore }, { scored: ch.visitTotal, rem: ch.expectedRem }],
+            rightRows: null,
+            footer: chunk.reverseCheck,
+            footer2: 'Clean chalk!',
+          });
+        } else {
+          draw301Slate({
+            footer: chunk.reverseCheck,
+            footer2: ch.expectedRem <= 120 ? 'Checkout zone reached!' : (mf && mf.pill ? mf.pill : 'Clean chalk!'),
+          });
+        }
+        const legNote = ch.expectedRem <= 120
+          ? `Checkout zone (${ch.expectedRem}) reached! (${chunk.reverseCheck})`
+          : `Chalked! ${chunk.reverseCheck}`;
+        completeChallenge(true, legNote, null);
+      } else {
+        ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+        flashNumpadDelta(val, ch.expectedRem);
+        completeChallenge(false, `Not ${val} (off by ${Math.abs(val - ch.expectedRem)})! ${subtractionShortcut(ch.startScore, ch.visitTotal)}`);
+      }
+      return;
+    }
+  }
+
+  // Level 7 — Championship 501 (Universal Slip Recovery + Mark Rival + Oche Prep + Step 1/2 Chalk Chain!)
+  if (ch.kind === 'match501') {
+    const m = state.match501;
+    const rv = currentRival();
+    if (ch.phase === 'mark_rival') {
+      m.chalkAttempts++;
+      if (val === ch.rivalExpected) {
+        m.chalkOk++;
+        const mf = recordMathFlowStep(ch, { isFinal: true });
+        m.rivalScore = ch.rivalEndScore;
+        m.rivalRows = m.rivalRows || [{ scored: null, rem: 501 }];
+        m.rivalRows.push({ scored: ch.rivalExpected, rem: ch.rivalEndScore });
+        m.lastDaveNote = ch.rivalNote;
+        showNumpad(false);
+        setMethodBadge(null);
+        audio.playBell('ok');
+        if (!state.ghostMode && !state.usedHint) {
+          mastery.data.xp = (mastery.data.xp || 0) + 15;
+          mastery.save();
+          spawnCallout(`MARKED ${ch.rivalExpected}! +15 XP`, { x: 0, y: 0.42, style: 'gold' });
+        }
+        const flowTxt = mf && mf.pill && mf.cls !== 'neutral' ? ` · ${mf.pill}` : '';
+        draw501Slate({
+          footer: m.lastDaveNote,
+          footer2: mf && mf.pill && mf.cls !== 'neutral' ? `Marked ✓ · ${mf.pill}` : `Back to you on ${m.playerScore}!`,
+        });
+        updateHudStats();
+        if (ch.rivalExpected === 180) {
+          audio.playCrowdRoar(1.0);
+          trev.say(`Blimey, ${rv.name} just banged in a 180! Hold your nerve and hit straight back, mate!`, { mood: 'wince', holdMs: 2200, speak: true, clipId: 'rival_180' });
+        } else if (ch.rivalExpected === 26) {
+          audio.playPubGroan();
+          trev.sayDeck('rival_26', { mood: 'cheer', holdMs: 2200, speak: true });
+        } else if (ch.rivalMissedMatchDart) {
+          trev.sayDeck('rival_miss_dbl', { mood: 'toast', holdMs: 2200, speak: true });
+        }
+        setFeedback(`Spot-on pub marking! ${m.lastDaveNote}${flowTxt} — Step up on ${m.playerScore}!`, 'ok');
+        state.busy = true;
+        state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; loadChallenge(nextChallengeForStage('LEVEL_9')); }, 820);
+      } else {
+        ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+        audio.playWireTink(false);
+        flashNumpadDelta(val, ch.rivalExpected);
+        const breakdown = (ch.rivalVisitDarts || []).map(d => `${d}(${bedValue(d)})`).join(' + ');
+        setFeedback(`Not ${val} (off by ${Math.abs(val - ch.rivalExpected)})! Check ${rv.short}'s darts: ${breakdown} (press Snap Pair [Tab] or Cue [H]!)`, 'warn');
+      }
+      return;
+    }
+    if (ch.phase === 'oche_prep' && ch.ochePrep) {
+      m.chalkAttempts++;
+      const p = ch.ochePrep;
+      if (val === p.answer) {
+        m.chalkOk++;
+        const mf = recordMathFlowStep(ch, { isFinal: true });
+        m.preppedBed = p.openBed;
+        showNumpad(false);
+        setMethodBadge(null);
+        audio.playBell('ok');
+        if (!state.ghostMode && !state.usedHint) {
+          mastery.data.xp = (mastery.data.xp || 0) + 15;
+          mastery.save();
+          spawnCallout(`OCHE PREP ✓ +15 XP`, { x: 0, y: 0.42, style: 'gold' });
+        }
+        const flowTxt = mf && mf.pill && mf.cls !== 'neutral' ? ` · ${mf.pill}` : '';
+        draw501Slate({
+          footer: `${p.score} -> ${p.openBed} = ${p.answer} (${p.followUp})`,
+          footer2: mf && mf.pill && mf.cls !== 'neutral' ? `Locked In! ${mf.pill}` : `Step up & throw ${p.openBed}!`,
+        });
+        setFeedback(`Pre-calced! ${p.formulaHint}${flowTxt} — step up to ${p.openBed}!`, 'ok');
+        trev.say(`Class preparation, sunshine! ${p.score}, ${p.openBed} leaves ${p.answer} — step straight up an' pin it!`, { mood: 'cheer', holdMs: 2200, speak: true, clipId: 'trev_precalc_ok' });
+        state.busy = true;
+        state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; loadChallenge(nextChallengeForStage('LEVEL_9')); }, 800);
+      } else {
+        ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+        audio.playWireTink(false);
+        flashNumpadDelta(val, p.answer);
+        const last2 = String(p.score % 100).padStart(2, '0');
+        setFeedback(`Not ${val} (off by ${Math.abs(val - p.answer)})! ${p.formulaName}: add +${p.addConst} onto ${last2} (press [Tab] or Cue [H]!)`, 'warn');
+      }
+      return;
+    }
+    if (ch.phase === 'miss_check') {
+      m.chalkAttempts++;
+      if (val === ch.missExpected) {
+        m.chalkOk++;
+        const mf = recordMathFlowStep(ch, { isFinal: true });
+        const slip = ch.slipInfo;
+        ch.slipInfo = null;
+        ch.hopped = false;
+        ch.usedMethodAssist = false;
+        ch.mathRatios = [];
+        ch.mathWrongCount = 0;
+        ch.mathTimedOut = false;
+        ch.phase = 'throw';
+        showNumpad(false);
+        state.numInput = ''; renderNumpadDisplay();
+        if (!state.ghostMode && !state.usedHint) {
+          mastery.data.xp = (mastery.data.xp || 0) + 15;
+          mastery.save();
+        }
+        audio.playBell('ok');
+        if (!state.ghostMode) spawnCallout('RECOVERY ✓ +15 XP', { x: 0, y: 0.38, style: 'gold' });
+        elScoreBig.textContent = String(ch.liveRem);
+        setBridgeBadge(ch.liveRem <= 90 ? getFdiRule(ch.liveRem) : null);
+        elPromptSub.textContent = `Level 9 · 501 Visit #${m.visitNum}`;
+        const followUp = slip ? slip.followUp : `${ch.liveRem} left (${state.dartsLeft} dart${state.dartsLeft > 1 ? 's' : ''} in hand) — finish or set up!`;
+        elPromptTask.textContent = followUp;
+        draw501Slate({
+          pendingLeft: { scored: '…', rem: '…' },
+          footer: `${ch.darts.join(' + ')} -> ${ch.liveRem} left`,
+          footer2: mf && mf.pill && mf.cls !== 'neutral' ? `Recovery ✓ · ${mf.pill}` : followUp,
+        });
+        setFeedback(`Spot on (${ch.liveRem} left)! ${followUp}${mf && mf.pill && mf.cls !== 'neutral' ? ' · ' + mf.pill : ''}`, 'ok');
+        state.challengeStartMs = performance.now();
+        state.bellChimed = false;
+        updateHudStats();
+        updateRelockPill();
+      } else {
+        ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+        audio.playWireTink(false);
+        flashNumpadDelta(val, ch.missExpected);
+        const tip = ch.slipInfo ? ch.slipInfo.badge : `Check ${ch.missPromptFrom} - ${bedValue(ch.missSingle)}`;
+        setFeedback(`Not ${val} (off by ${Math.abs(val - ch.missExpected)})! ${tip} (tap Hop or Cue [H] for help!)`, 'warn');
+      }
+      return;
+    }
+    if (ch.phase === 'chalk_visit') {
+      m.chalkAttempts++;
+      if (val === ch.visitTotal) {
+        m.chalkOk++;
+        const s1 = recordMathFlowStep(ch, { isFinal: false });
+        const fastSmallCalc = !state.ghostMode && !ch.usedMethodAssist && !state.usedHint && s1 && s1.lastStepRatio <= 0.45;
+        ch.chalkChainBonusMs = fastSmallCalc ? 2500 : 0;
+        if (fastSmallCalc) {
+          mastery.data.xp = (mastery.data.xp || 0) + 10;
+          mastery.save();
+          spawnCallout('⚡ SMALL CALC! +10 XP', { x: 0, y: 0.44, style: 'gold' });
+        }
+        audio.playChalk();
+        clearGroup(overlayGroup);
+        ch.phase = 'chalk_rem';
+        ch.hopped = false;
+        state.numInput = ''; renderNumpadDisplay();
+        state.challengeStartMs = performance.now();
+        state.bellChimed = false;
+        const method = subtractionMethodInfo(ch.startScore, ch.visitTotal);
+        ch.subMethod = method;
+        setMethodBadge(method.badge, 'fdi-70');
+        elPromptSub.textContent = `Level 9 · Subtract from ${ch.startScore}`;
+        elScoreBig.textContent = `${ch.startScore} - ${ch.visitTotal}`;
+        elPromptTask.textContent = `Take ${ch.visitTotal} off ${ch.startScore} & press CALL!`;
+        syncChalkAssistUI();
+        draw501Slate({
+          pendingLeft: { scored: ch.visitTotal, rem: '?' },
+          footer: `${ch.startScore} - ${ch.visitTotal} = ?`,
+          footer2: method.badge,
+        });
+        setFeedback(`${fastSmallCalc ? 'Chalk Chain (+2.5s momentum)! ' : ''}Chalked ${ch.visitTotal} ✓! Now take ${ch.visitTotal} off ${ch.startScore} (${method.badge})!`, 'ok');
+        if (!state.ghostMode && !mastery.data.subTrickExplained && method.chunk && method.chunk.canHop && method.chunk.adjustVal > 0) {
+          mastery.data.subTrickExplained = true;
+          mastery.save();
+          trev.say(TREV_SUB_TRICK_LINE, { mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'sub_trick_intro' });
+        }
+      } else {
+        ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+        audio.playWireTink(false);
+        applyChallengeHint(false);
+        flashNumpadDelta(val, ch.visitTotal);
+        const breakdown = ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + ');
+        elPromptTask.textContent = `Try again: ${breakdown} — enter total & CALL!`;
+        setFeedback(`Off by ${Math.abs(val - ch.visitTotal)} — ${breakdown} (press Snap Pair [Tab] or Cue [H]!)`, 'warn');
+      }
+      return;
+    }
+    if (ch.phase === 'chalk_rem') {
+      m.chalkAttempts++;
+      if (val === ch.expectedRem) {
+        m.chalkOk++;
+        const mf = recordMathFlowStep(ch, { isFinal: true });
+        const chunk = buildSubtractionChunk(ch.startScore, ch.visitTotal);
+        m.totalScored += ch.visitTotal;
+        m.playerScore = ch.expectedRem;
+        m.visitNum++;
+        m.playerRows = m.playerRows || [{ scored: null, rem: 501 }];
+        m.playerRows.push({ scored: ch.visitTotal, rem: ch.expectedRem });
+        showNumpad(false);
+        setMethodBadge(null);
+        elScoreBig.textContent = String(ch.expectedRem);
+        audio.playBell('ok');
+        if (!state.ghostMode) {
+          if (!state.usedHint && ch.subMethod) {
+            const comboBonus = (ch.chalkChainBonusMs > 0 && !ch.usedMethodAssist) ? 15 : 10;
+            mastery.data.xp = (mastery.data.xp || 0) + comboBonus;
+            mastery.save();
+            spawnCallout(comboBonus === 15 ? '🔥 CHALK COMBO! +15' : `${ch.subMethod.tag} ✓ +10`, { x: 0, y: 0.44, style: 'gold' });
+          }
+          spawnCallout(`CHALKED ${ch.expectedRem}!`, { x: 0, y: 0.30, style: 'ok' });
+        }
+        const flowTxt = mf && mf.pill && mf.cls !== 'neutral' ? ` · ${mf.pill}` : '';
+        setFeedback(`Chalked! ${chunk.reverseCheck}${flowTxt} — ${rv.name} steps up!`, 'ok');
+        draw501Slate({
+          footer: chunk.reverseCheck,
+          footer2: mf && mf.pill && mf.cls !== 'neutral' ? mf.pill : `${rv.name}'s throw next...`,
+        });
+        state.busy = true;
+        state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; runBigDaveTurn(); }, 860);
+      } else {
+        ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+        audio.playWireTink(false);
+        flashNumpadDelta(val, ch.expectedRem);
+        setFeedback(`Not ${val} (off by ${Math.abs(val - ch.expectedRem)})! ${subtractionShortcut(ch.startScore, ch.visitTotal)}`, 'warn');
+      }
+    }
+  }
+}
+
+/* ---------- Self-Playing "Oche Ghost" Autopilot ---------- */
+function tickGhost(dt) {
+  if (!state.ghostMode || state.busy || !state.challenge) return;
+  state.ghostTimer += dt;
+  const ch = state.challenge;
+
+  if (state.ghostTimer < currentProfile().ghostStepSec) return;
+  state.ghostTimer = 0;
+
+  if (ch.kind === 'board_basics' && ch.item) {
+    const code = ch.item.target;
+    const pt = bedToXY(code);
+    spawnCallout(`GHOST · ${code}`, { x: pt.x, y: pt.y + 0.20, style: 'ok' });
+    handleBoardClick({ code, ring: code === 'BULL' ? 'BULL' : code === '25' ? '25' : code[0], sector: parseInt(code.slice(1), 10) || 0, value: bedValue(code) });
+  } else if (ch.kind === 'miss_rule' && ch.item) {
+    spawnCallout(`GHOST CALLS ${ch.item.answer}`, { x: 0, y: 0.34, style: 'ok' });
+    submitNumericAnswer(String(ch.item.answer));
+  } else if (ch.kind === 'double_find' || ch.kind === 'treble_find' || ch.kind === 'halving') {
+    const pt = bedToXY(ch.target);
+    spawnCallout(`GHOST · ${ch.target} (${bedValue(ch.target)})`, { x: pt.x, y: pt.y + 0.20, style: 'ok' });
+    handleBoardClick({ code: ch.target, ring: ch.target === 'BULL' ? 'BULL' : ch.target[0], value: bedValue(ch.target) });
+  } else if (ch.kind === 'double_val' || ch.kind === 'treble_val') {
+    spawnCallout(`GHOST CALLS ${ch.val}`, { x: 0, y: 0.34, style: 'ok' });
+    submitNumericAnswer(String(ch.val));
+  } else if (ch.kind === 'countdown301') {
+    if (ch.phase === 'throw') {
+      handleBoardClick({ code: 'T20', ring: 'T', sector: 20, value: 60 });
+    } else if (ch.phase === 'chalk_visit') {
+      submitNumericAnswer(String(ch.visitTotal));
+    } else if (ch.phase === 'chalk_rem') {
+      submitNumericAnswer(String(ch.expectedRem));
+    }
+  } else if (ch.kind === 'match501') {
+    if (ch.phase === 'throw') {
+      const rem = ch.liveRem;
+      let code = 'T20';
+      if (rem === 50) code = 'BULL';
+      else if (rem <= 40 && rem % 2 === 0) code = 'D' + (rem / 2);
+      else if (G44_BY_SCORE[rem]) code = G44_BY_SCORE[rem].route[0];
+      handleBoardClick({ code, ring: code === 'BULL' ? 'BULL' : code[0], sector: parseInt(code.slice(1), 10) || 20, value: bedValue(code) });
+    } else if (ch.phase === 'mark_rival') {
+      submitNumericAnswer(String(ch.rivalExpected));
+    } else if (ch.phase === 'oche_prep' && ch.ochePrep) {
+      submitNumericAnswer(String(ch.ochePrep.answer));
+    } else if (ch.phase === 'miss_check') {
+      submitNumericAnswer(String(ch.missExpected));
+    } else if (ch.phase === 'chalk_visit') {
+      submitNumericAnswer(String(ch.visitTotal));
+    } else if (ch.phase === 'chalk_rem') {
+      submitNumericAnswer(String(ch.expectedRem));
+    }
+  } else if (ch.kind === 'fdi_pair') {
+    const fdi = ch.fdi || getFdiRule(ch.score);
+    const sec = !ch.foundT ? fdi.tNum : fdi.dNum;
+    handleBoardClick({ code: 'NUM' + sec, ring: 'NUM', sector: sec, value: sec, sub: 'NUM' });
+  } else if (ch.kind === 'below60') {
+    const code = state.stepIndex === 0 ? ch.item.setup[0] : 'D' + (state.remainingScore / 2);
+    handleBoardClick({ code, ring: code[0], value: bedValue(code), sub: 'OS' });
+  } else if (ch.kind === 'g44') {
+    const code = state.stepIndex === 0 ? ch.item.route[0] : (state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2));
+    const pt = bedToXY(code);
+    const fdi = getFdiRule(ch.item.score);
+    spawnCallout(state.stepIndex === 0 && fdi ? `GHOST FDI (${fdi.sum}): ${code}` : `GHOST FINISH: ${code}!`, { x: pt.x, y: pt.y + 0.20, style: 'gold' });
+    handleBoardClick({ code, ring: code === 'BULL' ? 'BULL' : code[0], value: bedValue(code), sub: 'OS' });
+  } else if (ch.kind === 'sods') {
+    if (state.stepIndex === 0) {
+      const code = ch.item.valid[0];
+      handleBoardClick({ code, ring: code === 'BULL' ? 'BULL' : code[0], value: bedValue(code) });
+    } else {
+      const rem = state.remainingScore;
+      const pick = rem === 68 ? 'T16' : rem === 74 ? 'T14' : rem === 66 ? 'T10' : rem === 60 ? 'S20' : rem === 58 ? 'S18' : 'S' + (rem - 32);
+      const code = bedValue(pick) > 0 && rem - bedValue(pick) >= 8 ? pick : 'S20';
+      handleBoardClick({ code, ring: code[0], value: bedValue(code) });
+    }
+  } else if (ch.kind === 'board_audit') {
+    const code = ch.item.best;
+    handleBoardClick({ code, ring: code[0], value: bedValue(code) });
+  } else if (ch.kind === 'gauntlet170') {
+    if (ch.phase === 'miss_check' && ch.afterOpen) {
+      submitNumericAnswer(String(ch.afterOpen.miss2Rem));
+    } else {
+      const code = ch.phase === 'open' ? ch.step.primary
+        : ch.phase === 'dart2' && ch.afterOpen ? ch.afterOpen.route2[0]
+        : ch.afterOpen ? ch.afterOpen.route2[1] : 'T20';
+      handleBoardClick({ code, ring: code === 'BULL' ? 'BULL' : code[0], value: bedValue(code) });
+    }
+  } else if (ch.kind === 'tonplus') {
+    const it = ch.item;
+    let code;
+    if (state.stepIndex === 0) code = it.open[0];
+    else if (state.stepIndex === 1) {
+      const g = G44_BY_SCORE[state.remainingScore];
+      code = g ? g.route[0] : it.next[0];
+    } else code = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+    handleBoardClick({ code, ring: code === 'BULL' ? 'BULL' : code[0], value: bedValue(code) });
+  } else if (ch.kind === 'bogey') {
+    const code = ch.item.cover;
+    handleBoardClick({ code, ring: 'S', value: bedValue(code) });
+  } else if (ch.kind === 'marking') {
+    submitNumericAnswer(String(ch.item.total));
+  } else if (ch.kind === 'sector_combo') {
+    if (ch.phase === 'throw') {
+      const code = 'T' + ch.targetSector;
+      handleBoardClick({ code, ring: 'T', sector: ch.targetSector, value: ch.targetSector * 3 });
+    } else {
+      submitNumericAnswer(String(ch.total));
+    }
+  }
+}
+
+function claimPlayerControl() {
+  state.lastPlayerInputAt = performance.now();
+  dismissWelcome();
+  if (state.ghostMode) {
+    state.ghostMode = false;
+    state.challengeStartMs = performance.now();
+    state.bellChimed = false;
+    updateHudStats();
+    setFeedback(state.isTouch
+      ? 'You have the darts! Touch & slide on the board to aim, then lift to throw.'
+      : 'You have the darts! Click any bed on the 3D board or type scores.', 'cue');
+  }
+}
+
+/* ============================================================================
+   11. RAYCASTING, TOUCH PRESS-SLIDE-RELEASE AIMING & CHALKBOARD DRAWER
+   ============================================================================ */
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+const touchAim = { active: false, pointerId: null, hit: null };
+
+function raycastBoard(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObject(boardFace, false);
+  if (!hits.length) return null;
+  const pt = hits[0].point;
+  // In FDI Pair Hunter, clicking/hovering ANY outer-ring number (or its sector wedge) picks that number directly!
+  if (!state.kevDemoActive && !state.tutorialActive && state.challenge && state.challenge.kind === 'fdi_pair') {
+    const sec = xyToSectorNumber(pt.x, pt.y);
+    return sec ? { bed: { code: 'NUM' + sec, ring: 'NUM', sector: sec, value: sec, sub: 'NUM' }, pt } : null;
+  }
+  const bed = xyToBed(pt.x, pt.y);
+  return bed ? { bed, pt } : null;
+}
+
+function updateTouchAimPill(clientX, clientY, hit) {
+  const x = Math.max(76, Math.min(window.innerWidth - 76, clientX));
+  const y = Math.max(82, clientY - 58);
+  elTouchAim.style.left = `${x}px`;
+  elTouchAim.style.top = `${y}px`;
+  elTouchAim.style.display = 'block';
+  if (hit && hit.bed) {
+    elTouchAim.classList.remove('cancel');
+    if (hit.bed.ring === 'NUM') {
+      elTouchAim.innerHTML = `Number ${hit.bed.sector}<span class="sub">Lift finger to circle</span>`;
+      return;
+    }
+    const willLockAim = !state.kevDemoActive && !state.tutorialActive && state.useAimGauge && state.challenge && (state.challenge.kind === 'countdown301' || state.challenge.kind === 'match501') && state.challenge.phase === 'throw';
+    elTouchAim.innerHTML = `${bedPretty(hit.bed.code)}<span class="sub">${willLockAim ? 'Lift finger to lock aim' : 'Lift finger to throw'}</span>`;
+  } else {
+    elTouchAim.classList.add('cancel');
+    elTouchAim.innerHTML = `Outside board<span class="sub">Release to cancel</span>`;
+  }
+}
+
+function hideTouchAimPill() {
+  elTouchAim.style.display = 'none';
+  touchAim.active = false;
+  touchAim.pointerId = null;
+  touchAim.hit = null;
+  updateHoverBed(null);
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  if (aimGauge.active) return;
+  if (e.pointerType === 'touch') {
+    if (!touchAim.active || e.pointerId !== touchAim.pointerId) return;
+    e.preventDefault();
+    const hit = raycastBoard(e.clientX, e.clientY);
+    touchAim.hit = hit;
+    updateHoverBed(hit ? hit.bed : null);
+    updateTouchAimPill(e.clientX, e.clientY, hit);
+    return;
+  }
+  const hit = raycastBoard(e.clientX, e.clientY);
+  updateHoverBed(hit ? hit.bed : null);
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (state.kevDemoActive) {
+    e.preventDefault();
+    const kd = state.kevDemo;
+    if (!kd || !kd.inPractice || kd.practiceDone || kd.demo?.practice?.mode !== 'click_beds') return;
+    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    if (e.pointerType === 'touch') {
+      state.isTouch = true;
+      touchAim.active = true;
+      touchAim.pointerId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      const hit = raycastBoard(e.clientX, e.clientY);
+      touchAim.hit = hit;
+      updateHoverBed(hit ? hit.bed : null);
+      updateTouchAimPill(e.clientX, e.clientY, hit);
+      return;
+    }
+    if (e.button !== 0) return;
+    const hit = raycastBoard(e.clientX, e.clientY);
+    if (hit && hit.bed) handleKevDemoBoardClick(hit.bed, hit.pt);
+    return;
+  }
+  if (state.tutorialActive) {
+    e.preventDefault();
+    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    if (aimGauge.active) { releaseAimGauge(); return; }
+    if (e.pointerType === 'touch') {
+      state.isTouch = true;
+      touchAim.active = true;
+      touchAim.pointerId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      const hit = raycastBoard(e.clientX, e.clientY);
+      touchAim.hit = hit;
+      updateHoverBed(hit ? hit.bed : null);
+      updateTouchAimPill(e.clientX, e.clientY, hit);
+      return;
+    }
+    const hit = raycastBoard(e.clientX, e.clientY);
+    if (hit && hit.bed) handleTutorialBoardClick(hit.bed, hit.pt);
+    return;
+  }
+  if (state.spectator.active) {
+    e.preventDefault();
+    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    selectStage('LEVEL_9', true, false);
+    setFeedback(`You took over the oche! Throw 3 darts against ${currentRival().name}!`, 'ok');
+    return;
+  }
+  if (aimGauge.active) {
+    e.preventDefault();
+    releaseAimGauge();
+    return;
+  }
+  if (e.pointerType === 'touch') {
+    state.isTouch = true;
+    e.preventDefault();
+    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    const wasGhost = state.ghostMode;
+    if (wasGhost && TREV_THEATER_LESSONS[state.stage] && !(mastery.data.seenLessons && mastery.data.seenLessons[state.stage])) {
+      selectStage(state.stage, true);
+      return;
+    }
+    claimPlayerControl();
+    touchAim.active = true;
+    touchAim.pointerId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    const hit = raycastBoard(e.clientX, e.clientY);
+    touchAim.hit = hit;
+    updateHoverBed(hit ? hit.bed : null);
+    updateTouchAimPill(e.clientX, e.clientY, hit);
+    return;
+  }
+  if (e.button !== 0) return;
+  const hit = raycastBoard(e.clientX, e.clientY);
+  if (!hit) return;
+  if (state.ghostMode && TREV_THEATER_LESSONS[state.stage] && !(mastery.data.seenLessons && mastery.data.seenLessons[state.stage])) {
+    selectStage(state.stage, true);
+    return;
+  }
+  claimPlayerControl();
+  handleBoardClick(hit.bed, hit.pt);
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'touch' || !touchAim.active || e.pointerId !== touchAim.pointerId) return;
+  e.preventDefault();
+  const finalHit = raycastBoard(e.clientX, e.clientY);
+  hideTouchAimPill();
+  if (finalHit && finalHit.bed) {
+    if (state.kevDemoActive && state.kevDemo && state.kevDemo.inPractice) handleKevDemoBoardClick(finalHit.bed, finalHit.pt);
+    else if (state.tutorialActive) handleTutorialBoardClick(finalHit.bed, finalHit.pt);
+    else handleBoardClick(finalHit.bed, finalHit.pt);
+  }
+});
+
+canvas.addEventListener('pointercancel', () => {
+  if (touchAim.active) hideTouchAimPill();
+});
+
+// Keyboard support (Digits, Enter, Backspace, H=Cue, N=Next, L=Ledger, S=Deep Breath)
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (elDrawerBg.classList.contains('open')) { closeDrawer(); return; }
+    if (state.tutorialActive) { stopTrevTutorial(state.tutorialReturnStage || 'LEVEL_0'); return; }
+    if (state.kevDemoActive) { stopKevBoardDemo({ restoreChallenge: true }); return; }
+    if (state.theaterOpen) { closeTrevTheater('skip'); return; }
+    cancelAimGauge(); closeStageBriefing(); return;
+  }
+  if (elDrawerBg.classList.contains('open')) return;
+  if (elLevelUp.classList.contains('show') && e.key === 'Enter') {
+    const primaryBtn = elLevelUpActs && elLevelUpActs.querySelector('button');
+    if (primaryBtn) { e.preventDefault(); primaryBtn.click(); return; }
+  }
+  if (state.tutorialActive) {
+    if (aimGauge.active && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); releaseAimGauge(); return; }
+    if (state.tutorialStep && state.tutorialStep.mode === 'numpad') {
+      if (e.key >= '0' && e.key <= '9') { e.preventDefault(); appendNumpadDigit(e.key); return; }
+      if (e.key === 'Backspace') { e.preventDefault(); backspaceNumpad(); return; }
+      if (e.key === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); submitNumericAnswer(state.numInput); return; }
+    } else if (state.tutorialStep && state.tutorialStep.mode === 'next' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      renderTutorialStep(state.tutorialIdx + 1);
+    }
+    return;
+  }
+  if (state.kevDemoActive) {
+    const kd = state.kevDemo;
+    if (kd && kd.inPractice) {
+      if (kd.practiceDone && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        stopKevBoardDemo({ restoreChallenge: true });
+        return;
+      }
+      if (kd.demo?.practice?.mode === 'numpad') {
+        if (e.key >= '0' && e.key <= '9') { e.preventDefault(); appendNumpadDigit(e.key); return; }
+        if (e.key === 'Backspace') { e.preventDefault(); backspaceNumpad(); return; }
+        if (e.key === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); submitNumericAnswer(state.numInput); return; }
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const beats = kd.demo?.beats || [];
+        jumpKevDemoBeat(Math.max(0, beats.length - 1), { manual: true });
+      }
+      return;
+    }
+    if (e.key === 'ArrowRight' && kd) {
+      e.preventDefault();
+      const beats = kd.demo?.beats || [];
+      if (kd.lastBeatIdx >= beats.length - 1 && kd.demo?.practice) enterKevDemoPractice();
+      else jumpKevDemoBeat(kd.lastBeatIdx + 1, { manual: true });
+    } else if (e.key === 'ArrowLeft' && kd) {
+      e.preventDefault();
+      jumpKevDemoBeat(kd.lastBeatIdx - 1, { manual: true });
+    }
+    return;
+  }
+  if (state.theaterOpen) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeTrevTheater('go'); }
+    return;
+  }
+  if (state.briefingOpen) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeStageBriefing(); } return; }
+  if (elDrawerBg.classList.contains('open')) return;
+  if (aimGauge.active && (e.key === ' ' || e.key === 'Enter')) {
+    e.preventDefault();
+    releaseAimGauge();
+    return;
+  }
+  if (aimGauge.active && e.key.toLowerCase() === 's' && aimGauge.nerves && aimGauge.nerves.active && !aimGauge.breathUsed && !state.bevMatchVisitActive) {
+    e.preventDefault();
+    takeDeepBreath();
+    return;
+  }
+  if (aimGauge.active && aimGauge.mode === '501' && e.key.toLowerCase() === 'v') {
+    if (callBevInMatch()) {
+      e.preventDefault();
+      return;
+    }
+  }
+  if (aimGauge.active && e.key.toLowerCase() === 'b' && aimGauge.wireBias) {
+    e.preventDefault();
+    toggleWireBias();
+    return;
+  }
+  if (!aimGauge.active && e.key === ' ' && !elNumpad.classList.contains('visible')) {
+    if (relockLastAim()) {
+      e.preventDefault();
+      return;
+    }
+  }
+  if (e.key >= '0' && e.key <= '9') {
+    if (elNumpad.classList.contains('visible')) {
+      e.preventDefault();
+      claimPlayerControl();
+      appendNumpadDigit(e.key);
+    }
+  } else if (e.key === 'Backspace' && elNumpad.classList.contains('visible')) {
+    e.preventDefault();
+    claimPlayerControl();
+    backspaceNumpad();
+  } else if (e.key === 'Tab' && elNumpad.classList.contains('visible')) {
+    if (getChalkAssistSpec()) {
+      e.preventDefault();
+      triggerChalkAssist();
+    }
+  } else if ((e.key === 'Enter' || e.code === 'NumpadEnter') && elNumpad.classList.contains('visible')) {
+    e.preventDefault();
+    claimPlayerControl();
+    submitNumericAnswer(state.numInput);
+  } else if (e.key.toLowerCase() === 'h') {
+    claimPlayerControl(); applyChallengeHint(false);
+  } else if (e.key.toLowerCase() === 'n') {
+    claimPlayerControl();
+    if (state.inTrial) { setFeedback("No skipping in a Pub Trial — finish the shot, sunshine!", 'warn'); return; }
+    loadChallenge(nextChallengeForStage(state.stage));
+  } else if (e.key.toLowerCase() === 'r') {
+    claimPlayerControl(); openStageBriefing(state.stage);
+  } else if (e.key.toLowerCase() === 'l') {
+    openDrawer('ledger');
+  } else if (e.key === '?') {
+    openDrawer('howto');
+  }
+});
+
+// Slate Numpad clicks + Smart Auto-Call toggle + Croupier Snap / Chunk Hop tactile button
+if (elChalkAssistBtn) elChalkAssistBtn.addEventListener('click', () => { elChalkAssistBtn.blur(); triggerChalkAssist(); });
+if (elAutoCallBtn) elAutoCallBtn.addEventListener('click', () => { elAutoCallBtn.blur(); claimPlayerControl(); toggleAutoCall(); });
+document.querySelectorAll('.np-key').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.blur();
+    claimPlayerControl();
+    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    const k = btn.dataset.k;
+    if (k === 'BACK') backspaceNumpad();
+    else if (k === 'ENTER') submitNumericAnswer(state.numInput);
+    else appendNumpadDigit(k);
+  });
+});
+
+document.getElementById('pace-btn').addEventListener('click', () => {
+  claimPlayerControl();
+  const next = DIFFICULTY_ORDER[(DIFFICULTY_ORDER.indexOf(state.difficulty) + 1) % DIFFICULTY_ORDER.length];
+  setDifficulty(next, true);
+});
+document.getElementById('rules-btn').addEventListener('click', () => {
+  if (state.tutorialActive) {
+    setFeedback('Rules [R] opens formulas & worked tips during play — finish or Exit [Esc] the tutorial first!', 'cue');
+    return;
+  }
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: true });
+  claimPlayerControl(); openStageBriefing(state.stage);
+});
+if (elIntroSkipBtn) elIntroSkipBtn.addEventListener('click', () => { elIntroSkipBtn.blur(); claimPlayerControl(); skipLevelIntro(); });
+if (elBriefDemoBtn) elBriefDemoBtn.addEventListener('click', () => {
+  const sid = elBriefDemoBtn.dataset.stageId || state.stage;
+  closeStageBriefing();
+  startLevelIntro(sid);
+});
+document.getElementById('briefing-start').addEventListener('click', closeStageBriefing);
+document.getElementById('briefing-x').addEventListener('click', closeStageBriefing);
+elBriefBg.addEventListener('click', (e) => { if (e.target === elBriefBg) closeStageBriefing(); });
+document.getElementById('hint-btn').addEventListener('click', () => {
+  if (state.tutorialActive) {
+    setFeedback('Cue [H] lights up live board hints during play — finish or Exit [Esc] the tutorial first!', 'cue');
+    return;
+  }
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: true });
+  claimPlayerControl(); applyChallengeHint(false);
+});
+document.getElementById('skip-btn').addEventListener('click', () => {
+  if (state.tutorialActive) {
+    renderTutorialStep(state.tutorialIdx + 1);
+    return;
+  }
+  if (state.kevDemoActive) {
+    stopKevBoardDemo({ restoreChallenge: false });
+    loadChallenge(nextChallengeForStage(state.stage));
+    return;
+  }
+  claimPlayerControl();
+  if (state.inTrial) { setFeedback("No skipping in a Pub Trial — finish the shot, sunshine!", 'warn'); return; }
+  loadChallenge(nextChallengeForStage(state.stage));
+});
+document.getElementById('open-stages-btn').addEventListener('click', () => openDrawer('stages'));
+document.getElementById('ledger-btn').addEventListener('click', () => openDrawer('ledger'));
+document.getElementById('help-btn').addEventListener('click', () => openDrawer('howto'));
+document.getElementById('welcome-close').addEventListener('click', dismissWelcome);
+document.getElementById('levelup-close').addEventListener('click', () => {
+  elLevelUp.classList.remove('show');
+  if (state.busy && !state.advanceTimerId) loadChallenge(nextChallengeForStage(state.stage));
+});
+function openMenuTour(startLevel0OnGo = true) {
+  openTrevTheater('MENU_TOUR', {
+    isReview: false,
+    onGo: () => {
+      mastery.data.seenMenuTour = true;
+      mastery.data.welcomed = true;
+      mastery.save();
+      if (startLevel0OnGo) selectStage('LEVEL_0', true);
+    },
+    onSkip: () => {
+      mastery.data.seenMenuTour = true;
+      mastery.data.welcomed = true;
+      mastery.save();
+      dismissWelcome();
+      selectStage('LEVEL_1', true, false);
+    },
+  });
+}
+
+if (elTheaterGo)     elTheaterGo.addEventListener('click', () => closeTrevTheater('go'));
+if (elTheaterDemo)   elTheaterDemo.addEventListener('click', () => closeTrevTheater('demo'));
+if (elTheaterSkip)   elTheaterSkip.addEventListener('click', () => closeTrevTheater('skip'));
+if (elTheaterX)      elTheaterX.addEventListener('click', () => closeTrevTheater('skip'));
+if (elKevDemoPrev) elKevDemoPrev.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const kd = state.kevDemo;
+  if (!state.kevDemoActive || !kd || !kd.demo) return;
+  const beats = kd.demo.beats || [];
+  if (kd.inPractice) jumpKevDemoBeat(Math.max(0, beats.length - 1), { manual: true });
+  else jumpKevDemoBeat(kd.lastBeatIdx - 1, { manual: true });
+});
+if (elKevDemoNext) elKevDemoNext.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const kd = state.kevDemo;
+  if (!state.kevDemoActive || !kd || !kd.demo || kd.inPractice) return;
+  const beats = kd.demo.beats || [];
+  if (kd.lastBeatIdx >= beats.length - 1 && kd.demo.practice) enterKevDemoPractice();
+  else jumpKevDemoBeat(kd.lastBeatIdx + 1, { manual: true });
+});
+if (elKevDemoTry) elKevDemoTry.addEventListener('click', (e) => {
+  e.stopPropagation();
+  enterKevDemoPractice();
+});
+if (elKevDemoReplay) elKevDemoReplay.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (state.kevDemo && state.kevDemo.id) startKevBoardDemo(state.kevDemo.id, { onDone: state.kevDemo.onDone });
+});
+if (elKevDemoDone)   elKevDemoDone.addEventListener('click', (e) => {
+  e.stopPropagation();
+  stopKevBoardDemo({ restoreChallenge: true });
+});
+if (elTutSkip) elTutSkip.addEventListener('click', (e) => {
+  e.stopPropagation();
+  stopTrevTutorial(state.tutorialReturnStage || 'LEVEL_0');
+});
+if (elTheaterReplay) elTheaterReplay.addEventListener('click', () => {
+  const ctx = state.theaterCtx;
+  if (!ctx || !ctx.lesson) return;
+  if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+  trev.speakNow(ctx.lesson.quote, ctx.lesson.clipId);
+});
+if (elTheaterBanterBtn) elTheaterBanterBtn.addEventListener('click', () => {
+  const ctx = state.theaterCtx;
+  if (!ctx || !ctx.lesson || !ctx.lesson.banter) return;
+  if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+  const b = ctx.lesson.banter;
+  if (GOLDEN_44_RE.test(b.text)) { GOLDEN_44_RE.lastIndex = 0; audio.playGolden44Chime(); }
+  if (b.reply && b.reply.clipId) {
+    trev.speakNow(b.text, b.clipId, () => {
+      if (state.theaterOpen && state.theaterCtx === ctx) {
+        trev.speakNow(b.reply.text, b.reply.clipId);
+      }
+    });
+  } else {
+    trev.speakNow(b.text, b.clipId);
+  }
+});
+if (elTheater) elTheater.addEventListener('click', (e) => { if (e.target === elTheater) closeTrevTheater('skip'); });
+
+if (elMFinishPill) elMFinishPill.addEventListener('click', () => {
+  elMFinishPill.blur();
+  claimPlayerControl();
+  state.matchFinishThrow = !state.matchFinishThrow;
+  mastery.data.matchFinishThrow = state.matchFinishThrow;
+  mastery.save();
+  updateHudStats();
+  setFeedback(state.matchFinishThrow
+    ? 'Match-Finish Throw ON — throw the winning Double/Bull with 3-Beat Oche Rhythm & Match-Dart Nerves!'
+    : 'Match-Finish Throw Off — tap the finishing double directly for rapid maths drills.', 'cue');
+});
+
+const elWTour = document.getElementById('w-tour');
+if (elWTour) elWTour.addEventListener('click', () => { dismissWelcome(); startTrevTutorial(0); });
+document.getElementById('w-start-0a').addEventListener('click', () => {
+  if (!mastery.data.seenMenuTour) openMenuTour(true);
+  else selectStage('LEVEL_0', true);
+});
+document.getElementById('w-calib').addEventListener('click', () => selectStage('CALIBRATION', true));
+document.getElementById('w-howto').addEventListener('click', () => { dismissWelcome(); openDrawer('howto'); });
+document.getElementById('aim-throw-btn').addEventListener('click', () => releaseAimGauge());
+document.getElementById('aim-cancel-btn').addEventListener('click', () => {
+  cancelAimGauge();
+  updateRelockPill();
+  setFeedback('Aim cancelled — pick any bed on the 3D board to re-aim.', 'cue');
+});
+elRelockPill.addEventListener('click', () => {
+  claimPlayerControl();
+  relockLastAim();
+});
+elTrialBtn.addEventListener('click', () => startLevelTrial(state.stage));
+elGhostPill.title = 'Click to toggle Ghost Demo / Your Throw';
+elGhostPill.addEventListener('click', () => {
+  state.ghostMode = !state.ghostMode;
+  state.lastPlayerInputAt = performance.now();
+  updateHudStats();
+  if (state.ghostMode) {
+    setFeedback('Oche Ghost Demo active — click any 3D bed anytime to take over.', 'cue');
+    state.ghostTimer = 0.6;
+  } else {
+    setFeedback('You have the darts! Click the 3D board or type scores.', 'cue');
+  }
+});
+document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+elDrawerBg.addEventListener('click', (e) => { if (e.target === elDrawerBg) closeDrawer(); });
+
+elSoundPill.addEventListener('click', () => {
+  const on = audio.toggle();
+  elSoundPill.textContent = on ? 'Sound: On' : 'Sound: Off';
+  elSoundPill.classList.toggle('on', on);
+  if (on) {
+    audio.playBell('ok');
+    if (trev.voiceMode === 'cockney') {
+      trevClips.preload(['welcome_pips', 'first_pip', 'praise_01', 'praise_02', 'miss_01', 'pint_classic', 'sub_trick_intro']);
+    }
+    trev.say("Wahey, sound's up! Hear the regulars chatting and the jukebox in the corner? Proper East End boozer now.", {
+      mood: 'toast', holdMs: 2800, speak: true, allowInGhost: true, clipId: 'sound_on',
+    });
+  } else {
+    trevClips.cancelPending();
+    kokoro.cancelPending();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+});
+const elVoicePill = document.getElementById('voice-pill');
+if (elVoicePill) {
+  elVoicePill.addEventListener('click', () => trev.toggleVoice(true));
+}
+
+let drawerTab = 'stages';
+document.querySelectorAll('.dtab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    drawerTab = tab.dataset.tab;
+    document.querySelectorAll('.dtab').forEach(t => t.classList.toggle('active', t.dataset.tab === drawerTab));
+    renderDrawer();
+  });
+});
+
+function openDrawer(tab = 'stages') {
+  cancelAimGauge();
+  drawerTab = tab;
+  document.querySelectorAll('.dtab').forEach(t => t.classList.toggle('active', t.dataset.tab === drawerTab));
+  elDrawerBg.classList.add('open');
+  renderDrawer();
+}
+function closeDrawer(skipFallback = false) {
+  const wasOpen = elDrawerBg.classList.contains('open');
+  elDrawerBg.classList.remove('open');
+  if (wasOpen && !skipFallback && !state.tutorialActive && !state.kevDemoActive && !state.challenge && !state.spectator.active) {
+    selectStage(state.stage || 'LEVEL_0', true, false);
+    return;
+  }
+  updateRelockPill();
+}
+
+function stageProgressPct(stageId) {
+  let ids = [];
+  if (stageId === 'LEVEL_0') ids = BOARD_BASICS_ITEMS.map(x => x.id);
+  else if (stageId === 'LEVEL_1') ids = [...SECTORS.map(s => 'D' + s), 'BULL'];
+  else if (stageId === 'LEVEL_2') ids = SECTORS.map(n => 'T' + n);
+  else if (stageId === 'LEVEL_3') ids = MARKING_ITEMS.map(x => x.id);
+  else if (stageId === 'LEVEL_4') return Math.round((mastery.getPips('LEVEL_4') / PRACTICE_PIPS_NEEDED) * 100);
+  else if (stageId === 'LEVEL_5') ids = BELOW_60_ITEMS.map(x => x.id);
+  else if (stageId === 'LEVEL_6') ids = GOLDEN_44.map(x => 'G44_' + x.score);
+  else if (stageId === 'LEVEL_7') ids = [...MISS_RULE_ITEMS.map(x => x.id), ...TON_PLUS_ITEMS.map(x => x.id)];
+  else if (stageId === 'LEVEL_8') ids = [...SODS_LAW_ITEMS.map(x => x.id), ...BOARD_AUDIT_101_109.map(x => x.id), ...BOGEY_ITEMS.map(x => x.id)];
+  else if (stageId === 'LEVEL_9') return mastery.getStars('LEVEL_9') > 0 ? 100 : 0;
+  else return 0;
+  const ok = ids.filter(id => mastery.get(id).ok >= 1).length;
+  return ids.length ? Math.round((ok / ids.length) * 100) : 0;
+}
+
+function countWeakSpotItems() {
+  const all = Object.values(mastery.data.items || {});
+  return all.filter(st => st && (st.miss > 0 || (st.ok > 0 && st.bestMs >= 2900))).length;
+}
+
+function startWeakSpotWarmUp() {
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  cancelAimGauge();
+  claimPlayerControl();
+  dismissWelcome();
+  elLevelUp.classList.remove('show');
+  state.inTrial = false;
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  clearArcadeSubmodes();
+  state.weakSpotMode = true;
+  closeDrawer();
+  const n = countWeakSpotItems();
+  setFeedback(n > 0
+    ? `🎯 Weak-Spot Warm-Up: drilling your ${n} slowest & missed beds across the board!`
+    : '🎯 Weak-Spot Warm-Up: drilling classic notorious pub beds (T14, D14, T17, 75 FDI, 104 trap)!', 'cue');
+  loadChallenge(nextChallengeForStage(state.stage));
+  renderProgressSlate();
+}
+
+function equipDartSet(setId) {
+  const spec = getDartSetSpec(setId);
+  const stars = mastery.totalStars();
+  if (stars < spec.starsNeeded) {
+    setFeedback(`${spec.name} unlocks at ${spec.starsNeeded} Brass Stars (you have ${stars}★ — pass Pub Trials to earn more!).`, 'warn');
+    return;
+  }
+  state.dartSet = spec.id;
+  mastery.data.dartSet = spec.id;
+  mastery.save();
+  if (typeof applyDartSetToRack === 'function') applyDartSetToRack(spec.id);
+  if (spec.id === 'bev_leopard') {
+    trev.triggerBevCardiganUnlock();
+  } else {
+    setFeedback(`Equipped ${spec.name} in your Darts-in-Hand & 3D throw darts!`, 'ok');
+  }
+  renderDrawer();
+}
+
+function renderDrawer() {
+  if (drawerTab === 'stages') {
+    const prof = currentProfile();
+    const sub = state.drawerSubTab || 'career';
+    const totalStars = mastery.totalStars();
+    const adaptMult = effectiveTimerMult(state.stage);
+    const weakCount = countWeakSpotItems();
+    const FAV_DOUBLE_META = {
+      D20: { label: 'Tops (D20)', rule: 'Read straight off 40 (41–59) & off 20 (21–39)' },
+      D16: { label: 'Double 16 (D16)', rule: 'Last digit −2 for D16 (33–52), cap 53+ → D20' },
+      D18: { label: 'Double 18 (D18)', rule: 'Last digit +4 for D18 (37–56), 42 → S6!' },
+    };
+    const favMeta = FAV_DOUBLE_META[state.favDouble] || FAV_DOUBLE_META.D20;
+
+    let subBody = '';
+    if (sub === 'career') {
+      subBody = `
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><strong>Pace Clock</strong> ${state.difficulty === 'adaptive' ? `<span style="color:#a5f0be;font-size:10.5px">(${adaptMult.toFixed(2)}× live)</span>` : ''}</div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${prof.desc}</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${state.difficulty === 'adaptive' ? 'active' : ''}" data-diff="adaptive">Auto (Fair)</button>
+            <button class="seg-btn ${state.difficulty === 'relaxed' ? 'active' : ''}" data-diff="relaxed">Relaxed (1★)</button>
+            <button class="seg-btn ${state.difficulty === 'league' ? 'active' : ''}" data-diff="league">League (2★)</button>
+            <button class="seg-btn ${state.difficulty === 'pro' ? 'active' : ''}" data-diff="pro">Pro (3★)</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Chalk Scaffolding</span>
+          <div class="seg-group">
+            <button class="seg-btn ${state.hintMode === 'auto' ? 'active' : ''}" data-hint="auto">Auto-Fade</button>
+            <button class="seg-btn ${state.hintMode === 'always' ? 'active' : ''}" data-hint="always">Guided</button>
+            <button class="seg-btn ${state.hintMode === 'blind' ? 'active' : ''}" data-hint="blind">Match Blind</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Numpad Smart Auto-Call</span>
+          <div class="seg-group">
+            <button class="seg-btn ${state.autoCall ? 'active' : ''}" data-autocall="1">Auto-Snap ✓</button>
+            <button class="seg-btn ${!state.autoCall ? 'active' : ''}" data-autocall="0">Manual CALL</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Coach Trev Voice</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
+              trev.voiceMode === 'cockney'
+                ? 'East London Family Cast (Trev, Bev & Kev) · 232 Qwen3-TTS Studio clips!'
+                : !trev.kokoroOn
+                  ? 'Built-in browser voice (instant)'
+                  : kokoro.status === 'loading'
+                    ? `Downloading Kokoro-82M neural voice (${kokoro.progressPct}%)…`
+                    : kokoro.status === 'ready'
+                      ? `Kokoro-82M UK · ${(KOKORO_VOICES[trev.kokoroVoice] || KOKORO_VOICES.bm_george).desc}`
+                      : kokoro.status === 'error'
+                        ? 'CDN unreachable — using browser voice'
+                        : 'Kokoro-82M ready to load (~86MB cached)'
+            }</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${trev.voiceMode === 'cockney' ? 'active' : ''}" data-kvoice="cockney">Cockney Trev</button>
+            <button class="seg-btn ${trev.voiceMode === 'browser' ? 'active' : ''}" data-kvoice="browser">Browser</button>
+            <button class="seg-btn ${trev.voiceMode === 'kokoro' && trev.kokoroVoice === 'bm_george' ? 'active' : ''}" data-kvoice="bm_george">George</button>
+            <button class="seg-btn ${trev.voiceMode === 'kokoro' && trev.kokoroVoice === 'bm_lewis' ? 'active' : ''}" data-kvoice="bm_lewis">Lewis</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Coach Trev Guided Tutorial &amp; Daily Warm-Up</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Take Trev's 60s interactive tour, or drill your ${weakCount > 0 ? `${weakCount} slowest/missed beds` : 'classic pub stumpers'} right away</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn active" id="drawer-tutorial-btn">🎯 Start Tutorial</button>
+            <button class="seg-btn" id="drawer-stumpers-btn">🔥 ${weakCount > 0 ? `Warm Up ${Math.min(5, weakCount)} Stumpers` : '5 Pub Stumpers'}</button>
+            <button class="seg-btn" id="drawer-tour-btn">🎬 Welcome Card</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div><span>Attract Demo (Auto-Play)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Off by default — no random darts fly unless you turn this on</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${!state.autoGhostEnabled ? 'active' : ''}" data-autoghost="0">Off ✓</button>
+            <button class="seg-btn ${state.autoGhostEnabled ? 'active' : ''}" data-autoghost="1">On (Demo)</button>
+          </div>
+        </div>
+        ${STAGES.filter(s => s.id !== 'CALIBRATION').map(st => {
+          const pct = stageProgressPct(st.id);
+          const stars = mastery.getStars(st.id);
+          const pips = mastery.getPips(st.id);
+          const band = st.id !== 'LEVEL_9' ? getPipBandForStage(st.id, pips) : null;
+          const starBadge = stars > 0
+            ? `<span class="stars-tag">${formatStars(stars)}</span>`
+            : st.id === 'LEVEL_9' ? '0/3 ★' : `${pips}/${PRACTICE_PIPS_NEEDED} · Act ${band.act}/3`;
+          const barW = st.id === 'LEVEL_9' ? (stars ? Math.round((stars / 3) * 100) : 0) : Math.max(pct, Math.round((pips / PRACTICE_PIPS_NEEDED) * 100));
+          return `
+            <div class="stage-card ${!state.weakSpotMode && !state.auditOnly && !state.gauntlet170Mode && !state.fdiPairsOnly && state.stage === st.id ? 'selected' : ''}" data-stage="${st.id}">
+              <div class="sc-top">
+                <div class="sc-title">${st.title}</div>
+                <span class="sc-tag">${starBadge}</span>
+              </div>
+              <div class="sc-desc">${st.desc}</div>
+              <div class="sc-bar"><div class="sc-fill" style="width:${barW}%"></div></div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    } else if (sub === 'arcade') {
+      subBody = `
+        <button class="arcade-card ${state.stage === 'LEVEL_3' && state.sectorComboTarget === 'switch' ? 'active' : ''}" data-arcade="switchcombo">
+          <div class="sc-top">
+            <div class="sc-title">🔀 Cover-Shot Switch Combos (20 → 19 → 18 / 17)</div>
+            <span class="sc-tag">High → Low · Machine/Throw</span>
+          </div>
+          <div class="sc-desc">Count real high-to-low cover switches (20 → 19 → 18, plus sneaky 17s!) with ±1/±2 wire strays, Doubles, Miss (0) &amp; 25/Bull — watch the gold target circle hop across the clock as you throw or let the machine chuck!</div>
+        </button>
+        <button class="arcade-card ${state.stage === 'LEVEL_3' && state.sectorComboTarget !== 'off' && state.sectorComboTarget !== 'switch' ? 'active' : ''}" data-arcade="sectorcombo">
+          <div class="sc-top">
+            <div class="sc-title">🎯 Target-Sector Combos (20–15 + Strays)</div>
+            <span class="sc-tag">Machine or You Throw</span>
+          </div>
+          <div class="sc-desc">Highlight 20, 19, 18, 17, 16, or 15 (or Random!) with realistic ±1 wire strays, wild ±2 misses (e.g. 12/18 on 20), high Doubles/Miss (0) &amp; low 25/Bull — throw them or let the machine chuck and add all 3 darts fast!</div>
+        </button>
+        <button class="arcade-card ${state.weakSpotMode ? 'active' : ''}" data-arcade="weakspot">
+          <div class="sc-top">
+            <div class="sc-title">🎯 Weak-Spot Warm-Up</div>
+            <span class="sc-tag">${weakCount > 0 ? `${weakCount} queued` : 'Pub Stumpers'}</span>
+          </div>
+          <div class="sc-desc">Pulls ONLY your slowest &amp; missed beds across every unlocked level (doubles, trebles, 3-dart sums, FDIs &amp; traps) so weak spots vanish fast!</div>
+        </button>
+        <button class="arcade-card ${state.gauntlet170Mode && state.stage === 'LEVEL_7' ? 'active' : ''}" data-arcade="gauntlet170">
+          <div class="sc-top">
+            <div class="sc-title">🔥 170 Down Blitz (170 → 130)</div>
+            <span class="sc-tag">Best ${mastery.data.gauntlet170Best || 0}/34</span>
+          </div>
+          <div class="sc-desc">Walk down all 34 finishable ton-plus checkouts from 170 to 130 in order, including live single-miss subtraction checks!</div>
+        </button>
+        <button class="arcade-card ${state.fdiPairsOnly && state.stage === 'LEVEL_6' ? 'active' : ''}" data-arcade="fdipairs">
+          <div class="sc-top">
+            <div class="sc-title">🟡 FDI Pair Hunter (25 / 30 / 35)</div>
+            <span class="sc-tag">Outer-Ring Pairs</span>
+          </div>
+          <div class="sc-desc">Spot and circle the two outer-ring numbers adding to 25 (60s), 30 (70s), or 35 (80s) directly on the 3D dartboard!</div>
+        </button>
+        <button class="arcade-card ${state.auditOnly && state.stage === 'LEVEL_8' ? 'active' : ''}" data-arcade="audit101">
+          <div class="sc-top">
+            <div class="sc-title">🛡️ 5-Treble Trap Audit (101–129)</div>
+            <span class="sc-tag">@yourdarts Matrix</span>
+          </div>
+          <div class="sc-desc">Audit all 5 top trebles on 101–109 &amp; 119–129 (3 darts in hand) to dodge deadly stray-wire splash traps like S1→102 and S3→99!</div>
+        </button>
+        <button class="arcade-card ${state.stage === 'CALIBRATION' ? 'active' : ''}" data-arcade="calib">
+          <div class="sc-top">
+            <div class="sc-title">⚡ 60s Placement Check</div>
+            <span class="sc-tag">12-Shot Diagnostic</span>
+          </div>
+          <div class="sc-desc">Quick 12-shot diagnostic across Levels 0–8 to pinpoint your sharpest skills and recommend your starting level.</div>
+        </button>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Match-Finish Throw (Levels 5–8)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Optionally throw the final finishing Double/Bull with the live 3-Beat Oche Rhythm!</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${state.matchFinishThrow ? 'active' : ''}" data-mfinish="1">Throw Finish ✓</button>
+            <button class="seg-btn ${!state.matchFinishThrow ? 'active' : ''}" data-mfinish="0">Tap Direct</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Favorite Double Archetype</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
+              state.weakSideMode
+                ? `Weak-Side Challenge ON (drilling off-${state.favDouble} doubles!)`
+                : `${favMeta.label} — ${favMeta.rule}`
+            }</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${state.favDouble === 'D20' ? 'active' : ''}" data-favd="D20">D20</button>
+            <button class="seg-btn ${state.favDouble === 'D16' ? 'active' : ''}" data-favd="D16">D16 (-2)</button>
+            <button class="seg-btn ${state.favDouble === 'D18' ? 'active' : ''}" data-favd="D18">D18 (+4)</button>
+            <button class="seg-btn ${state.weakSideMode ? 'active' : ''}" data-weakside="1">Weak-Side</button>
+          </div>
+        </div>
+      `;
+    } else {
+      // Match Night (501) + 3D Dart Set Armory!
+      subBody = `
+        <button class="arcade-card ${state.stage === 'LEVEL_9' && !state.spectator.active ? 'active' : ''}" data-stage="LEVEL_9">
+          <div class="sc-top">
+            <div class="sc-title">🏆 Step Up to Championship 501 (Level 9)</div>
+            <span class="sc-tag">${currentRival().short} · ${state.matchFormat === 'bo3' ? 'Bo3' : 'Single Leg'}</span>
+          </div>
+          <div class="sc-desc">Full Double-Out 501 match! Chalk your own throws, mark your rival on the Welsh slate, and earn a live Board IQ grade (S/A/B/C).</div>
+        </button>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>501 Pub Rival (5 Physics Bots)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${currentRival().name} (${currentRival().avgLabel}) — ${currentRival().tagline}</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${state.rivalId === 'big_dave' ? 'active' : ''}" data-rivalid="big_dave">Big Dave</button>
+            <button class="seg-btn ${state.rivalId === 'steady_eddie' ? 'active' : ''}" data-rivalid="steady_eddie">Eddie</button>
+            <button class="seg-btn ${state.rivalId === 'nervy_nigel' ? 'active' : ''}" data-rivalid="nervy_nigel">Nigel</button>
+            <button class="seg-btn ${state.rivalId === 'treble_hunter' ? 'active' : ''}" data-rivalid="treble_hunter">Guv'nor</button>
+            <button class="seg-btn ${state.rivalId === 'pub_shark' ? 'active' : ''}" data-rivalid="pub_shark">Rita</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Format &amp; Bot Exhibition</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${state.spectator.active ? 'Live 3D Bot vs Bot exhibition running' : state.matchFormat === 'bo3' ? 'Pub Night Best-of-3 (first to 2 legs)' : 'Single 501 Double-Out leg'}</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${state.matchFormat === 'single' ? 'active' : ''}" data-mformat="single">Single Leg</button>
+            <button class="seg-btn ${state.matchFormat === 'bo3' ? 'active' : ''}" data-mformat="bo3">Best of 3</button>
+            <button class="seg-btn ${state.spectator.active ? 'active' : ''}" data-spectate="1">${state.spectator.active ? 'Exit Watch' : 'Watch Bot vs Bot →'}</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Throw Aim Rhythm (Levels 4 &amp; 9)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
+              state.aimMode === '3beat' ? '1·Focus/Grip → 2·Horizontal Line → 3·Vertical Height'
+              : state.aimMode === '2beat' ? 'Quick 2-Beat: 1·Horizontal Line → 2·Vertical Height'
+              : 'Instant throw with automatic pub scatter'
+            }</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${state.aimMode === '3beat' ? 'active' : ''}" data-aimmode="3beat">3-Beat</button>
+            <button class="seg-btn ${state.aimMode === '2beat' ? 'active' : ''}" data-aimmode="2beat">2-Beat</button>
+            <button class="seg-btn ${state.aimMode === 'scatter' ? 'active' : ''}" data-aimmode="scatter">Instant</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Pub Marker &amp; Oche Prep</span>
+          <div class="seg-group">
+            <button class="seg-btn ${state.markRival ? 'active' : ''}" data-markrival="1">On</button>
+            <button class="seg-btn ${!state.markRival ? 'active' : ''}" data-markrival="0">Off</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Live Slip-Recovery Checks (&le;170)</span>
+          <div class="seg-group">
+            <button class="seg-btn ${state.liveSlipChecks ? 'active' : ''}" data-slipchk="1">On</button>
+            <button class="seg-btn ${!state.liveSlipChecks ? 'active' : ''}" data-slipchk="0">Off</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Match-Night Rival Pressure</span>
+          <div class="seg-group">
+            <button class="seg-btn ${state.rivalPressure ? 'active' : ''}" data-rival="1">Rival on D16</button>
+            <button class="seg-btn ${!state.rivalPressure ? 'active' : ''}" data-rival="0">Practice</button>
+          </div>
+        </div>
+        <div class="ledger-section-title" style="margin-top:4px">
+          <span>3D Dart Set Armory</span>
+          <span class="stars-tag">${totalStars} ★ earned</span>
+        </div>
+        <div class="armory-grid">
+          ${DART_SETS.map(ds => {
+            const unlocked = totalStars >= ds.starsNeeded;
+            const equipped = state.dartSet === ds.id;
+            return `
+              <button class="armory-card ${equipped ? 'equipped' : ''} ${unlocked ? '' : 'locked'}" data-dartset="${ds.id}">
+                <div class="armory-top">
+                  <span>${ds.name}</span>
+                  <span>${equipped ? '✓ ON' : unlocked ? 'EQUIP' : `🔒 ${ds.starsNeeded}★`}</span>
+                </div>
+                <div class="armory-sub">${ds.desc}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    elDrawerBody.innerHTML = `
+      <div class="drawer-subtabs">
+        <button class="dsub-btn ${sub === 'career' ? 'active' : ''}" data-dsub="career">Career (0–9)</button>
+        <button class="dsub-btn ${sub === 'arcade' ? 'active' : ''}" data-dsub="arcade">Arcade Drills</button>
+        <button class="dsub-btn ${sub === 'match' ? 'active' : ''}" data-dsub="match">Match Night (501)</button>
+      </div>
+      ${subBody}
+    `;
+
+    elDrawerBody.querySelectorAll('[data-dsub]').forEach(b => b.addEventListener('click', () => {
+      state.drawerSubTab = b.dataset.dsub;
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => {
+      setDifficulty(b.dataset.diff, true); renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-hint]').forEach(b => b.addEventListener('click', () => {
+      state.hintMode = b.dataset.hint; renderDrawer(); loadChallenge(nextChallengeForStage(state.stage));
+    }));
+    elDrawerBody.querySelectorAll('[data-autocall]').forEach(b => b.addEventListener('click', () => {
+      toggleAutoCall(b.dataset.autocall === '1'); renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-mfinish]').forEach(b => b.addEventListener('click', () => {
+      state.matchFinishThrow = b.dataset.mfinish === '1';
+      mastery.data.matchFinishThrow = state.matchFinishThrow;
+      mastery.save();
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-arcade]').forEach(card => card.addEventListener('click', () => {
+      const mode = card.dataset.arcade;
+      state.weakSpotMode = false;
+      state.auditOnly = false;
+      state.fdiPairsOnly = false;
+      state.fdiBridgesOnly = false;
+      state.gauntlet170Mode = false;
+      state.sectorComboTarget = 'off';
+      if (mode === 'switchcombo') {
+        state.sectorComboTarget = 'switch';
+        closeDrawer();
+        selectStage('LEVEL_3', true, false, { keepArcade: true });
+        state.inIntroDemo = false;
+        state.introDemo = null;
+        if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
+        loadChallenge(nextChallengeForStage('LEVEL_3'));
+        return;
+      }
+      if (mode === 'sectorcombo') {
+        state.sectorComboTarget = 'random';
+        closeDrawer();
+        selectStage('LEVEL_3', true, false, { keepArcade: true });
+        state.inIntroDemo = false;
+        state.introDemo = null;
+        if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
+        loadChallenge(nextChallengeForStage('LEVEL_3'));
+        return;
+      }
+      if (mode === 'weakspot') { startWeakSpotWarmUp(); return; }
+      if (mode === 'gauntlet170') {
+        state.gauntlet170Mode = true;
+        state.gauntlet170Idx = 0;
+        state.gauntlet170Streak = 0;
+        closeDrawer();
+        selectStage('LEVEL_7', true, false, { keepArcade: true });
+        return;
+      }
+      if (mode === 'fdipairs') {
+        state.fdiPairsOnly = true;
+        closeDrawer();
+        selectStage('LEVEL_6', true, false, { keepArcade: true });
+        return;
+      }
+      if (mode === 'audit101') {
+        closeDrawer();
+        selectStage('LEVEL_8', true, false, { keepArcade: true });
+        state.auditOnly = true;
+        state.inIntroDemo = false;
+        loadChallenge(nextChallengeForStage('LEVEL_8'));
+        return;
+      }
+      if (mode === 'calib') {
+        closeDrawer();
+        selectStage('CALIBRATION', true, false);
+      }
+    }));
+    elDrawerBody.querySelectorAll('[data-favd]').forEach(b => b.addEventListener('click', () => {
+      state.favDouble = b.dataset.favd;
+      mastery.data.favDouble = state.favDouble;
+      mastery.save();
+      renderDrawer();
+      if (state.stage === 'LEVEL_5') loadChallenge(nextChallengeForStage('LEVEL_5'));
+    }));
+    elDrawerBody.querySelectorAll('[data-weakside]').forEach(b => b.addEventListener('click', () => {
+      state.weakSideMode = !state.weakSideMode;
+      renderDrawer();
+      if (state.stage === 'LEVEL_5') loadChallenge(nextChallengeForStage('LEVEL_5'));
+    }));
+    elDrawerBody.querySelectorAll('[data-aimmode]').forEach(b => b.addEventListener('click', () => {
+      state.aimMode = b.dataset.aimmode;
+      state.useAimGauge = state.aimMode !== 'scatter';
+      if (!state.useAimGauge) cancelAimGauge();
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-rivalid]').forEach(b => b.addEventListener('click', () => {
+      state.rivalId = resolveRivalId(b.dataset.rivalid);
+      renderDrawer();
+      if (state.stage === 'LEVEL_9' && !state.spectator.active) {
+        resetMatch501(false);
+        loadChallenge(nextChallengeForStage('LEVEL_9'));
+      }
+    }));
+    elDrawerBody.querySelectorAll('[data-mformat]').forEach(b => b.addEventListener('click', () => {
+      state.matchFormat = b.dataset.mformat === 'bo3' ? 'bo3' : 'single';
+      renderDrawer();
+      if (state.stage === 'LEVEL_9' && !state.spectator.active) {
+        resetMatch501(false);
+        loadChallenge(nextChallengeForStage('LEVEL_9'));
+      }
+    }));
+    elDrawerBody.querySelectorAll('[data-spectate]').forEach(b => b.addEventListener('click', () => {
+      if (state.spectator.active) {
+        closeDrawer();
+        selectStage('LEVEL_9', true, false);
+      } else {
+        const a = resolveRivalId(state.rivalId);
+        const opp = a === 'pub_shark' ? 'nervy_nigel' : 'pub_shark';
+        startSpectatorMatch(a, opp);
+      }
+    }));
+    elDrawerBody.querySelectorAll('[data-slipchk]').forEach(b => b.addEventListener('click', () => {
+      state.liveSlipChecks = b.dataset.slipchk === '1';
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-markrival]').forEach(b => b.addEventListener('click', () => {
+      state.markRival = b.dataset.markrival === '1';
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-kvoice]').forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.kvoice;
+      if (v === 'cockney') {
+        trev.setVoiceMode('cockney', trev.kokoroVoice, true);
+      } else if (v === 'browser') {
+        trev.setVoiceMode('browser');
+      } else {
+        trev.setVoiceMode('kokoro', v, true);
+      }
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-rival]').forEach(b => b.addEventListener('click', () => {
+      state.rivalPressure = b.dataset.rival === '1'; renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-dartset]').forEach(card => card.addEventListener('click', () => {
+      equipDartSet(card.dataset.dartset);
+    }));
+    const elDrawerTut = document.getElementById('drawer-tutorial-btn');
+    if (elDrawerTut) elDrawerTut.addEventListener('click', () => { closeDrawer(); startTrevTutorial(0); });
+    const elDrawerStump = document.getElementById('drawer-stumpers-btn');
+    if (elDrawerStump) elDrawerStump.addEventListener('click', () => { startWeakSpotWarmUp(); });
+    const elDrawerTour = document.getElementById('drawer-tour-btn');
+    if (elDrawerTour) elDrawerTour.addEventListener('click', () => { closeDrawer(); openMenuTour(false); });
+    elDrawerBody.querySelectorAll('[data-autoghost]').forEach(b => b.addEventListener('click', () => {
+      state.autoGhostEnabled = b.dataset.autoghost === '1';
+      if (state.autoGhostEnabled) {
+        state.ghostMode = true;
+        closeDrawer();
+        loadChallenge(nextChallengeForStage(state.stage));
+        setFeedback('Attract Demo ON — click any bed on the board anytime to take back control.', 'cue');
+      } else {
+        state.ghostMode = false;
+        renderDrawer();
+        updateHudStats();
+      }
+    }));
+    elDrawerBody.querySelectorAll('[data-stage]').forEach(card => card.addEventListener('click', () => {
+      state.fdiPairsOnly = false;
+      state.fdiBridgesOnly = false;
+      state.gauntlet170Mode = false;
+      state.auditOnly = false;
+      state.weakSpotMode = false;
+      state.sectorComboTarget = 'off';
+      closeDrawer();
+      selectStage(card.dataset.stage, true);
+    }));
+  } else if (drawerTab === 'howto') {
+    const isT = isTouchInputMode();
+    elDrawerBody.innerHTML = `
+      <div class="howto-card">
+        <h4>1. How to Play (${isT ? 'Touch Mode' : 'Desktop · Mouse &amp; Keyboard'})</h4>
+        <ul>
+          <li><strong>Your Oche, Zero Auto-Play:</strong> Nothing flies on the board until YOU throw it! Take <strong>Trev's 60s Interactive Tutorial</strong> anytime from Pub Ladder, or opt in to <em>Attract Demo (Auto-Play)</em> if you want to watch worked shots.</li>
+          ${isT
+            ? `<li><strong>Touch Aiming:</strong> <strong>Press and slide your finger</strong> across the 3D dartboard — a floating fingertip badge previews the exact bed (e.g., <em>T14 · 42</em>). <strong>Lift to throw</strong> (slide off the board to cancel).</li>
+               <li><strong>3-Beat Oche Rhythm (Levels 4 &amp; 9):</strong> Tap a bed to anchor your target, then tap the throw button to lock <strong>1·Focus/Grip</strong> (green widens &amp; slows your throw), <strong>2·Horizontal Line</strong>, and <strong>3·Vertical Height</strong>! Prefer faster darts? Switch to <strong>2-Beat</strong> or <strong>Instant Scatter</strong> in Pub Ladder. Tap the floating <strong>Aim Again</strong> pill between darts to re-lock!</li>
+               <li><strong>Pub Till &amp; Chalk Assist:</strong> Tap digits on the <strong>3×4 Pub Till</strong> (Auto-Call snaps exact scores right in, or tap <strong>CALL</strong>). Tap <strong>Snap Known Pair</strong> or <strong>Hop</strong> above the keypad anytime to practise the <code>@yourdarts</code> shortcuts live!</li>`
+            : `<li><strong>Mouse Aiming:</strong> Hover any segment on the 3D dartboard to preview it (e.g., <em>T14 · 42</em>), then click to throw.</li>
+               <li><strong>3-Beat Oche Rhythm (Levels 4 &amp; 9):</strong> Click a bed to anchor your target, then click or press <strong>Space</strong> to lock <strong>1·Focus/Grip</strong> (green widens &amp; slows your throw), <strong>2·Horizontal Line</strong>, and <strong>3·Vertical Height</strong>! Prefer faster darts? Switch to <strong>2-Beat</strong> or <strong>Instant Scatter</strong> in Pub Ladder. Press <strong>Space</strong> between darts to re-lock your last bed!</li>
+               <li><strong>Pub Till &amp; Chalk Assist:</strong> Type scores on your keyboard + <strong>Enter</strong> (<strong>Tab</strong> = Snap Known Pair / Chunk Hop), or click the 3×4 Pub Till (Auto-Call snaps exact answers in!).</li>`}
+          <li><strong>Oche Flow Power-Up Bar &rarr; Easier Aiming:</strong> Chain right answers in a row — especially fast ones! — to power up your <strong>FLOW</strong> bar from <code>0%</code> to <code>100%</code>. At <strong>✦ SHARP (55%+)</strong> and <strong>⚡ IN THE ZONE (85–100%)</strong>, aiming bars run up to <strong>24% slower</strong> with <strong>+28% wider green sweet spots</strong> for trebles &amp; doubles! Missing wires, wrong answers, or busts drain Flow proportionally (never a 1-hit wipeout).</li>
+          <li><strong>Practice Pace vs. Match 501 + 🍸 Bev in the Bank:</strong> Practice drills (Levels 3–8 &amp; <code>Throw Finish: On</code>) run at a calmer, wider <strong>Practice Pace</strong> with zero game nerves. Real <strong>Match 501</strong> turns up the stakes! Hit <strong>100% Flow</strong> in prior rounds to bank up to <strong>3 Bevs (🍸)</strong> — then ${isT ? 'tap <strong>🍸 Call Bev</strong>' : 'press <strong>V</strong> (or click <strong>🍸 Call Bev</strong>)'} on a clutch Match 501 double to clear game nerves &amp; activate <strong>Bev's Steady Hand</strong> (<code>-24%</code> speed, <code>+30%</code> green zone) for the whole visit! Miss 3+ doubles in a row and Bev automatically steps over to back you up.</li>
+          <li><strong>Flow Streaks &amp; Lightning Bonus:</strong> Chain clean shots to unlock <strong>&times;2 / &times;3 / &times;4 Flow Multipliers</strong>, golden lightning speed bonuses, and pub crowd roars!</li>
+        </ul>
+      </div>
+      <div class="howto-card">
+        <h4>2. The 10-Level Pub Career (Level 0 &rarr; Level 9 · Complete @yourdarts System!)</h4>
+        <ul>
+          <li><strong>Level 0 · Meet the Board <em>(Skippable Pure Beginner)</em>:</strong> Learn the 4 rings (Double/Treble/25/Bull), clock-face geography &amp; wire neighbors, and Odd&rarr;Even Double-Out basics!</li>
+          <li><strong>Level 1 · Doubles by Heart:</strong> Memorise every Double (<code>D1–D20</code> &amp; <code>Bull=50</code>) cold + Halving Escapes. Sectors <code>20–15</code> &amp; neighbors weighted <strong>1.4&times;</strong>!</li>
+          <li><strong>Level 2 · Trebles by Heart:</strong> Act 1 locks in the <strong>10 Essential Trebles</strong> (<code>T10, T12–T20</code>), then wire neighbors &amp; full <code>T1–T20</code>!</li>
+          <li><strong>Level 3 · Croupier Adding (3 Darts):</strong> <code>4&times;–9&times;</code> Core Four + the 4 Cross-Segment batches (<code>16</code> shapes), stray wire misses &amp; Bull/<code>25</code>!</li>
+          <li><strong>Level 4 · 301 Chalk &amp; Subtract:</strong> Throw 3 darts (or chalk a pub visit), add with Croupier Snap &amp; subtract using Round-Hop (<code>&minus;100/+?</code>, <code>&minus;60/+?</code>)!</li>
+          <li><strong>Level 5 · Below-60 Double Smiths:</strong> Last-digit tricks (<code>D20</code>, <code>D16 &minus;2</code>, <code>D18/D8 +4</code>, <code>D14/D4 +2</code>), <strong>50 Playbook</strong> (<code>T10 D10</code>), <code>46</code>/<code>48</code> safe wedges, <em>Aim High</em> &amp; <code>41/45/49</code> Bull bust traps!</li>
+          <li><strong>Level 6 · The Golden 44 &amp; FDIs (25 / 30 / 35):</strong> Knock out the <strong>5 Red Outlaws</strong> first, then Rule of 25 (60s), Rule of 30 / <em>Complement-to-10</em> (70s), Rule of 35 (80s), <code>95</code> FDI &amp; Visual Board Links!</li>
+          <li><strong>Level 7 · The Miss Rule &amp; 101–170 Bridges:</strong> Dedicated <strong>&minus;20 + add-back</strong> big-single misses &amp; <code>90–95</code> Bull/<code>25</code> shortcuts, plus Rule of 40 (<code>+40</code>), Rule of 43 (<code>+43</code>), Two-<code>T19</code> (<code>&minus;14</code>) &amp; 170 Down Blitz!</li>
+          <li><strong>Level 8 · Board Management &amp; Bogey Warfare:</strong> Sod's Law (<code>T10</code> hub, <code>&lt;70</code> rule, <code>76/64</code> bottom-wire), <strong>5-Treble Splash Audits</strong> (<code>101–109</code> &amp; <code>119–129</code>) &amp; <strong>7 Bogeys</strong> + Middle-Game Teen Cover!</li>
+          <li><strong>Level 9 · Championship 501:</strong> Single-leg or <strong>Best-of-3 Pub Night</strong> Double-Out matches against 5 physics-driven pub bots (<em>Big Dave</em>, <em>Steady Eddie</em>, <em>Nervy Nigel</em>, <em>The Guv'nor</em> &amp; <em>"Razor" Rita</em>) + live <strong>Board IQ (S/A/B/C)</strong> grading!</li>
+        </ul>
+      </div>
+      <div class="howto-card">
+        <h4>3. Practice Pips, Pub Trials &amp; Brass Stars</h4>
+        <ul>
+          <li><strong>8 Pips &rarr; Pub Trial:</strong> Fill 8 Practice Pips on Levels 0–8 to light up <strong>Take Trial &rarr;</strong> (hints locked off!).</li>
+          <li><strong>Earn 1–3 Brass Stars (Up to 30 ★):</strong> Pass a Trial (or beat any of the 5 pub bots in 501) on <strong>Relaxed = 1★</strong>, <strong>Pub League = 2★</strong>, or <strong>Pro Oche = 3★</strong> — replay anytime to upgrade!</li>
+          <li><strong>Jump Freely Anytime:</strong> Start at Level 0 (or skip straight to Level 1), pick any level in the Pub Ladder, or run the <strong>60s Placement Check</strong>!</li>
+        </ul>
+      </div>
+      ${isT ? '' : `<div class="howto-card desktop-only">
+        <h4>4. Keyboard Shortcuts</h4>
+        <ul>
+          <li><strong>Space</strong> = Lock Aim / Re-aim &nbsp;·&nbsp; <strong>Tab</strong> = Snap / Hop Assist &nbsp;·&nbsp; <strong>S</strong> = Deep Breath &nbsp;·&nbsp; <strong>V</strong> = Call Bev (Match 501) &nbsp;·&nbsp; <strong>B</strong> = Wire Bias</li>
+          <li><strong>H</strong> = Show Cue &nbsp;·&nbsp; <strong>R</strong> = Rules &nbsp;·&nbsp; <strong>N</strong> = Next Throw &nbsp;·&nbsp; <strong>L</strong> = Mastery Ledger &nbsp;·&nbsp; <strong>Esc</strong> = Back / Play &nbsp;·&nbsp; <strong>?</strong> = How to Play</li>
+        </ul>
+      </div>`}
+      <div class="banner-actions">
+        <button id="ht-tutorial" class="chip-btn">🎯 Start Trev's 60s Tutorial</button>
+        <button id="ht-start-0a" class="chip-btn ghost">Start Level 0 (Meet the Board)</button>
+        <button id="ht-calib" class="chip-btn ghost">Run 60s Placement Check</button>
+      </div>
+    `;
+    document.getElementById('ht-tutorial').addEventListener('click', () => { closeDrawer(); startTrevTutorial(0); });
+    document.getElementById('ht-start-0a').addEventListener('click', () => { closeDrawer(); selectStage('LEVEL_0', true); });
+    document.getElementById('ht-calib').addEventListener('click', () => { closeDrawer(); selectStage('CALIBRATION', true); });
+  } else {
+    // Mastery Ledger
+    const acc = mastery.data.totalAttempts ? Math.round((mastery.data.totalCorrect / mastery.data.totalAttempts) * 100) : 0;
+    const avg = mastery.avgMs();
+    const rk = mastery.getRank();
+    const xp = mastery.data.xp || 0;
+    const rkPct = rk.next ? Math.min(100, Math.round(((xp - rk.cur.xp) / (rk.next.xp - rk.cur.xp)) * 100)) : 100;
+    const totalStars = LEVEL_FLOW_ORDER.reduce((sum, id) => sum + mastery.getStars(id), 0);
+    const rec = mastery.data.records || { bestVisit: 0, count180: 0, tonPlusVisits: 0, fastestMs: 99999, legsWon501: 0, bestLegDarts: 999 };
+    const cell = (id, label, sub, speedMs = 2800) => {
+      const cls = mastery.badge(id, speedMs);
+      const st = mastery.get(id);
+      const rt = st.bestMs < 90000 ? `${(st.bestMs / 1000).toFixed(1)}s` : sub;
+      return `<div class="l-cell ${cls}">${label}<span class="l-sub">${rt}</span></div>`;
+    };
+    elDrawerBody.innerHTML = `
+      <div class="summary-banner">
+        <strong>Rank: ${rk.cur.title}</strong> (${xp} XP${rk.next ? ` · ${rk.next.xp - xp} XP to ${rk.next.title}` : ' · MAX RANK'}) · <span class="stars-tag">${totalStars}/30 ★</span>
+        <div class="sc-bar" style="margin:5px 0 7px"><div class="sc-fill" style="width:${rkPct}%"></div></div>
+        <strong>Stats:</strong> ${mastery.data.totalCorrect}/${mastery.data.totalAttempts} hits (${acc}%) ·
+        Best Flow: <strong>${mastery.data.bestStreak}</strong> · Avg Speed: <strong>${avg ? (avg/1000).toFixed(2)+'s' : '—'}</strong><br/>
+        <strong>Pub Records:</strong> Best Visit <strong>${rec.bestVisit || '—'}</strong> · 180s <strong>${rec.count180 || 0}</strong> · Tons (100+) <strong>${rec.tonPlusVisits || 0}</strong> · Fastest <strong>${rec.fastestMs < 90000 ? (rec.fastestMs / 1000).toFixed(2) + 's' : '—'}</strong> · <span style="white-space:nowrap">501 Wins <strong>${rec.legsWon501 || 0}${rec.bestLegDarts < 999 ? ` (${rec.bestLegDarts}d)` : ''}</strong></span><br/>
+        <span style="opacity:0.75">Dim Chalk = Unseen · Warm Amber = Learning · Burnished Brass = Mastered</span>
+      </div>
+      <div class="ledger-section-title"><span>All Doubles &amp; Bull (Level 1)</span><span>1.4× on 20–15 + neighbors</span></div>
+      <div class="ledger-grid">${[...SECTORS.map(s => cell('D' + s, 'D' + s, String(s * 2), 2300)), cell('BULL', 'BULL', '50', 2300)].join('')}</div>
+
+      <div class="ledger-section-title"><span>All 20 Trebles (Level 2)</span><span>1.4× on 20–15 + neighbors</span></div>
+      <div class="ledger-grid">${SECTORS.map(n => cell('T' + n, 'T' + n, String(n * 3), 2200)).join('')}</div>
+
+      <div class="ledger-section-title"><span>${formatRichPubText('The Golden 44', { playChime: false })} (Level 6)</span><span>Target &lt;3.0s</span></div>
+      <div class="ledger-grid">${GOLDEN_44.slice().sort((a,b) => a.score - b.score).map(g => cell('G44_' + g.score, String(g.score), g.route[0], 3000)).join('')}</div>
+
+      <div class="ledger-section-title"><span>Pub Misses, Bull/25 &amp; Core Shapes (Level 3)</span><span>Target &lt;3.5s</span></div>
+      <div class="ledger-grid">${MARKING_ITEMS.filter(m => m.cat === 'miss' || m.cat === 'bull').map(m => cell(m.id, String(m.total), m.darts[0], 3500)).join('')}</div>
+
+      <button id="reset-mastery-btn" class="hud-btn" style="align-self:flex-start;margin-top:6px;border-color:rgba(184,66,57,0.6);color:#f0a8a2">Reset Progress</button>
+    `;
+    document.getElementById('reset-mastery-btn').addEventListener('click', () => {
+      mastery.reset(); updateHudStats(); renderDrawer();
+    });
+  }
+}
+
+/* ============================================================================
+   12. ANIMATION LOOP (60FPS, LAMP FLICKER, CAMERA BREATH, DUST & POST-PROCESS)
+   ============================================================================ */
+let cameraKick = 0;
+let lastTime = performance.now();
+let clockSec = 0;
+let curTension = 0;
+let curRattled = 0;
+const curCamPos = BASE_CAM.clone();
+const curLookAt = BASE_LOOK.clone();
+
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  if (h <= 540 && camera.aspect > 1.25) {
+    // Phone Landscape viewport (wide & short, e.g. 850x360): frame the full 3D dartboard + D20 cleanly between compact top HUD & bottom bar!
+    BASE_CAM.set(0.0, 0.34, 13.5);
+    BASE_LOOK.set(0.0, 0.24, 0.0);
+  } else if (w <= 780 || camera.aspect < 0.95) {
+    // Portrait / stacked-HUD viewport: fit board cleanly inside the vertical gap between top HUD & bottom controls (with extra top clearance for Double 20!)
+    const zByWidth = 8.45 / Math.max(0.41, camera.aspect);
+    const zMinVert = w <= 780 ? 13.4 : 11.6;
+    const zPortrait = Math.max(zMinVert, Math.min(21.0, zByWidth));
+    BASE_CAM.set(0.0, 0.62, zPortrait);
+    BASE_LOOK.set(0.0, 0.48, 0);
+  } else {
+    // Landscape / Desktop: symmetrical framing showing glowing green brass oche lamp below top HUD, Left Coaching Slate, 3D Dartboard, Right Score Slate & bottom Brass Pub Records Plaque!
+    const aspectPad = Math.max(0, 1.62 - camera.aspect) * 3.8;
+    BASE_CAM.set(0.0, 0.62, 12.15 + aspectPad);
+    BASE_LOOK.set(0.0, 0.44, 0.0);
+  }
+  camera.updateProjectionMatrix();
+  postMat.uniforms.uFar.value = camera.far;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h);
+  if (postRT) postRT.dispose();
+  postRT = createPostTarget(w, h);
+  postMat.uniforms.tDiffuse.value = postRT.texture;
+  postMat.uniforms.tDepth.value = postRT.depthTexture;
+  postMat.uniforms.uResolution.value.set(postRT.width, postRT.height);
+}
+window.addEventListener('resize', onResize);
+document.addEventListener('fullscreenchange', () => setTimeout(onResize, 60));
+onResize();
+
+// Apply player's equipped 3D Dart Set onto Darts-in-Hand & refresh 3D Brass Pub Records Plaque right at startup!
+applyDartSetToRack(state.dartSet);
+if (typeof renderHandDarts === 'function') renderHandDarts();
+if (typeof renderRecordsPlaque === 'function') renderRecordsPlaque();
+
+// Clean Player-First Boot (Zero auto-play, zero random darts thrown until YOU act!)
+const GHOST_ROTATION = ['LEVEL_1', 'LEVEL_6', 'LEVEL_7', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_8'];
+let ghostRotIdx = 0;
+state.ghostMode = false;
+state.autoGhostEnabled = false;
+state.dartsLeft = 3;
+clearDarts();
+clearGroup(overlayGroup);
+
+if (!mastery.data.seenMenuTour) {
+  state.stage = 'LEVEL_0';
+  elPromptSub.textContent = 'Welcome to Oche Light';
+  elScoreBig.textContent = 'READY';
+  elPromptTask.textContent = 'Choose Trev\'s 60s Guided Tutorial or jump straight in!';
+  renderChalkboard({
+    header: 'OCHE LIGHT · READY',
+    big: 'YOUR OCHE',
+    sub: 'No darts fly until YOU throw!',
+    lines: [
+      '• Take Trev\'s 60s Interactive Tutorial',
+      '• Or jump straight into Level 0 / Level 1',
+      '• Change levels top-left anytime!',
+    ],
+    footer: 'Coach Trev is ready to welcome you!',
+  });
+  renderProgressSlate();
+  updateHudStats();
+  setTimeout(() => {
+    if (!state.theaterOpen && !state.tutorialActive) openMenuTour(true);
+  }, 320);
+} else {
+  const resumeStage = (mastery.data.lastStage && LEVEL_FLOW_ORDER.includes(mastery.data.lastStage))
+    ? mastery.data.lastStage
+    : 'LEVEL_1';
+  state.stage = resumeStage;
+  if (resumeStage === 'LEVEL_4') resetLeg301(301);
+  if (resumeStage === 'LEVEL_9') resetMatch501(false);
+  loadChallenge(nextChallengeForStage(resumeStage));
+}
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const rawFrameMs = Math.min(200, Math.max(0.1, now - lastTime));
+  const dt = Math.min(0.05, rawFrameMs / 1000);
+  lastTime = now;
+  _perfSamples.push(rawFrameMs);
+  if (_perfSamples.length > 180) _perfSamples.shift();
+  const _pf = window.__OCHE_PERF__;
+  _pf.frames += 1;
+  _pf.lastFrameMs = Number(rawFrameMs.toFixed(2));
+  if (_pf.frames % 15 === 0 && _perfSamples.length >= 10) {
+    const _sorted = [..._perfSamples].sort((a, b) => a - b);
+    const _p50 = _sorted[Math.floor(_sorted.length * 0.50)];
+    const _p95 = _sorted[Math.floor(_sorted.length * 0.95)];
+    _pf.p50Ms = Number(_p50.toFixed(2));
+    _pf.p95Ms = Number(_p95.toFixed(2));
+    _pf.fps = _p50 > 0 ? Number((1000 / _p50).toFixed(1)) : 60;
+    _pf.textures = renderer.info.memory.textures;
+    _pf.geometries = renderer.info.memory.geometries;
+    _pf.pixelRatio = renderer.getPixelRatio();
+    document.body.dataset.ochePerf = JSON.stringify({
+      frames: _pf.frames, fps: _pf.fps, p50Ms: _pf.p50Ms, p95Ms: _pf.p95Ms,
+      drawCalls: _pf.drawCalls, triangles: _pf.triangles, textures: _pf.textures,
+      geometries: _pf.geometries, pixelRatio: _pf.pixelRatio,
+    });
+  }
+  clockSec += dt;
+
+  // Pause inactivity return, hint-on-pause, and countdown clock cleanly while Theater, Tutorial, Kev Live Demo, Briefing, Drawer or Level-Up Banner is open!
+  const pausedByOverlay = state.theaterOpen || state.tutorialActive || state.kevDemoActive || state.briefingOpen || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show');
+  if (state.kevDemoActive) {
+    if (elDrawerBg.classList.contains('open') || state.briefingOpen) {
+      if (state.kevDemo) state.kevDemo.startedAt += dt * 1000;
+    } else {
+      tickKevBoardDemo(now);
+    }
+  }
+
+  // Only enter Oche Ghost attract demo when player explicitly opts in via Pub Ladder -> Attract Demo (OFF by default!)
+  if (state.autoGhostEnabled && !state.ghostMode && !state.inTrial && !aimGauge.active && !state.spectator.active && state.stage !== 'LEVEL_9' && !touchAim.active && !pausedByOverlay && now - state.lastPlayerInputAt > 18000) {
+    state.ghostMode = true;
+    ghostRotIdx = (ghostRotIdx + 1) % GHOST_ROTATION.length;
+    state.stage = GHOST_ROTATION[ghostRotIdx];
+    updateHudStats();
+    setFeedback('Attract Demo resumed — click or tap any 3D bed anytime to take over.', 'cue');
+    loadChallenge(nextChallengeForStage(state.stage));
+  }
+
+  // Auto-fade Hint-on-Hesitation (Tier 2): scales smoothly with Difficulty Pace (disabled during Pub Trials!)
+  const prof = currentProfile();
+  if (!state.ghostMode && !state.inTrial && !state.spectator.active && !pausedByOverlay && !state.busy && state.challenge && !state.hintShown && state.hintMode === 'auto') {
+    const id = challengeItemId(state.challenge);
+    const tier = mastery.tier(id, state.challenge.speedMs || 3000);
+    if (tier === 2 && now - state.challengeStartMs > prof.hintPauseMs) {
+      applyChallengeHint(true);
+    }
+  }
+
+  // Live Complexity-Weighted & Adaptive Countdown Timer + Learning Rep Grace Mode!
+  if (state.challenge && !state.busy && !pausedByOverlay && !aimGauge.active && !state.spectator.active) {
+    const ch = state.challenge;
+    const learning = isLearningRep(ch);
+    const elapsed = now - state.challengeStartMs;
+    if (learning) {
+      // Untimed Learning Rep / Chalk-Talk Intro: soft brass-emerald bar, zero bell penalty!
+      const pulse = 0.86 + 0.14 * Math.sin(clockSec * 2.2);
+      elTimerFill.style.transform = `scaleX(${pulse.toFixed(3)})`;
+      elTimerFill.className = 'timer-fill learn';
+      elTimerSec.textContent = ch.isIntroDemo ? 'INTRO' : `LEARN ${(elapsed / 1000).toFixed(0)}s`;
+      elTimerSec.className = 'timer-sec learn';
+    } else {
+      const isMathPhase = ch.missPrompt || ch.kind === 'miss_rule' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase !== 'throw');
+      const baseMs = computeComplexityParMs(ch, isMathPhase);
+      const chainBonus = (ch.phase === 'chalk_rem' && ch.chalkChainBonusMs) ? ch.chalkChainBonusMs : 0;
+      const timerMult = effectiveTimerMult(state.stage);
+      const targetMs = baseMs * timerMult * (state.ghostMode ? 1.55 : 1.0) + chainBonus;
+      const remMs = Math.max(0, targetMs - elapsed);
+      const pct = remMs / targetMs;
+      elTimerFill.style.transform = `scaleX(${pct})`;
+      elTimerFill.className = 'timer-fill' + (pct < 0.25 ? ' urgent' : pct < 0.5 ? ' warn' : '');
+      const adaptSt = state.difficulty === 'adaptive' ? mastery.getAdaptive(state.stage) : null;
+      const pbTxt = (adaptSt && adaptSt.pbMs < 90000 && remMs > 0 && window.innerWidth > 900)
+        ? ` · PB ${(adaptSt.pbMs / 1000).toFixed(1)}s`
+        : '';
+      elTimerSec.textContent = remMs <= 0 ? 'OT' : ((remMs / 1000).toFixed(1) + 's' + pbTxt);
+      elTimerSec.className = 'timer-sec' + (pct < 0.25 ? ' urgent' : '');
+      if (!state.ghostMode && remMs <= 0 && !state.bellChimed) {
+        state.bellChimed = true;
+        audio.playBell('timeout');
+        if (!state.hintShown) {
+          setFeedback('Bell! Soft overtime — finish the calc to lock it in (Flow bonus paused, press Cue [H] for help).', 'warn');
+        }
+        trev.onBellTimeout();
+      }
+    }
+  } else if (pausedByOverlay) {
+    // True pause: shift challengeStartMs forward by dt so elapsed time freezes cleanly (no free 0.0s timer resets!)
+    if (state.challengeStartMs > 0) state.challengeStartMs += dt * 1000;
+  } else if (aimGauge.active) {
+    state.challengeStartMs = now;
+  }
+
+  // Reactive Cinema Lighting + Big-Moment 3D Camera Zoom & Pub Hush (180-Dart / Match 501 Double)!
+  const meterNorm = Math.max(0, Math.min(1, ((state.flowBank && state.flowBank.meter) || 0) / 100));
+  const flowBoost = Math.max(meterNorm, Math.min(1, (mastery.data.streak || 0) / 8));
+  const chNow = state.challenge;
+  const is180Dart = Boolean(
+    chNow && chNow.kind === 'match501' && Array.isArray(chNow.darts) && chNow.darts.length === 2 &&
+    chNow.darts[0] === 'T20' && chNow.darts[1] === 'T20'
+  );
+  const isMatchDart = Boolean(
+    chNow && chNow.kind === 'match501' &&
+    chNow.phase === 'throw' && !state.ghostMode && !state.bevMatchVisitActive &&
+    chNow.liveRem > 0 && (chNow.liveRem === 50 || (chNow.liveRem <= 40 && chNow.liveRem % 2 === 0))
+  );
+  const targetTension = (is180Dart || isMatchDart) ? 1.0 : 0.0;
+  audio.setTensionHush(targetTension > 0.5 && !state.ghostMode);
+  const targetRattled = (state.flowBank && state.flowBank.meter < 20 && !state.ghostMode) ? 0.55 : 0.0;
+  const moodAlpha = 1 - Math.exp(-dt * 3.4);
+  curTension += (targetTension - curTension) * moodAlpha;
+  curRattled += (targetRattled - curRattled) * moodAlpha;
+
+  // Steady warm pub tungsten glow (removed high-frequency strobe that shimmered on the bottom cabinet rail)
+  const flicker = 1 + Math.sin(clockSec * 1.3) * 0.003;
+  mainSpot.intensity = (44 + flowBoost * 7.5 + curTension * 9.5) * flicker;
+  boardLowerFill.intensity = (18.5 + flowBoost * 3.0 + curTension * 2.0);
+  slateLight.intensity = (25.0 + flowBoost * 3.5 - curTension * 3.0);
+  leftDoorAccent.intensity = (24.0 + flowBoost * 3.0 - curTension * 4.0);
+  if (typeof lampConeMat !== 'undefined') {
+    lampConeMat.uniforms.uIntensity.value = (0.115 + flowBoost * 0.065 + curTension * 0.075) * flicker;
+  }
+  dustMat.opacity = 0.36 + flowBoost * 0.28 + curTension * 0.16;
+  dustMat.size = 0.038 + flowBoost * 0.012;
+  postMat.uniforms.uFlowBoost.value = flowBoost;
+  postMat.uniforms.uTension.value = curTension;
+  postMat.uniforms.uRattled.value = curRattled;
+  postMat.uniforms.uTime.value = clockSec;
+
+  // Live Match-Dart Lub-Dub Heartbeat Tunnel-Vision Pulse + Deep Breath Calm Relief Flash!
+  const activeNerves = aimGauge.active && aimGauge.nerves && aimGauge.nerves.active && !aimGauge.nerves.calmed;
+  let nervePulseVal = 0;
+  if (activeNerves) {
+    const beatPeriod = 60 / Math.max(60, aimGauge.nerves.bpm || 96);
+    const beatFrac = ((state.nerveBeatAcc || 0) % beatPeriod) / beatPeriod;
+    const lub = Math.exp(-Math.pow((beatFrac - 0.08) / 0.065, 2));
+    const dub = Math.exp(-Math.pow((beatFrac - 0.24) / 0.075, 2)) * 0.72;
+    nervePulseVal = (0.30 + 0.70 * Math.max(lub, dub)) * (0.65 + 0.35 * (aimGauge.nerves.level || 0.7));
+  }
+  state.calmFlash = Math.max(0, (state.calmFlash || 0) - dt * 1.45);
+  postMat.uniforms.uNervePulse.value += (nervePulseVal - postMat.uniforms.uNervePulse.value) * (1 - Math.exp(-dt * 12));
+  postMat.uniforms.uNerveCalm.value = state.calmFlash;
+
+  // Gently pulse highlighted target beds on the 3D board so cues read effortlessly
+  for (const ch of overlayGroup.children) {
+    if (ch.userData && ch.userData.pulse && ch.material) {
+      ch.material.opacity = ch.userData.baseOp * (0.78 + 0.24 * Math.sin(clockSec * 4.5));
+    }
+  }
+
+  // Gentle oche camera breathing, Nervous Heartbeat Sway, Big-Moment 180/Match-Dart zoom & subtle dart-impact kick
+  cameraKick *= Math.exp(-dt * 12);
+  const targetCam = BASE_CAM.clone();
+  const targetLook = BASE_LOOK.clone();
+  const swayMult = activeNerves ? 1.55 : (aimGauge.active && aimGauge.nerves && aimGauge.nerves.calmed ? 0.35 : 1.0);
+  targetCam.x += Math.sin(clockSec * 0.42) * 0.07 * swayMult + (activeNerves ? Math.sin(clockSec * 11.4) * 0.016 : 0);
+  targetCam.y += Math.cos(clockSec * 0.55) * 0.045 * swayMult + (activeNerves ? Math.sin(clockSec * 3.1) * 0.048 : 0) - cameraKick;
+  // Big-Moment Camera Zoom: smoothly lean in toward T20 (on 180-Dart) or winning Double/Bull (on Match Dart)!
+  if (curTension > 0.02 && camera.aspect >= 0.95) {
+    const focusCode = is180Dart
+      ? 'T20'
+      : (aimGauge.active && aimGauge.aimedBed)
+        ? aimGauge.aimedBed.code
+        : (chNow && chNow.liveRem === 50) ? 'BULL'
+        : (chNow && chNow.liveRem > 0 && chNow.liveRem <= 40 && chNow.liveRem % 2 === 0) ? ('D' + (chNow.liveRem / 2))
+        : null;
+    const focusPt = focusCode ? bedToXY(focusCode) : { x: 0, y: 0.2 };
+    targetCam.z -= curTension * 1.45;
+    targetCam.x += focusPt.x * curTension * 0.26;
+    targetCam.y += focusPt.y * curTension * 0.22;
+    targetLook.x += focusPt.x * curTension * 0.34;
+    targetLook.y += focusPt.y * curTension * 0.30;
+  }
+  const desiredFov = 37 - curTension * 4.2;
+  if (Math.abs(camera.fov - desiredFov) > 0.02) {
+    camera.fov += (desiredFov - camera.fov) * (1 - Math.exp(-dt * 4.2));
+    camera.updateProjectionMatrix();
+  }
+  // Slightly lean toward right slate chalkboard during Marking / Chalking phases on wide screens
+  const isChalking = state.challenge && (
+    state.challenge.kind === 'marking' ||
+    ((state.challenge.kind === 'countdown301' || state.challenge.kind === 'match501') && state.challenge.phase !== 'throw')
+  );
+  if (camera.aspect >= 0.95 && isChalking) {
+    targetCam.x += 0.08;
+    targetCam.z -= 0.14;
+  }
+  // On stacked/portrait viewports when the compact Slate Numpad or Aim Gauge is visible, gently zoom & lift so the entire dartboard sits cleanly between top HUD and bottom keypad!
+  if ((window.innerWidth <= 780 || camera.aspect < 0.95) && (elNumpad.classList.contains('visible') || aimGauge.active)) {
+    const isNarrowPhone = camera.aspect < 0.72;
+    targetCam.y -= isNarrowPhone ? 0.56 : 0.14;
+    targetLook.y -= isNarrowPhone ? 0.68 : 0.20;
+    targetCam.z += isNarrowPhone ? 2.15 : 2.15;
+  }
+  const camAlpha = 1 - Math.exp(-dt * 4.5);
+  curCamPos.lerp(targetCam, camAlpha);
+  curLookAt.lerp(targetLook, camAlpha);
+  camera.position.copy(curCamPos);
+  camera.lookAt(curLookAt);
+  postMat.uniforms.uFocusDepth.value = camera.position.z;
+
+  // Drift chalk dust motes in the warm lamp beam
+  const dArr = dustGeo.attributes.position.array;
+  for (let i = 0; i < DUST_COUNT; i++) {
+    const v = dustVel[i];
+    dArr[i * 3]     += (v.vx + Math.sin(clockSec * 0.7 + v.ph) * 0.025) * dt;
+    dArr[i * 3 + 1] += v.vy * dt;
+    if (dArr[i * 3 + 1] > 2.8) {
+      dArr[i * 3 + 1] = -2.6;
+      dArr[i * 3] = (Math.random() - 0.5) * 6.2;
+    }
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+
+  // Update impact chalk/spark bursts
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const b = bursts[i];
+    b.age += dt;
+    if (b.age >= b.life) {
+      scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose();
+      bursts.splice(i, 1); continue;
+    }
+    const arr = b.pts.geometry.attributes.position.array;
+    for (let k = 0; k < b.vels.length; k++) {
+      b.vels[k].vy -= 2.2 * dt;
+      arr[k * 3]     += b.vels[k].vx * dt;
+      arr[k * 3 + 1] += b.vels[k].vy * dt;
+      arr[k * 3 + 2] += b.vels[k].vz * dt;
+    }
+    b.pts.geometry.attributes.position.needsUpdate = true;
+    b.pts.material.opacity = 0.85 * (1 - b.age / b.life);
+  }
+
+  // Update expanding 3D brass/emerald hit shockwaves
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.age += dt;
+    if (sw.age >= sw.life) {
+      scene.remove(sw.mesh); sw.mesh.geometry.dispose(); sw.mesh.material.dispose();
+      shockwaves.splice(i, 1); continue;
+    }
+    const u = sw.age / sw.life;
+    const ease = 1 - Math.pow(1 - u, 3);
+    sw.mesh.scale.setScalar(1 + ease * (sw.maxScale - 1));
+    sw.mesh.material.opacity = 0.88 * (1 - u);
+  }
+
+  updateAimGauge(dt);
+  updateDarts(dt);
+  tickGhost(dt);
+
+  // Pass 1: Render 3D scene to reduced-res target with DepthTexture
+  renderer.setRenderTarget(postRT);
+  renderer.render(scene, camera);
+  if (window.__OCHE_PERF__ && window.__OCHE_PERF__.frames % 15 === 0) {
+    window.__OCHE_PERF__.drawCalls = renderer.info.render.calls + 1; // +1 post-process quad
+    window.__OCHE_PERF__.triangles = renderer.info.render.triangles + 2;
+  }
+
+  // Pass 2: Full-screen depth tilt-shift + subtle Bayer dither + vignette + film grain
+  renderer.setRenderTarget(null);
+  renderer.render(postScene, postCam);
+}
+
+requestAnimationFrame(animate);
