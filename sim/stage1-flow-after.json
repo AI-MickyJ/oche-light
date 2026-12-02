@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-12-02T10:49:15.960Z",
+  "flowCharge": {
+    "fast_025": {
+      "shotToSharp": 2,
+      "shotToZone": 3,
+      "shotToBev1": 4,
+      "shotToBev2": 8,
+      "trace": [
+        50,
+        72,
+        96,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "steady_055": {
+      "shotToSharp": 3,
+      "shotToZone": 5,
+      "shotToBev1": 6,
+      "shotToBev2": 10,
+      "trace": [
+        41,
+        53,
+        66,
+        80,
+        95,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "slow_085": {
+      "shotToSharp": 4,
+      "shotToZone": 7,
+      "shotToBev1": 8,
+      "shotToBev2": 12,
+      "trace": [
+        37,
+        45,
+        53,
+        62,
+        71,
+        81,
+        91,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "assisted_055": {
+      "shotToSharp": 4,
+      "shotToZone": 8,
+      "shotToBev1": 9,
+      "shotToBev2": null,
+      "trace": [
+        36,
+        43,
+        50,
+        58,
+        66,
+        75,
+        84,
+        93,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "hinted_055": {
+      "shotToSharp": 9,
+      "shotToZone": null,
+      "shotToBev1": null,
+      "shotToBev2": null,
+      "trace": [
+        33,
+        36,
+        39,
+        42,
+        45,
+        48,
+        51,
+        54,
+        57,
+        60,
+        63,
+        66
+      ]
+    }
+  },
+  "flowDrain": {
+    "inner1Meter": 96,
+    "outside1Meter": 93,
+    "outside2Meter": 82,
+    "wrong1Meter": 91,
+    "bustMeter": 82,
+    "clutchRecoveryMeter": 100,
+    "zoneGraceArmed": true,
+    "zoneGraceMeter": 85,
+    "zoneGraceUsed": true,
+    "postGraceInnerMeter": 78,
+    "clutchSaved": true,
+    "clutchDelta": 25,
+    "clutchResultMeter": 86
+  },
+  "paceRatioPracticeVsMatch": {
+    "relaxed": {
+      "speedRatio": 0.74,
+      "sweetRatio": 1.281
+    },
+    "league": {
+      "speedRatio": 0.74,
+      "sweetRatio": 1.277
+    },
+    "pro": {
+      "speedRatio": 0.74,
+      "sweetRatio": 1.282
+    }
+  }
+}

@@ -339,3 +339,27 @@
 - `node sim/smoke-check.mjs`: PASS (`index.html === oche_light.html`, `86` verified exports from `./src/engine.mjs?v=15`, **225 Qwen3-TTS MP3 clips / 253 wired refs**, all 17 `KEV_BOARD_DEMOS` beds/clipIds/monotonic beats & `@yourdarts` accuracy guards verified).
 - `node sim/run-matches.mjs --legs 250` & `node sim/run-human-sim.mjs`: PASS (1,200 bot matches + 7,200 human-sim legs + 10,800 match-dart nerve throws, zero regression).
 - Live Desktop (`1440×900`) browser QA: PASS (`0` console/page/network errors; verified updated Level 6 Theater copy + `#theater-demo`, live Rule of 25 wheel-spoke `T18 ↔ D7` & Zero-Ending `70 → T20 D5` 3D board choreography, Level 6/5/8 topic switcher pills, corner-dock `K` demo trigger, clean `[Esc]` restoration, zero lamp/board overlap, and zero stray bottom cups).
+
+
+## Stage 1 (v2 Foundation) — Modular Zero-Build Architecture, Golden Rule UX, 301 / 301 Double In / 501 Rival Flow Ladder, Unlockable Classic Challenges, Throw Feel & `-16 LUFS` Audio Mix (`exp/v2-stage1-research-design`)
+- **Zero-Build ES Module Architecture & Perf Telemetry (`index.html === oche_light.html` `413` lines + `assets/oche.css` + `11` ES Modules):**
+  - Decomposed the `16,145`-line monolith into `src/game/config.mjs`, `src/game/mastery.mjs`, `src/audio/mix.mjs`, `src/audio/voices.mjs`, `src/render/textures.mjs`, `src/render/dart-rig.mjs`, `src/ui/trev-portrait.mjs`, `src/ui/cast.mjs`, `src/main.mjs`, `src/engine.mjs`, and `src/bots.mjs` with zero bundler and an automated single-version cache-buster guard (`?v=21`) in `sim/smoke-check.mjs`.
+  - Added live `window.__OCHE_PERF__` + `body[data-oche-perf]` rolling `FPS`, `p50/p95` frame-time, and true 3D scene `drawCalls`/`triangles` telemetry.
+- **Golden Rule (Player-Facing Only) & 3-Chapter Career Architecture:**
+  - Removed all dev/TTS plumbing (`#trev-hd-btn`, `"Qwen3-TTS"`, `"Kokoro-82M"`, `"86MB CDN"`, `"232 clips"`) from player UI, moved all 6 settings rows cleanly into a dedicated **`Settings`** tab (`Pub Voices: Pub Cast | Simple Voice`), and hid `🍸 Bev` clutter on Level 0 Basics Training until relevant.
+  - Organized **Career** cleanly into **1 · Basics Training (`L0–L2`, skippable via Placement Check)**, **2 · Counting & Checkout Method (`L3–L8`, pure `@yourdarts` patterns & Trials)**, and **3 · Match Night**.
+- **Match Night (`301` | `301 Double In` | `501`) + Visible 5-Rival Pub Ladder Wall & 9 Dart Sets (`src/bots.mjs`, `src/engine.mjs`, `src/game/config.mjs`, `src/game/mastery.mjs`):**
+  - Added `resolveMatchDart` supporting **`301`**, **`301 Double In`** (requiring an opening Double/Bull before counting down, with live `DOUBLE IN` Left & Right Welsh Slates), and **`501`**.
+  - Added live **Bot Flow States** across all 5 rivals (`Big Dave` Cap 65% → `Steady Eddie` Cap 78% → `Nervy Nigel` Volatile 96% → `The Guv'nor` Sticky 92% → `"Razor" Rita` Elite 100%) shown live in `#rival-tag` during matches and on the **East End 5-Rival Pub Wall** with per-rival `W–L`, best leg, format badges, and **5 rival-unlocked signature dart sets** (expanding `DART_SETS` from `4` → **`9`**).
+- **Unlockable Classic Darts Challenges (`Bob's 27`, `Catch 40`, `121 Climb`):**
+  - Built pure engines (`src/engine.mjs`) and live 3D board play in the **Challenges** tab, earned when players prove readiness (`Level 1 >= 1★` → **Bob's 27**, `Level 6 >= 1★` → **Catch 40**, `Level 7 >= 1★` → **121 Climb**), with Personal Best persistence.
+- **Optimized Flow State, 3D Throw Feel & `-16 LUFS` Normalized Audio (`tools/audiocheck.mjs`, `tools/normalize-audio.mjs`, `src/audio/mix.mjs`, `src/render/dart-rig.mjs`):**
+  - Separated Fast (`Zone@3 / Bev1@4`) vs Steady (`Zone@5 / Bev1@6`) vs Slow (`Zone@7 / Bev1@8`) Flow charging, added **1-Dart Zone Grace**, **`🔥 SAVED IT!` (+14%) Clutch Recovery**, usable **`🍸 Bev` in Pub Trials**, and harmonic streak / tier-up chimes (`playStreakChime`, `playFlowTierUp`, `playClutchSave`).
+  - Upgraded `src/render/dart-rig.mjs` with Beat-1-coupled mid-air flight stability, 200ms tip-pivot tail whip on sisal embed, elastic spider-wire bounce-out recoil, and `38ms` clutch micro-hitstop.
+  - Normalized all **240** MP3 voice clips via 2-pass EBU R128 (`tools/normalize-audio.mjs`), raising `tools/audiocheck.mjs --strict` from **`75/240` → `240/240 PASS`** (loudness spread `8.9 dB → 1.4 dB`, max true peak `+0.3 → -1.3 dBTP`, `0` violations).
+
+### Stage 1 Verification (`docs/reviews/stage1-rounds.md`)
+- `node sim/smoke-check.mjs`: PASS (`11` ES modules, `198` named imports, single `?v=21` version lock, `0` dev-plumbing strings).
+- `node tools/audiocheck.mjs --strict`: PASS (`240/240 PASS`, `-16.62 LUFS` mean, `1.4 dB` spread, `-1.3 dBTP` max, `0` clipping).
+- `node sim/run-matches.mjs --legs 80`: PASS (`2,000` legs across `501`, `301`, `301 Double In` in `53ms`, clean 5-bot ladder progression `29.4% → 69.7%` win / `25.2% → 84.1%` Avg Flow, `0%` core D1 slogs).
+- Live Browser Play & Perf Critics (`1440×900` & `390×844`, Rounds 1 & 2): PASS (`75.2 FPS`, `p95: 13.9–14.2ms`, `0` console/page/HTTP errors; verified 4-tab drawer, Golden Rule, 5-Rival Wall, `301 Double In` slates & `#rival-tag`, Challenges titles & unlock gates, and Level 0 progressive disclosure).

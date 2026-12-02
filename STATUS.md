@@ -1,0 +1,25 @@
+# OCHE LIGHT — Project Status & Round Tracker
+
+- **Active Branch:** `exp/v2-stage1-research-design` (branched cleanly off `exp/phase18-voices-and-touch-ux` `8297eba`; `main` untouched at `1389a13`)
+- **Current Stage:** **Stage 1 (Mechanics, Progression, Throw Feel & Audio Mix) COMPLETE & VERIFIED** → Ready for User Playtest / Merge, then **Stage 2 (Research Gate 2 + Locked Art & Lighting Overhaul)**
+- **Zero-Build Sync:** `index.html === oche_light.html` (`413` lines) + `assets/oche.css` + `11` native ES modules under `src/` (`?v=21` unified, `0` build step)
+
+## Roadmap Checkpoints
+- [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 240-clip, Flow/Bev Bank architecture
+- [x] **Step 1:** **Research Gate 1** (`docs/research/PROGRESSION_AND_FLOW.md`, `THROW_FEEL_AND_AUDIO.md`, `INTERNAL_FRICTION_AUDIT.md`)
+- [x] **Step 2:** **Design Lock** (`docs/design/GAME_DESIGN.md` + `tools/audiocheck.mjs` + `sim/run-flow-baseline.mjs`)
+- [x] **Step 3:** **Zero-Build Modular Split + Perf Telemetry** (`assets/oche.css`, `11` ES modules under `src/`, `body[data-oche-perf]`)
+- [x] **Step 4:** **Stage 1 Parallel Build → 2 Critic Rounds** (`docs/reviews/stage1-rounds.md` — ALL Critics GREEN!)
+  - Audio: `240/240 PASS` (`-16.62 LUFS`, `1.4 dB` spread, `-1.3 dBTP` max, `0` peak violations) + harmonic streak/Flow chimes
+  - Progression: 3-Chapter Career (`Basics Training L0–L2`, `Counting & Checkout Method L3–L8`, `Match Night`), Golden Rule zero-dev-plumbing UI & dedicated `Settings` tab
+  - Match Night: `301` | `301 Double In` | `501` + East End 5-Rival Pub Wall with visible Bot Accuracy & Bot Flow States + `9` unlockable 3D Dart Sets
+  - Unlockable Classic Challenges: `Bob's 27` (L1★), `Catch 40` (L6★), `121 Climb` (L7★) playable live on the 3D board
+  - Flow & Feel: Speed-separated Flow charging, 1-Dart Zone Grace, `🔥 SAVED IT!` clutch recovery, Bev usable in Pub Trials, Beat-1 dart flight stability, 200ms tip-pivot tail whip, elastic bounce-outs & 38ms clutch hitstop
+- [ ] **Step 5:** **Research Gate 2 + Locked Reference Tree** (`main-ref/OCHE_HERO.png` → ~18 locked venue/cast/material refs)
+- [ ] **Step 6:** **Stage 2 Parallel Build → 5-Critic Rounds** (Art Direction, PMREM/PBR Lighting, 4 Venue Moods, 4-Expression Cast & 60fps Lock)
+
+## Verified Latest Metrics (`docs/reviews/stage1-rounds.md`)
+- `node sim/smoke-check.mjs`: **PASS** (`11` ES modules, `198` named local imports, single `?v=21` version lock, `0` dev-plumbing leaks)
+- `node tools/audiocheck.mjs --strict`: **PASS** (`240/240`, `-16.62 LUFS`, `1.4 dB` spread, `0` clipping)
+- `node sim/run-matches.mjs --legs 80`: **PASS** (`2,000` matches across `501`, `301`, `301 Double In` in `53ms`, `0%` core D1 slogs)
+- Live Browser Play + Perf Critic (`1440×900` & `390×844`): **PASS** (`75.2 FPS`, `p95: 13.9–14.2ms`, `0` console/page/HTTP errors)

@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import * as engine from '../src/engine.mjs';
@@ -58,38 +59,68 @@ function startStaticServer() {
 }
 
 async function run() {
-  // 1. File sync check
+  // 1. File sync check + modular asset check
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const ocheHtml = fs.readFileSync(path.join(ROOT, 'oche_light.html'), 'utf8');
   assert(idxHtml === ocheHtml, 'index.html and oche_light.html are out of sync!');
-  console.log('PASS: index.html === oche_light.html (byte-identical)');
+  const cssPath = path.join(ROOT, 'assets', 'oche.css');
+  assert(fs.existsSync(cssPath), 'Missing assets/oche.css stylesheet');
+  const ocheCss = fs.readFileSync(cssPath, 'utf8');
+  assert(idxHtml.includes('./assets/oche.css') && idxHtml.includes('./src/main.mjs'), 'index.html must link ./assets/oche.css and ./src/main.mjs');
+  console.log(`PASS: index.html === oche_light.html (${idxHtml.split('\n').length} lines) + assets/oche.css`);
 
-  // 2. Inline script syntax & local module import verification
-  const scriptMatch = idxHtml.match(/<script type="module">([\s\S]*?)<\/script>/);
-  assert(scriptMatch, 'Missing <script type="module"> in index.html');
-  const rawScript = scriptMatch[1];
-
-  // Check every imported identifier from ./src/engine.mjs and ./src/bots.mjs exists!
-  const localImports = [...rawScript.matchAll(/import\s*\{([\s\S]*?)\}\s*from\s*['"](\.\/src\/[^'"]+)['"]\s*;/g)];
-  assert(localImports.length >= 1, 'Expected at least one ./src/*.mjs import in index.html');
-  for (const m of localImports) {
-    const modPath = m[2];
-    const modObj = modPath.includes('engine.mjs') ? engine : modPath.includes('bots.mjs') ? bots : null;
-    assert(modObj, `Unknown local module import: ${modPath}`);
-    const specs = m[1].split(',').map(s => s.trim()).filter(Boolean);
-    for (const sp of specs) {
-      const orig = sp.split(/\s+as\s+/)[0].trim();
-      assert(orig in modObj, `Export "${orig}" imported from ${modPath} does not exist!`);
+  // 2. Discover & syntax-check EVERY ES module under src/ + verify all named local imports!
+  function walkMjs(dir) {
+    const out = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) out.push(...walkMjs(full));
+      else if (ent.name.endsWith('.mjs')) out.push(full);
     }
-    console.log(`PASS: Verified ${specs.length} named imports from ${modPath}`);
+    return out.sort();
   }
-
-  // Strip import lines for vm.Script syntax validation
-  const stripped = rawScript
-    .replace(/import\s+\*\s+as\s+THREE[\s\S]*?;\n/, 'const THREE = {};\n')
-    .replace(/import\s*\{[\s\S]*?\}\s*from\s*['"]\.\/src\/[^'"]+['"]\s*;/g, '');
-  new vm.Script(stripped);
-  console.log(`PASS: index.html JS syntax valid (${rawScript.length} chars)`);
+  const srcFiles = walkMjs(path.join(ROOT, 'src'));
+  assert(srcFiles.length >= 10, `Expected >=10 ES modules under src/ (got ${srcFiles.length})`);
+  const srcContents = new Map();
+  const exportSets = new Map();
+  for (const fp of srcFiles) {
+    execFileSync(process.execPath, ['--check', fp], { stdio: 'pipe' });
+    const txt = fs.readFileSync(fp, 'utf8');
+    srcContents.set(fp, txt);
+    const exps = new Set();
+    for (const m of txt.matchAll(/export\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z0-9_$]+)/g)) exps.add(m[1]);
+    for (const m of txt.matchAll(/export\s*\{([^}]+)\}/g)) {
+      for (const part of m[1].split(',')) {
+        const cleaned = part.trim();
+        if (!cleaned) continue;
+        const asParts = cleaned.split(/\s+as\s+/);
+        exps.add((asParts[1] || asParts[0]).trim());
+      }
+    }
+    exportSets.set(fp, exps);
+  }
+  let verifiedImportEdges = 0;
+  const importVersions = new Set();
+  for (const fp of srcFiles) {
+    const txt = srcContents.get(fp);
+    for (const m of txt.matchAll(/import\s*\{([\s\S]*?)\}\s*from\s*['"](\.\.?\/[^'"]+)['"]\s*;/g)) {
+      const [cleanRel, query = ''] = m[2].split('?');
+      importVersions.add(query || '(none)');
+      const target = path.resolve(path.dirname(fp), cleanRel);
+      assert(srcContents.has(target), `Broken local import "${m[2]}" in ${path.relative(ROOT, fp)}`);
+      const targetExports = exportSets.get(target);
+      const specs = m[1].split(',').map(s => s.trim()).filter(Boolean);
+      for (const sp of specs) {
+        const orig = sp.split(/\s+as\s+/)[0].trim();
+        assert(targetExports.has(orig), `Export "${orig}" imported from ${m[2]} in ${path.relative(ROOT, fp)} does not exist!`);
+        verifiedImportEdges++;
+      }
+    }
+  }
+  assert(importVersions.size === 1 && !importVersions.has('(none)'), `All relative src/*.mjs imports must share one cache-busting ?v=N query tag (found: ${[...importVersions].join(', ')})`);
+  const rawScript = [...srcContents.values()].join('\n');
+  const allAppSource = idxHtml + '\n' + ocheCss + '\n' + rawScript;
+  console.log(`PASS: All ${srcFiles.length} ES modules under src/ passed V8 --check & ${verifiedImportEdges} named local import checks`);
 
   // 3. Engine curriculum, physics, and auditor unit assertions
   assert(engine.MARKING_ITEMS.length === 62, 'Expected 62 MARKING_ITEMS');
@@ -177,9 +208,9 @@ async function run() {
   for (const domId of ['aim-row-focus', 'aim-row-horiz', 'aim-row-vert', 'aim-f-needle', 'aim-h-needle', 'aim-v-needle', 'aim-flow-pill', 'aim-flow-strip', 'aim-fs-fill', 'aim-bev-btn', 'flow-bar-fill', 'flow-pct', 'bev-bank-pill', 'aim-low-lbl', 'aim-high-lbl', 'aim-tac-row', 'aim-lie-pill', 'aim-bias-btn', 'aim-nerve-pill', 'aim-breath-btn', 'mfinish-pill', 'hand-darts', 'hand-darts-fan', 'trev-theater', 'theater-trev-img', 'theater-hero-badge', 'theater-banter', 'theater-banter-btn', 'theater-go', 'theater-demo', 'theater-skip', 'kev-demo-banner', 'kev-demo-step', 'kev-demo-headline', 'kev-demo-dots', 'kev-demo-fill', 'kev-demo-pills', 'kev-demo-replay', 'kev-demo-done', 'tut-banner', 'tut-tag', 'tut-headline', 'tut-foot', 'tut-skip', 'tut-pins', 'tut-pin-left-slate', 'tut-pin-right-slate', 'tut-pin-trev', 'tut-pin-hand', 'tut-pin-levels', 'tut-pin-tools', 'brand-plate', 'controls-row', 'trev-speaker-name', 'w-tour', 'chalk-assist', 'chalk-assist-btn', 'np-eq', 'np-val', 'np-autocall-btn', 'intro-skip-btn', 'briefing-demo']) {
     assert(idxHtml.includes(`id="${domId}"`), `Missing DOM element #${domId}`);
   }
-  assert(!idxHtml.includes('dartRackGroup') && !idxHtml.includes('matRound') && !idxHtml.includes('matSquare') && !idxHtml.includes('brassCup') && !idxHtml.includes('pintGlass') && !idxHtml.includes('pintFoam'), 'Legacy cabinet dart rack, beer mats & stray bottom cups should remain removed');
-  assert(idxHtml.includes('recordsPlaqueMesh') && idxHtml.includes('function renderHandDarts'), 'Missing 3D brass records plaque or Darts-in-Hand widget');
-  assert(idxHtml.includes('playGolden44Chime') && idxHtml.includes('formatRichPubText') && idxHtml.includes('golden-44-glint'), 'Missing Golden 44 highlight & chime system');
+  assert(!allAppSource.includes('dartRackGroup') && !allAppSource.includes('matRound') && !allAppSource.includes('matSquare') && !allAppSource.includes('brassCup') && !allAppSource.includes('pintGlass') && !allAppSource.includes('pintFoam'), 'Legacy cabinet dart rack, beer mats & stray bottom cups should remain removed');
+  assert(allAppSource.includes('recordsPlaqueMesh') && allAppSource.includes('function renderHandDarts'), 'Missing 3D brass records plaque or Darts-in-Hand widget');
+  assert(allAppSource.includes('playGolden44Chime') && allAppSource.includes('formatRichPubText') && allAppSource.includes('golden-44-glint'), 'Missing Golden 44 highlight & chime system');
   assert(fs.existsSync(path.join(ROOT, 'assets', 'hand_cradle.png')), 'Missing assets/hand_cradle.png anatomical 5-digit hand sprite');
   assert(fs.existsSync(path.join(ROOT, 'assets', 'bev_cutout.png')), 'Missing assets/bev_cutout.png Bev portrait');
   assert(fs.existsSync(path.join(ROOT, 'assets', 'kev_cutout.png')), 'Missing assets/kev_cutout.png Kev portrait');
@@ -328,7 +359,7 @@ async function run() {
   }
   assert(/bounce/i.test(engine.TREV_THEATER_LESSONS.MENU_TOUR.quote), 'MENU_TOUR explains dart bounce-outs upfront');
   assert(engine.TREV_THEATER_LESSONS.LEVEL_0.speaker === 'trev' && engine.TREV_THEATER_LESSONS.LEVEL_5.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_6.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_7.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_8.speaker === 'kev', 'Kev hosts Levels 5-8 (@yourdarts methods) & Trev hosts Level 0');
-  assert(idxHtml.includes('over seven quid a pop in London'), 'London pint inflation line updated to >£7');
+  assert(allAppSource.includes('over seven quid a pop in London'), 'London pint inflation line updated to >£7');
 
   // Phase 11: Live Missed-Double Follow-Through (resolveFinishMissStep) & Staggered Family Cast assertions
   const fmPin = engine.resolveFinishMissStep(32, engine.parseBedCode('D16'), engine.parseBedCode('D16'), 1);
@@ -497,7 +528,7 @@ async function run() {
   assert(Array.isArray(engine.TREV_TUTORIAL_STEPS) && engine.TREV_TUTORIAL_STEPS.length === 6, `Expected 6 TREV_TUTORIAL_STEPS (got ${engine.TREV_TUTORIAL_STEPS?.length})`);
   assert(engine.TREV_TUTORIAL_STEPS[0].pins.includes('left-slate') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('right-slate') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('trev') && engine.TREV_TUTORIAL_STEPS[0].pins.includes('hand'), 'Tutorial Step 1 must highlight Left Slate, Right Slate, Trev & Darts-in-Hand');
   assert(engine.TREV_TUTORIAL_STEPS[1].pins.includes('levels') && engine.TREV_TUTORIAL_STEPS[1].pins.includes('tools'), 'Tutorial Step 2 must highlight Levels menu & Pub Tools (Rules/Cue)');
-  assert(idxHtml.includes('ghostMode: false,') && idxHtml.includes('autoGhostEnabled: false,'), 'Auto-play Ghost mode must be OFF by default');
+  assert(allAppSource.includes('ghostMode: false,') && allAppSource.includes('autoGhostEnabled: false,'), 'Auto-play Ghost mode must be OFF by default');
   assert(clipIds.length >= 240, `Expected >=240 studio clips including Phase 17 Bev Bank pack (got ${clipIds.length})`);
   // Phase 17: Oche Flow Power-Up Bar, Practice vs Match Pace, Proportional Drain & Bev in the Bank assertions
   const p17PracticeCfg = engine.multiAxisConfigForDifficulty('league', 'practice');
@@ -527,10 +558,29 @@ async function run() {
   for (const [cid, entry] of Object.entries(voiceManifest.clips)) {
     assert(!/\btrebble/i.test(entry.text || ''), `Manifest subtitle for ${cid} must keep clean "treble" spelling (not phonetic "trebble")`);
   }
-  assert(idxHtml.includes('body.input-touch .kb-hint') && idxHtml.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
-  assert(idxHtml.includes('function setInputMode(') && idxHtml.includes('function adaptCopyForInput(') && idxHtml.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(idxHtml.includes('?v=16'), 'Audio cache-buster must be bumped to ?v=16 for Phase 18 voice updates');
-  console.log(`PASS: Phase 18 Touch vs. Desktop adaptive instructions, ?v=16 voice cache-buster & clean manifest subtitles verified`);
+  assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
+  assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
+  assert(allAppSource.includes('?v=20'), 'Audio/module cache-buster must be bumped to ?v=20 for Stage 1 normalized voices');
+  assert(allAppSource.includes('window.__OCHE_PERF__'), 'Missing lightweight window.__OCHE_PERF__ 60fps & draw-call telemetry');
+  // Stage 1: Golden Rule (player-facing only), 301/301 DI/501, Visible Bot Flow & Unlockable Classic Challenges
+  assert(!idxHtml.includes('id="trev-hd-btn"'), 'Golden Rule: legacy #trev-hd-btn dev button must be removed from HTML');
+  const mainTxt = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+  assert(!mainTxt.includes('Qwen3-TTS') && !mainTxt.includes('Kokoro-82M'), 'Golden Rule: zero AI/TTS plumbing strings allowed in player-facing drawer UI');
+  const diMiss = engine.resolveMatchDart(301, engine.parseBedCode('T20'), { doubleIn: true, isIn: false });
+  assert(diMiss.ignoredNotIn && diMiss.newScore === 301 && !diMiss.doubledIn, '301 Double In must ignore non-double opener');
+  const diHit = engine.resolveMatchDart(301, engine.parseBedCode('D20'), { doubleIn: true, isIn: false });
+  assert(diHit.doubledIn && diHit.newScore === 261, '301 Double In D20 opens & subtracts 40 -> 261');
+  const b27 = engine.stepBobs27Dart(engine.createBobs27State(), engine.parseBedCode('D1'));
+  assert(b27.score === 29 && b27.hitsInVisit === 1 && b27.hit === true, 'Bobs 27 D1 hit adds 2 -> 29');
+  const c40 = engine.stepCatch40Dart(engine.createCatch40State({ sprintCount: 5, scores: [64] }), engine.parseBedCode('T16'));
+  assert(c40.rem === 16, 'Catch 40 64 -> T16 leaves 16');
+  const c121 = engine.stepClimb121Dart(engine.createClimb121State(), engine.parseBedCode('T20'));
+  assert(c121.rem === 61 && c121.dartsLeft === 8, '121 Climb T20 leaves 61 (8 darts left)');
+  const cfgTxt = fs.readFileSync(path.join(ROOT, 'src', 'game', 'config.mjs'), 'utf8');
+  assert(cfgTxt.includes("title: \"Bob's 27\"") && cfgTxt.includes("title: 'Catch 40'") && cfgTxt.includes("title: '121 Climb'"), 'EXTRA_CHALLENGES entries must define explicit titles');
+  const v301di = bots.simulateBotMatchVisit(bots.BOT_PROFILES.pub_shark, { startScore: 301, rivalScore: 301, doubleIn: true, isIn: false, botFlow: 50, rng: engine.createSeededRng(7) });
+  assert(typeof v301di.botFlowAfter === 'number' && typeof v301di.isInAfter === 'boolean', 'Bot Match Visit must track visible Bot Flow & Double-In status');
+  console.log(`PASS: Stage 1 Golden Rule, 301/301 DI/501, Visible Bot Flow, Bobs27/Catch40/121 & ?v=20 normalized audio verified`);
   console.log(`PASS: Phase 16 Kev Watch->Try It! (${demoIds.length} interactive 3D demos, D20/D16/D18 below-60 routing) & Phase 14 6-Step Trev Tutorial verified`);
   console.log(`PASS: East London Pub Family voice pack (${clipIds.length} MP3 clips: Trev, ${bevClips.length} Bev + ${kevClips.length} Kev clips, ${usedClipIds.length} wired refs)`);
   console.log('PASS: Curriculum, auditor, 3-beat physics, subtraction method, maths-flow, FDI outer-ring & Phase 6 mechanics assertions (all green)');

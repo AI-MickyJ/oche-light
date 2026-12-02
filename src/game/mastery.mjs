@@ -1,0 +1,352 @@
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage } from '../engine.mjs?v=21';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=21';
+
+const _masteryHooks = { onReset: null };
+export function bindMasteryHooks(hooks = {}) {
+  Object.assign(_masteryHooks, hooks);
+}
+
+function createDefaultRecords() {
+  return {
+    bestVisit: 0,
+    count180: 0,
+    tonPlusVisits: 0,
+    fastestMs: 99999,
+    legsWon501: 0,
+    legsWon301: 0,
+    legsWon301DI: 0,
+    bestLegDarts: 999,
+    rivalStats: {},
+    challengeBests: { bobs27: 0, catch40: 0, climb121: 0 },
+  };
+}
+
+function createDefaultRivalStat() {
+  return {
+    wins: 0,
+    losses: 0,
+    bestLegDarts: 999,
+    cleared301: false,
+    cleared301DI: false,
+    cleared501: false,
+  };
+}
+
+export class MasteryEngine {
+  constructor() {
+    this.data = this.load();
+    this.turn = 0;
+    this.recentRt = [];
+  }
+  load() {
+    const base = {
+      items: {}, streak: 0, bestStreak: 0, totalCorrect: 0, totalAttempts: 0,
+      xp: 0, difficulty: 'adaptive', welcomed: false, promotedStages: {},
+      levelPips: {}, levelStars: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
+      autoCall: true, dartSet: 'pub_brass', matchFinishThrow: true,
+      metKev: false, metBev: false, bevFinishingIntroDone: false,
+      records: createDefaultRecords(),
+    };
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        // Seamless v10 migration: preserve old LEVEL_7 (501) stars onto LEVEL_9 once!
+        if (!parsed.migratedL10 && parsed.levelStars && parsed.levelStars.LEVEL_7 && !parsed.levelStars.LEVEL_9) {
+          parsed.levelStars.LEVEL_9 = parsed.levelStars.LEVEL_7;
+          delete parsed.levelStars.LEVEL_7;
+          parsed.migratedL10 = true;
+        }
+        const parsedRec = parsed.records || {};
+        const merged = {
+          ...base, ...parsed,
+          migratedL10: true,
+          matchFinishThrow: parsed.matchFinishThrow !== undefined ? !!parsed.matchFinishThrow : true,
+          seenIntros: { ...base.seenIntros, ...(parsed.seenIntros || {}) },
+          seenLessons: { ...base.seenLessons, ...(parsed.seenLessons || {}) },
+          adaptive: { ...base.adaptive, ...(parsed.adaptive || {}) },
+          records: {
+            ...base.records,
+            ...parsedRec,
+            rivalStats: { ...(parsedRec.rivalStats || {}) },
+            challengeBests: { ...base.records.challengeBests, ...(parsedRec.challengeBests || {}) },
+          },
+        };
+        const hasActivity = (ids) => ids.some(id =>
+          (merged.levelPips && merged.levelPips[id] > 0) ||
+          (merged.levelStars && merged.levelStars[id] > 0) ||
+          (merged.seenLessons && merged.seenLessons[id])
+        );
+        if (!merged.metKev && hasActivity(['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'])) {
+          merged.metKev = true;
+        }
+        if (!merged.metBev && hasActivity(['LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'])) {
+          merged.metBev = true;
+        }
+        return merged;
+      }
+    } catch (_) {}
+    return base;
+  }
+  save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data)); } catch (_) {}
+  }
+  reset() {
+    const diff = this.data.difficulty || 'adaptive';
+    this.data = {
+      items: {}, streak: 0, bestStreak: 0, totalCorrect: 0, totalAttempts: 0,
+      xp: 0, difficulty: diff, welcomed: false, promotedStages: {},
+      levelPips: {}, levelStars: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
+      autoCall: this.data.autoCall !== false, dartSet: 'pub_brass', matchFinishThrow: true,
+      metKev: false, metBev: false, bevFinishingIntroDone: false,
+      records: createDefaultRecords(),
+    };
+    this.recentRt = [];
+    this.save();
+    if (_masteryHooks.onReset) _masteryHooks.onReset();
+  }
+  ensureRecords() {
+    const base = createDefaultRecords();
+    const cur = this.data.records || {};
+    this.data.records = {
+      ...base,
+      ...cur,
+      rivalStats: cur.rivalStats && typeof cur.rivalStats === 'object' ? cur.rivalStats : {},
+      challengeBests: { ...base.challengeBests, ...(cur.challengeBests || {}) },
+    };
+    return this.data.records;
+  }
+  totalStars() {
+    return LEVEL_FLOW_ORDER.reduce((sum, id) => sum + this.getStars(id), 0);
+  }
+  getAdaptive(stageId) {
+    this.data.adaptive = this.data.adaptive || {};
+    return { ...DEFAULT_ADAPTIVE_STAGE, ...(this.data.adaptive[stageId] || {}) };
+  }
+  updateAdaptive(stageId, payload) {
+    if (!stageId) return null;
+    this.data.adaptive = this.data.adaptive || {};
+    const next = updateAdaptiveStage(this.data.adaptive[stageId], payload);
+    this.data.adaptive[stageId] = next;
+    this.save();
+    return next;
+  }
+  flowMultiplier() {
+    const s = this.data.streak || 0;
+    return s >= 8 ? 4 : s >= 5 ? 3 : s >= 3 ? 2 : 1;
+  }
+  recordVisitScore(visitTotal) {
+    const r = this.ensureRecords();
+    const isNewBest = visitTotal > (r.bestVisit || 0);
+    if (isNewBest) r.bestVisit = visitTotal;
+    if (visitTotal === 180) r.count180 = (r.count180 || 0) + 1;
+    if (visitTotal >= 100) r.tonPlusVisits = (r.tonPlusVisits || 0) + 1;
+    this.save();
+    return isNewBest && visitTotal >= 60;
+  }
+  record501Win(dartsUsed) {
+    const r = this.ensureRecords();
+    r.legsWon501 = (r.legsWon501 || 0) + 1;
+    if (Number.isFinite(dartsUsed) && dartsUsed > 0 && dartsUsed < (r.bestLegDarts || 999)) {
+      r.bestLegDarts = dartsUsed;
+    }
+    this.save();
+  }
+  recordMatchResult(botId, playerWon, dartsUsed, format = '501') {
+    const r = this.ensureRecords();
+    const key = botId || 'big_dave';
+    const rs = { ...createDefaultRivalStat(), ...(r.rivalStats[key] || {}) };
+    const fmt = String(format || '501').toLowerCase();
+    if (playerWon) {
+      rs.wins += 1;
+      if (Number.isFinite(dartsUsed) && dartsUsed > 0 && dartsUsed < (rs.bestLegDarts || 999)) {
+        rs.bestLegDarts = dartsUsed;
+      }
+      if (fmt === '301') {
+        rs.cleared301 = true;
+        r.legsWon301 = (r.legsWon301 || 0) + 1;
+      } else if (fmt === '301di' || fmt === '301_di' || fmt === '301-di') {
+        rs.cleared301DI = true;
+        r.legsWon301DI = (r.legsWon301DI || 0) + 1;
+      } else {
+        rs.cleared501 = true;
+        r.legsWon501 = (r.legsWon501 || 0) + 1;
+        if (Number.isFinite(dartsUsed) && dartsUsed > 0 && dartsUsed < (r.bestLegDarts || 999)) {
+          r.bestLegDarts = dartsUsed;
+        }
+      }
+    } else {
+      rs.losses += 1;
+    }
+    r.rivalStats[key] = rs;
+    this.save();
+    return { ...rs };
+  }
+  getRivalStats(botId) {
+    const r = this.ensureRecords();
+    return { ...createDefaultRivalStat(), ...(r.rivalStats[botId] || {}) };
+  }
+  hasBeatenRival(botId) {
+    if (!botId) return false;
+    return this.getRivalStats(botId).wins > 0;
+  }
+  isDartSetUnlocked(spec) {
+    if (!spec) return false;
+    if (spec.unlockRivalId) return this.hasBeatenRival(spec.unlockRivalId);
+    return this.totalStars() >= (spec.starsNeeded || 0);
+  }
+  isChallengeUnlocked(challengeId) {
+    const spec = EXTRA_CHALLENGES.find(c => c.id === challengeId);
+    if (!spec) return false;
+    return this.getStars(spec.unlockStage) >= (spec.unlockStars || 1);
+  }
+  getChallengeBest(challengeId) {
+    const r = this.ensureRecords();
+    return r.challengeBests[challengeId] || 0;
+  }
+  recordChallengeBest(challengeId, score) {
+    const r = this.ensureRecords();
+    const prev = r.challengeBests[challengeId] || 0;
+    const num = Number(score) || 0;
+    const isNewBest = num > prev;
+    if (isNewBest) {
+      r.challengeBests[challengeId] = num;
+      this.save();
+    }
+    return { best: r.challengeBests[challengeId] || 0, prev, isNewBest };
+  }
+  getPips(lvlId) { return (this.data.levelPips && this.data.levelPips[lvlId]) || 0; }
+  addPip(lvlId) {
+    this.data.levelPips = this.data.levelPips || {};
+    const next = Math.min(PRACTICE_PIPS_NEEDED, (this.data.levelPips[lvlId] || 0) + 1);
+    this.data.levelPips[lvlId] = next;
+    this.save();
+    return next;
+  }
+  getStars(lvlId) { return (this.data.levelStars && this.data.levelStars[lvlId]) || 0; }
+  awardStars(lvlId, stars) {
+    this.data.levelStars = this.data.levelStars || {};
+    this.data.levelStars[lvlId] = Math.max(this.data.levelStars[lvlId] || 0, stars);
+    this.save();
+  }
+  getRank(xp = this.data.xp || 0) {
+    let cur = PUB_RANKS[0], next = PUB_RANKS[1] || null;
+    for (let i = 0; i < PUB_RANKS.length; i++) {
+      if (xp >= PUB_RANKS[i].xp) {
+        cur = PUB_RANKS[i];
+        next = PUB_RANKS[i + 1] || null;
+      }
+    }
+    return { cur, next };
+  }
+  get(id) {
+    return this.data.items[id] || { ok: 0, miss: 0, streak: 0, bestMs: 99999, lastMs: 0, dueTurn: 0 };
+  }
+  // Tier 1 = Guided, Tier 2 = Hint-on-Hesitation, Tier 3 = Match-Speed Rolodex
+  tier(id, speedTargetMs = 3000) {
+    const s = this.get(id);
+    const mult = (DIFFICULTY_PROFILES[this.data.difficulty] || DIFFICULTY_PROFILES.league).masteryMult;
+    if (s.streak >= 3 && s.bestMs <= speedTargetMs * mult) return 3;
+    if (s.ok >= 1 && s.streak >= 1) return 2;
+    return 1;
+  }
+  // Visual ledger status: 'dim' | 'amber' | 'brass'
+  badge(id, speedTargetMs = 2800) {
+    const s = this.get(id);
+    const mult = (DIFFICULTY_PROFILES[this.data.difficulty] || DIFFICULTY_PROFILES.league).masteryMult;
+    if (s.streak >= 2 && s.bestMs <= speedTargetMs * mult) return 'brass';
+    if (s.ok >= 1) return 'amber';
+    return 'dim';
+  }
+  record(id, correct, ms, usedHint = false, speedTargetMs = 3000) {
+    this.turn++;
+    const s = this.get(id);
+    const prevBadge = this.badge(id, speedTargetMs);
+    const prevRank = this.getRank().cur.title;
+    const mult = (DIFFICULTY_PROFILES[this.data.difficulty] || DIFFICULTY_PROFILES.league).masteryMult;
+    const gateMs = speedTargetMs * mult;
+    let xpGain = 0;
+
+    this.data.totalAttempts++;
+    let lightning = false;
+    if (correct) {
+      this.data.totalCorrect++;
+      this.data.streak++;
+      if (this.data.streak > this.data.bestStreak) this.data.bestStreak = this.data.streak;
+      const firstHit = s.ok === 0;
+      s.ok++;
+      s.lastMs = Math.round(ms);
+      if (!usedHint && ms < s.bestMs) s.bestMs = Math.round(ms);
+      const rec = this.ensureRecords();
+      if (!usedHint && ms > 150 && ms < (rec.fastestMs || 99999)) {
+        rec.fastestMs = Math.round(ms);
+      }
+      xpGain += 10;
+      if (firstHit) xpGain += 15;
+      if (usedHint || ms > gateMs * 1.2) {
+        s.streak = Math.max(1, s.streak);
+        s.dueTurn = this.turn + 3; // resurface soon if slow or hinted
+      } else {
+        s.streak++;
+        xpGain += 5; // fast flow bonus
+        if (!usedHint && ms <= gateMs * 0.58) {
+          lightning = true;
+          xpGain += 10; // lightning pub recall bonus!
+        }
+        s.dueTurn = this.turn + Math.min(20, 4 + s.streak * 4);
+      }
+      this.recentRt.push(ms);
+      if (this.recentRt.length > 12) this.recentRt.shift();
+    } else {
+      this.data.streak = 0;
+      s.miss++;
+      s.streak = 0;
+      s.dueTurn = this.turn + 2; // Leitner: return in 2 turns!
+    }
+    this.data.items[id] = s;
+    const newBadge = this.badge(id, speedTargetMs);
+    if (correct && prevBadge !== 'brass' && newBadge === 'brass') xpGain += 20;
+    const flowMult = correct ? this.flowMultiplier() : 1;
+    xpGain = Math.round(xpGain * flowMult);
+    this.data.xp = (this.data.xp || 0) + xpGain;
+    const newRank = this.getRank().cur.title;
+    this.save();
+    return { xpGain, flowMult, lightning, rankedUp: newRank !== prevRank ? newRank : null };
+  }
+  pickNext(pool, idFn, avoidId = null, weightFn = null) {
+    if (!pool.length) return null;
+    const candidates = pool.filter(p => idFn(p) !== avoidId);
+    const list = candidates.length ? candidates : pool;
+    // First surface any overdue Leitner misses right away so mistakes genuinely stick!
+    const overdueMiss = list.filter(item => {
+      const st = this.get(idFn(item));
+      return st.miss > 0 && st.dueTurn <= this.turn;
+    });
+    if (overdueMiss.length) {
+      return overdueMiss[Math.floor(Math.random() * overdueMiss.length)];
+    }
+    // Weighted sampling combining exact 1.4x sector weight + spaced-repetition freshness!
+    let totalW = 0;
+    const weights = list.map(item => {
+      const st = this.get(idFn(item));
+      let w = weightFn ? weightFn(item) : 1.0;
+      if (st.dueTurn > 0 && st.dueTurn <= this.turn) w *= 2.0;
+      else if (st.ok === 0 && st.miss === 0) w *= 1.45;
+      else if (st.streak >= 3 && st.bestMs <= 2600) w *= 0.45; // cool down mastered
+      totalW += w;
+      return w;
+    });
+    let r = Math.random() * totalW;
+    for (let i = 0; i < list.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return list[i];
+    }
+    return list[list.length - 1];
+  }
+  avgMs() {
+    if (!this.recentRt.length) return null;
+    return Math.round(this.recentRt.reduce((a, b) => a + b, 0) / this.recentRt.length);
+  }
+}
+
+export const mastery = new MasteryEngine();

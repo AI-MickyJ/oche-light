@@ -1085,6 +1085,8 @@ export function createDefaultFlowBank() {
     zoneHitsAtCap: 0,
     wireMissStreak: 0,
     answerMissStreak: 0,
+    lastWasSlip: false,
+    zoneGrace: false,
   };
 }
 
@@ -1115,10 +1117,10 @@ export function flowStateFromMeter(rawMeter = DEFAULT_FLOW_METER) {
     return {
       meter: m,
       tier: 'sharp',
-      label: 'SHARP FLOW',
-      shortLabel: '✦ SHARP',
+      label: 'DIALLED IN',
+      shortLabel: '✦ DIALLED IN',
       pill: `✦ FLOW ${m}% · -${spdPct}% SPD · +${aimPct}% AIM`,
-      callout: '✦ SHARP FLOW! SMOOTHER AIM',
+      callout: '✦ DIALLED IN! SMOOTHER AIM',
       speedMult,
       zoneMult,
       jitterMult: +(0.86 - t * 0.10).toFixed(3),
@@ -1171,9 +1173,13 @@ export function updateFlowMeter(prevState, event = {}) {
   let zoneHitsAtCap = Math.max(0, Math.round(prev.zoneHitsAtCap || 0));
   let wireMissStreak = Math.max(0, Math.round(prev.wireMissStreak || 0));
   let answerMissStreak = Math.max(0, Math.round(prev.answerMissStreak || 0));
+  let lastWasSlip = !!prev.lastWasSlip;
+  let zoneGrace = !!prev.zoneGrace;
 
   const prevTier = flowStateFromMeter(meter).tier;
   let delta = 0;
+  let clutchSaved = false;
+  let zoneGraceUsed = false;
 
   if (event.type === 'answer_ok') {
     wireMissStreak = 0;
@@ -1182,16 +1188,26 @@ export function updateFlowMeter(prevState, event = {}) {
     const ratio = Number.isFinite(event.ratio) ? event.ratio : 0.55;
     const wrongCount = Math.max(0, event.wrongCount || 0);
     if (event.usedHint) {
-      delta = 4;
+      delta = 3;
     } else if (event.usedAssist) {
-      delta = 7 + Math.min(4, Math.floor(streak / 2));
+      delta = 6 + Math.min(3, Math.floor(streak / 2)); // +6..+9
+    } else if (wrongCount === 0 && ratio <= 0.35) {
+      delta = 20 + Math.min(8, (streak - 1) * 2); // +20..+28 (Zone@3, 100%+Bev1@4)
+    } else if (wrongCount === 0 && ratio <= 0.65) {
+      delta = 11 + Math.min(5, streak - 1); // +11..+16 (Zone@5, Bev1@6)
+    } else if (wrongCount === 0) {
+      delta = 7 + Math.min(3, Math.floor(streak / 2)); // +7..+10 (Zone@7, Bev1@8)
     } else {
-      const streakGain = 10 + Math.min(8, (streak - 1) * 2); // +10, +12, +14, +16, +18
-      const speedBonus = (wrongCount === 0 && ratio <= 0.35) ? 10 : (wrongCount === 0 && ratio <= 0.60) ? 4 : 0;
-      delta = Math.max(5, streakGain + speedBonus - wrongCount * 3);
+      delta = Math.max(4, (ratio <= 0.65 ? 10 : 7) - wrongCount * 3);
     }
+    if (prev.lastWasSlip && !event.usedHint && wrongCount === 0) {
+      delta += 14;
+      clutchSaved = true;
+    }
+    lastWasSlip = false;
   } else if (event.type === 'answer_miss') {
     answerMissStreak += 1;
+    lastWasSlip = true;
     if (event.timedOut) {
       delta = -(11 + Math.min(8, (answerMissStreak - 1) * 4)); // -11, -15, -19
     } else {
@@ -1200,12 +1216,24 @@ export function updateFlowMeter(prevState, event = {}) {
   } else if (event.type === 'throw_hit') {
     wireMissStreak = 0;
     delta = event.quality === 'clutch' ? 12 : 4;
+    if (prev.lastWasSlip) {
+      delta += 14;
+      clutchSaved = true;
+    }
+    lastWasSlip = false;
   } else if (event.type === 'wire_miss') {
     wireMissStreak += 1;
+    lastWasSlip = true;
     if (event.severity === 'bust') {
       delta = -18;
     } else if (event.severity === 'outside') {
       delta = -(7 + Math.min(10, (wireMissStreak - 1) * 4)); // -7, -11, -15, -17
+    } else if (zoneGrace && meter >= 85) {
+      // 1-Dart Zone Grace shields a single minor inner wire miss while in Zone!
+      zoneGrace = false;
+      zoneGraceUsed = true;
+      const clamped = Math.max(85, meter - 3);
+      delta = clamped - meter;
     } else {
       delta = -(4 + Math.min(8, (wireMissStreak - 1) * 3));  // -4, -7, -10, -12
     }
@@ -1235,6 +1263,12 @@ export function updateFlowMeter(prevState, event = {}) {
 
   const flow = flowStateFromMeter(meter);
   const crossedZone = prevTier !== 'in_flow' && flow.tier === 'in_flow';
+  if (crossedZone) {
+    zoneGrace = true;
+  } else if (meter < 85) {
+    zoneGrace = false;
+  }
+
   return {
     meter,
     bevTokens,
@@ -1242,6 +1276,10 @@ export function updateFlowMeter(prevState, event = {}) {
     zoneHitsAtCap,
     wireMissStreak,
     answerMissStreak,
+    lastWasSlip,
+    zoneGrace,
+    zoneGraceUsed,
+    clutchSaved,
     delta,
     bankedBevEarned,
     crossedZone,
@@ -1783,6 +1821,47 @@ export function resolve501Dart(remBefore, visitStartScore, landedBed) {
     rawRem: newRem,
     isWin,
     isBust,
+  };
+}
+
+// Unified 301 / 301 Double In / 501 match dart resolver
+export function resolveMatchDart(score, landedBed, { doubleIn = false, isIn = true, visitStartScore = score } = {}) {
+  const bed = typeof landedBed === 'string' ? parseBedCode(landedBed) : (landedBed || parseBedCode('MISS'));
+  const isDoubleBed = bed.ring === 'D' || bed.ring === 'BULL';
+
+  if (doubleIn && !isIn) {
+    if (!isDoubleBed) {
+      return {
+        newScore: score,
+        doubledIn: false,
+        doubledOut: false,
+        bust: false,
+        ignoredNotIn: true,
+        scoredValue: 0,
+        status: 'not_in',
+      };
+    }
+    const res = resolve501Dart(score, visitStartScore, bed);
+    return {
+      newScore: res.newRem,
+      doubledIn: true,
+      doubledOut: res.isWin,
+      bust: res.isBust,
+      ignoredNotIn: false,
+      scoredValue: res.isBust ? 0 : bed.value,
+      status: res.isWin ? 'checkout' : res.isBust ? 'bust' : 'doubled_in',
+    };
+  }
+
+  const res = resolve501Dart(score, visitStartScore, bed);
+  return {
+    newScore: res.newRem,
+    doubledIn: false,
+    doubledOut: res.isWin,
+    bust: res.isBust,
+    ignoredNotIn: false,
+    scoredValue: res.isBust ? 0 : bed.value,
+    status: res.isWin ? 'checkout' : res.isBust ? 'bust' : (bed.value > 0 ? 'scored' : 'miss'),
   };
 }
 
@@ -4915,6 +4994,343 @@ export const TREV_TUTORIAL_STEPS = [
     },
   },
 ];
+
+/* ============================================================================
+   UNLOCKABLE EXTRA CHALLENGE MODES (Pure & DOM-Free: Bob's 27, Catch 40, 121 Climb)
+   ============================================================================ */
+
+export const BOBS_27_TARGETS = [
+  'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10',
+  'D11', 'D12', 'D13', 'D14', 'D15', 'D16', 'D17', 'D18', 'D19', 'D20',
+  'BULL',
+];
+
+export function createBobs27State() {
+  return {
+    mode: 'bobs27',
+    score: 27,
+    targetIdx: 0,
+    target: BOBS_27_TARGETS[0],
+    dartInVisit: 0,
+    hitsInVisit: 0,
+    totalHits: 0,
+    totalDarts: 0,
+    highestScore: 27,
+    history: [],
+    status: 'playing',
+    done: false,
+  };
+}
+
+export function stepBobs27Dart(st, landedBed) {
+  if (!st || st.done || st.status !== 'playing') {
+    return { ...st, hit: false, delta: 0, targetCompleted: false };
+  }
+  const bed = typeof landedBed === 'string' ? parseBedCode(landedBed) : (landedBed || parseBedCode('MISS'));
+  const target = BOBS_27_TARGETS[st.targetIdx] || 'BULL';
+  const targetVal = bedValue(target);
+  const hit = bed.code === target;
+
+  let score = st.score;
+  const hitsInVisit = st.hitsInVisit + (hit ? 1 : 0);
+  const totalHits = st.totalHits + (hit ? 1 : 0);
+  const totalDarts = st.totalDarts + 1;
+  let dartInVisit = st.dartInVisit + 1;
+  let delta = 0;
+
+  if (hit) {
+    delta = targetVal;
+    score += targetVal;
+  }
+
+  let targetCompleted = false;
+  let targetIdx = st.targetIdx;
+  let status = 'playing';
+  let done = false;
+  const history = (st.history || []).slice();
+
+  if (dartInVisit >= 3) {
+    targetCompleted = true;
+    if (hitsInVisit === 0) {
+      delta = -targetVal;
+      score -= targetVal;
+    }
+    history.push({
+      target,
+      hits: hitsInVisit,
+      delta: hitsInVisit > 0 ? hitsInVisit * targetVal : -targetVal,
+      scoreAfter: score,
+    });
+    dartInVisit = 0;
+    if (score <= 0) {
+      status = 'bust';
+      done = true;
+    } else if (targetIdx + 1 >= BOBS_27_TARGETS.length) {
+      status = 'won';
+      done = true;
+    } else {
+      targetIdx += 1;
+    }
+  }
+
+  const highestScore = Math.max(st.highestScore || 27, score);
+  return {
+    ...st,
+    score,
+    targetIdx,
+    target: BOBS_27_TARGETS[targetIdx] || 'BULL',
+    dartInVisit,
+    hitsInVisit: targetCompleted ? 0 : hitsInVisit,
+    totalHits,
+    totalDarts,
+    highestScore,
+    history,
+    status,
+    done,
+    hit,
+    delta,
+    targetCompleted,
+    previousTarget: target,
+  };
+}
+
+export const CATCH_40_SCORES = Array.from({ length: 40 }, (_, i) => 61 + i);
+
+export function createCatch40State({ sprintCount = 10, scores = null } = {}) {
+  let targets;
+  if (Array.isArray(scores) && scores.length) {
+    targets = scores.slice();
+  } else if (sprintCount >= CATCH_40_SCORES.length) {
+    targets = CATCH_40_SCORES.slice();
+  } else {
+    const count = Math.max(1, Math.min(CATCH_40_SCORES.length, Math.round(sprintCount)));
+    targets = [];
+    for (let i = 0; i < count; i++) {
+      const idx = count === 1 ? 0 : Math.round((i * (CATCH_40_SCORES.length - 1)) / (count - 1));
+      targets.push(CATCH_40_SCORES[idx]);
+    }
+  }
+  return {
+    mode: 'catch40',
+    targets,
+    targetIdx: 0,
+    targetScore: targets[0],
+    rem: targets[0],
+    visitStartRem: targets[0],
+    dartInTarget: 0,
+    dartInVisit: 0,
+    points: 0,
+    maxPoints: targets.length * 3,
+    cleared: 0,
+    history: [],
+    status: 'playing',
+    done: false,
+  };
+}
+
+export function stepCatch40Dart(st, landedBed) {
+  if (!st || st.done || st.status !== 'playing') {
+    return { ...st, outcome: 'done', pointsEarned: 0, bust: false, targetCompleted: false };
+  }
+  const bed = typeof landedBed === 'string' ? parseBedCode(landedBed) : (landedBed || parseBedCode('MISS'));
+  const res = resolve501Dart(st.rem, st.visitStartRem, bed);
+  const dartInTarget = st.dartInTarget + 1;
+  const dartInVisit = st.dartInVisit + 1;
+  const history = (st.history || []).slice();
+
+  const advanceTarget = (pointsEarned, cleared, dartsUsed, outcome, bust) => {
+    history.push({
+      targetScore: st.targetScore,
+      dartsUsed,
+      pointsEarned,
+      cleared,
+    });
+    const nextIdx = st.targetIdx + 1;
+    const done = nextIdx >= st.targets.length;
+    const nextScore = done ? st.targetScore : st.targets[nextIdx];
+    return {
+      ...st,
+      targetIdx: done ? st.targetIdx : nextIdx,
+      targetScore: nextScore,
+      rem: done ? 0 : nextScore,
+      visitStartRem: done ? 0 : nextScore,
+      dartInTarget: 0,
+      dartInVisit: 0,
+      points: st.points + pointsEarned,
+      cleared: st.cleared + (cleared ? 1 : 0),
+      history,
+      status: done ? 'done' : 'playing',
+      done,
+      outcome,
+      pointsEarned,
+      bust,
+      targetCompleted: true,
+      previousTargetScore: st.targetScore,
+      dartsUsedOnTarget: dartsUsed,
+    };
+  };
+
+  if (res.isWin) {
+    const isThreeDartOnly = !isCheckoutable2Dart(st.targetScore);
+    let pointsEarned = 1;
+    if (dartInTarget <= 2 || (isThreeDartOnly && dartInTarget === 3)) pointsEarned = 3;
+    else if (dartInTarget === 3) pointsEarned = 2;
+    return advanceTarget(pointsEarned, true, dartInTarget, 'checkout', false);
+  }
+
+  if (res.isBust) {
+    // Bust restores start-of-visit score and ends the current 3-dart visit.
+    if (dartInTarget <= 3) {
+      return {
+        ...st,
+        rem: st.visitStartRem,
+        visitStartRem: st.visitStartRem,
+        dartInTarget: 3,
+        dartInVisit: 0,
+        outcome: 'bust',
+        pointsEarned: 0,
+        bust: true,
+        targetCompleted: false,
+      };
+    }
+    return advanceTarget(0, false, 6, 'failed', true);
+  }
+
+  const rem = res.newRem;
+  if (dartInTarget >= 6) {
+    return advanceTarget(0, false, 6, 'failed', false);
+  }
+  const visitEnded = dartInVisit >= 3;
+  return {
+    ...st,
+    rem,
+    visitStartRem: visitEnded ? rem : st.visitStartRem,
+    dartInTarget,
+    dartInVisit: visitEnded ? 0 : dartInVisit,
+    outcome: 'scored',
+    pointsEarned: 0,
+    bust: false,
+    targetCompleted: false,
+  };
+}
+
+export function createClimb121State({ start = 121, dartsAllowed = 9 } = {}) {
+  return {
+    mode: 'climb121',
+    floor: start,
+    target: start,
+    rem: start,
+    visitStartRem: start,
+    dartsAllowed,
+    dartsLeft: dartsAllowed,
+    dartInVisit: 0,
+    attempts: 0,
+    clears: 0,
+    highestCleared: 0,
+    bestTarget: start,
+    history: [],
+    status: 'playing',
+  };
+}
+
+export function stepClimb121Dart(st, landedBed) {
+  if (!st) return null;
+  const bed = typeof landedBed === 'string' ? parseBedCode(landedBed) : (landedBed || parseBedCode('MISS'));
+  const res = resolve501Dart(st.rem, st.visitStartRem, bed);
+  const dartsLeftAfterDart = st.dartsLeft - 1;
+  const dartInVisitAfterDart = st.dartInVisit + 1;
+  const history = (st.history || []).slice();
+
+  if (res.isWin) {
+    const dartsUsed = st.dartsAllowed - dartsLeftAfterDart;
+    const highestCleared = Math.max(st.highestCleared || 0, st.target);
+    const nextTarget = st.target + 1;
+    history.push({ target: st.target, cleared: true, dartsUsed });
+    return {
+      ...st,
+      target: nextTarget,
+      rem: nextTarget,
+      visitStartRem: nextTarget,
+      dartsLeft: st.dartsAllowed,
+      dartInVisit: 0,
+      attempts: st.attempts + 1,
+      clears: st.clears + 1,
+      highestCleared,
+      bestTarget: Math.max(st.bestTarget || st.floor, nextTarget),
+      history,
+      outcome: 'cleared',
+      clearedTarget: st.target,
+      dartsUsed,
+      bust: false,
+      roundEnded: true,
+    };
+  }
+
+  if (res.isBust) {
+    const remainingInVisit = Math.max(1, 3 - st.dartInVisit);
+    const dartsLeft = Math.max(0, st.dartsLeft - remainingInVisit);
+    if (dartsLeft <= 0) {
+      const nextTarget = Math.max(st.floor, st.target - 1);
+      history.push({ target: st.target, cleared: false, dartsUsed: st.dartsAllowed });
+      return {
+        ...st,
+        target: nextTarget,
+        rem: nextTarget,
+        visitStartRem: nextTarget,
+        dartsLeft: st.dartsAllowed,
+        dartInVisit: 0,
+        attempts: st.attempts + 1,
+        history,
+        outcome: 'failed',
+        failedTarget: st.target,
+        bust: true,
+        roundEnded: true,
+      };
+    }
+    return {
+      ...st,
+      rem: st.visitStartRem,
+      visitStartRem: st.visitStartRem,
+      dartsLeft,
+      dartInVisit: 0,
+      outcome: 'bust',
+      bust: true,
+      roundEnded: false,
+    };
+  }
+
+  const rem = res.newRem;
+  if (dartsLeftAfterDart <= 0) {
+    const nextTarget = Math.max(st.floor, st.target - 1);
+    history.push({ target: st.target, cleared: false, dartsUsed: st.dartsAllowed });
+    return {
+      ...st,
+      target: nextTarget,
+      rem: nextTarget,
+      visitStartRem: nextTarget,
+      dartsLeft: st.dartsAllowed,
+      dartInVisit: 0,
+      attempts: st.attempts + 1,
+      history,
+      outcome: 'failed',
+      failedTarget: st.target,
+      bust: false,
+      roundEnded: true,
+    };
+  }
+
+  const visitEnded = dartInVisitAfterDart >= 3;
+  return {
+    ...st,
+    rem,
+    visitStartRem: visitEnded ? rem : st.visitStartRem,
+    dartsLeft: dartsLeftAfterDart,
+    dartInVisit: visitEnded ? 0 : dartInVisitAfterDart,
+    outcome: 'scored',
+    bust: false,
+    roundEnded: false,
+  };
+}
 
 
 

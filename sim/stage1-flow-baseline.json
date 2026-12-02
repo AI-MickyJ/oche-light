@@ -1,0 +1,127 @@
+{
+  "generatedAt": "2026-12-02T10:13:35.878Z",
+  "flowCharge": {
+    "fast_025": {
+      "shotToSharp": 2,
+      "shotToZone": 3,
+      "shotToBev1": 4,
+      "shotToBev2": 8,
+      "trace": [
+        50,
+        72,
+        96,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "steady_055": {
+      "shotToSharp": 2,
+      "shotToZone": 4,
+      "shotToBev1": 5,
+      "shotToBev2": 9,
+      "trace": [
+        44,
+        60,
+        78,
+        98,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "slow_085": {
+      "shotToSharp": 3,
+      "shotToZone": 5,
+      "shotToBev1": 5,
+      "shotToBev2": 9,
+      "trace": [
+        40,
+        52,
+        66,
+        82,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "assisted_055": {
+      "shotToSharp": 4,
+      "shotToZone": 7,
+      "shotToBev1": 8,
+      "shotToBev2": 12,
+      "trace": [
+        37,
+        45,
+        53,
+        62,
+        71,
+        81,
+        91,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    "hinted_055": {
+      "shotToSharp": 7,
+      "shotToZone": null,
+      "shotToBev1": null,
+      "shotToBev2": null,
+      "trace": [
+        34,
+        38,
+        42,
+        46,
+        50,
+        54,
+        58,
+        62,
+        66,
+        70,
+        74,
+        78
+      ]
+    }
+  },
+  "flowDrain": {
+    "inner1Meter": 96,
+    "outside1Meter": 93,
+    "outside2Meter": 82,
+    "wrong1Meter": 91,
+    "bustMeter": 82,
+    "clutchRecoveryMeter": 100
+  },
+  "paceRatioPracticeVsMatch": {
+    "relaxed": {
+      "speedRatio": 0.74,
+      "sweetRatio": 1.281
+    },
+    "league": {
+      "speedRatio": 0.74,
+      "sweetRatio": 1.277
+    },
+    "pro": {
+      "speedRatio": 0.74,
+      "sweetRatio": 1.282
+    }
+  }
+}

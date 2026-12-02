@@ -15,20 +15,34 @@ import {
   BOT_PROFILES,
   BOT_IDS,
   LEGACY_BIG_DAVE,
-  simulateBot501Visit,
+  simulateBotMatchVisit,
   simulateLegacyBigDaveVisit,
 } from '../src/bots.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
+const CORE_BOTS = BOT_IDS
+  .map(id => BOT_PROFILES[id])
+  .sort((a, b) => (a.ladderOrder || 99) - (b.ladderOrder || 99));
+
 const ALL_COMPETITORS = [
-  ...BOT_IDS.map(id => BOT_PROFILES[id]),
+  ...CORE_BOTS,
   LEGACY_BIG_DAVE,
 ];
 
-function playSingleLeg(botA, botB, rng, maxVisitsPerPlayer = 35) {
-  const scores = [501, 501];
+function playSingleLeg(botA, botB, rng, { startScore = 501, doubleIn = false, maxVisitsPerPlayer = 35 } = {}) {
+  const scores = [startScore, startScore];
+  const isIn = [!doubleIn, !doubleIn];
+  const openVisit = [doubleIn ? null : 1, doubleIn ? null : 1];
+  const botFlows = [
+    botA.isLegacyFlat ? null : (botA.flowStart ?? 30),
+    botB.isLegacyFlat ? null : (botB.flowStart ?? 30),
+  ];
+  const flowSum = [0, 0];
+  const flowVisits = [0, 0];
+  const zoneVisits = [0, 0];
+
   const dartsThrown = [0, 0];
   const totalScored = [0, 0];
   const auditGood = [0, 0];
@@ -54,13 +68,27 @@ function playSingleLeg(botA, botB, rng, maxVisitsPerPlayer = 35) {
 
     const visit = bots[p].isLegacyFlat
       ? simulateLegacyBigDaveVisit({ startScore: scores[p], rng })
-      : simulateBot501Visit(bots[p], {
+      : simulateBotMatchVisit(bots[p], {
           startScore: scores[p],
           rivalScore: scores[opp],
+          doubleIn,
+          isIn: isIn[p],
+          botFlow: botFlows[p],
           rivalName: bots[opp].name,
           priorD1Darts: d1Darts[p],
           rng,
         });
+
+    if (!bots[p].isLegacyFlat) {
+      botFlows[p] = visit.botFlowAfter;
+      flowSum[p] += visit.botFlowAfter;
+      flowVisits[p] += 1;
+      if (visit.botFlowAfter >= 85) zoneVisits[p] += 1;
+      isIn[p] = visit.isInAfter;
+      if (doubleIn && isIn[p] && openVisit[p] === null) {
+        openVisit[p] = roundIdx;
+      }
+    }
 
     dartsThrown[p] += visit.dartsThrown;
     totalScored[p] += visit.visitTotal;
@@ -95,10 +123,12 @@ function playSingleLeg(botA, botB, rng, maxVisitsPerPlayer = 35) {
 
   const loser = 1 - winner;
   const winDarts = dartsThrown[winner];
-  const isSlog30 = winDarts >= 30;
+  const slogThreshold = startScore >= 501 ? 30 : (doubleIn ? 24 : 21);
+  const isSlog30 = winDarts >= slogThreshold;
   const isStuckD1 = d1Darts[0] > 6 || d1Darts[1] > 6;
-  const had120DeficitAny = maxDeficit[0] >= 120 || maxDeficit[1] >= 120;
-  const winnerCameBack120 = maxDeficit[winner] >= 120;
+  const deficitThreshold = startScore >= 501 ? 120 : 80;
+  const had120DeficitAny = maxDeficit[0] >= deficitThreshold || maxDeficit[1] >= deficitThreshold;
+  const winnerCameBack120 = maxDeficit[winner] >= deficitThreshold;
 
   // Close finish: both players reached <=170 within 1 visit of each other (or loser was <=170 at checkout)
   const bothUnder170 = entered170Visit[0] !== null && entered170Visit[1] !== null;
@@ -122,6 +152,10 @@ function playSingleLeg(botA, botB, rng, maxVisitsPerPlayer = 35) {
     d1Darts,
     tonsPlus,
     count180,
+    flowSum,
+    flowVisits,
+    zoneVisits,
+    openVisit,
     isSlog30,
     isStuckD1,
     had120DeficitAny,
@@ -132,13 +166,21 @@ function playSingleLeg(botA, botB, rng, maxVisitsPerPlayer = 35) {
   };
 }
 
-export function runTournament({ seed = 20260501, legsPerOrder = 40 } = {}) {
+export function runTournament({
+  seed = 20260501,
+  legsPerOrder = 40,
+  startScore = 501,
+  doubleIn = false,
+  includeLegacy = true,
+} = {}) {
   const rng = createSeededRng(seed);
+  const competitors = includeLegacy ? ALL_COMPETITORS : CORE_BOTS;
   const perBot = {};
-  for (const b of ALL_COMPETITORS) {
+  for (const b of competitors) {
     perBot[b.id] = {
       id: b.id,
       name: b.name,
+      ladderOrder: b.ladderOrder || 99,
       isLegacy: !!b.isLegacyFlat,
       played: 0,
       wins: 0,
@@ -152,6 +194,11 @@ export function runTournament({ seed = 20260501, legsPerOrder = 40 } = {}) {
       tonsPlus: 0,
       count180: 0,
       d1SlogLegs: 0,
+      flowSum: 0,
+      flowVisits: 0,
+      zoneVisits: 0,
+      openVisitSum: 0,
+      openVisitCount: 0,
     };
   }
 
@@ -173,10 +220,10 @@ export function runTournament({ seed = 20260501, legsPerOrder = 40 } = {}) {
   let coreClose = 0;
   let coreVaried = 0;
 
-  for (let i = 0; i < ALL_COMPETITORS.length; i++) {
-    for (let j = i + 1; j < ALL_COMPETITORS.length; j++) {
-      const a = ALL_COMPETITORS[i];
-      const b = ALL_COMPETITORS[j];
+  for (let i = 0; i < competitors.length; i++) {
+    for (let j = i + 1; j < competitors.length; j++) {
+      const a = competitors[i];
+      const b = competitors[j];
       const isCorePair = !a.isLegacyFlat && !b.isLegacyFlat;
 
       for (let order = 0; order < 2; order++) {
@@ -184,7 +231,7 @@ export function runTournament({ seed = 20260501, legsPerOrder = 40 } = {}) {
         const second = order === 0 ? b : a;
 
         for (let k = 0; k < legsPerOrder; k++) {
-          const res = playSingleLeg(first, second, rng);
+          const res = playSingleLeg(first, second, rng, { startScore, doubleIn });
           totalMatches++;
           totalWinDarts += res.winDarts;
           if (res.isSlog30) slog30Count++;
@@ -219,6 +266,13 @@ export function runTournament({ seed = 20260501, legsPerOrder = 40 } = {}) {
             st.auditTotal += res.auditTotal[p];
             st.tonsPlus += res.tonsPlus[p];
             st.count180 += res.count180[p];
+            st.flowSum += res.flowSum[p];
+            st.flowVisits += res.flowVisits[p];
+            st.zoneVisits += res.zoneVisits[p];
+            if (res.openVisit[p] !== null) {
+              st.openVisitSum += res.openVisit[p];
+              st.openVisitCount += 1;
+            }
             if (res.d1Darts[p] > 6) st.d1SlogLegs++;
           }
         }
@@ -228,16 +282,20 @@ export function runTournament({ seed = 20260501, legsPerOrder = 40 } = {}) {
 
   const pct = (n, d) => (d ? Number(((n / d) * 100).toFixed(2)) : 0);
 
-  const botRows = ALL_COMPETITORS.map(b => {
+  const botRows = competitors.map(b => {
     const s = perBot[b.id];
     return {
       id: s.id,
       name: s.name,
+      ladderOrder: s.ladderOrder,
       isLegacy: s.isLegacy,
       played: s.played,
       winPct: pct(s.wins, s.played),
       winPctVs5: s.isLegacy ? null : pct(s.winsVs5, s.playedVs5),
       avg3Dart: s.dartsThrown ? Number(((s.totalScored / s.dartsThrown) * 3).toFixed(1)) : 0,
+      avgFlowPct: s.flowVisits ? Number((s.flowSum / s.flowVisits).toFixed(1)) : null,
+      zonePct: s.flowVisits ? pct(s.zoneVisits, s.flowVisits) : null,
+      avgOpenVisit: s.openVisitCount ? Number((s.openVisitSum / s.openVisitCount).toFixed(2)) : null,
       boardIqPct: s.auditTotal ? pct(s.auditGood, s.auditTotal) : null,
       bestLegDarts: s.bestLeg < 999 ? s.bestLeg : null,
       tonsPlus: s.tonsPlus,
@@ -251,6 +309,9 @@ export function runTournament({ seed = 20260501, legsPerOrder = 40 } = {}) {
 
   return {
     generatedAt: new Date().toISOString(),
+    format: doubleIn ? `${startScore}DI` : String(startScore),
+    startScore,
+    doubleIn,
     seed,
     totalMatches,
     coreMatches,
@@ -281,14 +342,14 @@ export function runTournament({ seed = 20260501, legsPerOrder = 40 } = {}) {
   };
 }
 
-function formatMarkdown(report) {
+function formatMarkdown(report, extras = {}) {
   const m = report.metrics;
   const c = report.coreMetrics5Bots;
   const lines = [
     `# Oche Light — 501 Simulation Summary (${report.totalMatches} Matches · Seed ${report.seed})`,
     '',
-    '## Fun-Proxy Metrics',
-    '| Metric | All 1,200 Matches | 5-Bot Core (' + report.coreMatches + ') |',
+    '## Fun-Proxy Metrics (501)',
+    '| Metric | All Matches (' + report.totalMatches + ') | 5-Bot Core (' + report.coreMatches + ') |',
     '| --- | ---: | ---: |',
     `| 30+-dart stalemate / slog rate | ${m.slog30RatePct}% | ${c.slog30RatePct}% |`,
     `| Stuck-on-D1 (>6 darts) rate | ${m.stuckOnD1RatePct}% | ${c.stuckOnD1RatePct}% |`,
@@ -299,14 +360,39 @@ function formatMarkdown(report) {
     `| Avg winning dart count | ${m.avgWinningDarts}d | — |`,
     `| 5-Bot win-rate spread | ${m.botWinRateMinPct}%–${m.botWinRateMaxPct}% | ${m.botWinRateMinPct}%–${m.botWinRateMaxPct}% |`,
     '',
-    '## Per-Bot Performance',
-    '| Bot | Overall Win % | 5-Bot Win % | 3-Dart Avg | Board IQ % | Best Leg | Tons+ | 180s | D1 Slog % |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    '## Per-Bot Performance (501 · Ladder Order)',
+    '| Bot | Overall Win % | 5-Bot Win % | 3-Dart Avg | Avg Flow % | Zone % | Board IQ % | Best Leg | Tons+ | 180s | D1 Slog % |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
   ];
   for (const b of report.bots) {
     lines.push(
-      `| ${b.name} (\`${b.id}\`) | ${b.winPct}% | ${b.winPctVs5 === null ? '—' : b.winPctVs5 + '%'} | ${b.avg3Dart} | ${b.boardIqPct === null ? '—' : b.boardIqPct + '%'} | ${b.bestLegDarts ? b.bestLegDarts + 'd' : '—'} | ${b.tonsPlus} | ${b.count180} | ${b.d1SlogPct}% |`
+      `| ${b.name} (\`${b.id}\`) | ${b.winPct}% | ${b.winPctVs5 === null ? '—' : b.winPctVs5 + '%'} | ${b.avg3Dart} | ${b.avgFlowPct === null ? '—' : b.avgFlowPct + '%'} | ${b.zonePct === null ? '—' : b.zonePct + '%'} | ${b.boardIqPct === null ? '—' : b.boardIqPct + '%'} | ${b.bestLegDarts ? b.bestLegDarts + 'd' : '—'} | ${b.tonsPlus} | ${b.count180} | ${b.d1SlogPct}% |`
     );
+  }
+
+  for (const [label, rep] of Object.entries(extras)) {
+    if (!rep) continue;
+    lines.push(
+      '',
+      `## ${label} Summary (${rep.totalMatches} Matches · Avg Win ${rep.metrics.avgWinningDarts}d · D1 Slog ${rep.metrics.stuckOnD1RatePct}%)`,
+      rep.doubleIn
+        ? '| Bot | 5-Bot Win % | 3-Dart Avg | Avg Flow % | Zone % | Avg Open Visit | Best Leg | D1 Slog % |'
+        : '| Bot | 5-Bot Win % | 3-Dart Avg | Avg Flow % | Zone % | Best Leg | Tons+ | D1 Slog % |',
+      rep.doubleIn
+        ? '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
+        : '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
+    );
+    for (const b of rep.bots) {
+      if (rep.doubleIn) {
+        lines.push(
+          `| ${b.name} (\`${b.id}\`) | ${b.winPctVs5}% | ${b.avg3Dart} | ${b.avgFlowPct}% | ${b.zonePct}% | ${b.avgOpenVisit} | ${b.bestLegDarts}d | ${b.d1SlogPct}% |`
+        );
+      } else {
+        lines.push(
+          `| ${b.name} (\`${b.id}\`) | ${b.winPctVs5}% | ${b.avg3Dart} | ${b.avgFlowPct}% | ${b.zonePct}% | ${b.bestLegDarts}d | ${b.tonsPlus} | ${b.d1SlogPct}% |`
+        );
+      }
+    }
   }
   return lines.join('\n');
 }
@@ -320,13 +406,27 @@ if (isMain) {
   const customOut = outIdx >= 0 ? args[outIdx + 1] : null;
   const seedIdx = args.indexOf('--seed');
   const seed = seedIdx >= 0 ? Number(args[seedIdx + 1]) : 20260501;
+  const legsIdx = args.indexOf('--legs');
+  const legsArg = legsIdx >= 0 ? Math.max(2, Number(args[legsIdx + 1]) || 80) : 80;
+  const legsPerOrder = Math.max(1, Math.round(legsArg / 2));
+  const quickLegsPerOrder = Math.max(8, Math.round(legsPerOrder / 2));
 
   const t0 = Date.now();
-  const report = runTournament({ seed, legsPerOrder: 40 });
+  const report = runTournament({ seed, legsPerOrder, startScore: 501, doubleIn: false, includeLegacy: true });
+  const report301 = runTournament({ seed: seed + 301, legsPerOrder: quickLegsPerOrder, startScore: 301, doubleIn: false, includeLegacy: false });
+  const report301DI = runTournament({ seed: seed + 3010, legsPerOrder: quickLegsPerOrder, startScore: 301, doubleIn: true, includeLegacy: false });
   const elapsedMs = Date.now() - t0;
 
-  console.log(formatMarkdown(report));
-  console.log(`\nCompleted ${report.totalMatches} matches in ${elapsedMs}ms.`);
+  report.formats = {
+    '301': report301,
+    '301DI': report301DI,
+  };
+
+  console.log(formatMarkdown(report, {
+    '301 (Straight In, Double Out)': report301,
+    '301 Double In (Double In, Double Out)': report301DI,
+  }));
+  console.log(`\nCompleted ${report.totalMatches + report301.totalMatches + report301DI.totalMatches} total matches (501 + 301 + 301 DI) in ${elapsedMs}ms.`);
 
   if (saveBaseline) {
     const p = path.join(ROOT, 'sim', 'baseline.json');
