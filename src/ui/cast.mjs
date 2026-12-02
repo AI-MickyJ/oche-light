@@ -1,9 +1,9 @@
-import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=21';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=21';
-import { mastery } from '../game/mastery.mjs?v=21';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=21';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=21';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=21';
+import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=22';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=22';
+import { mastery } from '../game/mastery.mjs?v=22';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=22';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=22';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=22';
 
 const _castDeps = {
   getState: () => ({}),
@@ -661,10 +661,10 @@ export class CoachTrev {
         : { who: 'kev', clipId: 'kev_sector_combos', txt: "Target-Sector Combos! Watch the gold circle around 20 down to 15 — add Trebles, ±1/±2 wire strays, Doubles, 25/Bull & Miss (0) fast by snapping 2 familiar darts together first ([Tab])!" };
     }
     if (ch.kind === 'marking') {
-      return { who: 'kev', clipId: 'kev_tip_croupier', txt: "Remember Croupier Snap! Don't add 1+2+3 — snap two familiar darts together first (like T20+20 = 80), then slap the 3rd on top! Learning trebles by heart makes this effortless!" };
+      return { who: 'kev', clipId: 'kev_tip_croupier', txt: "Don't add three darts one by one! Part 1: lock the 2-dart Treble + Single anchors (T20+S20 = 80, T19+S19 = 76, T18+S18 = 72, T17+S17 = 68). Part 2: start counting from that anchor and add the 3rd dart on top!" };
     }
     if (ch.kind === 'countdown301' || (ch.kind === 'match501' && ch.phase === 'chalk_rem')) {
-      return { who: 'kev', clipId: 'kev_tip_roundhop', txt: "Remember Round-Hop Subtraction! Never borrow in your head — jump down a clean 100 or 60 first, then add the spare bits back on! Way faster and keeps your arm in flow!" };
+      return { who: 'kev', clipId: 'kev_tip_roundhop', txt: "3-Part Bridge-to-100 Subtraction! Say you're on 217 and score 63: ① work out what's left to make 100 (37 carry-over), ② drop 100 off 217 (117), ③ add the +37 carry-over onto 117 = 154! Hit Watch Kev to see it drawn on the chalkboard!" };
     }
     if (ch.kind === 'bogey') {
       return { who: 'kev', clipId: 'kev_bogey_stat', txt: "7 Bogeys (147 Snooker Trick): In the 160s only 161, 164, 167 (+160/170) finish! On 189 hit S19 → 170; on 179 hit S19 → 160; NEVER throw 25 on 228/268/308 (leaves bogey 163)!" };
@@ -736,9 +736,9 @@ export class CoachTrev {
     } else if (st === 'LEVEL_2') {
       this.say("Start with the 10 Essential Trebles (T10, T12–T20) BOTH ways in under 2 seconds! T17 ↔ 51 and watch the #1 tripwire: T14 ↔ 42!", { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_memorise_trebles_heart' });
     } else if (st === 'LEVEL_3') {
-      this.say("Remember Croupier Snap! Never add 1+2+3 — snap two familiar darts together first (like T20+20 = 80), then slap the 3rd on top! Learning trebles by heart makes this effortless!", { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_croupier' });
+      this.say("Don't add three darts one by one! Part 1: lock the 2-dart Treble + Single anchors (T20+S20 = 80, T19+S19 = 76, T18+S18 = 72, T17+S17 = 68). Part 2: start counting from that anchor and add the 3rd dart on top!", { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_croupier' });
     } else if (st === 'LEVEL_4') {
-      this.say("Remember Round-Hop Subtraction! Never borrow in your head — jump down a clean 100 or 60 first, then add the spare bits back on!", { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_roundhop' });
+      this.say("3-Part Bridge-to-100 Subtraction! Say you're on 217 and score 63: ① work out what's left to make 100 (37 carry-over), ② drop 100 off 217 (117), ③ add the +37 carry-over onto 117 = 154! Hit Watch Kev to see it drawn on the chalkboard!", { speaker: 'kev', mood: 'cheer', holdMs: 3800, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_roundhop' });
     } else if (st === 'LEVEL_5') {
       if (_state().favDouble === 'D20') {
         this.say("Tops (D20 = 40) is the easiest below-60 rule! Just read how far you are above 40: 47 → S7, 54 → S14, 59 → S19!", { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_below60_d20' });

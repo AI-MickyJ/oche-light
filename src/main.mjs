@@ -6,8 +6,8 @@ import {
   sectorWeight, getNeighborSectors, bedValue, parseBedCode, bedPretty, bedToXY, xyToBed,
   sectorNumberXY, xyToSectorNumber,
   GOLDEN_44, G44_BY_SCORE, FDI_SCORES, getFdiRule,
-  HALVING_CHAINS, BELOW_60_ITEMS, SODS_LAW_ITEMS, TON_PLUS_ITEMS, TON_PLUS_BY_SCORE, BOGEY_ITEMS, MARKING_ITEMS,
-  subtractionShortcut, subtractionMethodInfo, buildSubtractionChunk, buildCroupierSnap, buildVisitCue, slipRecoveryInfo, generatePub3DartVisit, applyPubScatter,
+  HALVING_CHAINS, BELOW_60_ITEMS, SODS_LAW_ITEMS, TON_PLUS_ITEMS, TON_PLUS_BY_SCORE, BOGEY_ITEMS, MARKING_ITEMS, getMarkingPairInfo,
+  subtractionShortcut, subtractionMethodInfo, buildSubtractionChunk, buildCroupierSnap, buildVisitCue, slipRecoveryInfo, generatePub3DartVisit, generateBridge100Visit, applyPubScatter,
   aimConfigForDifficulty as engineAimConfigForDifficulty, getScreenSideNeighbors, getScreenAxisLabels, computeAimDrop,
   multiAxisConfigForDifficulty, evaluateFocusBeat, computeMultiAxisDrop,
   DEFAULT_MATH_FLOW, computeMathFlowModifier, applyMathFlowToConfig,
@@ -25,24 +25,24 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=21';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=21';
+} from './engine.mjs?v=22';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=22';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=21';
-import { MasteryEngine, mastery, bindMasteryHooks } from './game/mastery.mjs?v=21';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=21';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=21';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=21';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=21';
+} from './game/config.mjs?v=22';
+import { MasteryEngine, mastery, bindMasteryHooks } from './game/mastery.mjs?v=22';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=22';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=22';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=22';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=22';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeBrickTexture, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=21';
-import { createDartRig } from './render/dart-rig.mjs?v=21';
+} from './render/textures.mjs?v=22';
+import { createDartRig } from './render/dart-rig.mjs?v=22';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -306,14 +306,17 @@ function adaptCopyForInput(raw) {
   return s;
 }
 
-function renderLeftSlate({ header = "COACH'S GUIDE", big = '', sub = '', lines = [], footer = '' }) {
-  lastLeftSlateDraw = { header, big, sub, lines, footer };
+function renderLeftSlate({ header = "COACH'S GUIDE", big = '', sub = '', lines = [], chalkSteps = null, footer = '' }) {
+  lastLeftSlateDraw = { header, big, sub, lines, chalkSteps, footer };
   sub = adaptCopyForInput(sub);
   footer = adaptCopyForInput(footer);
   lines = (lines || []).map(entry => typeof entry === 'string'
     ? adaptCopyForInput(entry)
     : { ...entry, text: adaptCopyForInput(entry.text) }
   );
+  const steps = Array.isArray(chalkSteps) && chalkSteps.length
+    ? chalkSteps.map(s => ({ ...s, text: adaptCopyForInput(s.text || '') }))
+    : null;
   const ctx = leftChalkCtx;
   ctx.save();
   ctx.setTransform(2, 0, 0, 2, 0, 0);
@@ -327,35 +330,77 @@ function renderLeftSlate({ header = "COACH'S GUIDE", big = '', sub = '', lines =
   ctx.lineWidth = 1.2;
   ctx.strokeRect(25, 25, 462, 718);
 
-  // Header
-  ctx.font = `700 23px ${SLATE_SERIF}`;
+  // Header (auto-shrink slightly if long so zero characters ever clip the brass border)
+  const hdrStr = String(header).toUpperCase();
+  ctx.font = hdrStr.length > 30 ? `700 16px ${SLATE_SERIF}` : hdrStr.length > 24 ? `700 18.5px ${SLATE_SERIF}` : `700 22px ${SLATE_SERIF}`;
   ctx.textAlign = 'center';
-  drawChalkText(ctx, String(header).toUpperCase(), 256, 66, '#f3d28b', 0.2);
+  drawChalkText(ctx, hdrStr, 256, 64, '#f3d28b', 0.2);
 
   ctx.strokeStyle = 'rgba(236, 226, 204, 0.28)';
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(42, 84); ctx.lineTo(470, 84); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(42, 82); ctx.lineTo(470, 82); ctx.stroke();
 
-  let y = 136;
+  let y = 132;
   if (big) {
     const bigStr = String(big);
-    ctx.font = bigStr.length > 7 ? `700 56px ${CHALK_FONT}` : `700 84px ${CHALK_FONT}`;
-    drawChalkText(ctx, bigStr, 256, y + 18, '#faf3e2', 0.26);
-    y += 52;
+    ctx.font = bigStr.length > 10 ? `700 48px ${CHALK_FONT}` : bigStr.length > 7 ? `700 56px ${CHALK_FONT}` : `700 80px ${CHALK_FONT}`;
+    drawChalkText(ctx, bigStr, 256, y + 16, '#faf3e2', 0.26);
+    y += 48;
   }
 
   if (sub) {
-    ctx.font = `700 28px ${CHALK_FONT}`;
+    ctx.font = `700 26px ${CHALK_FONT}`;
     const subLines = wrapText(ctx, sub, 434);
     subLines.slice(0, 2).forEach((ln) => {
       drawChalkText(ctx, ln, 256, y + 8, '#ebd093', 0.22);
-      y += 32;
+      y += 30;
     });
   }
 
   ctx.strokeStyle = 'rgba(236, 226, 204, 0.22)';
   ctx.beginPath(); ctx.moveTo(42, y + 4); ctx.lineTo(470, y + 4); ctx.stroke();
-  y += 40;
+  y += 26;
+
+  // Structured visual chalk step cards (Kev's step-by-step chalkboard drawings!)
+  if (steps) {
+    const cardH = steps.length >= 4 ? 58 : 66;
+    const gap = steps.length >= 4 ? 10 : 14;
+    for (const st of steps.slice(0, 4)) {
+      if (y + cardH > 522) break;
+      const isDone = st.state === 'done';
+      const isActive = st.state === 'active';
+      ctx.fillStyle = isDone
+        ? 'rgba(118, 218, 152, 0.14)'
+        : isActive
+          ? 'rgba(246, 208, 122, 0.20)'
+          : 'rgba(236, 226, 204, 0.05)';
+      ctx.strokeStyle = isDone
+        ? 'rgba(130, 232, 166, 0.65)'
+        : isActive
+          ? 'rgba(255, 218, 118, 0.88)'
+          : 'rgba(236, 226, 204, 0.24)';
+      ctx.lineWidth = isActive ? 2.6 : 1.6;
+      ctx.beginPath();
+      ctx.roundRect(38, y, 436, cardH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Badge pill on left
+      const badgeStr = String(st.badge || (isDone ? '✓' : '•')).slice(0, 4);
+      ctx.textAlign = 'center';
+      ctx.font = `700 20px ${SLATE_MONO}`;
+      const badgeCol = isDone ? '#8cf0ae' : isActive ? '#ffe28a' : 'rgba(236, 226, 204, 0.48)';
+      drawChalkText(ctx, badgeStr, 66, y + cardH * 0.62, badgeCol, 0.18);
+
+      // Hand-chalked step equation/instruction
+      ctx.textAlign = 'left';
+      const textCol = isDone ? '#c6f6d6' : isActive ? '#fff9e6' : 'rgba(236, 226, 204, 0.56)';
+      ctx.font = `700 ${steps.length >= 4 ? 26 : 29}px ${CHALK_FONT}`;
+      drawChalkText(ctx, st.text.slice(0, 34), 94, y + cardH * 0.65, textCol, isActive ? 0.24 : 0.16);
+      y += cardH + gap;
+    }
+    y += 4;
+  }
 
   // Plain-English bullet steps & coaching tips (stop cleanly above y=525 so Coach Trev never overlaps a word!)
   ctx.textAlign = 'left';
@@ -374,10 +419,10 @@ function renderLeftSlate({ header = "COACH'S GUIDE", big = '', sub = '', lines =
     y += 8;
   }
 
-  if (footer && y <= 538) {
+  if (footer && y <= 468) {
     ctx.textAlign = 'center';
-    ctx.font = `600 17px ${SLATE_MONO}`;
-    drawChalkText(ctx, footer.slice(0, 38), 256, 540, 'rgba(196, 222, 242, 0.88)', 0.16);
+    ctx.font = `600 16.5px ${SLATE_MONO}`;
+    drawChalkText(ctx, footer.slice(0, 40), 256, Math.min(486, y + 14), 'rgba(196, 222, 242, 0.88)', 0.16);
   }
   ctx.restore();
   leftChalkTex.needsUpdate = true;
@@ -653,8 +698,8 @@ function renderTrialDebriefSlate({ stageShort = 'LEVEL', stars = 2, fastest = []
 }
 
 // Smart router for non-x01 drill levels: Instructions & Method -> Left Door, Live Score & Pips -> Right Door!
-function renderChalkboard({ header = 'OCHE SLATE', big = '148', sub = '', lines = [], footer = '' }) {
-  renderLeftSlate({ header, big, sub, lines, footer });
+function renderChalkboard({ header = 'OCHE SLATE', big = '148', sub = '', lines = [], chalkSteps = null, footer = '' }) {
+  renderLeftSlate({ header, big, sub, lines, chalkSteps, footer });
   renderProgressSlate();
 }
 
@@ -3055,6 +3100,7 @@ function applyKevDemoBeat(demo, idx) {
     spawnCallout(beat.callout.text, { x: cp.x, y: cp.y + 0.20, style: beat.callout.style || 'gold' });
   }
   if (beat.slate) {
+    if (beat.playChalk) audio.playChalk();
     renderChalkboard(beat.slate);
   }
   if (elKevDemoStep) elKevDemoStep.textContent = beat.stepLabel || `STEP ${idx + 1}/${demo.beats.length}`;
@@ -3121,6 +3167,68 @@ function jumpKevDemoBeat(idx, { manual = true } = {}) {
   applyKevDemoBeat(kd.demo, clamped);
 }
 
+function getActiveKevNumStep(kd = state.kevDemo) {
+  const p = kd && kd.demo && kd.demo.practice;
+  if (!p || p.mode !== 'numpad') return null;
+  if (Array.isArray(p.numSteps) && p.numSteps.length) {
+    return p.numSteps[Math.min(kd.practiceStepIdx || 0, p.numSteps.length - 1)];
+  }
+  return p;
+}
+
+function applyKevNumPracticeStep(kd, step, { speakPrompt = true } = {}) {
+  if (!kd || !step) return;
+  const p = kd.demo && kd.demo.practice;
+  const total = Array.isArray(p?.numSteps) ? p.numSteps.length : 1;
+  const idx = kd.practiceStepIdx || 0;
+  if (elKevDemoStep) {
+    elKevDemoStep.textContent = step.stepBadge
+      || (total > 1 ? `PART ${idx + 1}/${total} · HANDS-ON CHECK (UNTIMED)` : 'HANDS-ON CHECK (UNTIMED)');
+  }
+  if (elKevDemoHeadline) {
+    elKevDemoHeadline.innerHTML = formatRichPubText(adaptCopyForInput(step.prompt || p.prompt || 'Give it a go!'), { playChime: false });
+  }
+  if (step.clear !== false) {
+    clearDarts();
+    clearGroup(overlayGroup);
+  }
+  if (Array.isArray(step.darts)) {
+    step.darts.forEach((d, di) => {
+      const pt = bedToXY(d.bed);
+      const parsed = parseBedCode(d.bed);
+      throwDartTo(pt.x + (d.offsetX || 0), pt.y + (d.offsetY || 0), {
+        kind: parsed ? parsed.ring : 'S',
+        delay: d.delay || (di * 0.10),
+        ringHex: d.ringHex ?? 0xffd76a,
+        accent: di === 1 ? 0x2b6b45 : 0x8f231e,
+      });
+    });
+  }
+  if (step.overlays) showBoardOverlays(step.overlays);
+  if (step.slate) {
+    audio.playChalk();
+    renderChalkboard(step.slate);
+  }
+  state.dartsLeft = 0;
+  if (typeof renderHandDarts === 'function') renderHandDarts();
+  state.numInput = '';
+  showNumpad(true);
+  renderNumpadDisplay();
+  updateHudStats();
+  setFeedback(`Kev's Hands-On Check (untimed): ${step.prompt || p.prompt}`, 'cue');
+  if (speakPrompt) {
+    trev.say(step.prompt || p.prompt, {
+      speaker: 'kev',
+      mood: 'cheer',
+      holdMs: 5200,
+      forceOpen: true,
+      speak: true,
+      allowInGhost: true,
+      clipId: idx === 0 ? 'kev_try_prompt_num' : null,
+    });
+  }
+}
+
 function enterKevDemoPractice() {
   const kd = state.kevDemo;
   if (!state.kevDemoActive || !kd || !kd.demo || !kd.demo.practice) return false;
@@ -3143,12 +3251,6 @@ function enterKevDemoPractice() {
     elKevDemoBadge.textContent = '🎯 YOUR TURN · TRY IT!';
     elKevDemoBadge.classList.add('practice');
   }
-  if (elKevDemoStep) {
-    elKevDemoStep.textContent = (p.mode === 'click_beds' && p.steps && p.steps.length > 1)
-      ? `DART 1/${p.steps.length} · HANDS-ON CHECK (UNTIMED)`
-      : 'HANDS-ON CHECK (UNTIMED)';
-  }
-  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(adaptCopyForInput(p.prompt || 'Give it a go right on the board!'), { playChime: false });
   if (elKevDemoFill) elKevDemoFill.style.transform = 'scaleX(1)';
   if (elKevDemoDone) elKevDemoDone.classList.remove('pulse');
   if (elKevDemoDots) {
@@ -3158,6 +3260,19 @@ function enterKevDemoPractice() {
     });
   }
   syncKevDemoNavButtons();
+
+  if (p.mode === 'numpad') {
+    const firstStep = getActiveKevNumStep(kd);
+    applyKevNumPracticeStep(kd, firstStep, { speakPrompt: true });
+    return true;
+  }
+
+  if (elKevDemoStep) {
+    elKevDemoStep.textContent = (p.mode === 'click_beds' && p.steps && p.steps.length > 1)
+      ? `DART 1/${p.steps.length} · HANDS-ON CHECK (UNTIMED)`
+      : 'HANDS-ON CHECK (UNTIMED)';
+  }
+  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(adaptCopyForInput(p.prompt || 'Give it a go right on the board!'), { playChime: false });
 
   clearDarts();
   clearGroup(overlayGroup);
@@ -3180,30 +3295,16 @@ function enterKevDemoPractice() {
   if (typeof renderHandDarts === 'function') renderHandDarts();
   updateHudStats();
   setFeedback(`Kev's Hands-On Check (untimed): ${p.prompt}`, 'cue');
-
-  if (p.mode === 'numpad') {
-    showNumpad(true);
-    trev.say(p.prompt, {
-      speaker: 'kev',
-      mood: 'cheer',
-      holdMs: 5200,
-      forceOpen: true,
-      speak: true,
-      allowInGhost: true,
-      clipId: 'kev_try_prompt_num',
-    });
-  } else {
-    showNumpad(false);
-    trev.say(p.prompt, {
-      speaker: 'kev',
-      mood: 'cheer',
-      holdMs: 5200,
-      forceOpen: true,
-      speak: true,
-      allowInGhost: true,
-      clipId: 'kev_try_prompt_bed',
-    });
-  }
+  showNumpad(false);
+  trev.say(p.prompt, {
+    speaker: 'kev',
+    mood: 'cheer',
+    holdMs: 5200,
+    forceOpen: true,
+    speak: true,
+    allowInGhost: true,
+    clipId: 'kev_try_prompt_bed',
+  });
   return true;
 }
 
@@ -3321,19 +3422,31 @@ function handleKevDemoNumSubmit(rawStr) {
   if (!state.kevDemoActive || !kd || !kd.inPractice || kd.practiceDone) return false;
   const p = kd.demo && kd.demo.practice;
   if (!p || p.mode !== 'numpad') return false;
+  const step = getActiveKevNumStep(kd);
+  if (!step) return false;
   const val = parseInt(rawStr, 10);
   if (Number.isNaN(val)) return true;
-  if (val === p.expected) {
-    showNumpad(false);
+  if (val === step.expected) {
     audio.playBell('ok');
+    triggerHaptic(18);
+    if (Array.isArray(p.numSteps) && (kd.practiceStepIdx || 0) + 1 < p.numSteps.length) {
+      spawnCallout(step.okCallout || `${val} ✓`, { center: true, style: 'gold' });
+      kd.practiceStepIdx = (kd.practiceStepIdx || 0) + 1;
+      kd.practiceMisses = 0;
+      const nextStep = p.numSteps[kd.practiceStepIdx];
+      applyKevNumPracticeStep(kd, nextStep, { speakPrompt: true });
+      if (step.okFeedback) setFeedback(step.okFeedback, 'ok');
+      return true;
+    }
+    showNumpad(false);
     completeKevDemoPractice();
     return true;
   }
   kd.practiceMisses = (kd.practiceMisses || 0) + 1;
   audio.playWireTink(false);
   triggerHaptic([18, 28, 12]);
-  flashNumpadDelta(val, p.expected);
-  const hintText = p.hint || `Close! Give it another go on the Pub Till!`;
+  flashNumpadDelta(val, step.expected);
+  const hintText = step.hint || p.hint || `Close! Give it another go on the Pub Till!`;
   if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(hintText, { playChime: false });
   setFeedback(`${val} isn't quite right — ${hintText}`, 'warn');
   if (kd.practiceMisses === 1 || kd.practiceMisses % 2 === 1) {
@@ -3943,13 +4056,52 @@ function syncX01LeftSlate(mode = '501') {
     } else if (phase === 'chalk_rem') {
       const c = ch ? buildSubtractionChunk(ch.startScore, ch.visitTotal) : null;
       const blind = state.inTrial || state.hintMode === 'blind';
+      // 3-Part Guided Chalkboard Subtraction (Level 4 Intro Demo + Act 1)!
+      if (ch && ch.bridgeSteps && ch.bridgeSteps.length === 3 && !blind) {
+        const sp = ch.subPart || 0;
+        const b = ch.bridgeSteps;
+        const chalkSteps = [
+          {
+            badge: sp > 0 ? '✓' : '①',
+            text: sp > 0 ? `100 − ${ch.visitTotal}  =  ${b[0].expected}  (carry-over)` : `100 − ${ch.visitTotal}  =  ?  (carry-over)`,
+            state: sp > 0 ? 'done' : 'active',
+          },
+          {
+            badge: sp > 1 ? '✓' : '②',
+            text: sp > 1 ? `${ch.startScore} − 100  =  ${b[1].expected}  (drop 100)` : (sp === 1 ? `${ch.startScore} − 100  =  ?  (drop 100)` : `${ch.startScore} − 100  =  ...`),
+            state: sp > 1 ? 'done' : sp === 1 ? 'active' : 'next',
+          },
+          {
+            badge: '③',
+            text: sp === 2 ? `${b[1].expected} + ${b[0].expected}  =  ?` : `Add carry-over back  →  ?`,
+            state: sp === 2 ? 'active' : 'next',
+          },
+        ];
+        renderLeftSlate({
+          header: `3-PART SUBTRACT · PART ${sp + 1}/3`,
+          big: sp === 0 ? `100 − ${ch.visitTotal}` : sp === 1 ? `${ch.startScore} − 100` : `${b[1].expected} + ${b[0].expected}`,
+          sub: `Left on ${ch.startScore} · Scored ${ch.visitTotal}`,
+          chalkSteps,
+          footer: b[sp].title,
+        });
+        return;
+      }
       let subLine = 'Subtract visit in clean round hops';
       let lines = [
         '1. Take off a clean round chunk (-100, -60, -20, -10).',
         '2. Adjust the small remainder (press [Tab] to hop!).',
         '3. Fast clean math builds ⚡ IN FLOW!',
       ];
-      if (c && c.canHop && c.adjustVal > 0) {
+      let chalkSteps = null;
+      if (c && c.canBridge100 && !blind) {
+        subLine = `Carry-over (${c.carryOver}) → Drop 100 → Add Back!`;
+        chalkSteps = [
+          { badge: '①', text: `100 − ${ch.visitTotal}  =  ${c.carryOver}  (carry-over)`, state: 'done' },
+          { badge: '②', text: `${ch.startScore} − 100  =  ${c.hopMid}`, state: ch.hopped ? 'done' : 'active' },
+          { badge: '③', text: `${c.hopMid} + ${c.carryOver}  =  ?`, state: ch.hopped ? 'active' : 'next' },
+        ];
+        lines = [];
+      } else if (c && c.canHop && c.adjustVal > 0) {
         subLine = `Take ${c.hopChunk} off first, then add ${c.adjustVal} back!`;
         lines = blind
           ? [`1. Hop off a clean ${c.hopChunk} first.`, `2. You over-subtracted — add the spare back on!`, '3. Fast chalk widens your next aim bars!']
@@ -3973,6 +4125,7 @@ function syncX01LeftSlate(mode = '501') {
         header: '301 · HOW TO SUBTRACT',
         big: ch ? `${ch.startScore} - ${ch.visitTotal}` : 'TAKE IT OFF',
         sub: subLine,
+        chalkSteps,
         lines,
       });
     } else {
@@ -4152,11 +4305,12 @@ function syncX01LeftSlate(mode = '501') {
 
 function draw301Slate({ pending = null, footer = '', footer2 = '', startOverride = null } = {}) {
   const isCal = state.stage === 'CALIBRATION';
-  const rows = isCal
-    ? [{ scored: null, rem: startOverride ?? state.challenge?.startScore ?? 241 }]
+  const isIntro = Boolean(state.challenge && state.challenge.isIntroDemo);
+  const rows = (isCal || isIntro)
+    ? [{ scored: null, rem: startOverride ?? state.challenge?.startScore ?? 217 }]
     : (state.leg301.rows && state.leg301.rows.length ? state.leg301.rows : [{ scored: null, rem: state.leg301.score }]);
   renderMatchChalkboard({
-    title: isCal ? 'PLACEMENT · 301' : (state.inTrial ? 'PUB TRIAL · 260' : '301 COUNTDOWN'),
+    title: isCal ? 'PLACEMENT · 301' : isIntro ? 'CHALK-TALK · 3-PART' : (state.inTrial ? 'PUB TRIAL · 260' : '301 COUNTDOWN'),
     leftName: 'YOU',
     leftRows: rows,
     rightRows: null,
@@ -4334,10 +4488,10 @@ function buildTrialQueue(levelId) {
     return out;
   }
   if (levelId === 'LEVEL_3') {
-    const missOrBull = MARKING_ITEMS.filter(m => m.cat === 'miss' || m.cat === 'bull');
-    const core = MARKING_ITEMS.filter(m => m.cat === 'core' || m.cat === 'cross' || m.cat === 'big');
+    const missOrBull = MARKING_ITEMS.filter(m => m.darts.length === 3 && (m.cat === 'miss' || m.cat === 'bull'));
+    const core3 = MARKING_ITEMS.filter(m => m.darts.length === 3 && (m.cat === 'anchor3' || m.cat === 'core' || m.cat === 'cross'));
     return [
-      { kind: 'marking', item: pick(core), speedMs: 8500 },
+      { kind: 'marking', item: pick(core3), speedMs: 8500 },
       { kind: 'marking', item: pick(missOrBull), speedMs: 8500 },
       { kind: 'marking', item: generatePub3DartVisit({ biasBull: true }), speedMs: 8800 },
       { kind: 'marking', item: pick(missOrBull), speedMs: 8500 },
@@ -4725,6 +4879,7 @@ function getChalkAssistSpec() {
   const ch = state.challenge;
   if (!ch || state.inTrial || state.hintMode === 'blind') return null;
   if (ch.kind === 'marking' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501') && (ch.phase === 'chalk_visit' || ch.phase === 'mark_rival'))) {
+    if (ch.kind === 'marking' && ch.twoStep) return null;
     const darts = ch.kind === 'marking' ? ch.item?.darts
       : ch.kind === 'sector_combo' ? ch.darts
       : (ch.phase === 'mark_rival' ? ch.rivalVisitDarts : ch.darts);
@@ -4750,6 +4905,7 @@ function getChalkAssistSpec() {
     };
   }
   if ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase === 'chalk_rem') {
+    if (ch.bridgeSteps && ch.bridgeSteps.length === 3) return null;
     const chunk = buildSubtractionChunk(ch.startScore, ch.visitTotal);
     if (!chunk.canHop) return null;
     return {
@@ -4910,7 +5066,8 @@ function triggerChalkAssist() {
 
 function getExpectedNumericAnswer(ch = state.challenge) {
   if (state.kevDemoActive && state.kevDemo && state.kevDemo.inPractice && state.kevDemo.demo?.practice?.mode === 'numpad') {
-    return state.kevDemo.demo.practice.expected;
+    const step = getActiveKevNumStep(state.kevDemo);
+    return step ? step.expected : state.kevDemo.demo.practice.expected;
   }
   if (state.tutorialActive && state.tutorialStep && state.tutorialStep.mode === 'numpad') {
     return state.tutorialStep.expected;
@@ -4920,11 +5077,17 @@ function getExpectedNumericAnswer(ch = state.challenge) {
   if (ch.kind === 'miss_rule' && ch.item) return ch.item.answer;
   if (ch.missPrompt) return ch.missAns;
   if (ch.kind === 'gauntlet170' && ch.phase === 'miss_check' && ch.afterOpen) return ch.afterOpen.miss2Rem;
-  if (ch.kind === 'marking' && ch.item) return ch.item.total;
+  if (ch.kind === 'marking' && ch.item) {
+    if (ch.twoStep && ch.markingStep === 'pair' && ch.pairInfo) return ch.pairInfo.pairSum;
+    return ch.item.total;
+  }
   if (ch.kind === 'sector_combo' && ch.phase === 'call') return ch.total;
   if (ch.kind === 'countdown301') {
     if (ch.phase === 'chalk_visit') return ch.visitTotal;
-    if (ch.phase === 'chalk_rem') return ch.expectedRem;
+    if (ch.phase === 'chalk_rem') {
+      if (ch.bridgeSteps && ch.bridgeSteps[ch.subPart || 0]) return ch.bridgeSteps[ch.subPart || 0].expected;
+      return ch.expectedRem;
+    }
   }
   if (ch.kind === 'match501') {
     if (ch.phase === 'mark_rival') return ch.rivalExpected;
@@ -4938,7 +5101,8 @@ function getExpectedNumericAnswer(ch = state.challenge) {
 
 function getNumpadEquationPrefix(ch = state.challenge) {
   if (state.kevDemoActive && state.kevDemo && state.kevDemo.inPractice && state.kevDemo.demo?.practice?.mode === 'numpad') {
-    return state.kevDemo.demo.practice.eqLabel || '';
+    const step = getActiveKevNumStep(state.kevDemo);
+    return (step && step.eqLabel) || state.kevDemo.demo.practice.eqLabel || '';
   }
   if (state.tutorialActive && state.tutorialStep && state.tutorialStep.mode === 'numpad') {
     return `${state.tutorialStep.targetBed} (3 × 20) =`;
@@ -4969,9 +5133,17 @@ function getNumpadEquationPrefix(ch = state.challenge) {
     }
     return `${a.rem1} − ${a.miss2Val} =`;
   }
-  if (ch.kind === 'marking' && ch.snappedPair && ch.item) {
-    const snap = buildCroupierSnap(ch.item.darts);
-    if (snap && snap.snapPrompt) return `${snap.snapPrompt} =`;
+  if (ch.kind === 'marking' && ch.item) {
+    if (ch.item.darts.length === 2) return `${ch.item.darts[0]} + ${ch.item.darts[1]} =`;
+    if (ch.twoStep && ch.pairInfo) {
+      return ch.markingStep === 'pair'
+        ? `Anchor ${ch.pairInfo.pairLabel} =`
+        : `${ch.pairInfo.pairSum} + ${ch.pairInfo.thirdDart} (${ch.pairInfo.thirdVal}) =`;
+    }
+    if (ch.snappedPair) {
+      const snap = buildCroupierSnap(ch.item.darts);
+      if (snap && snap.snapPrompt) return `${snap.snapPrompt} =`;
+    }
   }
   if (ch.kind === 'sector_combo' && ch.phase === 'call' && ch.snappedPair && ch.darts) {
     const snap = buildCroupierSnap(ch.darts);
@@ -4991,6 +5163,10 @@ function getNumpadEquationPrefix(ch = state.challenge) {
       return ch.hopped ? `${last2} + ${ch.ochePrep.addConst} =` : `${ch.ochePrep.score} − ${ch.ochePrep.openBed} =`;
     }
     if (ch.phase === 'chalk_rem') {
+      if (ch.bridgeSteps && ch.bridgeSteps[ch.subPart || 0]) {
+        const st = ch.bridgeSteps[ch.subPart || 0];
+        return `Part ${st.part}/3 · ${st.eq}`;
+      }
       if (ch.hopped) {
         const c = buildSubtractionChunk(ch.startScore, ch.visitTotal);
         if (c.canHop) return `${c.hopMid} ${c.adjustText} =`;
@@ -5344,40 +5520,64 @@ function nextChallengeForStage(stageId) {
     }
     if (!state.inTrial) {
       const rMix = Math.random();
-      if (act === 3 && rMix < 0.22) return buildSwitchComboChallenge('machine');
-      if ((act === 2 && rMix < 0.30) || (act === 3 && rMix < 0.44)) {
+      if (act === 3 && rMix < 0.20) return buildSwitchComboChallenge('machine');
+      if (act === 3 && rMix < 0.40) {
         const sec = SECTOR_COMBO_TARGETS[Math.floor(Math.random() * SECTOR_COMBO_TARGETS.length)];
         return buildSectorComboChallenge(sec, 'machine');
       }
     }
-    const coreAndCross = MARKING_ITEMS.filter(m => m.cat === 'core' || m.cat === 'cross' || m.cat === 'big');
-    const twistPool = MARKING_ITEMS.filter(m => m.cat === 'miss' || m.cat === 'bull');
-    const pool = act === 1 && coreAndCross.length
-      ? coreAndCross
-      : act === 2 && twistPool.length
-        ? twistPool
-        : MARKING_ITEMS;
-    const item = mastery.pickNext(pool, x => x.id, state.lastItemId, m =>
-      (m.cat === 'cross') ? 1.45 : (m.cat === 'miss' || m.cat === 'bull') ? 1.55 : 1.0
+    // PART 1 (Act 1, Pips 0-2): STRICTLY 2-Dart Anchor Pairs (T20+S20=80, T19+S19=76, T18+S18=72, T17+S17=68...)!
+    if (act === 1 && !state.inTrial) {
+      const anchors2 = MARKING_ITEMS.filter(m => m.cat === 'anchor2' || m.cat === 'anchor2_cross');
+      const item = mastery.pickNext(anchors2, x => x.id, state.lastItemId, m =>
+        ['MK_20_4X', 'MK_19_4X', 'MK_18_4X', 'MK_17_4X'].includes(m.id) ? 2.2 : (m.cat === 'anchor2' ? 1.4 : 0.9)
+      );
+      return { kind: 'marking', item, speedMs: 7800 };
+    }
+    // PART 2 (Act 2, Pips 3-5): STRICTLY 3-Dart Anchor+Add Visits — tested in 2 steps (Anchor Pair first -> Add 3rd dart)!
+    if (act === 2 && !state.inTrial) {
+      const anchors3 = MARKING_ITEMS.filter(m => m.cat === 'anchor3' && m.darts.length === 3);
+      const item = mastery.pickNext(anchors3, x => x.id, state.lastItemId, m =>
+        ['MK_A3_19_7', 'MK_A3_20_5', 'MK_A3_18_4', 'MK_A3_17_3', 'MK_A3_20_14'].includes(m.id) ? 1.6 : 1.0
+      );
+      return { kind: 'marking', item, twoStep: true, markingStep: 'pair', speedMs: 11000 };
+    }
+    // PART 3 (Act 3, Pips 6-7) & Trial: STRICTLY 3-Dart Visits at full speed (strays, Bull/25, cross-segment & core)!
+    const all3Dart = MARKING_ITEMS.filter(m => m.darts.length === 3);
+    const item = mastery.pickNext(all3Dart, x => x.id, state.lastItemId, m =>
+      (m.cat === 'miss' || m.cat === 'bull') ? 1.45 : (m.cat === 'cross' ? 1.3 : 1.0)
     );
     return { kind: 'marking', item, speedMs: 8500 };
   }
 
-  // LEVEL 4: 301 / Under-260 Chalk & Countdown (Act 1: Clean Chalker Hops -> Act 2: Your Throw + Bogey Watch -> Act 3: Full Mix)
+  // LEVEL 4: 301 / Under-260 Chalk & Countdown (Part 1: 3-Part Bridge-to-100 Chalkboard -> Part 2: Your Throw + Fast Hop -> Part 3: Full Mix)
   if (stageId === 'LEVEL_4') {
-    if (state.leg301.score <= 120) resetLeg301();
+    const isAct1Bridge = act === 1 && !state.inTrial && !state.ghostMode;
+    if (isAct1Bridge && state.leg301.score <= 155) {
+      // Keep Act 1 starts cleanly in 205..295 so every round teaches the exact 2xx - xx Bridge-to-100 method!
+      const freshStart = 212 + Math.floor(Math.random() * 78);
+      resetLeg301(freshStart);
+    } else if (state.leg301.score <= 120) {
+      resetLeg301();
+    }
     const visitMode = state.ghostMode ? 'chalker'
       : act === 1 ? 'chalker'
       : state.leg301.nextMode;
     if (act >= 2) state.leg301.nextMode = visitMode === 'throw' ? 'chalker' : 'throw';
     const maxV = Math.max(40, Math.min(140, state.leg301.score - 32));
-    const visit = visitMode === 'chalker' ? generatePub3DartVisit({ maxTotal: maxV, biasBull: act >= 2 && Math.random() < 0.25 }) : null;
+    const visit = visitMode === 'chalker'
+      ? (isAct1Bridge
+          ? generateBridge100Visit({ maxTotal: Math.min(98, maxV), excludeTotal: state.lastBridgeVisit })
+          : generatePub3DartVisit({ maxTotal: maxV, biasBull: act >= 2 && Math.random() < 0.25 }))
+      : null;
+    if (isAct1Bridge && visit) state.lastBridgeVisit = visit.total;
     return {
       kind: 'countdown301',
       id: 'L4_' + state.leg301.score + '_' + state.leg301.visitsDone,
       startScore: state.leg301.score,
       visitMode,
       visit,
+      guidedBridge3Part: isAct1Bridge,
       speedMs: visitMode === 'throw' ? 16000 : 13500,
       chalkSpeedMs: 13500,
     };
@@ -5661,39 +5861,97 @@ function loadChallenge(ch) {
     renderChalkboard({ header: 'LEVEL 2 · TREBLES', big: ch.target, sub: 'Type value (<2s)', lines: ['3 × sector number (press Cue [H] if stuck)'] });
   } else if (ch.kind === 'marking') {
     const it = ch.item;
-    state.dartsLeft = 0;
-    elPromptSub.textContent = `${modeTag || 'Level 3'} · 3-Dart Adding`;
-    elScoreBig.textContent = '???';
-    elPromptTask.textContent = 'Add the 3 darts in the board & press CALL!';
-    showNumpad(true);
-    ch.dartCoords = [];
-    it.darts.forEach((code, idx) => {
-      const p = bedToXY(code, { jitter: 0.05, inner: idx === 2 && code[0] === 'S' });
-      ch.dartCoords.push({ code, x: p.x, y: p.y });
-      throwDartTo(p.x, p.y, { kind: code === 'BULL' ? 'BULL' : code[0], delay: idx * 0.13, accent: idx === it.oddIdx ? 0x2b4a69 : 0x8f231e });
-    });
-    const snap = buildCroupierSnap(it.darts);
     const nDarts = it.darts.length;
-    renderChalkboard({
-      header: 'LEVEL 3 · HOW TO ADD',
-      big: `ADD ${nDarts} DARTS`,
-      sub: nDarts === 2 ? 'Read the 2 anchor darts & call the total!' : 'Group 2 easy darts first — then add the 3rd!',
-      lines: nDarts === 2
-        ? [
-            '1. Read both darts stuck in the board.',
-            tier === 1 ? `2. Anchor sum: ${snap.snapPrompt} = ?` : '2. Anchor on Bull (50) or Outer Bull (25) first.',
-            '3. Type the total below & press CALL!',
-          ]
-        : [
-            '1. Read the 3 darts stuck in the board.',
-            tier === 1
-              ? `2. Pair first: ${snap.snapPrompt} = ?`
-              : '2. Spot 2 familiar darts first (20/19/18/17).',
-            '3. Press [Tab] (Snap Pair) to circle 2 easy darts!',
-          ],
-      footer: 'Type total below & press CALL',
-    });
-    if (tier === 1) applyChallengeHint(true);
+    state.dartsLeft = 0;
+    ch.dartCoords = [];
+    if (nDarts === 2) {
+      // PART 1: STRICTLY 2-Dart Anchor Pair (crystal clear why only 2 darts are on the board!)
+      setMethodBadge('PART 1 · 2-DART ANCHOR PAIR', 'fdi-60');
+      elPromptSub.textContent = `${modeTag || 'Level 3 · Part 1'} · 2-Dart Anchor Pair`;
+      elScoreBig.textContent = `${it.darts[0]} + ${it.darts[1]}`;
+      elPromptTask.textContent = `2 DARTS ONLY — lock in this anchor pair (${it.darts[0]} + ${it.darts[1]} = ?) & press CALL!`;
+      showNumpad(true);
+      it.darts.forEach((code, idx) => {
+        const p = bedToXY(code, { jitter: 0.05, inner: false });
+        ch.dartCoords.push({ code, x: p.x, y: p.y });
+        throwDartTo(p.x, p.y, { kind: code === 'BULL' ? 'BULL' : code[0], delay: idx * 0.14, ringHex: 0xffd76a, accent: 0x8f231e });
+      });
+      const rings = ch.dartCoords.map(dc => ({ x: dc.x, y: dc.y, color: 0xffd76a }));
+      showBoardOverlays({ groupRings: rings });
+      renderChalkboard({
+        header: 'PART 1 · 2-DART ANCHOR PAIR',
+        big: `${it.darts[0]} + ${it.darts[1]}`,
+        sub: 'Only 2 darts on the board — lock this combo cold!',
+        chalkSteps: [
+          { badge: '①', text: `${it.darts[0]} (${bedValue(it.darts[0])}) + ${it.darts[1]} (${bedValue(it.darts[1])})  =  ?`, state: 'active' },
+          { badge: '★', text: 'Next part: count on from this pair!', state: 'next' },
+        ],
+        footer: '2-dart combo · Type total & CALL',
+      });
+    } else if (ch.twoStep && nDarts === 3) {
+      // PART 2: 3 Darts tested in 2 steps — Step 1/2 Anchor Pair -> Step 2/2 Count On + 3rd Dart!
+      const pair = getMarkingPairInfo(it);
+      ch.pairInfo = pair;
+      ch.markingStep = 'pair';
+      setMethodBadge(`PART 2 · STEP 1/2: ANCHOR (${pair.pairLabel})`, 'fdi-70');
+      elPromptSub.textContent = `${modeTag || 'Level 3 · Part 2'} · 3 Darts (Step 1/2: Anchor Pair)`;
+      elScoreBig.textContent = pair.pairLabel;
+      elPromptTask.textContent = `Step 1/2: Call the 2 gold anchor darts FIRST (${pair.pairLabel} = ?)!`;
+      showNumpad(true);
+      it.darts.forEach((code, idx) => {
+        const isOdd = idx === pair.oddIdx;
+        const p = bedToXY(code, { jitter: 0.05, inner: idx === 2 && code[0] === 'S' });
+        ch.dartCoords.push({ code, x: p.x, y: p.y });
+        throwDartTo(p.x, p.y, {
+          kind: code === 'BULL' ? 'BULL' : code[0],
+          delay: idx * 0.13,
+          ringHex: isOdd ? 0x7ba3c4 : 0xffd76a,
+          accent: isOdd ? 0x2b4a69 : 0x8f231e,
+        });
+      });
+      const rings = ch.dartCoords.map((dc, idx) => ({
+        x: dc.x, y: dc.y, color: idx === pair.oddIdx ? 0x5c7f9e : 0xffd76a,
+      }));
+      showBoardOverlays({ groupRings: rings });
+      renderChalkboard({
+        header: 'PART 2 · ANCHOR + 3RD DART',
+        big: 'STEP 1 OF 2',
+        sub: `3 darts stuck · Spot the gold pair first!`,
+        chalkSteps: [
+          { badge: '①', text: `Gold pair:  ${pair.pairLabel}  =  ?`, state: 'active' },
+          { badge: '②', text: `Then add 3rd:  + ${pair.thirdDart} (${pair.thirdVal})`, state: 'next' },
+        ],
+        footer: 'Step 1: Call the 2-dart anchor first!',
+      });
+    } else {
+      // PART 3 & Trial: Full 3-Dart Visit in 1 call!
+      setMethodBadge(state.inTrial ? null : 'PART 3 · 3-DART VISIT', 'fdi-80');
+      elPromptSub.textContent = `${modeTag || 'Level 3'} · 3-Dart Adding`;
+      elScoreBig.textContent = '???';
+      elPromptTask.textContent = 'All 3 darts in the board — snap the pair, count on & CALL!';
+      showNumpad(true);
+      it.darts.forEach((code, idx) => {
+        const p = bedToXY(code, { jitter: 0.05, inner: idx === 2 && code[0] === 'S' });
+        ch.dartCoords.push({ code, x: p.x, y: p.y });
+        throwDartTo(p.x, p.y, { kind: code === 'BULL' ? 'BULL' : code[0], delay: idx * 0.13, accent: idx === it.oddIdx ? 0x2b4a69 : 0x8f231e });
+      });
+      const snap = buildCroupierSnap(it.darts);
+      const dartLabels = it.darts.map(d => d === 'MISS' ? 'MISS (0)' : d).join(' · ');
+      renderChalkboard({
+        header: 'LEVEL 3 · 3-DART VISIT',
+        big: 'ADD 3 DARTS',
+        sub: `Darts: ${dartLabels}`,
+        lines: [
+          '1. Spot your 2-dart anchor pair first.',
+          tier === 1
+            ? `2. Pair first: ${snap.snapPrompt} = ?`
+            : '2. Count on with the 3rd dart.',
+          '3. Press [Tab] (Snap Pair) to circle the anchor!',
+        ],
+        footer: 'Type 3-dart total below & press CALL',
+      });
+      if (tier === 1) applyChallengeHint(true);
+    }
   } else if (ch.kind === 'sector_combo') {
     const sec = ch.targetSector;
     const m = ch.spreadMap || getSectorSpreadMap(sec);
@@ -5760,12 +6018,14 @@ function loadChallenge(ch) {
         throwDartTo(dc.x, dc.y, { kind: k, delay: idx * (isSw ? 0.18 : 0.13), accent: idx === ch.oddIdx ? 0x2b4a69 : 0x8f231e });
       });
       const snap = buildCroupierSnap(ch.darts);
+      const hasMiss = ch.darts.includes('MISS');
+      const dartListTxt = ch.darts.map(d => d === 'MISS' ? 'MISS (0)' : d).join(' · ');
       renderChalkboard({
         header: isSw ? `SWITCH · ${ch.routeLabel}` : `TARGET ${sec} · COMBOS`,
         big: 'ADD 3 DARTS',
-        sub: isSw ? 'High → Low across 3 beds + strays!' : `±1: ${m.adj.join('/')} · Wild ±2: ${m.wild.join('/')} · Bull/Miss`,
+        sub: hasMiss ? `Darts: ${dartListTxt} (miss = 0!)` : (isSw ? `Darts: ${dartListTxt}` : `±1: ${m.adj.join('/')} · Wild ±2: ${m.wild.join('/')} · Bull/Miss`),
         lines: [
-          '1. Read all 3 arrows (watch D, 25/Bull & Miss 0!).',
+          hasMiss ? `1. Watch: ${ch.darts.filter(d => d === 'MISS').length} dart missed outside (= 0 pts)!` : '1. Read all 3 arrows (watch D, 25/Bull & Miss 0!).',
           tier === 1 ? `2. ${snap.snapPrompt} = ?` : '2. Snap the 2 biggest darts first (Croupier Snap).',
           '3. Press [Tab] to circle 2 easy darts, then CALL!',
         ],
@@ -6127,7 +6387,12 @@ function applyChallengeHint(auto = false) {
       showBoardOverlays({ groupRings: rings });
       setFeedback(`Cue: ${info.cue}`, 'cue');
     } else if (ch.phase === 'chalk_rem') {
-      setFeedback(`Cue: ${subtractionShortcut(ch.startScore, ch.visitTotal)} (${ch.startScore} - ${ch.visitTotal})`, 'cue');
+      if (ch.bridgeSteps && ch.bridgeSteps[ch.subPart || 0]) {
+        const st = ch.bridgeSteps[ch.subPart || 0];
+        setFeedback(`Cue (Part ${st.part}/3): ${st.eq} ${st.expected} — ${st.chalkDone}`, 'cue');
+      } else {
+        setFeedback(`Cue: ${subtractionShortcut(ch.startScore, ch.visitTotal)} (${ch.startScore} - ${ch.visitTotal})`, 'cue');
+      }
     }
   } else if (ch.kind === 'match501') {
     if (ch.phase === 'mark_rival') {
@@ -6313,12 +6578,19 @@ function applyChallengeHint(auto = false) {
     const rings = [];
     if (ch.dartCoords) {
       ch.dartCoords.forEach((dc, idx) => {
-        const isOdd = idx === it.oddIdx;
+        const odd = ch.pairInfo ? ch.pairInfo.oddIdx : it.oddIdx;
+        const isOdd = it.darts.length === 3 && idx === odd;
         rings.push({ x: dc.x, y: dc.y, color: isOdd ? 0x7ba3c4 : 0xf3cc7d });
       });
     }
     showBoardOverlays({ groupRings: rings });
-    setFeedback(`Cue: ${it.cue}`, 'cue');
+    if (ch.twoStep && ch.markingStep === 'pair' && ch.pairInfo) {
+      setFeedback(`Cue (Step 1/2 Anchor): ${ch.pairInfo.pairLabel} = ${ch.pairInfo.pairSum}!`, 'cue');
+    } else if (ch.twoStep && ch.markingStep === 'total' && ch.pairInfo) {
+      setFeedback(`Cue (Step 2/2 Count On): ${ch.pairInfo.pairSum} + ${ch.pairInfo.thirdDart} (${ch.pairInfo.thirdVal}) = ${it.total}!`, 'cue');
+    } else {
+      setFeedback(`Cue: ${it.cue}`, 'cue');
+    }
   } else if (ch.kind === 'sector_combo') {
     const isSw = Boolean(ch.isSwitch && ch.route);
     if (ch.phase === 'throw') {
@@ -6925,6 +7197,7 @@ function finish501Leg(playerWon) {
 function formatShotLogEntry(ch) {
   if (!ch) return 'Shot';
   if (ch.kind === 'board_basics' && ch.item) return `Board: ${ch.item.target}`;
+  if (ch.kind === 'countdown301' && Number.isFinite(ch.startScore)) return `${ch.startScore}−${ch.visitTotal} = ${ch.expectedRem}`;
   if (ch.kind === 'miss_rule' && ch.item) return `${ch.item.score}−${ch.item.landed} = ${ch.item.answer}`;
   if (ch.kind === 'double_find' || ch.kind === 'double_val' || ch.kind === 'treble_find' || ch.kind === 'treble_val') return `${ch.target} = ${ch.val}`;
   if (ch.kind === 'halving') return `${ch.start} -> ${ch.target}`;
@@ -8744,17 +9017,64 @@ function submitNumericAnswer(rawStr) {
 
   if (ch.kind === 'marking') {
     const it = ch.item;
+    // PART 2 · 2-Step Guided Check: Step 1 (Anchor Pair) -> Step 2 (Count On + 3rd Dart)!
+    if (ch.twoStep && ch.markingStep === 'pair' && ch.pairInfo) {
+      const pair = ch.pairInfo;
+      if (val === pair.pairSum) {
+        audio.playChalk();
+        audio.playBell('ok');
+        triggerHaptic(18);
+        spawnCallout(`${pair.pairLabel} = ${pair.pairSum} ✓`, { center: true, style: 'gold' });
+        ch.markingStep = 'total';
+        state.numInput = '';
+        state.challengeStartMs = performance.now();
+        state.bellChimed = false;
+        setMethodBadge(`PART 2 · STEP 2/2: ${pair.pairSum} + ${pair.thirdDart}`, 'fdi-60');
+        elPromptSub.textContent = `${state.inIntroDemo ? 'Chalk-Talk' : 'Level 3 · Part 2'} · 3 Darts (Step 2/2: Count On!)`;
+        elScoreBig.textContent = `${pair.pairSum} + ${pair.thirdVal}`;
+        elPromptTask.textContent = `Step 2/2: Count on from ${pair.pairSum}! Add ${pair.thirdDart} (${pair.pairSum} + ${pair.thirdVal} = ?)!`;
+        if (ch.dartCoords && ch.dartCoords.length === 3) {
+          const rings = ch.dartCoords.map((dc, idx) => ({
+            x: dc.x, y: dc.y, color: idx === pair.oddIdx ? 0x7ae09f : 0xcfa95c,
+          }));
+          showBoardOverlays({ groupRings: rings });
+        }
+        renderChalkboard({
+          header: 'PART 2 · ANCHOR + 3RD DART',
+          big: `${pair.pairSum} + ${pair.thirdVal} = ?`,
+          sub: `Anchor locked! Now add the 3rd dart (${pair.thirdDart})!`,
+          chalkSteps: [
+            { badge: '✓', text: `① ${pair.pairLabel}  =  ${pair.pairSum}`, state: 'done' },
+            { badge: '②', text: `Count on:  ${pair.pairSum} + ${pair.thirdDart} (${pair.thirdVal})  =  ?`, state: 'active' },
+          ],
+          footer: 'Step 2: Call the 3-dart total!',
+        });
+        setFeedback(`Anchor locked! ${pair.pairLabel} = ${pair.pairSum} ✓ — now count on + ${pair.thirdDart} (${pair.thirdVal})!`, 'ok');
+        renderNumpadDisplay();
+        syncChalkAssistUI();
+        return;
+      }
+      // Gentle retry on Step 1 (Anchor Pair) so the player locks the pair before advancing!
+      ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+      audio.playWireTink(false);
+      triggerHaptic([16, 24, 12]);
+      flashNumpadDelta(val, pair.pairSum);
+      const dA = pair.pairDarts[0], dB = pair.pairDarts[1];
+      setFeedback(`Check the gold anchor pair first: ${dA} (${bedValue(dA)}) + ${dB} (${bedValue(dB)}) = ${pair.pairSum}! Type ${pair.pairSum} to lock it!`, 'warn');
+      return;
+    }
     if (val === it.total) {
       recordMathFlowStep(ch, { isFinal: true, silent: true });
       elScoreBig.textContent = String(it.total);
       showNumpad(false);
+      setMethodBadge(null);
       applyChallengeHint(true);
       completeChallenge(true, `GAME ON! ${it.total} — ${it.cue}`, [{ text: `Called ${it.total}!`, kind: 'ok' }, it.cue]);
     } else {
       ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
       if (!state.inTrial) applyChallengeHint(false);
       flashNumpadDelta(val, it.total);
-      completeChallenge(false, `Not ${val} (off by ${Math.abs(val - it.total)})! Group the amber darts first: ${it.cue}`);
+      completeChallenge(false, `Not ${val} (off by ${Math.abs(val - it.total)})! ${it.cue}`);
     }
     return;
   }
@@ -8790,7 +9110,7 @@ function submitNumericAnswer(rawStr) {
     return;
   }
 
-  // Level 4 — 301 / 260 Chalk & Countdown (Step 1: Visit Total -> Step 2: Subtract from Score!)
+  // Level 4 — 301 / 260 Chalk & Countdown (Step 1: Visit Total -> Step 2: 3-Part Chalkboard or Direct Subtract!)
   if (ch.kind === 'countdown301') {
     if (ch.phase === 'chalk_visit') {
       if (val === ch.visitTotal) {
@@ -8806,27 +9126,50 @@ function submitNumericAnswer(rawStr) {
         clearGroup(overlayGroup);
         ch.phase = 'chalk_rem';
         ch.hopped = false;
-        state.numInput = ''; renderNumpadDisplay();
+        state.numInput = '';
         state.challengeStartMs = performance.now();
         state.bellChimed = false;
         const method = subtractionMethodInfo(ch.startScore, ch.visitTotal);
         ch.subMethod = method;
-        setMethodBadge(state.inTrial ? null : method.badge, 'fdi-70');
-        elPromptSub.textContent = `${state.inTrial ? 'Pub Trial' : 'Level 4'} · Step 2: Subtract!`;
-        elScoreBig.textContent = `${ch.startScore} - ${ch.visitTotal}`;
-        elPromptTask.textContent = `Take ${ch.visitTotal} off ${ch.startScore} & press CALL!`;
-        syncChalkAssistUI();
-        draw301Slate({
-          startOverride: ch.startScore,
-          pending: { scored: ch.visitTotal, rem: '?' },
-          footer: `${ch.startScore} - ${ch.visitTotal} = ?`,
-          footer2: state.inTrial ? 'Call the new score!' : method.badge,
-        });
-        setFeedback(`${fastSmallCalc ? 'Chalk Chain (+2.5s momentum)! ' : ''}Visit = ${ch.visitTotal} ✓! Now take ${ch.visitTotal} off ${ch.startScore} (${method.badge})!`, 'ok');
-        if (!state.ghostMode && !state.inTrial && !mastery.data.subTrickExplained && method.chunk && method.chunk.canHop && method.chunk.adjustVal > 0) {
-          mastery.data.subTrickExplained = true;
-          mastery.save();
-          trev.say(TREV_SUB_TRICK_LINE, { mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'sub_trick_intro' });
+        const use3Part = Boolean(ch.guidedBridge3Part && !state.inTrial && state.hintMode !== 'blind' && method.chunk && method.chunk.canBridge100 && method.chunk.bridgeSteps);
+        if (use3Part) {
+          ch.bridgeSteps = method.chunk.bridgeSteps;
+          ch.subPart = 0;
+          const st0 = ch.bridgeSteps[0];
+          setMethodBadge('3-PART SUBTRACT · PART 1/3', 'fdi-60');
+          elPromptSub.textContent = `${ch.isIntroDemo ? 'Chalk-Talk' : 'Level 4 · Part 1'} · Subtract Part 1/3 (Carry-Over)`;
+          elScoreBig.textContent = `100 − ${ch.visitTotal}`;
+          elPromptTask.textContent = `Part 1/3: Scored ${ch.visitTotal} — how much is left to make 100? (100 − ${ch.visitTotal} = ?)`;
+          renderNumpadDisplay();
+          syncChalkAssistUI();
+          draw301Slate({
+            startOverride: ch.startScore,
+            pending: { scored: ch.visitTotal, rem: '?' },
+            footer: `PART 1/3: 100 − ${ch.visitTotal} = ?`,
+            footer2: 'Find the carry-over to 100 first!',
+          });
+          setFeedback(`Visit = ${ch.visitTotal} ✓! Part 1/3: ${st0.prompt}`, 'ok');
+        } else {
+          ch.bridgeSteps = null;
+          ch.subPart = 0;
+          setMethodBadge(state.inTrial ? null : method.badge, 'fdi-70');
+          elPromptSub.textContent = `${state.inTrial ? 'Pub Trial' : 'Level 4'} · Step 2: Subtract!`;
+          elScoreBig.textContent = `${ch.startScore} - ${ch.visitTotal}`;
+          elPromptTask.textContent = `Take ${ch.visitTotal} off ${ch.startScore} & press CALL!`;
+          renderNumpadDisplay();
+          syncChalkAssistUI();
+          draw301Slate({
+            startOverride: ch.startScore,
+            pending: { scored: ch.visitTotal, rem: '?' },
+            footer: `${ch.startScore} - ${ch.visitTotal} = ?`,
+            footer2: state.inTrial ? 'Call the new score!' : method.badge,
+          });
+          setFeedback(`${fastSmallCalc ? 'Chalk Chain (+2.5s momentum)! ' : ''}Visit = ${ch.visitTotal} ✓! Now take ${ch.visitTotal} off ${ch.startScore} (${method.badge})!`, 'ok');
+          if (!state.ghostMode && !state.inTrial && !mastery.data.subTrickExplained && method.chunk && method.chunk.canHop && method.chunk.adjustVal > 0) {
+            mastery.data.subTrickExplained = true;
+            mastery.save();
+            trev.say(TREV_SUB_TRICK_LINE, { mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'sub_trick_intro' });
+          }
         }
       } else {
         ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
@@ -8839,13 +9182,53 @@ function submitNumericAnswer(rawStr) {
       return;
     }
     if (ch.phase === 'chalk_rem') {
+      // Guided 3-Part Bridge-to-100 Subtraction (Part 1 Carry-Over -> Part 2 Drop 100 -> Part 3 Add Carry-Over!)
+      if (ch.bridgeSteps && ch.bridgeSteps.length === 3 && (ch.subPart || 0) < 2) {
+        const sp = ch.subPart || 0;
+        const curSt = ch.bridgeSteps[sp];
+        if (val === curSt.expected) {
+          audio.playChalk();
+          audio.playBell('ok');
+          triggerHaptic(18);
+          spawnCallout(sp === 0 ? `CARRY-OVER = ${val} ✓` : `DROP 100 → ${val} ✓`, { center: true, style: 'gold' });
+          ch.subPart = sp + 1;
+          const nextSt = ch.bridgeSteps[ch.subPart];
+          state.numInput = '';
+          state.challengeStartMs = performance.now();
+          state.bellChimed = false;
+          setMethodBadge(`3-PART SUBTRACT · PART ${nextSt.part}/3`, nextSt.part === 2 ? 'fdi-70' : 'fdi-60');
+          elPromptSub.textContent = `${ch.isIntroDemo ? 'Chalk-Talk' : 'Level 4 · Part 1'} · Subtract Part ${nextSt.part}/3 (${nextSt.title})`;
+          elScoreBig.textContent = nextSt.eq.replace(/\s*=$/, '');
+          elPromptTask.textContent = `Part ${nextSt.part}/3: ${nextSt.prompt} (${nextSt.eq} ?)`;
+          renderNumpadDisplay();
+          syncChalkAssistUI();
+          draw301Slate({
+            startOverride: ch.startScore,
+            pending: { scored: ch.visitTotal, rem: '?' },
+            footer: `PART ${nextSt.part}/3: ${nextSt.eq} ?`,
+            footer2: curSt.chalkDone,
+          });
+          setFeedback(`${curSt.chalkDone} — Now Part ${nextSt.part}/3: ${nextSt.prompt}`, 'ok');
+          return;
+        }
+        // Part-specific gentle nudge so the player learns each step cleanly!
+        ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
+        audio.playWireTink(false);
+        triggerHaptic([16, 24, 12]);
+        flashNumpadDelta(val, curSt.expected);
+        const partHint = sp === 0
+          ? `Part 1 hint: what adds onto ${ch.visitTotal} to make 100? (${ch.visitTotal} + ${curSt.expected} = 100!)`
+          : `Part 2 hint: just knock 100 off ${ch.startScore} (${ch.startScore} − 100 = ${curSt.expected}!)`;
+        setFeedback(`Not ${val} — ${partHint}`, 'warn');
+        return;
+      }
       if (val === ch.expectedRem) {
         const mf = recordMathFlowStep(ch, { isFinal: true });
         const chunk = buildSubtractionChunk(ch.startScore, ch.visitTotal);
         showNumpad(false);
         setMethodBadge(null);
         elScoreBig.textContent = String(ch.expectedRem);
-        if (state.stage !== 'CALIBRATION') {
+        if (state.stage !== 'CALIBRATION' && !ch.isIntroDemo) {
           state.leg301.score = ch.expectedRem;
           state.leg301.visitsDone++;
           state.leg301.rows = state.leg301.rows || [{ scored: null, rem: ch.startScore }];
@@ -8857,9 +9240,9 @@ function submitNumericAnswer(rawStr) {
           mastery.save();
           spawnCallout(comboBonus === 15 ? '🔥 CHALK COMBO! +15' : `${ch.subMethod.tag} ✓ +10`, { x: 0, y: 0.44, style: 'gold' });
         }
-        if (state.stage === 'CALIBRATION') {
+        if (state.stage === 'CALIBRATION' || ch.isIntroDemo) {
           renderMatchChalkboard({
-            title: 'PLACEMENT · 301',
+            title: state.stage === 'CALIBRATION' ? 'PLACEMENT · 301' : 'CHALK-TALK · 3-PART',
             leftName: 'YOU',
             leftRows: [{ scored: null, rem: ch.startScore }, { scored: ch.visitTotal, rem: ch.expectedRem }],
             rightRows: null,

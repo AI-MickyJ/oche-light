@@ -363,3 +363,16 @@
 - `node tools/audiocheck.mjs --strict`: PASS (`240/240 PASS`, `-16.62 LUFS` mean, `1.4 dB` spread, `-1.3 dBTP` max, `0` clipping).
 - `node sim/run-matches.mjs --legs 80`: PASS (`2,000` legs across `501`, `301`, `301 Double In` in `53ms`, clean 5-bot ladder progression `29.4% → 69.7%` win / `25.2% → 84.1%` Avg Flow, `0%` core D1 slogs).
 - Live Browser Play & Perf Critics (`1440×900` & `390×844`, Rounds 1 & 2): PASS (`75.2 FPS`, `p95: 13.9–14.2ms`, `0` console/page/HTTP errors; verified 4-tab drawer, Golden Rule, 5-Rival Wall, `301 Double In` slates & `#rival-tag`, Challenges titles & unlock gates, and Level 0 progressive disclosure).
+
+## Stage 1.1 Playtest Polish — Authentic East London Cockney Bev & Part-by-Part Level 3 / Level 4 Chalkboard Pedagogy (`exp/v2-stage1-research-design`, `?v=22`)
+- **Authentic East End London Cockney Bev (`assets/trev_voice/bev_voice_*.mp3`):** Audited real East End London voices by ear to eliminate the Australian drift caused by the earlier Eliza Doolittle LibriVox reference, re-rendered all **27** Bev clips from a genuine East London (Newham/Stratford) Cockney woman reference tuned to a warm ~50yo Queen Vic landlady timbre (between Peggy Mitchell, Kat Slater, and a younger Nana Moon), and re-mastered all **240** clips via 2-pass EBU R128 (`240/240 PASS`, `-16.49 LUFS` mean, `1.2 dB` spread, `-1.5 dBTP` max).
+- **Level 3 Croupier Adding in 3 Clear Tested Parts (`src/engine.mjs`, `src/main.mjs`):**
+  - Eliminated the 2-dart vs 3-dart mixing bug (and fixed the `"Add the 3 darts"` prompt mismatch).
+  - **Part 1 (Act 1 · 2-Dart Anchor Pairs ONLY):** Explicitly badged **`2 DARTS ONLY · 2-DART ANCHOR PAIR`**, drilling `T20+S20=80`, `T19+S19=76`, `T18+S18=72`, `T17+S17=68`, `T16+S16=64`, `T15+S15=60` and 2×T anchors (`120/117/114/111/108/105/102`) cold first.
+  - **Part 2 (Act 2 · 2-Step Anchor → +3rd Dart):** Strictly 3 darts tested in two steps on the Welsh chalkboard — lock the gold anchor pair first (`T19+S19 = 76`), then count on with the sky-blue 3rd dart (`76 + S7 = 83`).
+  - **Part 3 & Pub Trial:** Strictly 3-dart visits at match pace, with explicit `MISS (0)` labeling whenever a combo dart misses outside.
+  - Upgraded `KEV_BOARD_DEMOS.kev_tip_croupier` + re-recorded `kev_tip_croupier.mp3` & `kev_lesson_l3_croupier.mp3` with 4 chalkboard beats and a **3-part interactive numpad test** (`76` → `83` → `77`).
+- **Level 4 3-Part Bridge-to-100 Chalkboard Subtraction (`src/engine.mjs`, `src/main.mjs`):**
+  - Upgraded `buildSubtractionChunk` so any non-tens visit `51–99` (from `>= 100`) teaches the exact 3-part method (e.g., `217 − 63`: **① Carry-over to 100:** `100 − 63 = 37` → **② Drop 100:** `217 − 100 = 117` → **③ Add carry-over back:** `117 + 37 = 154`).
+  - Built framed hand-chalked step cards directly onto the 3D Left Welsh Slate (`renderLeftSlate` `chalkSteps`), wired Level 4 Intro Demo (`217 − 63`) and Act 1 to test **each of the 3 parts live** with green chalk checkmarks and chalk audio before fading to 1-call hops in Acts 2–3.
+  - Built a brand-new dedicated `KEV_BOARD_DEMOS.kev_tip_roundhop` chalkboard walkthrough + 3-part interactive test (`224 − 63` → `37` → `124` → `161`) and re-recorded `kev_tip_roundhop.mp3` & `kev_lesson_l4.mp3` with crisp British `"treble"` phonics.

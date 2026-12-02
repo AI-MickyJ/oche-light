@@ -457,51 +457,67 @@ export const BOGEY_ITEMS = [
   { id: 'BG_303', score: 303, prior: ['T20','T20'], rem: 183, cover: 'S13', targetLeave: 170, centerOk: true,  cue: '303 (after T20+T20): S20 leaves bogey 163 -> Teen Cover S13 leaves 170!' },
 ];
 
-// Stage 6: Croupier's Chalk — Visual Marking (62 curated shapes)
+// Stage 6: Croupier's Chalk — Visual Marking (Structured: 2-Dart Anchor Pairs -> 3-Dart Anchor+Add -> Full 3-Dart Visits!)
 export const MARKING_ITEMS = [
-  { id: 'MK_19_4X', darts: ['T19','S19'], groupIdx: [0,1], total: 76, cat: 'core', cue: '4x19 = 76 ("Double your double": 2x38)' },
-  { id: 'MK_18_4X', darts: ['T18','S18'], groupIdx: [0,1], total: 72, cat: 'core', cue: '4x18 = 72 ("Double your double": 2x36)' },
-  { id: 'MK_17_4X', darts: ['T17','S17'], groupIdx: [0,1], total: 68, cat: 'core', cue: '4x17 = 68 ("Double your double": 2x34)' },
-  { id: 'MK_19_5X', darts: ['T19','S19','S19'], groupIdx: [0,1,2], total: 95, cat: 'core', cue: '5x19 = 95 (1 treble + 2 singles in 19s)' },
-  { id: 'MK_18_5X', darts: ['T18','S18','S18'], groupIdx: [0,1,2], total: 90, cat: 'core', cue: '5x18 = 90 (1 treble + 2 singles in 18s)' },
-  { id: 'MK_17_5X', darts: ['T17','S17','S17'], groupIdx: [0,1,2], total: 85, cat: 'core', cue: '5x17 = 85 (1 treble + 2 singles in 17s)' },
-  { id: 'MK_19_6X', darts: ['T19','T19'], groupIdx: [0,1], total: 114, cat: 'core', cue: '6x19 = 114 ("Two treble 19s are 114!")' },
-  { id: 'MK_18_6X', darts: ['T18','T18'], groupIdx: [0,1], total: 108, cat: 'core', cue: '6x18 = 108 (2x54 = Shanghai 18s)' },
-  { id: 'MK_17_6X', darts: ['T17','T17'], groupIdx: [0,1], total: 102, cat: 'core', cue: '6x17 = 102 (2x51 = Shanghai 17s)' },
-  { id: 'MK_19_7X', darts: ['T19','T19','S19'], groupIdx: [0,1,2], total: 133, cat: 'core', cue: '7x19 = 133 (114 + 19)' },
-  { id: 'MK_18_7X', darts: ['T18','T18','S18'], groupIdx: [0,1,2], total: 126, cat: 'core', cue: '7x18 = 126 (108 + 18)' },
-  { id: 'MK_17_7X', darts: ['T17','T17','S17'], groupIdx: [0,1,2], total: 119, cat: 'core', cue: '7x17 = 119 (102 + 17)' },
-  { id: 'MK_19_8X', darts: ['T19','T19','D19'], groupIdx: [0,1,2], total: 152, cat: 'core', cue: '8x19 = 152 (114 + 38)' },
-  { id: 'MK_18_8X', darts: ['T18','T18','D18'], groupIdx: [0,1,2], total: 144, cat: 'core', cue: '8x18 = 144 (108 + 36)' },
-  { id: 'MK_17_8X', darts: ['T17','T17','D17'], groupIdx: [0,1,2], total: 136, cat: 'core', cue: '8x17 = 136 (102 + 34)' },
-  { id: 'MK_19_9X', darts: ['T19','T19','T19'], groupIdx: [0,1,2], total: 171, cat: 'core', cue: '9x19 = 171 (3 treble 19s)' },
-  { id: 'MK_18_9X', darts: ['T18','T18','T18'], groupIdx: [0,1,2], total: 162, cat: 'core', cue: '9x18 = 162 (3 treble 18s)' },
-  { id: 'MK_17_9X', darts: ['T17','T17','T17'], groupIdx: [0,1,2], total: 153, cat: 'core', cue: '9x17 = 153 (3 treble 17s)' },
-  { id: 'MK_S57', darts: ['S20','S19','S18'], groupIdx: [0,1,2], total: 57, cat: 'cross', cue: 'Three-Single Anchor: S20+S19+S18 = 57 (same as T19!)' },
-  { id: 'MK_S56', darts: ['S17','S20','S19'], groupIdx: [0,1,2], total: 56, cat: 'cross', cue: 'Pivot from 17: S17+S20+S19 = 56' },
-  { id: 'MK_S55', darts: ['S17','S18','S20'], groupIdx: [0,1,2], total: 55, cat: 'cross', cue: 'Pivot from 17: S17+S18+S20 = 55' },
-  { id: 'MK_S54', darts: ['S17','S19','S18'], groupIdx: [0,1,2], total: 54, cat: 'cross', cue: 'Pivot from 17: S17+S19+S18 = 54' },
-  { id: 'MK_117', darts: ['T20','T19'], groupIdx: [0,1], total: 117, cat: 'cross', cue: 'Steal Last Digit (60+50s = 11_): T20+T19(57) = 117' },
-  { id: 'MK_114', darts: ['T20','T18'], groupIdx: [0,1], total: 114, cat: 'cross', cue: 'Steal Last Digit (60+50s = 11_): T20+T18(54) = 114' },
-  { id: 'MK_111A', darts: ['T20','T17'], groupIdx: [0,1], total: 111, cat: 'cross', cue: 'Steal Last Digit (60+50s = 11_): T20+T17(51) = 111' },
-  { id: 'MK_111B', darts: ['T19','T18'], groupIdx: [0,1], total: 111, cat: 'cross', cue: 'Both in 50s -> Add Last Digits (7+4): T19+T18 = 111' },
-  { id: 'MK_108', darts: ['T19','T17'], groupIdx: [0,1], total: 108, cat: 'cross', cue: 'Both in 50s -> Add Last Digits (7+1): T19+T17 = 108' },
-  { id: 'MK_105', darts: ['T18','T17'], groupIdx: [0,1], total: 105, cat: 'cross', cue: 'Both in 50s -> Add Last Digits (4+1): T18+T17 = 105' },
-  { id: 'MK_97',  darts: ['T20','S19','S18'], groupIdx: [0,1,2], total: 97, cat: 'cross', cue: 'Top-3 Mixed (skip by 2): T20+S19+S18 = 97' },
-  { id: 'MK_95M', darts: ['S20','T19','S18'], groupIdx: [0,1,2], total: 95, cat: 'cross', cue: 'Top-3 Mixed (skip by 2): S20+T19+S18 = 95' },
-  { id: 'MK_93',  darts: ['S20','S19','T18'], groupIdx: [0,1,2], total: 93, cat: 'cross', cue: 'Top-3 Mixed (skip by 2): S20+S19+T18 = 93' },
-  { id: 'MK_135', darts: ['T20','T19','S18'], groupIdx: [0,1], total: 135, cat: 'cross', cue: '2 Trebles + 1 Single (skip by 2): T20+T19(117)+18 = 135' },
-  { id: 'MK_133', darts: ['T20','T18','S19'], groupIdx: [0,1], total: 133, cat: 'cross', cue: '2 Trebles + 1 Single (skip by 2): T20+T18(114)+19 = 133' },
-  { id: 'MK_131', darts: ['T19','T18','S20'], groupIdx: [0,1], total: 131, cat: 'cross', cue: '2 Trebles + 1 Single (skip by 2): T19+T18(111)+20 = 131' },
-  { id: 'MK_BC1', darts: ['S20','T19','S19'], groupIdx: [1,2], oddIdx: 0, total: 96, cat: 'big', cue: '"What do I know?" Snap T19+S19 (76) + 20 = 96!' },
-  { id: 'MK_BC2', darts: ['T5','T19','S19'],  groupIdx: [1,2], oddIdx: 0, total: 91, cat: 'big', cue: 'Snap T19+S19 (76) + T5(15): round +20 (96), -5 = 91!' },
-  { id: 'MK_BC3', darts: ['S11','T18','S18'], groupIdx: [1,2], oddIdx: 0, total: 83, cat: 'big', cue: 'Snap T18+S18 (72) + 11: +10 (82), +1 = 83!' },
-  { id: 'MK_BC4', darts: ['T20','T19','S7'],  groupIdx: [0,1], oddIdx: 2, total: 124, cat: 'big', cue: 'Snap T20+T19 (117) + 7 = 124!' },
-  { id: 'MK_BC5', darts: ['T20','T18','T1'],  groupIdx: [0,1], oddIdx: 2, total: 117, cat: 'big', cue: 'Snap T20+T18 (114) + T1(3) = 117!' },
-  { id: 'MK_BC6', darts: ['T17','S17','S19'], groupIdx: [0,1], oddIdx: 2, total: 87, cat: 'big', cue: 'Snap T17+S17 (68) + 19: round +20 (88), -1 = 87!' },
-  { id: 'MK_BC7', darts: ['T19','T19','S18'], groupIdx: [0,1], oddIdx: 2, total: 132, cat: 'big', cue: 'Snap 2xT19 (114) + 18: round +20 (134), -2 = 132!' },
-  { id: 'MK_BC8', darts: ['T20','S20','S19'], groupIdx: [0,1], oddIdx: 2, total: 99, cat: 'big', cue: 'Snap T20+S20 (80) + 19 = 99!' },
-  { id: 'MK_PM1', darts: ['T20','S5','S1'],   groupIdx: [0],   oddIdx: 1, total: 66, cat: 'miss', cue: 'Classic 20s visit: T20 (60) + stray 5 + 1 = 66!' },
+  // PART 1 (cat: 'anchor2'): Strictly 2-Dart Treble+Single (4×) & Double-Treble (6×) Anchor Pairs — learn these cold FIRST!
+  { id: 'MK_20_4X', darts: ['T20','S20'], groupIdx: [0,1], total: 80, cat: 'anchor2', cue: 'T20 (60) + S20 (20) = 4×20 = 80 — ALWAYS 80!' },
+  { id: 'MK_19_4X', darts: ['T19','S19'], groupIdx: [0,1], total: 76, cat: 'anchor2', cue: 'T19 (57) + S19 (19) = 4×19 = 76 — ALWAYS 76!' },
+  { id: 'MK_18_4X', darts: ['T18','S18'], groupIdx: [0,1], total: 72, cat: 'anchor2', cue: 'T18 (54) + S18 (18) = 4×18 = 72 — ALWAYS 72!' },
+  { id: 'MK_17_4X', darts: ['T17','S17'], groupIdx: [0,1], total: 68, cat: 'anchor2', cue: 'T17 (51) + S17 (17) = 4×17 = 68 — ALWAYS 68!' },
+  { id: 'MK_16_4X', darts: ['T16','S16'], groupIdx: [0,1], total: 64, cat: 'anchor2', cue: 'T16 (48) + S16 (16) = 4×16 = 64 — ALWAYS 64!' },
+  { id: 'MK_15_4X', darts: ['T15','S15'], groupIdx: [0,1], total: 60, cat: 'anchor2', cue: 'T15 (45) + S15 (15) = 4×15 = 60 — ALWAYS 60!' },
+  { id: 'MK_20_6X', darts: ['T20','T20'], groupIdx: [0,1], total: 120, cat: 'anchor2', cue: 'Two Treble 20s = 6×20 = 120 — ALWAYS 120!' },
+  { id: 'MK_19_6X', darts: ['T19','T19'], groupIdx: [0,1], total: 114, cat: 'anchor2', cue: 'Two Treble 19s = 6×19 = 114 — ALWAYS 114!' },
+  { id: 'MK_18_6X', darts: ['T18','T18'], groupIdx: [0,1], total: 108, cat: 'anchor2', cue: 'Two Treble 18s = 6×18 = 108 — ALWAYS 108!' },
+  { id: 'MK_17_6X', darts: ['T17','T17'], groupIdx: [0,1], total: 102, cat: 'anchor2', cue: 'Two Treble 17s = 6×17 = 102 — ALWAYS 102!' },
+  { id: 'MK_117',   darts: ['T20','T19'], groupIdx: [0,1], total: 117, cat: 'anchor2_cross', cue: 'Steal Last Digit (60 + 57): T20 + T19 = 117!' },
+  { id: 'MK_114',   darts: ['T20','T18'], groupIdx: [0,1], total: 114, cat: 'anchor2_cross', cue: 'Steal Last Digit (60 + 54): T20 + T18 = 114!' },
+  { id: 'MK_111A',  darts: ['T20','T17'], groupIdx: [0,1], total: 111, cat: 'anchor2_cross', cue: 'Steal Last Digit (60 + 51): T20 + T17 = 111!' },
+  { id: 'MK_111B',  darts: ['T19','T18'], groupIdx: [0,1], total: 111, cat: 'anchor2_cross', cue: 'Both 50s -> Add Units (7+4): T19 + T18 = 111!' },
+  { id: 'MK_108',   darts: ['T19','T17'], groupIdx: [0,1], total: 108, cat: 'anchor2_cross', cue: 'Both 50s -> Add Units (7+1): T19 + T17 = 108!' },
+  { id: 'MK_105',   darts: ['T18','T17'], groupIdx: [0,1], total: 105, cat: 'anchor2_cross', cue: 'Both 50s -> Add Units (4+1): T18 + T17 = 105!' },
+
+  // PART 2 (cat: 'anchor3'): Strictly 3-Dart Visits built directly off a 2-Dart Anchor Pair + 3rd Dart (tested in 2 parts!)
+  { id: 'MK_A3_20_5',  darts: ['T20','S20','S5'],  groupIdx: [0,1], oddIdx: 2, total: 85,  cat: 'anchor3', cue: 'Anchor T20+S20 = 80, then count on + S5 (5) = 85!' },
+  { id: 'MK_A3_20_1',  darts: ['T20','S20','S1'],  groupIdx: [0,1], oddIdx: 2, total: 81,  cat: 'anchor3', cue: 'Anchor T20+S20 = 80, then count on + S1 (1) = 81!' },
+  { id: 'MK_A3_20_14', darts: ['T20','S20','S14'], groupIdx: [0,1], oddIdx: 2, total: 94,  cat: 'anchor3', cue: 'Anchor T20+S20 = 80, then count on + S14 (14) = 94!' },
+  { id: 'MK_A3_19_7',  darts: ['T19','S19','S7'],  groupIdx: [0,1], oddIdx: 2, total: 83,  cat: 'anchor3', cue: 'Anchor T19+S19 = 76, then count on + S7 (7) = 83!' },
+  { id: 'MK_A3_19_3',  darts: ['T19','S19','S3'],  groupIdx: [0,1], oddIdx: 2, total: 79,  cat: 'anchor3', cue: 'Anchor T19+S19 = 76, then count on + S3 (3) = 79!' },
+  { id: 'MK_BC1',      darts: ['S20','T19','S19'], groupIdx: [1,2], oddIdx: 0, total: 96,  cat: 'anchor3', cue: 'Anchor T19+S19 = 76, then + S20 (20) = 96!' },
+  { id: 'MK_A3_18_4',  darts: ['T18','S18','S4'],  groupIdx: [0,1], oddIdx: 2, total: 76,  cat: 'anchor3', cue: 'Anchor T18+S18 = 72, then count on + S4 (4) = 76!' },
+  { id: 'MK_BC3',      darts: ['S11','T18','S18'], groupIdx: [1,2], oddIdx: 0, total: 83,  cat: 'anchor3', cue: 'Anchor T18+S18 = 72, then + S11 (+10, +1) = 83!' },
+  { id: 'MK_A3_17_3',  darts: ['T17','S17','S3'],  groupIdx: [0,1], oddIdx: 2, total: 71,  cat: 'anchor3', cue: 'Anchor T17+S17 = 68, then count on + S3 (3) = 71!' },
+  { id: 'MK_BC6',      darts: ['T17','S17','S19'], groupIdx: [0,1], oddIdx: 2, total: 87,  cat: 'anchor3', cue: 'Anchor T17+S17 = 68, then + S19 (+20, -1) = 87!' },
+  { id: 'MK_BC8',      darts: ['T20','S20','S19'], groupIdx: [0,1], oddIdx: 2, total: 99,  cat: 'anchor3', cue: 'Anchor T20+S20 = 80, then + S19 (19) = 99!' },
+  { id: 'MK_BC4',      darts: ['T20','T19','S7'],  groupIdx: [0,1], oddIdx: 2, total: 124, cat: 'anchor3', cue: 'Anchor T20+T19 = 117, then + S7 (7) = 124!' },
+  { id: 'MK_BC2',      darts: ['T5','T19','S19'],  groupIdx: [1,2], oddIdx: 0, total: 91,  cat: 'anchor3', cue: 'Anchor T19+S19 = 76, then + T5 (15) = 91!' },
+  { id: 'MK_BC5',      darts: ['T20','T18','T1'],  groupIdx: [0,1], oddIdx: 2, total: 117, cat: 'anchor3', cue: 'Anchor T20+T18 = 114, then + T1 (3) = 117!' },
+  { id: 'MK_BC7',      darts: ['T19','T19','S18'], groupIdx: [0,1], oddIdx: 2, total: 132, cat: 'anchor3', cue: 'Anchor 2×T19 = 114, then + S18 (+20, -2) = 132!' },
+  { id: 'MK_19_5X',    darts: ['T19','S19','S19'], groupIdx: [0,1], oddIdx: 2, total: 95,  cat: 'anchor3', cue: 'Anchor T19+S19 = 76, + S19 (19) = 5×19 = 95!' },
+  { id: 'MK_18_5X',    darts: ['T18','S18','S18'], groupIdx: [0,1], oddIdx: 2, total: 90,  cat: 'anchor3', cue: 'Anchor T18+S18 = 72, + S18 (18) = 5×18 = 90!' },
+  { id: 'MK_17_5X',    darts: ['T17','S17','S17'], groupIdx: [0,1], oddIdx: 2, total: 85,  cat: 'anchor3', cue: 'Anchor T17+S17 = 68, + S17 (17) = 5×17 = 85!' },
+
+  // PART 3 (cat: 'core' / 'cross' / 'miss' / 'bull'): Strictly 3-Dart Full Visits (Core 7×–9×, Cross-Segment, Strays & Bull/25)
+  { id: 'MK_19_7X', darts: ['T19','T19','S19'], groupIdx: [0,1], oddIdx: 2, total: 133, cat: 'core', cue: '7x19 = 133 (Anchor 2×T19 = 114, + 19)' },
+  { id: 'MK_18_7X', darts: ['T18','T18','S18'], groupIdx: [0,1], oddIdx: 2, total: 126, cat: 'core', cue: '7x18 = 126 (Anchor 2×T18 = 108, + 18)' },
+  { id: 'MK_17_7X', darts: ['T17','T17','S17'], groupIdx: [0,1], oddIdx: 2, total: 119, cat: 'core', cue: '7x17 = 119 (Anchor 2×T17 = 102, + 17)' },
+  { id: 'MK_19_8X', darts: ['T19','T19','D19'], groupIdx: [0,1], oddIdx: 2, total: 152, cat: 'core', cue: '8x19 = 152 (Anchor 114 + D19 = 38)' },
+  { id: 'MK_18_8X', darts: ['T18','T18','D18'], groupIdx: [0,1], oddIdx: 2, total: 144, cat: 'core', cue: '8x18 = 144 (Anchor 108 + D18 = 36)' },
+  { id: 'MK_17_8X', darts: ['T17','T17','D17'], groupIdx: [0,1], oddIdx: 2, total: 136, cat: 'core', cue: '8x17 = 136 (Anchor 102 + D17 = 34)' },
+  { id: 'MK_19_9X', darts: ['T19','T19','T19'], groupIdx: [0,1], oddIdx: 2, total: 171, cat: 'core', cue: '9x19 = 171 (3 treble 19s)' },
+  { id: 'MK_18_9X', darts: ['T18','T18','T18'], groupIdx: [0,1], oddIdx: 2, total: 162, cat: 'core', cue: '9x18 = 162 (3 treble 18s)' },
+  { id: 'MK_17_9X', darts: ['T17','T17','T17'], groupIdx: [0,1], oddIdx: 2, total: 153, cat: 'core', cue: '9x17 = 153 (3 treble 17s)' },
+  { id: 'MK_S57', darts: ['S20','S19','S18'], groupIdx: [0,1], oddIdx: 2, total: 57, cat: 'cross', cue: 'Three-Single Anchor: S20+S19+S18 = 57 (same as T19!)' },
+  { id: 'MK_S56', darts: ['S17','S20','S19'], groupIdx: [1,2], oddIdx: 0, total: 56, cat: 'cross', cue: 'Pivot from 17: S17+S20+S19 = 56' },
+  { id: 'MK_S55', darts: ['S17','S18','S20'], groupIdx: [1,2], oddIdx: 0, total: 55, cat: 'cross', cue: 'Pivot from 17: S17+S18+S20 = 55' },
+  { id: 'MK_S54', darts: ['S17','S19','S18'], groupIdx: [1,2], oddIdx: 0, total: 54, cat: 'cross', cue: 'Pivot from 17: S17+S19+S18 = 54' },
+  { id: 'MK_97',  darts: ['T20','S19','S18'], groupIdx: [0,1], oddIdx: 2, total: 97, cat: 'cross', cue: 'Top-3 Mixed (skip by 2): T20+S19+S18 = 97' },
+  { id: 'MK_95M', darts: ['S20','T19','S18'], groupIdx: [0,1], oddIdx: 2, total: 95, cat: 'cross', cue: 'Top-3 Mixed (skip by 2): S20+T19+S18 = 95' },
+  { id: 'MK_93',  darts: ['S20','S19','T18'], groupIdx: [0,1], oddIdx: 2, total: 93, cat: 'cross', cue: 'Top-3 Mixed (skip by 2): S20+S19+T18 = 93' },
+  { id: 'MK_135', darts: ['T20','T19','S18'], groupIdx: [0,1], oddIdx: 2, total: 135, cat: 'cross', cue: '2 Trebles + 1 Single: Anchor T20+T19 (117) + 18 = 135' },
+  { id: 'MK_133', darts: ['T20','T18','S19'], groupIdx: [0,1], oddIdx: 2, total: 133, cat: 'cross', cue: '2 Trebles + 1 Single: Anchor T20+T18 (114) + 19 = 133' },
+  { id: 'MK_131', darts: ['T19','T18','S20'], groupIdx: [0,1], oddIdx: 2, total: 131, cat: 'cross', cue: '2 Trebles + 1 Single: Anchor T19+T18 (111) + 20 = 131' },
+  { id: 'MK_PM1', darts: ['T20','S5','S1'],   groupIdx: [1,2], oddIdx: 0, total: 66, cat: 'miss', cue: 'Classic 20s visit: T20 (60) + stray 5 + 1 = 66!' },
   { id: 'MK_PM2', darts: ['S20','S20','S5'],  groupIdx: [0,1], oddIdx: 2, total: 45, cat: 'miss', cue: '2xS20 (40) + stray S5 = 45!' },
   { id: 'MK_PM3', darts: ['S20','S5','S1'],   groupIdx: [1,2], oddIdx: 0, total: 26, cat: 'miss', cue: 'The dreaded "Breakfast": 20 + 5 + 1 = 26!' },
   { id: 'MK_PM4', darts: ['T20','S20','S5'],  groupIdx: [0,1], oddIdx: 2, total: 85, cat: 'miss', cue: 'Snap T20+S20 (80) + stray S5 = 85!' },
@@ -522,6 +538,29 @@ export const MARKING_ITEMS = [
   { id: 'MK_BL7', darts: ['25','S18','S18'],  groupIdx: [1,2], oddIdx: 0, total: 61, cat: 'bull', cue: '2xS18 (36) + Outer Bull (25) = 61!' },
   { id: 'MK_BL8', darts: ['BULL','25','S20'], groupIdx: [0,1], oddIdx: 2, total: 95, cat: 'bull', cue: 'Bull + 25 (75) + S20 = 95!' },
 ];
+
+export function getMarkingPairInfo(item) {
+  if (!item || !Array.isArray(item.darts) || item.darts.length !== 3) return null;
+  const g = (Array.isArray(item.groupIdx) && item.groupIdx.length === 2)
+    ? item.groupIdx
+    : buildCroupierSnap(item.darts).groupIdx;
+  const oddIdx = [0, 1, 2].find(i => !g.includes(i)) ?? 2;
+  const dA = item.darts[g[0]];
+  const dB = item.darts[g[1]];
+  const dC = item.darts[oddIdx];
+  const pairSum = bedValue(dA) + bedValue(dB);
+  const thirdVal = bedValue(dC);
+  return {
+    groupIdx: g,
+    oddIdx,
+    pairDarts: [dA, dB],
+    pairLabel: `${dA} + ${dB}`,
+    pairSum,
+    thirdDart: dC,
+    thirdVal,
+    total: pairSum + thirdVal,
+  };
+}
 
 export function subtractionShortcut(start, visit) {
   const ch = buildSubtractionChunk(start, visit);
@@ -558,15 +597,46 @@ export function buildSubtractionChunk(start, subVal) {
       fullTrick: `Rule of 43: -57 = -100, +43 (${mid} + 40 + 3 = ${expected})`,
     };
   }
-  // 80..99 -> -100, +addBack
-  if (subVal >= 80 && subVal < 100 && start >= 100) {
+  // 51..99 (non-tens) when start >= 100 -> Universal 3-Part Bridge-to-100 (-100, +carryOver)!
+  // e.g. 217 - 63 -> Part 1: 100 - 63 = 37 (carry-over) -> Part 2: 217 - 100 = 117 -> Part 3: 117 + 37 = 154!
+  if (subVal >= 51 && subVal < 100 && subVal % 10 !== 0 && start >= 100) {
     const adj = 100 - subVal;
     const mid = start - 100;
     return {
-      canHop: true, tag: 'ROUND-100 (+)', badge: 'Method: -100, +?',
+      canHop: true,
+      canBridge100: true,
+      carryOver: adj,
+      tag: 'BRIDGE TO 100',
+      badge: `3-Step: 100−${subVal}=${adj} → −100 → +${adj}`,
       hopChunk: 100, hopMid: mid, adjustVal: adj, adjustText: `+${adj}`,
       hopLabel: 'Hop -100', hopPrompt: `${mid} + ${adj} = ?`, expected, reverseCheck,
-      fullTrick: `Trick: -${subVal} = -100, +${adj} (${mid} + ${adj} = ${expected})`,
+      bridgeSteps: [
+        {
+          part: 1,
+          title: 'Carry-Over to 100',
+          eq: `100 − ${subVal} =`,
+          prompt: `You scored ${subVal}. How much is left to make 100?`,
+          expected: adj,
+          chalkDone: `① 100 − ${subVal} = ${adj}  (carry-over)`,
+        },
+        {
+          part: 2,
+          title: 'Drop 100 Off',
+          eq: `${start} − 100 =`,
+          prompt: `Now take 100 straight off ${start}!`,
+          expected: mid,
+          chalkDone: `② ${start} − 100 = ${mid}  (drop 100)`,
+        },
+        {
+          part: 3,
+          title: 'Add Carry-Over Back',
+          eq: `${mid} + ${adj} =`,
+          prompt: `Add your +${adj} carry-over onto ${mid}!`,
+          expected,
+          chalkDone: `③ ${mid} + ${adj} = ${expected} ✓`,
+        },
+      ],
+      fullTrick: `Bridge to 100: 100 − ${subVal} = ${adj} · ${start} − 100 = ${mid} · ${mid} + ${adj} = ${expected}`,
     };
   }
   // 101..179 -> -100, -(subVal - 100) (includes Two-T19 114 -> -100, -14!)
@@ -855,6 +925,34 @@ export function generatePub3DartVisit({ maxTotal = 180, biasBull = false, rng = 
   }
   const fallback = ['S20', 'S20', 'S5'];
   return { id: 'DYN_FB', darts: fallback, ...buildVisitCue(fallback), cat: 'dyn' };
+}
+
+// Curated realistic 3-dart visits (51..96, non-tens) for Level 4 Act 1 3-Part Bridge-to-100 Subtraction training!
+const BRIDGE_100_VISIT_POOL = [
+  ['T19', 'S5',  'S1'],  // 63 -> carry-over 37!
+  ['T20', 'S5',  'S1'],  // 66 -> carry-over 34
+  ['T19', 'S7',  'S3'],  // 67 -> carry-over 33
+  ['T17', 'S17', 'S3'],  // 71 -> carry-over 29
+  ['T18', 'S18', 'S4'],  // 76 -> carry-over 24
+  ['T19', 'S19', 'S3'],  // 79 -> carry-over 21
+  ['T20', 'S20', 'S1'],  // 81 -> carry-over 19
+  ['T19', 'S19', 'S7'],  // 83 -> carry-over 17
+  ['T20', 'S20', 'S5'],  // 85 -> carry-over 15
+  ['T17', 'S17', 'S19'], // 87 -> carry-over 13
+  ['T20', 'S20', 'S14'], // 94 -> carry-over 6
+  ['T19', 'S19', 'S19'], // 95 -> carry-over 5
+  ['T20', 'S19', 'S18'], // 97 -> carry-over 3
+];
+
+export function generateBridge100Visit({ maxTotal = 99, excludeTotal = null, rng = Math.random } = {}) {
+  const valid = BRIDGE_100_VISIT_POOL.filter(darts => {
+    const t = darts.reduce((s, d) => s + bedValue(d), 0);
+    return t <= maxTotal && t >= 51 && t % 10 !== 0 && t !== excludeTotal;
+  });
+  const darts = valid.length
+    ? valid[Math.floor(rng() * valid.length)]
+    : ['T19', 'S5', 'S1'];
+  return { id: 'BR100_' + darts.join('_'), darts: darts.slice(), ...buildVisitCue(darts), cat: 'bridge100' };
 }
 
 export function applyPubScatter(aimedBed, { maxVal = 180, tight = false, rng = Math.random } = {}) {
@@ -2503,18 +2601,20 @@ export function getLevelIntroDemo(stageId) {
   if (stageId === 'LEVEL_3') {
     return {
       stageId,
-      title: 'Chalk-Talk · Snap the Easy Pair',
-      hook: 'Never count 1 + 2 + 3! Snap the 2 easy darts first (T20+S20 = 80), then add the 3rd (+5 = 85)!',
+      title: 'Chalk-Talk · Anchor Pair → Add 3rd Dart',
+      hook: 'Part 1: Lock the 2-dart anchor first (T19 + S19 is ALWAYS 76!). Part 2: Just count on from 76 (+ S7 = 83)!',
       coachLines: [
-        '1. Snap the amber pair: T20 + S20 = 80',
-        '2. Add the 3rd dart on top: 80 + 5 = 85',
-        'Untimed warm-up: type 85 (auto-calls!)',
+        'Part 1: Spot the 2 gold darts — T19 + S19 = 76',
+        'Part 2: Count on from 76 — 76 + S7 = 83',
+        'Untimed warm-up: call 76 first, then 83!',
       ],
       challenge: {
         kind: 'marking',
+        twoStep: true,
+        markingStep: 'pair',
         item: {
-          id: 'INTRO_L3', cat: 'core', darts: ['T20', 'S20', 'S5'], total: 85, groupIdx: [0, 1],
-          cue: 'Snap T20 + S20 = 80, then add S5 -> 85!',
+          id: 'INTRO_L3', cat: 'anchor3', darts: ['T19', 'S19', 'S7'], total: 83, groupIdx: [0, 1], oddIdx: 2,
+          cue: 'Anchor T19 + S19 = 76, then count on + S7 (7) = 83!',
         },
         speedMs: 12000, isIntroDemo: true,
       },
@@ -2523,18 +2623,18 @@ export function getLevelIntroDemo(stageId) {
   if (stageId === 'LEVEL_4') {
     return {
       stageId,
-      title: 'Chalk-Talk · The −100, +? Hop',
-      hook: 'Chalk 241 − 85 the pub way: knock 100 off first (141), then add back the 15 spare → 156!',
+      title: 'Chalk-Talk · 3-Part Bridge-to-100 Subtract',
+      hook: 'Left on 217, scored 63: ① 100 − 63 = 37 (carry-over) → ② 217 − 100 = 117 → ③ 117 + 37 = 154!',
       coachLines: [
-        'Step 1: T20 + S20 + S5 = 85',
-        'Step 2: 241 − 100 = 141, then +15 = 156!',
-        'Untimed warm-up: call 85, then try 156!',
+        'Part 1: Carry-over to 100 (100 − 63 = 37)',
+        'Part 2: Drop 100 off 217 (217 − 100 = 117)',
+        'Part 3: Add carry-over back (117 + 37 = 154!)',
       ],
       challenge: {
-        kind: 'countdown301', id: 'INTRO_L4', startScore: 241, visitMode: 'chalker',
+        kind: 'countdown301', id: 'INTRO_L4', startScore: 217, visitMode: 'chalker', guidedBridge3Part: true,
         visit: {
-          darts: ['T20', 'S20', 'S5'], total: 85, groupIdx: [0, 1],
-          cue: 'Snap T20 + S20 = 80, then add S5 -> 85!',
+          darts: ['T19', 'S5', 'S1'], total: 63, groupIdx: [1, 2], oddIdx: 0,
+          cue: 'T19 (57) + S5 + S1 (6) = 63!',
         },
         speedMs: 14000, chalkSpeedMs: 14000, isIntroDemo: true,
       },
@@ -2622,14 +2722,14 @@ const PIP_ACT_META = {
     { act: 3, tag: 'ACT 3/3 · COLD MIX', short: 'Full Clock Cold Mix', focus: 'All T1–T20 fast recall before Trial' },
   ],
   LEVEL_3: [
-    { act: 1, tag: 'ACT 1/3 · CORE SHAPES', short: '4×–9× Core & 16 Cross Batches', focus: '19/18/17 shapes + 54–57, 117/114/111, 97/95/93' },
-    { act: 2, tag: 'ACT 2/3 · PUB TWIST', short: 'Stray Misses & Bull/25', focus: 'Real pub drifts (1,5,3,7) + Bull (50)/25' },
-    { act: 3, tag: 'ACT 3/3 · COLD MIX', short: 'Cold Pub Visits', focus: 'Unscripted 3-dart totals at match pace' },
+    { act: 1, tag: 'PART 1/3 · 2-DART ANCHORS', short: 'T+S & 2T Anchor Pairs First', focus: '2 darts only: T20+S20=80, T19+S19=76, T18+S18=72, T17+S17=68' },
+    { act: 2, tag: 'PART 2/3 · ANCHOR + 3RD DART', short: '2-Step: Anchor → Add 3rd', focus: 'All 3 darts: call the 2-dart anchor first, then count on!' },
+    { act: 3, tag: 'PART 3/3 · FULL 3-DART FLOW', short: '3-Dart Visits, Strays & Bull', focus: 'Single-call 3-dart totals at match pace before Trial' },
   ],
   LEVEL_4: [
-    { act: 1, tag: 'ACT 1/3 · FOUNDATION', short: 'Clean Chalker Hops', focus: 'Round -100/-60 hops on clean visits' },
-    { act: 2, tag: 'ACT 2/3 · PUB TWIST', short: 'Your Throw + Bogey Watch', focus: 'Throw 3 darts + dodge 179–189 bogeys' },
-    { act: 3, tag: 'ACT 3/3 · COLD MIX', short: 'Live 260 Countdown', focus: 'Full throw-and-chalk rhythm before Trial' },
+    { act: 1, tag: 'PART 1/3 · 3-STEP BRIDGE TO 100', short: 'Carry-Over → −100 → Add Back', focus: 'Chalk each step: 100−scored, drop 100, then add carry-over!' },
+    { act: 2, tag: 'PART 2/3 · THROW + FAST HOP', short: 'Your Throw + Single-Call Hop', focus: 'Throw 3 darts + 1-call Bridge-to-100 & Bogey Watch' },
+    { act: 3, tag: 'PART 3/3 · LIVE 260 COUNTDOWN', short: 'Full Countdown Rhythm', focus: 'Full throw-and-chalk speed before Pub Trial' },
   ],
   LEVEL_5: [
     { act: 1, tag: 'ACT 1/3 · CORE FORMULAS', short: 'D20, D16 (−2) & D18 (+4)', focus: 'Last-digit setups + lower/upper-half split' },
@@ -2982,14 +3082,14 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud',
       text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!",
     },
-    tag: 'LEVEL 3 · TREV INTRODUCES KEV · CROUPIER ADDING',
-    title: '3-Dart Adding Like a Casino Croupier',
+    tag: 'LEVEL 3 · TREV INTRODUCES KEV · CROUPIER ADDING IN 3 PARTS',
+    title: '3-Dart Adding: Lock the 2-Dart Anchor First, Then Count On',
     clipId: 'kev_lesson_l3_croupier',
-    quote: "Cheers Dad — though Mum knows I learnt this myself! Never add 1+2+3 — learn the 4×–9× Core Four shapes on 19, 18, 17 plus the four tiny cross-segment batches, and snap two familiar darts together first!",
-    purpose: 'Master the @yourdarts Casino Croupier visual shapes BEFORE counting random pub visits — freeing your brain for board management.',
+    quote: "Cheers Dad — though Mum knows I learnt this myself! We break 3-dart adding into clear parts: first lock in the 2-dart Treble+Single anchors (T20+S20 is always 80, T19+S19 is always 76, T18+S18 is always 72), then count on from that anchor with your third dart!",
+    purpose: 'Build 3-dart speed in 3 clear stages: Part 1 (2-Dart Anchors only) → Part 2 (2-Step Anchor + 3rd Dart) → Part 3 (Full 3-Dart Visits).',
     cards: [
-      { icon: '👀', title: 'Core Four Shapes (4×–9× on 19 / 18 / 17)', body: '4× (T+S): 76 / 72 / 68 · 5× (T+2S): 95 / 90 / 85 · 6× (2T): 114 / 108 / 102 · 7×: 133 / 126 / 119! Press [Tab] anytime to snap the familiar pair!' },
-      { icon: '🧩', title: '4 Tiny Cross-Segment Batches (16 Shapes)', body: '1. Three-Singles (Pivot 17): 54/55/56/57 · 2. T20+50s (Steal Last Digit): 117/114/111 · 3. Non-20 Trebles (Add Units): 111/108/105 · 4. Top-3 Mixed (Skip-by-2): 97/95/93 & 135/133/131!' },
+      { icon: '1️⃣', title: 'Part 1 · 2-Dart Anchor Pairs First (Only 2 Darts!)', body: 'Learn these cold first: T20+S20 = 80 · T19+S19 = 76 · T18+S18 = 72 · T17+S17 = 68 · T16+S16 = 64 · plus 2×T pairs (T20+T19 = 117, 2×T19 = 114).' },
+      { icon: '2️⃣', title: 'Part 2 · Spot the Pair, Then Add the 3rd Dart', body: 'On a 3-dart visit like T19 + S19 + S7, never do 57 + 19 + 7! Call the gold anchor pair first (76), then count on +7 = 83!' },
     ],
     banter: {
       who: 'trev',
@@ -2997,26 +3097,26 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud',
       text: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows!",
     },
-    ctaLabel: 'Got It — Count Some Visits! →',
+    ctaLabel: 'Got It — Start Part 1 (2-Dart Anchors)! →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_4: {
     id: 'LEVEL_4',
     speaker: 'kev',
-    boardDemoId: 'kev_bogey_stat',
+    boardDemoId: 'kev_tip_roundhop',
     introLead: {
       who: 'trev',
       clipId: 'trev_intro_kev_proud_2',
       text: "Oi Kev, step up to the oche, son! Honestly mate, sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows! Show 'em how the sums work, boy!",
     },
-    tag: 'LEVEL 4 · TREV INTRODUCES KEV · ROUND-HOP SUBTRACTION',
-    title: '301 Countdown: Round-Hop Subtract & Chalk Flow',
+    tag: 'LEVEL 4 · TREV INTRODUCES KEV · 3-PART CHALKBOARD SUBTRACTION',
+    title: '301 Countdown: Bridge-to-100 Subtraction in 3 Easy Parts',
     clipId: 'kev_lesson_l4',
-    quote: "Haha, nice try Dad! Level 4 is Round-Hop Subtraction and Bogey Watch. Never borrow digits in your head — knock a clean 100 or 60 off first, then add the spare back on! And from 179–189, throw Teen Cover to land on 170 (or 160 from 179)!",
-    purpose: 'Master round-hop chalkboard subtraction BEFORE stepping into checkouts — earning ⚡ IN FLOW aim boosts for quick mental maths.',
+    quote: "Haha, nice try Dad! Never borrow digits in your head — break subtraction into 3 chalk steps! Say you're on 217 and score 63: ① work out what's left to 100 (37), ② drop 100 off 217 (117), ③ add the 37 carry-over onto 117 for 154! Hit Watch Kev and I'll draw it on the chalkboard!",
+    purpose: 'Master the 3-Part Bridge-to-100 subtraction method step by step on the chalkboard BEFORE full-speed 301 & 501 countdowns.',
     cards: [
-      { icon: '➖', title: 'The Method: −100, +? / −60, +? Round Hop', body: 'Example: 241 − 85 → knock 100 off first (141), you took 15 too much, so add +15 back → 156! Press [Tab] on the Number Box to practise the hop live!' },
-      { icon: '⚡', title: 'Maths Flow & Teen Cover Bogey Watch (179–189)', body: 'Fast chalking unlocks ⚡ IN FLOW (+18% wider sweet spots)! Plus watch 179–189: throw Teen Cover S(10+d) to land cleanly on 170 (182–189) or 160 (179 − S19 = 160)!' },
+      { icon: '✍️', title: 'The 3-Part Chalkboard Method (e.g. 217 − 63)', body: 'Part 1: What\'s left to 100? (100 − 63 = 37 carry-over) · Part 2: Drop 100 off 217 (217 → 117) · Part 3: Add +37 back onto 117 (117 + 37 = 154)!' },
+      { icon: '⚡', title: 'Tested Step-by-Step First, Then Full Speed!', body: 'In Part 1, Kev tests each of the 3 parts live on the chalkboard. In Parts 2–3, you throw 3 darts and call the full countdown in one shot for ⚡ IN FLOW!' },
     ],
     banter: {
       who: 'trev',
@@ -3024,7 +3124,7 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'trev_intro_kev_proud_2',
       text: "Oi Kev, step up to the oche, son! Sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows!",
     },
-    ctaLabel: 'Step Up to the 301 Slate →',
+    ctaLabel: 'Step Up to the 301 Chalkboard →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_5: {
@@ -3174,10 +3274,13 @@ export const KEV_DEMO_GROUPS = {
   LEVEL_1: [{ id: 'kev_memorise_doubles_heart', label: 'Doubles & Halving' }],
   LEVEL_2: [{ id: 'kev_memorise_trebles_heart', label: '10 Essential Trebles' }],
   LEVEL_3: [
-    { id: 'kev_tip_croupier', label: 'Croupier Snap' },
+    { id: 'kev_tip_croupier', label: 'Anchor Pairs → Add 3rd' },
     { id: 'kev_switch_combos', label: '20→19→18 Switch' },
   ],
-  LEVEL_4: [{ id: 'kev_bogey_stat', label: 'Bogeys & Teen Cover' }],
+  LEVEL_4: [
+    { id: 'kev_tip_roundhop', label: '3-Part Subtract (−100 + ?)' },
+    { id: 'kev_bogey_stat', label: 'Bogeys & Teen Cover' },
+  ],
   LEVEL_5: [
     { id: 'kev_below60_d20', label: 'D20 (Off 40)' },
     { id: 'kev_tip_below60', label: 'D16 (−2)' },
@@ -4462,61 +4565,351 @@ export const KEV_BOARD_DEMOS = {
 
   kev_tip_croupier: {
     id: 'kev_tip_croupier',
-    title: 'Croupier Snap: Group 2 Familiar Darts First',
-    shortLabel: 'Croupier Snap',
+    title: 'Croupier Adding in 2 Parts: Lock the Anchor, Then Add the 3rd',
+    shortLabel: 'Anchor → +3rd',
     clipId: 'kev_tip_croupier',
-    defaultDurSec: 12.0,
-    captionText: "Croupier Snap! Never add 1+2+3 — snap two familiar darts together first (T20 + S20 = 80 ringed gold), then slap the odd 3rd dart (S5 ringed blue) on top → 85!",
+    defaultDurSec: 30.7,
+    captionText: "Don't add three darts one by one! Part 1: memorise the 2-dart Treble plus Single anchors — T20+S20 is always 80, T19+S19 is always 76, T18+S18 is always 72, T17+S17 is always 68! Part 2: start counting from that anchor and add the 3rd dart on top — like T19+S19 = 76, plus S7 = 83!",
     beats: [
       {
-        at: 0.05, clear: true,
-        stepLabel: '1/2 · SPOT THE 2 FAMILIAR DARTS',
-        headline: 'NEVER add 1 + 2 + 3! Snap T20 + S20 = 80 (4× shape) in one glance!',
+        at: 0.02, clear: true, playChalk: true,
+        stepLabel: 'PART 1/4 · LOCK THE 2-DART ANCHORS FIRST',
+        headline: 'Every Treble + Single in the same bed is ALWAYS 4× the number! Look at Kev\'s chalkboard!',
         darts: [
           { bed: 'T20', ringHex: 0xffd76a },
           { bed: 'S20', ringHex: 0xffd76a, delay: 0.22 },
-          { bed: 'S5', ringHex: 0x8cc9f0, delay: 0.44 },
         ],
         overlays: {
-          highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.52 }, { code: 'S20', color: 0xffd76a, opacity: 0.40 }],
+          highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.56 }, { code: 'S20', color: 0xffd76a, opacity: 0.42 }],
           numberRings: [{ sector: 20, color: 0xffd76a, pulse: true }],
         },
-        callout: { text: 'Snap T20 + S20 = 80!', bed: 'T20', style: 'gold' },
+        callout: { text: 'T20 + S20 = ALWAYS 80!', bed: 'T20', style: 'gold' },
         slate: {
-          header: 'CROUPIER SNAP · 2 + 1',
-          big: '80 + 5 = 85',
-          sub: 'Group familiar shape first, odd dart last!',
-          lines: ['• Press [Tab] anytime to circle the 2 easy darts!', '• Works on 19s/18s/17s Core Four shapes too!'],
+          header: "KEV'S CHALKBOARD · 2-DART ANCHORS",
+          big: 'T + S = 4×',
+          sub: 'Learn these 4 pairs cold — NEVER re-add them!',
+          chalkSteps: [
+            { badge: '20s', text: 'T20 + S20  =  80   (60 + 20)', state: 'active' },
+            { badge: '19s', text: 'T19 + S19  =  76   (57 + 19)', state: 'next' },
+            { badge: '18s', text: 'T18 + S18  =  72   (54 + 18)', state: 'next' },
+            { badge: '17s', text: 'T17 + S17  =  68   (51 + 17)', state: 'next' },
+          ],
+          footer: 'Step 1 of 2: Know the pair instantly!',
         },
       },
       {
-        at: 0.55, clear: false,
-        stepLabel: '2/2 · SLAP THE ODD 3RD ON TOP',
-        headline: '80 + S5 (5) = 85! Press [Tab] anytime for live Snap Rings!',
+        at: 0.50, clear: true, playChalk: true,
+        stepLabel: 'PART 2/4 · SPOT T19 + S19 = 76 FIRST',
+        headline: 'See T19 + S19 stuck in 19s? Don\'t think 57 + 19 — your brain snaps straight to 76!',
+        darts: [
+          { bed: 'T19', ringHex: 0xffd76a },
+          { bed: 'S19', ringHex: 0xffd76a, delay: 0.22 },
+        ],
         overlays: {
-          highlights: [{ code: 'T20', color: 0xffd76a, opacity: 0.44 }, { code: 'S20', color: 0xffd76a, opacity: 0.34 }, { code: 'S5', color: 0x8cc9f0, opacity: 0.54, pulse: true }],
-          numberRings: [{ sector: 20, color: 0xffd76a }, { sector: 5, color: 0x8cc9f0, pulse: true }],
+          highlights: [{ code: 'T19', color: 0xffd76a, opacity: 0.56 }, { code: 'S19', color: 0xffd76a, opacity: 0.44 }],
+          numberRings: [{ sector: 19, color: 0xffd76a, pulse: true }],
         },
-        callout: { text: '80 + S5 = 85!', bed: 'S5', style: 'ok' },
+        callout: { text: 'T19 + S19 = 76!', bed: 'T19', style: 'gold' },
+        slate: {
+          header: "KEV'S CHALKBOARD · PART 1: ANCHOR",
+          big: 'T19 + S19 = 76',
+          sub: 'Start counting FROM 76 — not from zero!',
+          chalkSteps: [
+            { badge: '①', text: 'Spot gold pair:  T19 + S19 = 76', state: 'active' },
+            { badge: '②', text: 'Count on from 76 with dart 3…', state: 'next' },
+          ],
+          footer: 'Only 2 darts needed for your anchor!',
+        },
+      },
+      {
+        at: 0.68, clear: false, playChalk: true,
+        stepLabel: 'PART 3/4 · COUNT ON WITH THE 3RD DART (+S7)',
+        headline: '3rd dart hits S7 (blue ring) — just count on from 76: 76 + 7 = 83!',
+        darts: [
+          { bed: 'S7', ringHex: 0x8cc9f0, delay: 0.12 },
+        ],
+        overlays: {
+          highlights: [
+            { code: 'T19', color: 0xffd76a, opacity: 0.42 },
+            { code: 'S19', color: 0xffd76a, opacity: 0.34 },
+            { code: 'S7', color: 0x8cc9f0, opacity: 0.58, pulse: true },
+          ],
+          numberRings: [{ sector: 19, color: 0xffd76a }, { sector: 7, color: 0x8cc9f0, pulse: true }],
+        },
+        callout: { text: '76 + S7 = 83!', bed: 'S7', style: 'ok' },
+        slate: {
+          header: "KEV'S CHALKBOARD · PART 2: +3RD DART",
+          big: '76 + 7 = 83',
+          sub: 'Anchor (76) + 3rd dart (7) = 83 ✓',
+          chalkSteps: [
+            { badge: '✓', text: '① Gold pair:  T19 + S19 = 76', state: 'done' },
+            { badge: '✓', text: '② Add 3rd dart:  76 + S7 (7) = 83', state: 'active' },
+          ],
+          footer: 'Way faster than 57 + 19 + 7!',
+        },
+      },
+      {
+        at: 0.85, clear: true, playChalk: true,
+        stepLabel: 'PART 4/4 · SAME TRICK ON 18s (72 + 4 = 76)',
+        headline: 'T18 + S18 is ALWAYS 72 — slap S4 on top and you\'ve got 76 in half a second!',
+        darts: [
+          { bed: 'T18', ringHex: 0xffd76a },
+          { bed: 'S18', ringHex: 0xffd76a, delay: 0.18 },
+          { bed: 'S4', ringHex: 0x8cc9f0, delay: 0.36 },
+        ],
+        overlays: {
+          highlights: [
+            { code: 'T18', color: 0xffd76a, opacity: 0.48 },
+            { code: 'S18', color: 0xffd76a, opacity: 0.38 },
+            { code: 'S4', color: 0x8cc9f0, opacity: 0.56, pulse: true },
+          ],
+          numberRings: [{ sector: 18, color: 0xffd76a }, { sector: 4, color: 0x8cc9f0, pulse: true }],
+        },
+        callout: { text: '72 + S4 = 76!', bed: 'S4', style: 'ok' },
+        slate: {
+          header: "KEV'S CHALKBOARD · 18s EXAMPLE",
+          big: '72 + 4 = 76',
+          sub: 'Anchor (T18+S18 = 72) + S4 = 76 ✓',
+          chalkSteps: [
+            { badge: '✓', text: '① Gold pair:  T18 + S18 = 72', state: 'done' },
+            { badge: '✓', text: '② Add 3rd dart:  72 + S4 (4) = 76', state: 'done' },
+          ],
+          footer: 'Hit 🎯 Try It to test BOTH parts!',
+        },
       },
     ],
     practice: {
       mode: 'numpad',
-      prompt: 'Your turn! Board shows T20 + S20 + S14 — snap 80 + 14 on the Pub Till!',
-      expected: 94,
-      eqLabel: 'T20 + S20 + S14 =',
-      hint: 'Snap T20 (60) + S20 (20) = 80 first, then + 14 = 94!',
-      darts: [{ bed: 'T20', ringHex: 0xffd76a }, { bed: 'S20', ringHex: 0xffd76a }, { bed: 'S14', ringHex: 0x8cc9f0 }],
-      overlays: { numberRings: [{ sector: 20, color: 0xffd76a, pulse: true }, { sector: 14, color: 0x8cc9f0, pulse: true }] },
-      slate: {
-        header: 'YOUR TURN · CROUPIER SNAP',
-        big: '80 + 14',
-        sub: 'Snap the 2 gold darts (T20+S20=80) first!',
-        lines: ['• T20 + S20 = 80', '• + S14 (14) = ? (Type on Pub Till!)'],
-        footer: 'Untimed check · Esc to play',
+      prompt: 'Part 1/3 · Anchor Pair: Board shows 2 darts — T19 + S19. What is T19 + S19 ALWAYS worth?',
+      expected: 76,
+      eqLabel: 'T19 + S19 =',
+      hint: 'T19 (57) + S19 (19) = 4 × 19 = 76! Type 76 on the Pub Till!',
+      numSteps: [
+        {
+          stepBadge: 'PART 1/3 · TEST THE 2-DART ANCHOR',
+          prompt: 'Part 1/3 · Anchor Pair: 2 darts in 19s (T19 + S19). What is T19 + S19 ALWAYS worth?',
+          expected: 76,
+          eqLabel: 'T19 + S19 =',
+          hint: 'T19 (57) + S19 (19) = 4 × 19 = 76! Type 76 on the Pub Till!',
+          clear: true,
+          darts: [{ bed: 'T19', ringHex: 0xffd76a }, { bed: 'S19', ringHex: 0xffd76a }],
+          overlays: {
+            highlights: [{ code: 'T19', color: 0xffd76a, opacity: 0.52 }, { code: 'S19', color: 0xffd76a, opacity: 0.42 }],
+            numberRings: [{ sector: 19, color: 0xffd76a, pulse: true }],
+          },
+          slate: {
+            header: 'YOUR TURN · PART 1/3 (ANCHOR)',
+            big: 'T19 + S19 = ?',
+            sub: '2 darts only — lock the 4×19 anchor!',
+            chalkSteps: [
+              { badge: '①', text: 'T19 + S19  =  ?   (4 × 19)', state: 'active' },
+              { badge: '②', text: 'Then we drop dart 3 on top…', state: 'next' },
+            ],
+            footer: 'Untimed check · Type on Pub Till',
+          },
+          okCallout: 'T19 + S19 = 76 ✓',
+          okFeedback: 'Spot on! T19 + S19 is ALWAYS 76 — now watch Dart 3 fly in!',
+        },
+        {
+          stepBadge: 'PART 2/3 · COUNT ON WITH DART 3',
+          prompt: 'Part 2/3 · Count On: Dart 3 landed in S7! Start at 76 and add 7 (76 + 7 = ?)!',
+          expected: 83,
+          eqLabel: '76 + S7 (7) =',
+          hint: 'You already locked T19 + S19 = 76 — just add 7: 76 + 7 = 83!',
+          clear: false,
+          darts: [{ bed: 'S7', ringHex: 0x8cc9f0 }],
+          overlays: {
+            highlights: [{ code: 'T19', color: 0xffd76a, opacity: 0.36 }, { code: 'S19', color: 0xffd76a, opacity: 0.28 }, { code: 'S7', color: 0x8cc9f0, opacity: 0.58, pulse: true }],
+            numberRings: [{ sector: 19, color: 0xffd76a }, { sector: 7, color: 0x8cc9f0, pulse: true }],
+          },
+          slate: {
+            header: 'YOUR TURN · PART 2/3 (+3RD DART)',
+            big: '76 + 7 = ?',
+            sub: 'Count straight on from your 76 anchor!',
+            chalkSteps: [
+              { badge: '✓', text: '① T19 + S19  =  76', state: 'done' },
+              { badge: '②', text: '76 + S7 (7)  =  ?', state: 'active' },
+            ],
+            footer: 'Untimed check · Type on Pub Till',
+          },
+          okCallout: '76 + 7 = 83 ✓',
+          okFeedback: 'Rapid! One last quick check on the 18s anchor…',
+        },
+        {
+          stepBadge: 'PART 3/3 · 18s ANCHOR + 3RD DART',
+          prompt: 'Part 3/3 · Board shows T18 + S18 + S5! Remember T18 + S18 = 72 — what is 72 + 5?',
+          expected: 77,
+          eqLabel: 'T18 + S18 (72) + S5 =',
+          hint: 'T18 + S18 is ALWAYS 72! Add S5 (5): 72 + 5 = 77!',
+          clear: true,
+          darts: [{ bed: 'T18', ringHex: 0xffd76a }, { bed: 'S18', ringHex: 0xffd76a }, { bed: 'S5', ringHex: 0x8cc9f0 }],
+          overlays: {
+            highlights: [{ code: 'T18', color: 0xffd76a, opacity: 0.44 }, { code: 'S18', color: 0xffd76a, opacity: 0.36 }, { code: 'S5', color: 0x8cc9f0, opacity: 0.56, pulse: true }],
+            numberRings: [{ sector: 18, color: 0xffd76a, pulse: true }, { sector: 5, color: 0x8cc9f0, pulse: true }],
+          },
+          slate: {
+            header: 'YOUR TURN · PART 3/3 (18s)',
+            big: '72 + 5 = ?',
+            sub: 'Anchor T18 + S18 = 72, plus S5!',
+            chalkSteps: [
+              { badge: '✓', text: '① T18 + S18  =  72  (4 × 18)', state: 'done' },
+              { badge: '②', text: '72 + S5 (5)  =  ?', state: 'active' },
+            ],
+            footer: 'Untimed check · Type on Pub Till',
+          },
+          okCallout: '72 + 5 = 77 ✓',
+          okFeedback: 'Class! You locked the anchor AND counted on!',
+        },
+      ],
+      successCallout: 'ANCHOR + ADD MASTERED ✓',
+      successText: 'Proper Croupier counting! Lock the 2-dart anchor first, then count on!',
+    },
+  },
+
+  kev_tip_roundhop: {
+    id: 'kev_tip_roundhop',
+    title: '3-Part Chalkboard Subtraction: Carry-Over → Drop 100 → Add Back',
+    shortLabel: '3-Part Subtract',
+    clipId: 'kev_tip_roundhop',
+    defaultDurSec: 28.6,
+    captionText: "Never borrow digits in your head! Say you're left on 217 and score 63. Part 1: work out what's left to make 100 — 63 leaves 37 as your carry-over! Part 2: drop 100 straight off 217 to get 117! Part 3: add that 37 carry-over onto 117 — 117 plus 37 equals 154!",
+    beats: [
+      {
+        at: 0.02, clear: true, playChalk: true,
+        stepLabel: 'PART 1/3 · WORK OUT THE CARRY-OVER TO 100',
+        headline: 'Left on 217, scored 63 (T19 + S5 + S1). Part 1: how much is left to reach 100? 100 − 63 = 37!',
+        darts: [
+          { bed: 'T19', ringHex: 0xffd76a },
+          { bed: 'S5',  ringHex: 0x8cc9f0, delay: 0.20 },
+          { bed: 'S1',  ringHex: 0x8cc9f0, delay: 0.38 },
+        ],
+        overlays: {
+          highlights: [{ code: 'T19', color: 0xffd76a, opacity: 0.50 }],
+          numberRings: [{ sector: 19, color: 0xffd76a, pulse: true }],
+        },
+        callout: { text: '63 → 37 left to 100!', bed: 'T19', style: 'gold' },
+        slate: {
+          header: "KEV'S CHALKBOARD · PART 1/3",
+          big: '217 − 63',
+          sub: 'Scored 63 → find the carry-over to 100!',
+          chalkSteps: [
+            { badge: '①', text: '100 − 63  =  37   (carry-over!)', state: 'active' },
+            { badge: '②', text: 'Drop 100 off 217  →  ...', state: 'next' },
+            { badge: '③', text: 'Add +37 carry-over  →  ?', state: 'next' },
+          ],
+          footer: '63 + 37 = 100 — hold onto 37!',
+        },
       },
-      successCallout: '80 + 14 = 94 ✓',
-      successText: 'Rapid! Snapping 2 familiar darts first makes 94 instant!',
+      {
+        at: 0.48, clear: false, playChalk: true,
+        stepLabel: 'PART 2/3 · DROP 100 STRAIGHT OFF 217',
+        headline: 'Part 2 is easy! Knock 100 straight off 217 → 117 (just drop the 2 to a 1!).',
+        callout: { text: '217 − 100 = 117!', bed: 'S20', style: 'gold' },
+        slate: {
+          header: "KEV'S CHALKBOARD · PART 2/3",
+          big: '217 → 117',
+          sub: 'Drop 100 first · carry-over = +37',
+          chalkSteps: [
+            { badge: '✓', text: '① 100 − 63  =  37   (carry-over)', state: 'done' },
+            { badge: '②', text: '217 − 100  =  117   (drop 100!)', state: 'active' },
+            { badge: '③', text: 'Now add +37 onto 117…', state: 'next' },
+          ],
+          footer: 'Zero borrowing — clean hundreds drop!',
+        },
+      },
+      {
+        at: 0.73, clear: false, playChalk: true,
+        stepLabel: 'PART 3/3 · ADD THE +37 CARRY-OVER ONTO 117',
+        headline: 'Part 3: add your 37 carry-over onto 117! 117 + 30 = 147, + 7 = 154 ✓ (Check: 154 + 63 = 217!)',
+        callout: { text: '117 + 37 = 154 ✓', bed: 'BULL', style: 'ok' },
+        slate: {
+          header: "KEV'S CHALKBOARD · PART 3/3",
+          big: '117 + 37 = 154',
+          sub: '217 − 63 = 154 ✓  (Reverse: 154 + 63 = 217)',
+          chalkSteps: [
+            { badge: '✓', text: '① 100 − 63  =  37   (carry-over)', state: 'done' },
+            { badge: '✓', text: '② 217 − 100  =  117  (drop 100)', state: 'done' },
+            { badge: '✓', text: '③ 117 + 37  =  154 ✓', state: 'active' },
+          ],
+          footer: 'Hit 🎯 Try It to test all 3 parts!',
+        },
+      },
+    ],
+    practice: {
+      mode: 'numpad',
+      prompt: 'Part 1/3 · You are on 224 and scored 63. What is left to make 100 (100 − 63 = ?)?',
+      expected: 37,
+      eqLabel: 'Part 1 · 100 − 63 =',
+      hint: '63 + 7 = 70, plus 30 = 100 → the carry-over is 37! Type 37 on the Pub Till!',
+      numSteps: [
+        {
+          stepBadge: 'PART 1/3 · FIND THE CARRY-OVER TO 100',
+          prompt: 'Left on 224, scored 63! Part 1: how much is left from 63 to make 100 (100 − 63 = ?)?',
+          expected: 37,
+          eqLabel: 'Part 1 · 100 − 63 =',
+          hint: '63 + 7 = 70, plus 30 = 100 → carry-over is 37! Type 37!',
+          clear: true,
+          darts: [{ bed: 'T19', ringHex: 0xffd76a }, { bed: 'S5', ringHex: 0x8cc9f0 }, { bed: 'S1', ringHex: 0x8cc9f0 }],
+          overlays: { numberRings: [{ sector: 19, color: 0xffd76a, pulse: true }] },
+          slate: {
+            header: 'YOUR TURN · SUBTRACT 224 − 63',
+            big: '100 − 63 = ?',
+            sub: 'Part 1/3: Work out the carry-over to 100!',
+            chalkSteps: [
+              { badge: '①', text: '100 − 63  =  ?   (carry-over)', state: 'active' },
+              { badge: '②', text: '224 − 100  =  ...', state: 'next' },
+              { badge: '③', text: '... + carry-over  =  ?', state: 'next' },
+            ],
+            footer: 'Untimed check · Type 37 on Pub Till',
+          },
+          okCallout: 'CARRY-OVER = 37 ✓',
+          okFeedback: 'Yes! 63 leaves 37 to make 100! Now Part 2: drop 100 off 224!',
+        },
+        {
+          stepBadge: 'PART 2/3 · DROP 100 STRAIGHT OFF 224',
+          prompt: 'Part 2/3: Knock 100 straight off 224 (224 − 100 = ?)!',
+          expected: 124,
+          eqLabel: 'Part 2 · 224 − 100 =',
+          hint: 'Just drop the hundreds digit from 2 to 1: 224 − 100 = 124!',
+          clear: false,
+          slate: {
+            header: 'YOUR TURN · SUBTRACT 224 − 63',
+            big: '224 − 100 = ?',
+            sub: 'Part 2/3: Drop 100 straight off!',
+            chalkSteps: [
+              { badge: '✓', text: '① 100 − 63  =  37   (carry-over)', state: 'done' },
+              { badge: '②', text: '224 − 100  =  ?', state: 'active' },
+              { badge: '③', text: 'Then add +37 carry-over!', state: 'next' },
+            ],
+            footer: 'Untimed check · Type 124 on Pub Till',
+          },
+          okCallout: '224 − 100 = 124 ✓',
+          okFeedback: 'Clean! Now Part 3: add your +37 carry-over onto 124!',
+        },
+        {
+          stepBadge: 'PART 3/3 · ADD THE +37 CARRY-OVER BACK',
+          prompt: 'Part 3/3: Add your +37 carry-over onto 124 (124 + 37 = ?)!',
+          expected: 161,
+          eqLabel: 'Part 3 · 124 + 37 =',
+          hint: '124 + 30 = 154, then + 7 = 161! Type 161 on the Pub Till!',
+          clear: false,
+          slate: {
+            header: 'YOUR TURN · SUBTRACT 224 − 63',
+            big: '124 + 37 = ?',
+            sub: 'Part 3/3: Add the carry-over back on!',
+            chalkSteps: [
+              { badge: '✓', text: '① 100 − 63  =  37   (carry-over)', state: 'done' },
+              { badge: '✓', text: '② 224 − 100  =  124  (drop 100)', state: 'done' },
+              { badge: '③', text: '124 + 37  =  ?', state: 'active' },
+            ],
+            footer: 'Untimed check · Type 161 on Pub Till',
+          },
+          okCallout: '224 − 63 = 161 ✓',
+          okFeedback: 'Boom! 100−63=37 → 224−100=124 → 124+37=161!',
+        },
+      ],
+      successCallout: '3-PART SUBTRACT NAILED ✓',
+      successText: 'Class chalking! Carry-over → drop 100 → add back works on every visit!',
     },
   },
 
@@ -4786,6 +5179,7 @@ export function getKevDemoForContext(ch, stage = 'LEVEL_6', favDouble = null) {
     if (ch.kind === 'treble_find' || ch.kind === 'treble_val') return 'kev_memorise_trebles_heart';
     if (ch.kind === 'sector_combo' && ch.isSwitch) return 'kev_switch_combos';
     if (ch.kind === 'marking' || ch.kind === 'sector_combo') return 'kev_tip_croupier';
+    if (ch.kind === 'countdown301' || (ch.kind === 'match501' && ch.phase === 'chalk_rem')) return 'kev_tip_roundhop';
     if (ch.kind === 'below60') {
       const sc = ch.item && ch.item.score;
       if (sc === 46 || sc === 48 || sc === 50) return 'kev_tip_safe_wedge';

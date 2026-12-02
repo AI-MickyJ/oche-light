@@ -228,27 +228,21 @@ export const STAGE_BRIEFING_CARDS = {
       <div style="margin-top:6px"><strong>Real-Pub Odds:</strong> <code>20–15</code> plus wire neighbors (<code>T5=15, T1=3, T7=21, T3=9, T4=12, T8=24</code>) appear <strong>1.4&times;</strong> more often. Fill <strong>8 Pips</strong> &rarr; pass the 5-shot Trial!</div>`,
   },
   LEVEL_3: {
-    tag: 'LEVEL 3 · CROUPIER MARKING', title: '3-Dart Addition, Misses & Bull/25',
-    goal: 'Stop adding dart 1 + dart 2 + dart 3! Spot 2-dart visual shapes across 20–15, stray misses, Bull (50) & Outer Bull (25).',
-    html: `<strong>Core Three Shapes (4&times;–9&times; on 19, 18, 17):</strong>
-      <div class="briefing-grid" style="grid-template-columns:repeat(3,1fr)">
-        <div class="b-chip"><b>4&times;</b> 76 / 72 / 68</div>
-        <div class="b-chip"><b>5&times;</b> 95 / 90 / 85</div>
-        <div class="b-chip"><b>6&times;</b> 114 / 108 / 102</div>
-        <div class="b-chip"><b>7&times;</b> 133 / 126 / 119</div>
-        <div class="b-chip"><b>8&times;</b> 152 / 144 / 136</div>
-        <div class="b-chip"><b>9&times;</b> 171 / 162 / 153</div>
-      </div>
-      <div style="margin-top:6px"><strong>"What do I know?" Rule:</strong> Snap the 2 known darts (or pair <code>Bull=50</code> / <code>25</code> first), then attach the stray 3rd dart using nearest-10/20 rounding!</div>`,
+    tag: 'LEVEL 3 · CROUPIER MARKING IN 3 PARTS', title: '3-Dart Adding: Lock the Anchor Pair First, Then Count On',
+    goal: 'Stop adding dart 1 + dart 2 + dart 3! First master the 2-dart Treble+Single anchors (only 2 darts), then practise 2-step Anchor → +3rd dart, then full 3-dart pub visits!',
+    html: `<strong>3 Clear Parts (Zero 2-Dart vs 3-Dart Guesswork!):</strong><br/>
+      &bull; <strong>Part 1 (2-Dart Anchors Only):</strong> Lock in <code>T20+S20 = 80</code> · <code>T19+S19 = 76</code> · <code>T18+S18 = 72</code> · <code>T17+S17 = 68</code> + 2&times;T pairs (<code>117 / 114 / 108 / 102</code>).<br/>
+      &bull; <strong>Part 2 (Anchor &rarr; +3rd Dart):</strong> All 3 darts land — call the gold anchor pair first (<code>76</code>), then count on with dart 3 (<code>76 + S7 = 83</code>)!<br/>
+      &bull; <strong>Part 3 (Full 3-Dart Visits):</strong> Single-call 3-dart totals with strays, Bull (50), 25 &amp; clear <code>MISS (0)</code> labels!`,
   },
   LEVEL_4: {
-    tag: 'LEVEL 4 · LIVE CHALK & SUBTRACT', title: '301 / Under-260 Chalk & Countdown',
-    goal: 'Play real pub chalking! Throw 3 darts with the 3-Beat Oche Rhythm (Focus → Line → Height), chalk your visit, then subtract live on the pub scoreboard.',
-    html: `<strong>3-Step Pub Chalk Loop:</strong><br/>
-      &bull; <strong>1. Throw (3-Beat Oche Rhythm):</strong> Click a bed, then lock <strong>1·Focus/Grip</strong>, <strong>2·Horizontal Line</strong> (stay inside the wire!), and <strong>3·Vertical Height</strong> — or toggle <em>2-Beat</em> / <em>Instant Scatter</em> in the Pub Ladder.<br/>
-      &bull; <strong>2. Chalk the Visit:</strong> Add the 3 darts in the board and call the visit total onto the slate.<br/>
-      &bull; <strong>3. Subtract with Rounding Methods:</strong> Practice <code>-100, +?</code> and <code>-60, +?</code> badges live on the chalkboard (+10 Method XP)!<br/>
-      &bull; <strong>Bogey Watch:</strong> On <code>179–189</code> with 1 dart left, throw the Teen Cover <code>S(10+d)</code> for <strong>+20 XP</strong> instead of leaving a bogey (<code>159–169</code>)!`,
+    tag: 'LEVEL 4 · 3-PART CHALKBOARD SUBTRACTION', title: '301 / 260 Bridge-to-100 Countdown',
+    goal: 'Never borrow digits in your head! Learn the 3-Part Bridge-to-100 method tested step-by-step on the chalkboard, then throw & chalk at full flow speed.',
+    html: `<strong>The 3-Part Chalkboard Method (Example: <code>217 &minus; 63</code>):</strong><br/>
+      &bull; <strong>Part 1 (Carry-Over to 100):</strong> You scored <code>63</code> &rarr; how much is left to make <code>100</code>? <code>100 &minus; 63 = 37</code>!<br/>
+      &bull; <strong>Part 2 (Drop 100 Straight Off):</strong> Start on <code>217</code> &rarr; drop <code>100</code> to get <code>117</code>!<br/>
+      &bull; <strong>Part 3 (Add Carry-Over Back):</strong> Add your <code>+37</code> onto <code>117</code> &rarr; <code>117 + 37 = 154</code>! (Reverse check: <code>154 + 63 = 217</code>!)<br/>
+      &bull; <strong>Scaffolded Flow:</strong> Act 1 tests each part on the Welsh chalkboard before Acts 2&ndash;3 fade to full-speed throws &amp; 1-call hops!`,
   },
   LEVEL_5: {
     tag: 'LEVEL 5 · BELOW-60 DOUBLE SMITHS', title: 'Below-60 Setup Formulas, 50 Playbook & Safe Wedges',

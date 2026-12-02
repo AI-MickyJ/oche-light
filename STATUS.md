@@ -2,7 +2,7 @@
 
 - **Active Branch:** `exp/v2-stage1-research-design` (branched cleanly off `exp/phase18-voices-and-touch-ux` `8297eba`; `main` untouched at `1389a13`)
 - **Current Stage:** **Stage 1 (Mechanics, Progression, Throw Feel & Audio Mix) COMPLETE & VERIFIED** → Ready for User Playtest / Merge, then **Stage 2 (Research Gate 2 + Locked Art & Lighting Overhaul)**
-- **Zero-Build Sync:** `index.html === oche_light.html` (`413` lines) + `assets/oche.css` + `11` native ES modules under `src/` (`?v=21` unified, `0` build step)
+- **Zero-Build Sync:** `index.html === oche_light.html` (`413` lines) + `assets/oche.css` + `11` native ES modules under `src/` (`?v=22` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 240-clip, Flow/Bev Bank architecture
@@ -19,7 +19,11 @@
 - [ ] **Step 6:** **Stage 2 Parallel Build → 5-Critic Rounds** (Art Direction, PMREM/PBR Lighting, 4 Venue Moods, 4-Expression Cast & 60fps Lock)
 
 ## Verified Latest Metrics (`docs/reviews/stage1-rounds.md`)
-- `node sim/smoke-check.mjs`: **PASS** (`11` ES modules, `198` named local imports, single `?v=21` version lock, `0` dev-plumbing leaks)
-- `node tools/audiocheck.mjs --strict`: **PASS** (`240/240`, `-16.62 LUFS`, `1.4 dB` spread, `0` clipping)
-- `node sim/run-matches.mjs --legs 80`: **PASS** (`2,000` matches across `501`, `301`, `301 Double In` in `53ms`, `0%` core D1 slogs)
-- Live Browser Play + Perf Critic (`1440×900` & `390×844`): **PASS** (`75.2 FPS`, `p95: 13.9–14.2ms`, `0` console/page/HTTP errors)
+- **Stage 1 Playtest Polish (Bev East End Cockney + Level 3/4 Multi-Part Chalkboard):**
+  - Re-rendered all `27` Bev clips from genuine East London (Newham/Stratford) Cockney oral-history reference (zero Aussie drift) + `4` updated Kev Level 3 & Level 4 chalkboard voiceovers, mastered via EBU R128 (`240/240 PASS`, `-16.49 LUFS`, `1.2 dB` spread, `-1.5 dBTP`).
+  - Rebuilt Level 3 into 3 explicit stages: **Part 1 (2-Dart Anchor Pairs ONLY: T20+S20=80, T19+S19=76, T18+S18=72, T17+S17=68)** → **Part 2 (3 Darts, 2-Step: Lock Anchor → Count On)** → **Part 3 & Trial (Full 3-Dart Visits + explicit `MISS (0)`)**, plus Kev's 4-beat chalkboard demo & 3-part interactive test (`76` → `83` → `77`).
+  - Rebuilt Level 4 around the **3-Part Bridge-to-100 Chalkboard Subtraction** (`217 − 63`: Part 1 `100 − 63 = 37` carry-over → Part 2 `217 − 100 = 117` → Part 3 `117 + 37 = 154`), with framed hand-chalked step cards live on the Left Welsh Slate, dedicated `kev_tip_roundhop` chalkboard demo + 3-part test (`37` → `124` → `161`), and Act 1 tested step-by-step before fading to 1-call hops in Acts 2–3.
+- `node sim/smoke-check.mjs`: **PASS** (`11` ES modules, `200` named local imports, single `?v=22` version lock, `0` dev-plumbing leaks)
+- `node tools/audiocheck.mjs --strict`: **PASS** (`240/240`, `-16.49 LUFS`, `1.2 dB` spread, `0` clipping)
+- `node sim/run-matches.mjs --legs 40`: **PASS** (`1,000` matches across `501`, `301`, `301 Double In` in `35ms`, `0%` core D1 slogs)
+- Live Browser Play + Perf Critic (`1440×900`): **PASS** (`75.2 FPS`, `p95: 14.2ms`, `0` console/page/HTTP errors across Level 3, Level 4, and both Kev chalkboard demos)
