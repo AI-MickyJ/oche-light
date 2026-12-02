@@ -565,6 +565,8 @@
   .theater-demo-btn:hover { filter: brightness(1.12); transform: translateY(-1px); border-color: #a8f7c4; }
 
   /* Kev's Live Synchronized 3D Dartboard Demo Banner (swaps cleanly into top-center .prompt-plate slot!) */
+  body.input-touch .kb-hint, body.input-touch .desktop-only { display: none !important; }
+  body.input-desktop .touch-only { display: none !important; }
   body.kev-demo-active .prompt-plate { display: none !important; }
   .kev-demo-banner {
     display: none; flex-direction: column; align-items: center; gap: 4px;
@@ -2006,7 +2008,7 @@
           <button id="kev-demo-next" class="kev-demo-act nav-btn" type="button" title="Next step (→)">▶</button>
           <button id="kev-demo-try" class="kev-demo-act try-btn" type="button" title="Jump straight in and try it yourself!">🎯 Try It</button>
           <button id="kev-demo-replay" class="kev-demo-act" type="button" title="Replay visual walkthrough">↻ Replay</button>
-          <button id="kev-demo-done" class="kev-demo-act done" type="button" title="Return to playing (Esc)">✓ Play [Esc]</button>
+          <button id="kev-demo-done" class="kev-demo-act done" type="button" title="Return to playing (Esc)">✓ Play<span class="kb-hint"> [Esc]</span></button>
         </span>
       </div>
       <div id="kev-demo-headline" class="kev-demo-headline">Watch the dartboard as Kev explains!</div>
@@ -2022,7 +2024,7 @@
         <span class="tut-badge">🎯 Trev's Guided Tutorial</span>
         <span id="tut-tag" class="tut-tag">STEP 1/6</span>
         <span class="kev-demo-acts">
-          <button id="tut-skip" class="kev-demo-act" type="button" title="Exit tutorial anytime (Esc)">Exit [Esc]</button>
+          <button id="tut-skip" class="kev-demo-act" type="button" title="Exit tutorial anytime (Esc)">Exit<span class="kb-hint"> [Esc]</span></button>
         </span>
       </div>
       <div id="tut-headline" class="tut-headline">Welcome to Oche Light!</div>
@@ -2162,7 +2164,7 @@
   <div id="tut-pin-trev" class="tut-pin">⬇ COACH TREV (Bottom-Left)<span class="sub">Tap for tips &amp; voice · Kev &amp; Bev join here too!</span></div>
   <div id="tut-pin-hand" class="tut-pin">⬇ DARTS IN HAND (Bottom-Right)<span class="sub">Always shows arrows left (3 → 2 → 1)</span></div>
   <div id="tut-pin-levels" class="tut-pin">⬆ CHANGE LEVELS (Top-Left)<span class="sub">Jump Level 0–9, Arcade Drills &amp; 501 · 8 Pips → Trial</span></div>
-  <div id="tut-pin-tools" class="tut-pin">⬆ PUB TOOLS (Top-Right)<span class="sub">Rules [R] · Cue [H] · Pace · Ledger [L] · Help (?)</span></div>
+  <div id="tut-pin-tools" class="tut-pin">⬆ PUB TOOLS (Top-Right)<span class="sub">Rules<span class="kb-hint"> [R]</span> · Cue<span class="kb-hint"> [H]</span> · Pace · Ledger<span class="kb-hint"> [L]</span> · Help<span class="kb-hint"> (?)</span></span></div>
 </div>
 
 <!-- Authentic Darts-in-Hand Fanned Grip (mirrors your equipped 3D Dart Set!) -->
@@ -2312,7 +2314,7 @@
     <p id="briefing-goal" class="briefing-goal"></p>
     <div id="briefing-body" class="briefing-box"></div>
     <div class="briefing-foot">
-      <span class="briefing-note">Countdown paused — tap Rules [R] anytime to review</span>
+      <span class="briefing-note">Countdown paused — <span class="touch-only">tap Rules</span><span class="desktop-only">press Rules [R]</span> anytime to review</span>
       <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end">
         <button id="briefing-demo" class="chip-btn" type="button" style="display:none">Try 10s Chalk-Talk &rarr;</button>
         <button id="briefing-start" class="briefing-start">Step Up to the Oche &rarr;</button>
@@ -4048,8 +4050,61 @@ function wrapText(ctx, text, maxW) {
 }
 
 // Left Cabinet Door: Plain-English Instructions, Strategy & Method Slate (kept cleanly in upper 70% above Coach Trev!)
+function isTouchInputMode() {
+  if (typeof state !== 'undefined' && typeof state.isTouch === 'boolean') return state.isTouch;
+  return document.body.classList.contains('input-touch');
+}
+
+function kbHint(key) {
+  return isTouchInputMode() ? '' : ` [${key}]`;
+}
+
+function adaptCopyForInput(raw) {
+  if (typeof raw !== 'string' || !raw) return raw;
+  let s = raw;
+  if (isTouchInputMode()) {
+    s = s.replace(/\b(Click|click|Tap|tap)\s+or\s+press\s+\[?Space\]?\b/g, (m, v) => (v[0] === v[0].toUpperCase() ? 'Tap' : 'tap'));
+    s = s.replace(/\b(Press|press)\s+\[?Space\]?\s+or\s+(click|tap)\b/g, (m, v) => (v[0] === v[0].toUpperCase() ? 'Tap' : 'tap'));
+    s = s.replace(/\bPress\s+\[?Space\]?\s+after\s+each\s+dart\b/gi, 'Tap the re-aim pill after each dart');
+    s = s.replace(/\bPress\s+\[?Space\]?\s+between\s+darts\b/gi, 'Tap the re-aim pill between darts');
+    s = s.replace(/\bPress\s+\[?Space\]?\s+to\s+lock\b/gi, 'Tap the re-aim pill to lock');
+    s = s.replace(/\bPress\s+\[?Tab\]?\s*\(Snap Pair\)\s*to\b/gi, 'Tap Snap Pair to');
+    s = s.replace(/\b(Press|press)\s+\[?Tab\]?(\s+anytime)?\s+to\b/g, (m, v) => (v[0] === v[0].toUpperCase() ? 'Tap assist to' : 'tap assist to'));
+    s = s.replace(/\(\s*(?:or\s+)?press\s+\[?Tab\]?\s+to\s+([^)]+)\)/gi, '(or tap assist to $1)');
+    s = s.replace(/\(\s*\[?Tab\]?\s+to\s+([^)]+)\)/gi, '(tap assist to $1)');
+    s = s.replace(/\s*\(\[?Tab\]?\)/gi, '');
+    s = s.replace(/\bpress\s+Cue\s+\[H\]/gi, 'tap Cue');
+    s = s.replace(/\btap\s+Rules\s+\[R\]/gi, 'tap Rules');
+    s = s.replace(/\s*·\s*Esc\s+to\s+play\b/gi, ' · Tap Play when done');
+    s = s.replace(/\bor\s+Play\s+\[Esc\]/gi, 'or tap Play');
+    s = s.replace(/\bClick\s+keys\s+on\s+the\s+3×4\s+Pub\s+Till\s+OR\s+use\s+keyboard\s+digits\b/gi, 'Tap digits on the 3×4 Pub Till below');
+    s = s.replace(/\bpress\s+CALL\s+or\s+Enter\b/gi, 'tap CALL');
+    s = s.replace(/\bpress\s+CALL\b/gi, 'tap CALL');
+    s = s.replace(/\bType\s+score…/g, 'Tap digits…');
+    s = s.replace(/\bType\s+(total|value|remaining|your|the|\d+|D\d+|T\d+)/g, 'Tap $1');
+    s = s.replace(/\bEnter\s+the\s+value\s+of\b/g, 'Tap the value of');
+    s = s.replace(/\bTap\s+Bias\s+\[B\]/g, 'Tap Bias');
+    s = s.replace(/\bHit\s+Deep\s+Breath\s+\[S\]/g, 'Tap Deep Breath');
+    s = s.replace(/\bHit\s+Call\s+Bev\s+\[V\]/g, 'Tap Call Bev');
+    s = s.replace(/\s*\[(?:Esc|Space|Tab|S|V|B|H|R|N|L)\]/g, '');
+    s = s.replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap');
+    s = s.replace(/\s{2,}/g, ' ').trim();
+  } else {
+    s = s.replace(/\bTap\s+the\s+3D\s+board\b/g, 'Click the 3D board');
+    s = s.replace(/\bTap\s+(Double|Treble|Single|D\d+|T\d+|S\d+|BULL|25)\b/g, 'Click $1');
+    s = s.replace(/\btap\s+(Double|Treble|Single|D\d+|T\d+|S\d+|BULL|25)\b/g, 'click $1');
+  }
+  return s;
+}
+
 function renderLeftSlate({ header = "COACH'S GUIDE", big = '', sub = '', lines = [], footer = '' }) {
   lastLeftSlateDraw = { header, big, sub, lines, footer };
+  sub = adaptCopyForInput(sub);
+  footer = adaptCopyForInput(footer);
+  lines = (lines || []).map(entry => typeof entry === 'string'
+    ? adaptCopyForInput(entry)
+    : { ...entry, text: adaptCopyForInput(entry.text) }
+  );
   const ctx = leftChalkCtx;
   ctx.save();
   ctx.setTransform(2, 0, 0, 2, 0, 0);
@@ -4407,6 +4462,8 @@ function renderMatchChalkboard({
   footer2 = '',
 }) {
   lastChalkDraw = { fn: 'match', args: { title, leftName, rightName, leftRows, rightRows, pendingLeft, pendingRight, footer, footer2 } };
+  footer = adaptCopyForInput(footer);
+  footer2 = adaptCopyForInput(footer2);
   const ctx = chalkCtx;
   ctx.save();
   ctx.setTransform(2, 0, 0, 2, 0, 0); // crisp 2x logical scaling over full 1024x1536 HiDPI chalkboard!
@@ -5935,7 +5992,7 @@ class StudioClipEngine {
       try {
         if (!audio.ctx) audio.unlock();
         if (!audio.ctx) return null;
-        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=15`);
+        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=16`);
         if (!resp.ok) return null;
         const ab = await resp.arrayBuffer();
         const buf = await audio.ctx.decodeAudioData(ab.slice(0));
@@ -7217,7 +7274,8 @@ const state = {
   flowBank: { ...createDefaultFlowBank(), ...(mastery.data.flowBank || {}) },
   mathFlow: flowStateFromMeter((mastery.data.flowBank && Number.isFinite(mastery.data.flowBank.meter)) ? mastery.data.flowBank.meter : DEFAULT_FLOW_METER),
   bevMatchVisitActive: false,
-  isTouch: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0),
+  isTouch: Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches),
+  inputMode: (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches) ? 'touch' : 'desktop',
   lastPlayerInputAt: 0,
   ghostTimer: 0,
   briefingOpen: false,
@@ -7636,8 +7694,8 @@ function syncAimTacUI() {
     elAimBiasBtn.classList.add('visible');
     elAimBiasBtn.classList.toggle('active', !!aimGauge.biasActive);
     elAimBiasBtn.textContent = aimGauge.biasActive
-      ? `✓ ${aimGauge.wireBias.tag} ACTIVE [B]`
-      : aimGauge.wireBias.btnLabel;
+      ? `✓ ${aimGauge.wireBias.tag} ACTIVE${kbHint('B')}`
+      : adaptCopyForInput(aimGauge.wireBias.btnLabel);
   } else {
     elAimBiasBtn.classList.remove('visible', 'active');
   }
@@ -7656,7 +7714,7 @@ function syncAimTacUI() {
   if (elAimBreathBtn) {
     if (hasNerves && !state.bevMatchVisitActive) {
       elAimBreathBtn.className = 'aim-breath-btn visible' + (aimGauge.breathUsed ? ' used' : '');
-      elAimBreathBtn.textContent = aimGauge.breathUsed ? '✓ Composed (74 BPM)' : '🫁 Deep Breath [S]';
+      elAimBreathBtn.textContent = aimGauge.breathUsed ? '✓ Composed (74 BPM)' : `🫁 Deep Breath${kbHint('S')}`;
       elAimBreathBtn.disabled = !!aimGauge.breathUsed;
     } else {
       elAimBreathBtn.className = 'aim-breath-btn';
@@ -7667,7 +7725,7 @@ function syncAimTacUI() {
     if (isMatch501 && bankedBevs > 0 && !state.bevMatchVisitActive) {
       const urgent = hasNerves || (state.missedDoubleStreak || 0) >= 3;
       elAimBevBtn.className = 'aim-bev-btn visible' + (urgent ? ' pulse-urgent' : '');
-      elAimBevBtn.textContent = `🍸 Call Bev (×${bankedBevs}) [V]`;
+      elAimBevBtn.textContent = `🍸 Call Bev (×${bankedBevs})${kbHint('V')}`;
       elAimBevBtn.disabled = false;
     } else {
       elAimBevBtn.className = 'aim-bev-btn';
@@ -7831,7 +7889,7 @@ function applyAimCorridorBars() {
 }
 
 function syncAimRowClasses() {
-  const act = (state.isTouch || window.innerWidth <= 780) ? 'Tap' : 'Click / Space';
+  const act = state.isTouch ? 'Tap' : 'Click / Space';
   if (aimGauge.is2Beat) {
     elAimRowFocus.className = 'aim-row hidden-row';
     if (aimGauge.step === 'horiz') {
@@ -7873,9 +7931,7 @@ function updateRelockPill() {
     const nextSwitchSec = (ch.kind === 'sector_combo' && ch.isSwitch && ch.route) ? ch.route[ch.darts.length] : null;
     const lblCode = nextSwitchSec ? `T${nextSwitchSec}` : state.lastAimBed.code;
     const actionWord = nextSwitchSec ? `Aim ${lblCode} Next` : `Aim ${lblCode} Again`;
-    elRelockPill.textContent = (state.isTouch || window.innerWidth <= 780)
-      ? actionWord
-      : `${actionWord} [Space]`;
+    elRelockPill.textContent = `${actionWord}${kbHint('Space')}`;
     elRelockPill.classList.add('visible');
   } else {
     elRelockPill.classList.remove('visible');
@@ -8288,12 +8344,12 @@ function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = fals
   applyTheaterSpeaker(hostSpec, lesson.quote);
   if (elTheaterTag)   elTheaterTag.textContent = lesson.tag;
   if (elTheaterTitle) elTheaterTitle.innerHTML = formatRichPubText(lesson.title, { playChime: false });
-  if (elTheaterPurp)  elTheaterPurp.innerHTML = `<strong>Purpose:</strong> ${formatRichPubText(lesson.purpose, { playChime: false })}`;
+  if (elTheaterPurp)  elTheaterPurp.innerHTML = `<strong>Purpose:</strong> ${formatRichPubText(adaptCopyForInput(lesson.purpose), { playChime: false })}`;
   if (elTheaterCards) {
     elTheaterCards.innerHTML = (lesson.cards || []).map(c => `
       <div class="t-card">
-        <div class="t-card-head"><span>${c.icon || '🎯'}</span><span>${formatRichPubText(c.title, { playChime: false })}</span></div>
-        <div class="t-card-body">${formatRichPubText(c.body, { playChime: false })}</div>
+        <div class="t-card-head"><span>${c.icon || '🎯'}</span><span>${formatRichPubText(adaptCopyForInput(c.title), { playChime: false })}</span></div>
+        <div class="t-card-body">${formatRichPubText(adaptCopyForInput(c.body), { playChime: false })}</div>
       </div>
     `).join('');
   }
@@ -8488,7 +8544,7 @@ function applyKevDemoBeat(demo, idx) {
     renderChalkboard(beat.slate);
   }
   if (elKevDemoStep) elKevDemoStep.textContent = beat.stepLabel || `STEP ${idx + 1}/${demo.beats.length}`;
-  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(beat.headline || demo.title, { playChime: false });
+  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(adaptCopyForInput(beat.headline || demo.title), { playChime: false });
   if (elKevDemoDots) {
     elKevDemoDots.querySelectorAll('.kev-demo-dot').forEach((dot, i) => {
       dot.classList.toggle('done', i < idx);
@@ -8578,7 +8634,7 @@ function enterKevDemoPractice() {
       ? `DART 1/${p.steps.length} · HANDS-ON CHECK (UNTIMED)`
       : 'HANDS-ON CHECK (UNTIMED)';
   }
-  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(p.prompt || 'Give it a go right on the board!', { playChime: false });
+  if (elKevDemoHeadline) elKevDemoHeadline.innerHTML = formatRichPubText(adaptCopyForInput(p.prompt || 'Give it a go right on the board!'), { playChime: false });
   if (elKevDemoFill) elKevDemoFill.style.transform = 'scaleX(1)';
   if (elKevDemoDone) elKevDemoDone.classList.remove('pulse');
   if (elKevDemoDots) {
@@ -9031,7 +9087,7 @@ function renderTutorialStep(idx) {
   applyTutorialSpotlights(step);
 
   if (elTutTag) elTutTag.textContent = step.tag;
-  if (elTutHeadline) elTutHeadline.innerHTML = formatRichPubText(step.headline, { playChime: false });
+  if (elTutHeadline) elTutHeadline.innerHTML = formatRichPubText(adaptCopyForInput(step.headline), { playChime: false });
 
   // Build bottom progress dots + step action buttons
   if (elTutFoot) {
@@ -9607,9 +9663,76 @@ function draw501Slate({ pendingLeft = null, pendingRight = null, footer = '', fo
 }
 
 function setFeedback(text, cls = 'cue') {
-  elFeedback.innerHTML = formatRichPubText(text, { playChime: !state.ghostMode });
+  elFeedback.dataset.rawText = String(text || '');
+  elFeedback.dataset.rawCls = cls;
+  elFeedback.innerHTML = formatRichPubText(adaptCopyForInput(elFeedback.dataset.rawText), { playChime: !state.ghostMode });
   elFeedback.className = 'plate feedback-strip ' + cls;
 }
+
+let promptTaskObserver = null;
+function syncPromptTaskCopy(forceRaw = null) {
+  if (!elPromptTask) return;
+  const raw = forceRaw !== null ? forceRaw : (elPromptTask.dataset.rawText || elPromptTask.textContent || '');
+  elPromptTask.dataset.rawText = raw;
+  const adapted = adaptCopyForInput(raw);
+  elPromptTask.dataset.lastAdapted = adapted;
+  if (elPromptTask.textContent !== adapted) {
+    elPromptTask.textContent = adapted;
+    if (promptTaskObserver) promptTaskObserver.takeRecords();
+  }
+}
+if (elPromptTask && typeof MutationObserver !== 'undefined') {
+  promptTaskObserver = new MutationObserver(() => {
+    const cur = elPromptTask.textContent || '';
+    if (cur === elPromptTask.dataset.lastAdapted) return;
+    elPromptTask.dataset.rawText = cur;
+    const adapted = adaptCopyForInput(cur);
+    elPromptTask.dataset.lastAdapted = adapted;
+    if (adapted !== cur) {
+      elPromptTask.textContent = adapted;
+      promptTaskObserver.takeRecords();
+    }
+  });
+  promptTaskObserver.observe(elPromptTask, { childList: true, characterData: true, subtree: true });
+}
+
+function setInputMode(mode, { force = false } = {}) {
+  const nextTouch = mode === 'touch';
+  if (!force && state.inputMode === mode && state.isTouch === nextTouch && document.body.classList.contains(nextTouch ? 'input-touch' : 'input-desktop')) {
+    return;
+  }
+  state.inputMode = nextTouch ? 'touch' : 'desktop';
+  state.isTouch = nextTouch;
+  document.body.classList.toggle('input-touch', nextTouch);
+  document.body.classList.toggle('input-desktop', !nextTouch);
+  if (elSoundPill && !audio.ctx) {
+    elSoundPill.textContent = nextTouch ? 'Tap for Sound' : 'Click for Sound';
+  }
+  syncPromptTaskCopy();
+  if (elFeedback && elFeedback.dataset.rawText) {
+    elFeedback.innerHTML = formatRichPubText(adaptCopyForInput(elFeedback.dataset.rawText), { playChime: false });
+  }
+  if (aimGauge.active) {
+    syncAimRowClasses();
+    syncAimTacUI();
+  }
+  updateRelockPill();
+  syncChalkAssistUI();
+  renderNumpadDisplay();
+  if (lastLeftSlateDraw) renderLeftSlate(lastLeftSlateDraw);
+  if (lastChalkDraw && lastChalkDraw.fn === 'match' && lastChalkDraw.args) {
+    renderMatchChalkboard(lastChalkDraw.args);
+  }
+}
+// Apply accurate initial Touch vs Desktop mode immediately & switch live on actual touch/mouse/keyboard input!
+setInputMode(state.inputMode, { force: true });
+window.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') setInputMode('touch');
+  else if (e.pointerType === 'mouse' || e.pointerType === 'pen') setInputMode('desktop');
+}, { capture: true, passive: true });
+window.addEventListener('keydown', (e) => {
+  if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) setInputMode('desktop');
+}, { capture: true, passive: true });
 
 function dismissWelcome() {
   elWelcome.classList.remove('show');
@@ -10160,13 +10283,14 @@ function syncChalkAssistUI() {
     return;
   }
   elChalkAssist.classList.add('visible');
-  if (elChalkAssistBtn.textContent !== spec.btnLabel && document.activeElement === elChalkAssistBtn) {
+  const adjLabel = adaptCopyForInput(spec.btnLabel);
+  if (elChalkAssistBtn.textContent !== adjLabel && document.activeElement === elChalkAssistBtn) {
     elChalkAssistBtn.blur();
   }
-  elChalkAssistBtn.textContent = spec.btnLabel;
+  elChalkAssistBtn.textContent = adjLabel;
   elChalkAssistBtn.classList.toggle('used', !!spec.used);
   if (spec.readout) {
-    elChalkAssistOut.textContent = spec.readout;
+    elChalkAssistOut.textContent = adaptCopyForInput(spec.readout);
     elChalkAssistOut.classList.add('visible');
   } else {
     elChalkAssistOut.textContent = '';
@@ -10442,7 +10566,7 @@ function renderNumpadDisplay() {
   }
   if (!state.numInput) {
     elNumDisp.classList.add('placeholder');
-    if (elNumVal) elNumVal.textContent = eq ? '?' : 'Type score…';
+    if (elNumVal) elNumVal.textContent = eq ? '?' : (state.isTouch ? 'Tap digits…' : 'Type score…');
   } else {
     if (elNumVal) elNumVal.textContent = state.numInput;
   }
@@ -15577,19 +15701,22 @@ function renderDrawer() {
       selectStage(card.dataset.stage, true);
     }));
   } else if (drawerTab === 'howto') {
+    const isT = isTouchInputMode();
     elDrawerBody.innerHTML = `
       <div class="howto-card">
-        <h4>1. How to Play (Desktop &amp; Phone)</h4>
+        <h4>1. How to Play (${isT ? 'Touch Mode' : 'Desktop · Mouse &amp; Keyboard'})</h4>
         <ul>
           <li><strong>Your Oche, Zero Auto-Play:</strong> Nothing flies on the board until YOU throw it! Take <strong>Trev's 60s Interactive Tutorial</strong> anytime from Pub Ladder, or opt in to <em>Attract Demo (Auto-Play)</em> if you want to watch worked shots.</li>
-          <li><strong>Desktop / Mouse:</strong> Hover any segment on the 3D dartboard to preview it (e.g., <em>T14 · 42</em>), then click to throw.</li>
-          <li><strong>Phone / Touch:</strong> <strong>Press and slide your finger</strong> across the dartboard — a floating fingertip badge previews the exact bed. <strong>Lift to throw</strong> (slide off board to cancel).</li>
-          <li><strong>3-Beat Oche Rhythm (Levels 4 &amp; 9):</strong> Click/tap a bed to anchor your target, then lock <strong>1·Focus/Grip</strong> (green widens &amp; slows your throw; red snatches it!), <strong>2·Horizontal Line</strong> (stay inside the spider wire or stray into neighbouring <code>5</code>/<code>1</code>!), and <strong>3·Vertical Height</strong> (LOW &harr; HI) via click or <strong>Space</strong>! Prefer faster darts? Switch to <strong>2-Beat Line+Ht</strong> or <strong>Instant Scatter</strong> in the Pub Ladder. Press <strong>Space</strong> (or tap the quick re-aim pill) between darts to re-lock your last bed!</li>
+          ${isT
+            ? `<li><strong>Touch Aiming:</strong> <strong>Press and slide your finger</strong> across the 3D dartboard — a floating fingertip badge previews the exact bed (e.g., <em>T14 · 42</em>). <strong>Lift to throw</strong> (slide off the board to cancel).</li>
+               <li><strong>3-Beat Oche Rhythm (Levels 4 &amp; 9):</strong> Tap a bed to anchor your target, then tap the throw button to lock <strong>1·Focus/Grip</strong> (green widens &amp; slows your throw), <strong>2·Horizontal Line</strong>, and <strong>3·Vertical Height</strong>! Prefer faster darts? Switch to <strong>2-Beat</strong> or <strong>Instant Scatter</strong> in Pub Ladder. Tap the floating <strong>Aim Again</strong> pill between darts to re-lock!</li>
+               <li><strong>Pub Till &amp; Chalk Assist:</strong> Tap digits on the <strong>3×4 Pub Till</strong> (Auto-Call snaps exact scores right in, or tap <strong>CALL</strong>). Tap <strong>Snap Known Pair</strong> or <strong>Hop</strong> above the keypad anytime to practise the <code>@yourdarts</code> shortcuts live!</li>`
+            : `<li><strong>Mouse Aiming:</strong> Hover any segment on the 3D dartboard to preview it (e.g., <em>T14 · 42</em>), then click to throw.</li>
+               <li><strong>3-Beat Oche Rhythm (Levels 4 &amp; 9):</strong> Click a bed to anchor your target, then click or press <strong>Space</strong> to lock <strong>1·Focus/Grip</strong> (green widens &amp; slows your throw), <strong>2·Horizontal Line</strong>, and <strong>3·Vertical Height</strong>! Prefer faster darts? Switch to <strong>2-Beat</strong> or <strong>Instant Scatter</strong> in Pub Ladder. Press <strong>Space</strong> between darts to re-lock your last bed!</li>
+               <li><strong>Pub Till &amp; Chalk Assist:</strong> Type scores on your keyboard + <strong>Enter</strong> (<strong>Tab</strong> = Snap Known Pair / Chunk Hop), or click the 3×4 Pub Till (Auto-Call snaps exact answers in!).</li>`}
           <li><strong>Oche Flow Power-Up Bar &rarr; Easier Aiming:</strong> Chain right answers in a row — especially fast ones! — to power up your <strong>FLOW</strong> bar from <code>0%</code> to <code>100%</code>. At <strong>✦ SHARP (55%+)</strong> and <strong>⚡ IN THE ZONE (85–100%)</strong>, aiming bars run up to <strong>24% slower</strong> with <strong>+28% wider green sweet spots</strong> for trebles &amp; doubles! Missing wires, wrong answers, or busts drain Flow proportionally (never a 1-hit wipeout).</li>
-          <li><strong>Practice Pace vs. Match 501 + 🍸 Bev in the Bank:</strong> Practice drills (Levels 3–8 &amp; <code>Throw Finish: On</code>) run at a calmer, wider <strong>Practice Pace</strong> with zero game nerves. Real <strong>Match 501</strong> turns up the stakes! Hit <strong>100% Flow</strong> in prior rounds to bank up to <strong>3 Bevs (🍸)</strong> — then press <strong>V</strong> (or tap <strong>Call Bev</strong>) on a clutch Match 501 double to clear game nerves &amp; activate <strong>Bev's Steady Hand</strong> (<code>-24%</code> speed, <code>+30%</code> green zone) for the whole visit! Miss 3+ doubles in a row and Bev automatically steps over to back you up.</li>
+          <li><strong>Practice Pace vs. Match 501 + 🍸 Bev in the Bank:</strong> Practice drills (Levels 3–8 &amp; <code>Throw Finish: On</code>) run at a calmer, wider <strong>Practice Pace</strong> with zero game nerves. Real <strong>Match 501</strong> turns up the stakes! Hit <strong>100% Flow</strong> in prior rounds to bank up to <strong>3 Bevs (🍸)</strong> — then ${isT ? 'tap <strong>🍸 Call Bev</strong>' : 'press <strong>V</strong> (or click <strong>🍸 Call Bev</strong>)'} on a clutch Match 501 double to clear game nerves &amp; activate <strong>Bev's Steady Hand</strong> (<code>-24%</code> speed, <code>+30%</code> green zone) for the whole visit! Miss 3+ doubles in a row and Bev automatically steps over to back you up.</li>
           <li><strong>Flow Streaks &amp; Lightning Bonus:</strong> Chain clean shots to unlock <strong>&times;2 / &times;3 / &times;4 Flow Multipliers</strong>, golden lightning speed bonuses, and pub crowd roars!</li>
-          <li><strong>Unified Chalk Chain &amp; Live Slip Recovery:</strong> On 3-dart totals, tap <strong>Snap Known Pair [Tab]</strong> (<em>Croupier Snap</em>) to ring 2 known darts and add the 3rd — or call it unassisted for <strong>⚡ SMALL CALC! (+10 XP)</strong> &amp; carry-over time into subtraction! On subtraction &amp; checkout slips (<code>S19, S5, T5, T7, 25</code>), tap <strong>Hop &minus;100 / &minus;20 / &minus;10 [Tab]</strong> to practice the real <code>@yourdarts</code> chunk-and-adjust jump — or nail it cold to chain <strong>🔥 CHALK COMBO</strong> &amp; unlock peak <strong>⚡ IN FLOW (+18% AIM)</strong>!</li>
-          <li><strong>Chalk &amp; Value Calls:</strong> Type numbers on your keyboard + <strong>Enter</strong> (<strong>Tab</strong> = Snap/Hop), or tap the slate numpad + <strong>CALL</strong>.</li>
         </ul>
       </div>
       <div class="howto-card">
@@ -15615,12 +15742,13 @@ function renderDrawer() {
           <li><strong>Jump Freely Anytime:</strong> Start at Level 0 (or skip straight to Level 1), pick any level in the Pub Ladder, or run the <strong>60s Placement Check</strong>!</li>
         </ul>
       </div>
-      <div class="howto-card">
-        <h4>4. Shortcuts</h4>
+      ${isT ? '' : `<div class="howto-card desktop-only">
+        <h4>4. Keyboard Shortcuts</h4>
         <ul>
-          <li><strong>H</strong> = Show Cue &nbsp;·&nbsp; <strong>R</strong> = Rules &nbsp;·&nbsp; <strong>N</strong> = Next Throw &nbsp;·&nbsp; <strong>L</strong> = Mastery Ledger &nbsp;·&nbsp; <strong>S</strong> = Deep Breath &nbsp;·&nbsp; <strong>V</strong> = Call Bev (Match 501) &nbsp;·&nbsp; <strong>?</strong> = How to Play</li>
+          <li><strong>Space</strong> = Lock Aim / Re-aim &nbsp;·&nbsp; <strong>Tab</strong> = Snap / Hop Assist &nbsp;·&nbsp; <strong>S</strong> = Deep Breath &nbsp;·&nbsp; <strong>V</strong> = Call Bev (Match 501) &nbsp;·&nbsp; <strong>B</strong> = Wire Bias</li>
+          <li><strong>H</strong> = Show Cue &nbsp;·&nbsp; <strong>R</strong> = Rules &nbsp;·&nbsp; <strong>N</strong> = Next Throw &nbsp;·&nbsp; <strong>L</strong> = Mastery Ledger &nbsp;·&nbsp; <strong>Esc</strong> = Back / Play &nbsp;·&nbsp; <strong>?</strong> = How to Play</li>
         </ul>
-      </div>
+      </div>`}
       <div class="banner-actions">
         <button id="ht-tutorial" class="chip-btn">🎯 Start Trev's 60s Tutorial</button>
         <button id="ht-start-0a" class="chip-btn ghost">Start Level 0 (Meet the Board)</button>
