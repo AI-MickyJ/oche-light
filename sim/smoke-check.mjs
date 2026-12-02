@@ -523,6 +523,14 @@ async function run() {
     assert(bevCid in voiceManifest.clips, `Phase 17 clip "${bevCid}" missing from manifest`);
   }
   console.log(`PASS: Phase 17 Oche Flow Bar, Practice vs Match Pace, Proportional Drain & Bev in the Bank verified`);
+  // Phase 18: Kev "treble" phonics, East End Pub Landlady Bev & Live Touch vs. Desktop Onscreen Instructions
+  for (const [cid, entry] of Object.entries(voiceManifest.clips)) {
+    assert(!/\btrebble/i.test(entry.text || ''), `Manifest subtitle for ${cid} must keep clean "treble" spelling (not phonetic "trebble")`);
+  }
+  assert(idxHtml.includes('body.input-touch .kb-hint') && idxHtml.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
+  assert(idxHtml.includes('function setInputMode(') && idxHtml.includes('function adaptCopyForInput(') && idxHtml.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
+  assert(idxHtml.includes('?v=16'), 'Audio cache-buster must be bumped to ?v=16 for Phase 18 voice updates');
+  console.log(`PASS: Phase 18 Touch vs. Desktop adaptive instructions, ?v=16 voice cache-buster & clean manifest subtitles verified`);
   console.log(`PASS: Phase 16 Kev Watch->Try It! (${demoIds.length} interactive 3D demos, D20/D16/D18 below-60 routing) & Phase 14 6-Step Trev Tutorial verified`);
   console.log(`PASS: East London Pub Family voice pack (${clipIds.length} MP3 clips: Trev, ${bevClips.length} Bev + ${kevClips.length} Kev clips, ${usedClipIds.length} wired refs)`);
   console.log('PASS: Curriculum, auditor, 3-beat physics, subtraction method, maths-flow, FDI outer-ring & Phase 6 mechanics assertions (all green)');
