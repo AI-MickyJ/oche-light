@@ -1,8 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import { getDartSetSpec } from '../game/config.mjs?v=28';
-import { getFlightPatternTexture } from './textures.mjs?v=28';
-import { mergeStaticGeometries, makeTransformMatrix } from './geometry.mjs?v=28';
-import { audio } from '../audio/mix.mjs?v=28';
+import { getDartSetSpec } from '../game/config.mjs?v=29';
+import { getFlightPatternTexture } from './textures.mjs?v=29';
+import { mergeStaticGeometries, makeTransformMatrix } from './geometry.mjs?v=29';
+import { audio } from '../audio/mix.mjs?v=29';
 
 // Shared static dart sub-geometries (built once, never re-allocated per throw!)
 // Collapses each 3D dart from 15 draw calls -> JUST 3 draw calls (metal body, stem, 4 merged flight vanes)!

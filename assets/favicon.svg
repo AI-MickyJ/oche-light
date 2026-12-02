@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#281810"/>
+      <stop offset="100%" stop-color="#110c09"/>
+    </radialGradient>
+    <linearGradient id="brass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f6d88b"/>
+      <stop offset="50%" stop-color="#c99642"/>
+      <stop offset="100%" stop-color="#875d1f"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <circle cx="32" cy="32" r="26" fill="#15171a" stroke="url(#brass)" stroke-width="2.5"/>
+  <!-- Outer double ring alternating crimson / emerald -->
+  <circle cx="32" cy="32" r="21.5" fill="#efe3c6" stroke="#a4221d" stroke-width="3.2"/>
+  <circle cx="32" cy="32" r="21.5" fill="none" stroke="#186b3a" stroke-width="3.2" stroke-dasharray="6.75 6.75"/>
+  <!-- Dark alternating pie wedges -->
+  <g fill="#191614">
+    <path d="M32 32 L28.8 12.4 A20 20 0 0 1 35.2 12.4 Z"/>
+    <path d="M32 32 L46.2 18.2 A20 20 0 0 1 49.4 23.8 Z"/>
+    <path d="M32 32 L51.6 35.2 A20 20 0 0 1 49.4 41.4 Z"/>
+    <path d="M32 32 L41.4 49.4 A20 20 0 0 1 35.2 51.6 Z"/>
+    <path d="M32 32 L22.6 49.4 A20 20 0 0 1 17.8 45.6 Z"/>
+    <path d="M32 32 L12.4 35.2 A20 20 0 0 1 12.4 28.8 Z"/>
+    <path d="M32 32 L17.8 18.2 A20 20 0 0 1 22.6 14.6 Z"/>
+  </g>
+  <!-- Treble ring -->
+  <circle cx="32" cy="32" r="12.5" fill="none" stroke="#a4221d" stroke-width="2.8"/>
+  <circle cx="32" cy="32" r="12.5" fill="none" stroke="#186b3a" stroke-width="2.8" stroke-dasharray="3.93 3.93"/>
+  <!-- Spider wire highlight -->
+  <circle cx="32" cy="32" r="20" fill="none" stroke="#d8cbb0" stroke-width="0.6" opacity="0.7"/>
+  <circle cx="32" cy="32" r="11.2" fill="none" stroke="#d8cbb0" stroke-width="0.6" opacity="0.7"/>
+  <!-- Outer bull & Bullseye -->
+  <circle cx="32" cy="32" r="5.2" fill="#186b3a" stroke="#e0b562" stroke-width="0.8"/>
+  <circle cx="32" cy="32" r="2.5" fill="#ba2b24" stroke="#f6d88b" stroke-width="0.6"/>
+</svg>

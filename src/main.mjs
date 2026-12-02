@@ -25,27 +25,27 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=28';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=28';
+} from './engine.mjs?v=29';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=29';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=28';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=28';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=28';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=28';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=28';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=28';
+} from './game/config.mjs?v=29';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=29';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=29';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=29';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=29';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=29';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=28';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=28';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=28';
-import { createDartRig } from './render/dart-rig.mjs?v=28';
+} from './render/textures.mjs?v=29';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=29';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=29';
+import { createDartRig } from './render/dart-rig.mjs?v=29';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -1431,6 +1431,7 @@ const lightingRig = createPubLightingRig({
   renderer,
   scene,
   postMat,
+  brickWall,
   lampShade,
   lampBulb,
   lampConeMat,
@@ -11469,6 +11470,16 @@ function renderDrawer() {
       mastery.save();
       syncVenueMood();
       renderDrawer();
+      const activeM = VENUE_MOODS[lightingRig.getActiveMoodId()] || VENUE_MOODS.boozer;
+      setFeedback(`✨ ${activeM.name} — ${activeM.subtitle}`, 'cue');
+      if (elDrawerBg && elDrawerBg.classList.contains('open')) {
+        if (state._venuePeekTimer) clearTimeout(state._venuePeekTimer);
+        elDrawerBg.classList.add('venue-peek');
+        state._venuePeekTimer = setTimeout(() => {
+          if (elDrawerBg) elDrawerBg.classList.remove('venue-peek');
+          state._venuePeekTimer = null;
+        }, 1750);
+      }
     }));
     elDrawerBody.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => {
       setDifficulty(b.dataset.diff, true); renderDrawer();
@@ -11983,7 +11994,7 @@ function animate(now) {
   state.zoneFlash = Math.max(0, (state.zoneFlash || 0) - dt * 0.85);
   const zSurge = state.zoneFlash || 0;
   const flicker = 1 + Math.sin(clockSec * 1.3) * 0.003;
-  lightingRig.updateDynamic({ flowBoost, curTension, zSurge, flicker });
+  lightingRig.updateDynamic({ flowBoost, curTension, zSurge, flicker, clockSec });
   postMat.uniforms.uFlowBoost.value = Math.min(1.45, flowBoost + zSurge * 0.55);
   postMat.uniforms.uTension.value = curTension;
   postMat.uniforms.uRattled.value = curRattled;
