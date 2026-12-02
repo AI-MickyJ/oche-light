@@ -25,24 +25,24 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=24';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=24';
+} from './engine.mjs?v=25';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=25';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=24';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=24';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=24';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=24';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=24';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=24';
+} from './game/config.mjs?v=25';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=25';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=25';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=25';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=25';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=25';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeBrickTexture, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=24';
-import { createDartRig } from './render/dart-rig.mjs?v=24';
+} from './render/textures.mjs?v=25';
+import { createDartRig } from './render/dart-rig.mjs?v=25';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2012,6 +2012,7 @@ const elPromptTask  = document.getElementById('prompt-task');
 const elDartIcons   = document.getElementById('dart-icons');
 const elBridgeTag   = document.getElementById('bridge-tag');
 const elRivalTag    = document.getElementById('rival-tag');
+const elComboExitBtn = document.getElementById('combo-exit-btn');
 const elIntroSkipBtn = document.getElementById('intro-skip-btn');
 const elTimerFill   = document.getElementById('timer-fill');
 const elTimerSec    = document.getElementById('timer-sec');
@@ -2114,6 +2115,20 @@ const elChalkAssistBtn = document.getElementById('chalk-assist-btn');
 const elChalkAssistOut = document.getElementById('chalk-assist-readout');
 const elSoundPill   = document.getElementById('sound-pill');
 const elDrawerBg    = document.getElementById('drawer-backdrop');
+const elDrawerPaceBtn = document.getElementById('drawer-pace-btn');
+const elDrawerVoiceBtn = document.getElementById('drawer-voice-btn');
+
+function syncSoundPillUI() {
+  if (!elSoundPill) return;
+  const on = Boolean(audio && audio.ctx && audio.enabled);
+  elSoundPill.textContent = on ? '🔊' : '🔇';
+  elSoundPill.classList.toggle('on', on);
+  const verb = (typeof state !== 'undefined' && state.isTouch) ? 'Tap' : 'Click';
+  elSoundPill.title = on
+    ? 'Pub sound ON — click to mute (granular audio & voice options in Menu → Settings)'
+    : `${verb} to turn pub sound ON (granular audio & voice options in Menu → Settings)`;
+  elSoundPill.setAttribute('aria-label', on ? 'Mute pub sound' : 'Enable pub sound');
+}
 
 bindMasteryHooks({
   onReset: () => {
@@ -2126,6 +2141,7 @@ bindMasteryHooks({
 bindCastDeps({
   getState: () => state,
   getElSoundPill: () => elSoundPill,
+  syncSoundPillUI: () => syncSoundPillUI(),
   getElDrawerBg: () => elDrawerBg,
   renderDrawer: () => renderDrawer(),
   setFeedback: (...a) => setFeedback(...a),
@@ -3094,7 +3110,7 @@ function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = fals
   elTheater.classList.add('open');
 
   // Speak lesson in host's authentic London voice — when Kev hosts (L3–L6), Proud Dad Trev introduces Kev FIRST ("taught 'im everything he knows!") then hands straight over to Kev!
-  if (!audio.ctx) { try { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); } catch (_) {} }
+  if (!audio.ctx) { try { audio.unlock(); syncSoundPillUI(); } catch (_) {} }
   const theaterSeq = ++state.theaterVoiceSeq;
   const speakMainHost = () => {
     if (!state.theaterOpen || state.theaterVoiceSeq !== theaterSeq) return;
@@ -3668,7 +3684,7 @@ function startKevBoardDemo(demoId, { onDone = null, startInPractice = false } = 
   renderKevDemoControls(demoId, 0);
 
   if (!audio.ctx) {
-    try { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); } catch (_) {}
+    try { audio.unlock(); syncSoundPillUI(); } catch (_) {}
   }
 
   if (startInPractice && demo.practice) {
@@ -3850,7 +3866,7 @@ function startTrevTutorial(startIdx = 0) {
     elGhostPill.classList.add('active-player');
   }
   if (!audio.ctx) {
-    try { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); } catch (_) {}
+    try { audio.unlock(); syncSoundPillUI(); } catch (_) {}
   }
   renderTutorialStep(state.tutorialIdx);
 }
@@ -4503,11 +4519,26 @@ function draw501Slate({ pendingLeft = null, pendingRight = null, footer = '', fo
   syncX01LeftSlate('501');
 }
 
-function setFeedback(text, cls = 'cue') {
-  elFeedback.dataset.rawText = String(text || '');
+let feedbackFadeTimer = null;
+function setFeedback(text, cls = 'cue', { sticky = false } = {}) {
+  if (!elFeedback) return;
+  const raw = String(text || '');
+  elFeedback.dataset.rawText = raw;
   elFeedback.dataset.rawCls = cls;
-  elFeedback.innerHTML = formatRichPubText(adaptCopyForInput(elFeedback.dataset.rawText), { playChime: !state.ghostMode });
-  elFeedback.className = 'plate feedback-strip ' + cls;
+  if (feedbackFadeTimer) { clearTimeout(feedbackFadeTimer); feedbackFadeTimer = null; }
+  if (!raw.trim()) {
+    elFeedback.className = 'plate feedback-strip ' + cls;
+    return;
+  }
+  elFeedback.innerHTML = formatRichPubText(adaptCopyForInput(raw), { playChime: !state.ghostMode });
+  elFeedback.className = 'plate feedback-strip ' + cls + ' show';
+  if (!sticky && !state.tutorialActive && !state.kevDemoActive) {
+    const holdMs = cls === 'warn' ? 4400 : cls === 'cue' ? 3800 : 3000;
+    feedbackFadeTimer = setTimeout(() => {
+      elFeedback.classList.remove('show');
+      feedbackFadeTimer = null;
+    }, holdMs);
+  }
 }
 
 let promptTaskObserver = null;
@@ -4546,9 +4577,7 @@ function setInputMode(mode, { force = false } = {}) {
   state.isTouch = nextTouch;
   document.body.classList.toggle('input-touch', nextTouch);
   document.body.classList.toggle('input-desktop', !nextTouch);
-  if (elSoundPill && !audio.ctx) {
-    elSoundPill.textContent = nextTouch ? 'Tap for Sound' : 'Click for Sound';
-  }
+  syncSoundPillUI();
   syncPromptTaskCopy();
   if (elFeedback && elFeedback.dataset.rawText) {
     elFeedback.innerHTML = formatRichPubText(adaptCopyForInput(elFeedback.dataset.rawText), { playChime: false });
@@ -4935,16 +4964,15 @@ function updateHudStats() {
     elMultPill.className = 'mult-pill';
   }
   const avg = mastery.avgMs();
-  elAvgMs.textContent = avg ? (avg / 1000).toFixed(2) + 's' : '—';
+  if (elAvgMs) elAvgMs.textContent = avg ? (avg / 1000).toFixed(2) + 's' : '—';
   const rk = mastery.getRank();
-  elRankPill.textContent = rk.cur.title;
+  if (elRankPill) elRankPill.textContent = rk.cur.title;
   const prof = currentProfile();
-  if (state.difficulty === 'adaptive') {
-    const am = effectiveTimerMult(state.stage);
-    elPaceBtn.textContent = `Pace: Auto ${am.toFixed(1)}×`;
-  } else {
-    elPaceBtn.textContent = `Pace: ${prof.short}`;
-  }
+  const paceLabel = state.difficulty === 'adaptive'
+    ? `Pace: Auto ${effectiveTimerMult(state.stage).toFixed(1)}×`
+    : `Pace: ${prof.short}`;
+  if (elPaceBtn) elPaceBtn.textContent = paceLabel;
+  if (elDrawerPaceBtn) elDrawerPaceBtn.textContent = `⏱ ${paceLabel}`;
   const st = STAGES.find(s => s.id === state.stage);
   const stars = mastery.getStars(state.stage);
   const starTxt = stars > 0 ? ` ${formatStars(stars)}` : '';
@@ -4962,8 +4990,12 @@ function updateHudStats() {
         : state.stage === 'LEVEL_9'
           ? `Match Night · ${gm.label}${starTxt}`
           : st ? `${st.short}${starTxt}` : state.stage;
-  elGhostPill.textContent = state.spectator.active ? 'Bot vs Bot' : state.ghostMode ? 'Ghost Demo' : state.inIntroDemo ? 'Chalk-Talk' : state.weakSpotMode ? 'Warm-Up' : (state.inTrial ? 'Pub Trial' : 'Your Throw');
-  elGhostPill.classList.toggle('active-player', !state.ghostMode);
+  if (elGhostPill) {
+    const showGhostTag = Boolean(state.spectator.active || state.ghostMode || state.tutorialActive);
+    elGhostPill.classList.toggle('visible', showGhostTag);
+    elGhostPill.textContent = state.spectator.active ? 'Bot vs Bot' : state.tutorialActive ? 'Tutorial' : 'Demo · Play';
+    elGhostPill.classList.toggle('active-player', !state.ghostMode);
+  }
   const dartPips = elDartIcons.querySelectorAll('.dart-pip');
   dartPips.forEach((p, idx) => p.classList.toggle('spent', idx >= state.dartsLeft));
   if (typeof renderHandDarts === 'function') renderHandDarts();
@@ -4974,10 +5006,22 @@ function updateHudStats() {
     elMFinishPill.classList.toggle('on', !!state.matchFinishThrow);
     elMFinishPill.textContent = state.matchFinishThrow ? '🎯 Throw Finish: ON' : '🎯 Throw Finish: Off';
   }
+  if (elComboExitBtn) {
+    const showComboExit = state.stage === 'LEVEL_3' && state.sectorComboTarget !== 'off' && !state.inTrial && !state.ghostMode && !state.spectator.active;
+    elComboExitBtn.classList.toggle('visible', showComboExit);
+    if (showComboExit) {
+      const cName = state.sectorComboTarget === 'switch' ? '20→18' : state.sectorComboTarget === 'random' ? 'Rnd' : `T${state.sectorComboTarget}`;
+      elComboExitBtn.textContent = `Exit ${cName} Drill ×`;
+    }
+  }
 
-  // Render Practice Pips / Pub Trial / 501 Scoreboard Bar
+  // Render Practice Pips / Pub Trial / 501 Scoreboard Bar (responsive deduplication: hidden on desktop during normal practice because Right Slate shows 8 pips diegetically!)
+  if (elPipRow) {
+    elPipRow.classList.remove('trial-ready', 'force-show');
+  }
   if (state.spectator.active) {
     elPipRow.style.display = 'flex';
+    elPipRow.classList.add('force-show');
     elTrialBtn.style.display = 'none';
     const bA = BOT_PROFILES[state.spectator.botA];
     const bB = BOT_PROFILES[state.spectator.botB];
@@ -4985,12 +5029,14 @@ function updateHudStats() {
     elPipLabel.textContent = `${bA.short} ${state.spectator.scores[0]} vs ${bB.short} ${state.spectator.scores[1]}`;
   } else if (state.stage === 'CALIBRATION') {
     elPipRow.style.display = 'flex';
+    elPipRow.classList.add('force-show');
     elTrialBtn.style.display = 'none';
     const done = Math.min(12, state.calibIndex);
     elPipDots.innerHTML = Array.from({ length: 12 }, (_, i) => `<span class="pip-dot ${i < done ? 'filled' : ''}"></span>`).join('');
     elPipLabel.textContent = `CHECK ${done}/12`;
   } else if (state.stage === 'LEVEL_9') {
     elPipRow.style.display = 'flex';
+    elPipRow.classList.add('force-show');
     elTrialBtn.style.display = 'none';
     const m = state.match501;
     const rv = currentRival();
@@ -5001,6 +5047,7 @@ function updateHudStats() {
     elPipLabel.textContent = `${bo3Tag}YOU ${m.playerScore} · ${rv.short} ${m.rivalScore} · IQ ${m.auditTotal ? iqGrade : '—'}`;
   } else if (state.inTrial) {
     elPipRow.style.display = 'flex';
+    elPipRow.classList.add('force-show');
     elTrialBtn.style.display = 'none';
     elPipDots.innerHTML = Array.from({ length: state.trialTotal }, (_, i) =>
       `<span class="pip-dot ${i < state.trialStep ? 'trial' : ''}"></span>`
@@ -5013,6 +5060,7 @@ function updateHudStats() {
       `<span class="pip-dot ${i < pips ? 'filled' : ''}"></span>`
     ).join('');
     const ready = pips >= PRACTICE_PIPS_NEEDED;
+    elPipRow.classList.toggle('trial-ready', ready);
     elPipLabel.textContent = ready ? (stars > 0 ? `Trial Ready` : `8/8 Ready!`) : `${pips}/${PRACTICE_PIPS_NEEDED} Pips`;
     elTrialBtn.style.display = ready ? 'inline-block' : 'none';
     elTrialBtn.textContent = stars > 0 ? `Retry Trial →` : `Take Trial →`;
@@ -5187,7 +5235,7 @@ function triggerChalkAssist() {
   const spec = getChalkAssistSpec();
   if (!ch || !spec) return;
   claimPlayerControl();
-  if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+  if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
   ch.usedMethodAssist = true;
 
   if (spec.mode === 'snap') {
@@ -5479,6 +5527,7 @@ function renderNumpadDisplay() {
 }
 
 function updateTierBadge(tier) {
+  if (!elTierBadge) return;
   elTierBadge.className = 'tier-badge t' + tier;
   elTierBadge.textContent = state.inTrial ? 'Pub Trial' : tier === 1 ? 'Guided' : tier === 2 ? 'Hint on Pause' : 'Match Speed';
 }
@@ -8613,8 +8662,7 @@ function handleBoardClick(bed, rawXY) {
   if (!bed || state.busy || !state.challenge) return;
   if (!state.ghostMode && !audio.ctx) {
     audio.unlock();
-    elSoundPill.textContent = 'Sound: On';
-    elSoundPill.classList.add('on');
+    syncSoundPillUI();
   }
   const ch = state.challenge;
   if (ch.kind === 'double_val' || ch.kind === 'treble_val' || ch.kind === 'marking' || ch.kind === 'miss_rule' || ch.missPrompt) {
@@ -10136,7 +10184,7 @@ canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const kd = state.kevDemo;
     if (!kd || !kd.inPractice || kd.practiceDone || kd.demo?.practice?.mode !== 'click_beds') return;
-    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
     if (e.pointerType === 'touch') {
       state.isTouch = true;
       touchAim.active = true;
@@ -10155,7 +10203,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   if (state.tutorialActive) {
     e.preventDefault();
-    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
     if (aimGauge.active) { releaseAimGauge(); return; }
     if (e.pointerType === 'touch') {
       state.isTouch = true;
@@ -10174,7 +10222,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   if (state.spectator.active) {
     e.preventDefault();
-    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
     selectStage('LEVEL_9', true, false);
     setFeedback(`You took over the oche! Throw 3 darts against ${currentRival().name}!`, 'ok');
     return;
@@ -10187,7 +10235,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') {
     state.isTouch = true;
     e.preventDefault();
-    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
     const wasGhost = state.ghostMode;
     if (wasGhost && TREV_THEATER_LESSONS[state.stage] && !(mastery.data.seenLessons && mastery.data.seenLessons[state.stage])) {
       selectStage(state.stage, true);
@@ -10361,7 +10409,7 @@ document.querySelectorAll('.np-key').forEach(btn => {
   btn.addEventListener('click', () => {
     btn.blur();
     claimPlayerControl();
-    if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+    if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
     const k = btn.dataset.k;
     if (k === 'BACK') backspaceNumpad();
     else if (k === 'ENTER') submitNumericAnswer(state.numInput);
@@ -10369,20 +10417,34 @@ document.querySelectorAll('.np-key').forEach(btn => {
   });
 });
 
-document.getElementById('pace-btn').addEventListener('click', () => {
+const elBtnPace = document.getElementById('pace-btn');
+if (elBtnPace) elBtnPace.addEventListener('click', () => {
   claimPlayerControl();
   const next = DIFFICULTY_ORDER[(DIFFICULTY_ORDER.indexOf(state.difficulty) + 1) % DIFFICULTY_ORDER.length];
   setDifficulty(next, true);
 });
-document.getElementById('rules-btn').addEventListener('click', () => {
+const openRulesAction = () => {
   if (state.tutorialActive) {
-    setFeedback('Rules [R] opens formulas & worked tips during play — finish or Exit [Esc] the tutorial first!', 'cue');
+    setFeedback('Stage Rules [R] opens formulas & worked tips during play — finish or Exit [Esc] the tutorial first!', 'cue');
     return;
   }
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: true });
+  closeDrawer();
   claimPlayerControl(); openStageBriefing(state.stage);
-});
+};
+const elBtnRules = document.getElementById('rules-btn');
+if (elBtnRules) elBtnRules.addEventListener('click', openRulesAction);
+const elBtnDrawerRules = document.getElementById('drawer-rules-btn');
+if (elBtnDrawerRules) elBtnDrawerRules.addEventListener('click', openRulesAction);
 if (elIntroSkipBtn) elIntroSkipBtn.addEventListener('click', () => { elIntroSkipBtn.blur(); claimPlayerControl(); skipLevelIntro(); });
+if (elComboExitBtn) elComboExitBtn.addEventListener('click', () => {
+  elComboExitBtn.blur();
+  claimPlayerControl();
+  state.sectorComboTarget = 'off';
+  updateHudStats();
+  setFeedback('Returned to standard Level 3 Croupier progression!', 'cue');
+  loadChallenge(nextChallengeForStage('LEVEL_3'));
+});
 if (elBriefDemoBtn) elBriefDemoBtn.addEventListener('click', () => {
   const sid = elBriefDemoBtn.dataset.stageId || state.stage;
   closeStageBriefing();
@@ -10399,7 +10461,7 @@ document.getElementById('hint-btn').addEventListener('click', () => {
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: true });
   claimPlayerControl(); applyChallengeHint(false);
 });
-document.getElementById('skip-btn').addEventListener('click', () => {
+const nextShotAction = () => {
   if (state.tutorialActive) {
     renderTutorialStep(state.tutorialIdx + 1);
     return;
@@ -10409,13 +10471,32 @@ document.getElementById('skip-btn').addEventListener('click', () => {
     loadChallenge(nextChallengeForStage(state.stage));
     return;
   }
+  closeDrawer();
   claimPlayerControl();
   if (state.inTrial) { setFeedback("No skipping in a Pub Trial — finish the shot, sunshine!", 'warn'); return; }
   loadChallenge(nextChallengeForStage(state.stage));
+};
+const elBtnSkip = document.getElementById('skip-btn');
+if (elBtnSkip) elBtnSkip.addEventListener('click', nextShotAction);
+const elBtnDrawerNext = document.getElementById('drawer-next-btn');
+if (elBtnDrawerNext) elBtnDrawerNext.addEventListener('click', nextShotAction);
+if (elDrawerPaceBtn) elDrawerPaceBtn.addEventListener('click', () => {
+  claimPlayerControl();
+  const next = DIFFICULTY_ORDER[(DIFFICULTY_ORDER.indexOf(state.difficulty) + 1) % DIFFICULTY_ORDER.length];
+  setDifficulty(next, true);
+  if (elDrawerBg.classList.contains('open')) renderDrawer();
 });
+if (elDrawerVoiceBtn) elDrawerVoiceBtn.addEventListener('click', () => {
+  trev.toggleVoice(true);
+  if (elDrawerBg.classList.contains('open')) renderDrawer();
+});
+const elBtnMenu = document.getElementById('menu-btn');
+if (elBtnMenu) elBtnMenu.addEventListener('click', () => openDrawer('stages'));
 document.getElementById('open-stages-btn').addEventListener('click', () => openDrawer('stages'));
-document.getElementById('ledger-btn').addEventListener('click', () => openDrawer('ledger'));
-document.getElementById('help-btn').addEventListener('click', () => openDrawer('howto'));
+const elBtnLedger = document.getElementById('ledger-btn');
+if (elBtnLedger) elBtnLedger.addEventListener('click', () => openDrawer('ledger'));
+const elBtnHelp = document.getElementById('help-btn');
+if (elBtnHelp) elBtnHelp.addEventListener('click', () => openDrawer('howto'));
 document.getElementById('welcome-close').addEventListener('click', dismissWelcome);
 document.getElementById('levelup-close').addEventListener('click', () => {
   elLevelUp.classList.remove('show');
@@ -10479,13 +10560,13 @@ if (elTutSkip) elTutSkip.addEventListener('click', (e) => {
 if (elTheaterReplay) elTheaterReplay.addEventListener('click', () => {
   const ctx = state.theaterCtx;
   if (!ctx || !ctx.lesson) return;
-  if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+  if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
   trev.speakNow(ctx.lesson.quote, ctx.lesson.clipId);
 });
 if (elTheaterBanterBtn) elTheaterBanterBtn.addEventListener('click', () => {
   const ctx = state.theaterCtx;
   if (!ctx || !ctx.lesson || !ctx.lesson.banter) return;
-  if (!audio.ctx) { audio.unlock(); elSoundPill.textContent = 'Sound: On'; elSoundPill.classList.add('on'); }
+  if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
   const b = ctx.lesson.banter;
   if (GOLDEN_44_RE.test(b.text)) { GOLDEN_44_RE.lastIndex = 0; audio.playGolden44Chime(); }
   if (b.reply && b.reply.clipId) {
@@ -10548,8 +10629,8 @@ elDrawerBg.addEventListener('click', (e) => { if (e.target === elDrawerBg) close
 
 elSoundPill.addEventListener('click', () => {
   const on = audio.toggle();
-  elSoundPill.textContent = on ? 'Sound: On' : 'Sound: Off';
-  elSoundPill.classList.toggle('on', on);
+  syncSoundPillUI();
+  if (elDrawerBg.classList.contains('open')) renderDrawer();
   if (on) {
     audio.playBell('ok');
     if (trev.voiceMode === 'cockney') {
@@ -10985,6 +11066,22 @@ function renderDrawer() {
           <span>Focused Counting Drills</span>
           <span class="ch-sub">Target specific board skills anytime</span>
         </div>
+        <div id="sector-combo-bar" class="combo-drill-picker" title="Level 3 Target-Sector Combos: pick 20–15, Random or 20→18 Switch with Machine or Your Throw">
+          <div class="cdp-head">
+            <span>🎯 Level 3 Combo Drill Picker</span>
+            <div id="sc-throw-row" class="seg-group">
+              <button class="seg-btn ${state.sectorComboThrowMode === 'machine' ? 'active' : ''}" data-scm="machine" type="button">🤖 Machine</button>
+              <button class="seg-btn ${state.sectorComboThrowMode === 'throw' ? 'active' : ''}" data-scm="throw" type="button">🎯 You Throw</button>
+            </div>
+          </div>
+          <div class="cdp-pills">
+            ${[
+              { v: 'off', lbl: 'Mix' }, { v: 'random', lbl: 'Rnd' }, { v: 'switch', lbl: '20→18' },
+              { v: '20', lbl: '20' }, { v: '19', lbl: '19' }, { v: '18', lbl: '18' },
+              { v: '17', lbl: '17' }, { v: '16', lbl: '16' }, { v: '15', lbl: '15' },
+            ].map(o => `<button class="sc-pill ${String(state.sectorComboTarget) === o.v ? 'active' : ''}" data-sct="${o.v}" type="button">${o.lbl}</button>`).join('')}
+          </div>
+        </div>
         <button class="arcade-card ${state.stage === 'LEVEL_3' && state.sectorComboTarget === 'switch' ? 'active' : ''}" data-arcade="switchcombo">
           <div class="sc-top">
             <div class="sc-title">🔀 Cover-Shot Switch Combos (20 → 19 → 18 / 17)</div>
@@ -11214,9 +11311,29 @@ function renderDrawer() {
             <button class="seg-btn ${!state.rivalPressure ? 'active' : ''}" data-rival="0">Practice</button>
           </div>
         </div>
+        <div class="setting-row">
+          <div>
+            <div><span>Pub Sound (SFX &amp; Boozer Ambience)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Dart thuds, chalk scratch, jukebox &amp; crowd reactions</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${audio && audio.ctx && audio.enabled ? 'active' : ''}" data-pubsound="1">On ✓</button>
+            <button class="seg-btn ${!(audio && audio.ctx && audio.enabled) ? 'active' : ''}" data-pubsound="0">Off</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div><span>Spoken Commentary (Trev, Bev &amp; Kev)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Toggle cast voices independently of dartboard SFX</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${trev.voiceOn ? 'active' : ''}" data-pubvoice="1">On ✓</button>
+            <button class="seg-btn ${!trev.voiceOn ? 'active' : ''}" data-pubvoice="0">Off</button>
+          </div>
+        </div>
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
-            <div><span>Pub Voices</span></div>
+            <div><span>Pub Voice Style</span></div>
             <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
               trev.voiceMode === 'cockney' ? 'Full East London cast (Trev, Bev & Kev)' : 'Lightweight system voice'
             }</div>
@@ -11277,6 +11394,43 @@ function renderDrawer() {
       state.matchFinishThrow = b.dataset.mfinish === '1';
       mastery.data.matchFinishThrow = state.matchFinishThrow;
       mastery.save();
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-sct]').forEach(btn => btn.addEventListener('click', () => {
+      const v = btn.dataset.sct;
+      state.sectorComboTarget = (v === 'off' || v === 'random' || v === 'switch') ? v : parseInt(v, 10);
+      closeDrawer();
+      selectStage('LEVEL_3', true, false, { keepArcade: true });
+      state.inIntroDemo = false;
+      state.introDemo = null;
+      if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
+      updateHudStats();
+      loadChallenge(nextChallengeForStage('LEVEL_3'));
+    }));
+    elDrawerBody.querySelectorAll('[data-scm]').forEach(btn => btn.addEventListener('click', () => {
+      state.sectorComboThrowMode = btn.dataset.scm === 'throw' ? 'throw' : 'machine';
+      if (state.stage === 'LEVEL_3' && state.sectorComboTarget !== 'off') {
+        loadChallenge(nextChallengeForStage('LEVEL_3'));
+      }
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-pubsound]').forEach(btn => btn.addEventListener('click', () => {
+      const wantOn = btn.dataset.pubsound === '1';
+      const isOn = Boolean(audio && audio.ctx && audio.enabled);
+      if (wantOn !== isOn) {
+        audio.toggle();
+        syncSoundPillUI();
+        if (!wantOn) {
+          trevClips.cancelPending();
+          kokoro.cancelPending();
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+      }
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-pubvoice]').forEach(btn => btn.addEventListener('click', () => {
+      const wantOn = btn.dataset.pubvoice === '1';
+      if (wantOn !== Boolean(trev.voiceOn)) trev.toggleVoice(false);
       renderDrawer();
     }));
     elDrawerBody.querySelectorAll('[data-arcade]').forEach(card => card.addEventListener('click', () => {

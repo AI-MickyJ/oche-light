@@ -73,6 +73,7 @@
     filter: drop-shadow(0 1px 2px rgba(0,0,0,0.75));
   }
   .ghost-pill {
+    display: none;
     font-family: var(--font-mono);
     font-size: 9.5px; letter-spacing: 0.7px; text-transform: uppercase;
     padding: 2px 7px; border-radius: 99px; cursor: pointer;
@@ -80,6 +81,7 @@
     color: #c7e0f4; background: rgba(24, 42, 56, 0.72);
     transition: all 0.22s ease;
   }
+  .ghost-pill.visible { display: inline-flex; align-items: center; }
   .ghost-pill:hover { filter: brightness(1.18); }
   .ghost-pill.active-player {
     border-color: rgba(242, 210, 139, 0.72);
@@ -322,6 +324,23 @@
   }
   .hud-btn:hover { border-color: var(--brass-bright); color: var(--brass-foil); background: linear-gradient(180deg, rgba(72, 47, 26, 0.96), rgba(34, 22, 12, 0.98)); }
   .hud-btn.active { border-color: var(--brass-bright); background: linear-gradient(180deg, rgba(138, 96, 34, 0.62), rgba(74, 50, 16, 0.78)); color: var(--brass-foil); }
+  .hud-btn.menu-btn {
+    border-color: rgba(242, 210, 139, 0.72);
+    background: linear-gradient(180deg, rgba(34, 62, 44, 0.92), rgba(18, 36, 25, 0.96));
+    color: var(--brass-foil);
+    padding: 7px 14px;
+    font-weight: 700;
+  }
+  .hud-btn.menu-btn:hover { border-color: var(--brass-foil); background: linear-gradient(180deg, rgba(48, 86, 61, 0.95), rgba(24, 48, 34, 0.98)); }
+  /* Responsive Deduplication (Sweller Redundancy Principle): on desktop (>=960px), the Right Welsh Slate already displays 8 practice pips & the 3D hand shows darts in hand diegetically! */
+  @media (min-width: 960px) {
+    .pip-row { display: none !important; }
+    .pip-row.trial-ready, .pip-row.force-show { display: flex !important; }
+    .pip-row.trial-ready .pip-dots, .pip-row.trial-ready #pip-label { display: none; }
+    .pip-row.trial-ready .trial-cta { width: 100%; text-align: center; padding: 4px 10px; font-size: 10.5px; }
+    .hand-darts-lbl { display: none; }
+    .prompt-meta .dart-icons { display: none; }
+  }
   .mfinish-pill {
     display: none; pointer-events: auto; white-space: nowrap; flex-shrink: 0;
     padding: 2px 7px; border-radius: 99px; cursor: pointer;
@@ -936,13 +955,23 @@
   }
   .sound-pill:hover { color: var(--brass-foil); border-color: var(--brass-bright); }
   .sound-pill.on { color: var(--brass-bright); border-color: rgba(242,210,139,0.72); }
+  .sound-pill.icon-only {
+    width: 34px; height: 34px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 15px; line-height: 1; border-radius: 50%;
+  }
 
   .feedback-strip {
-    flex: 1; max-width: 650px; margin: 0 auto;
-    padding: 8px 18px; text-align: center;
-    font-size: 14px; line-height: 1.35; color: var(--chalk);
-    min-height: 38px; display: flex; align-items: center; justify-content: center;
-    gap: 10px; transition: border-color 0.25s, background 0.25s;
+    flex: 1; max-width: 620px; margin: 0 auto;
+    padding: 7px 18px; text-align: center;
+    font-size: 13.5px; line-height: 1.32; color: var(--chalk);
+    min-height: 36px; display: flex; align-items: center; justify-content: center;
+    gap: 10px;
+    opacity: 0; transform: translateY(7px); pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease, border-color 0.25s, background 0.25s;
+  }
+  .feedback-strip.show {
+    opacity: 1; transform: translateY(0); pointer-events: auto;
   }
   .feedback-strip.ok { border-color: rgba(74, 168, 108, 0.8); background: linear-gradient(180deg, rgba(19, 46, 30, 0.93), rgba(13, 29, 20, 0.96)); color: #d6f4df; }
   .feedback-strip.warn { border-color: rgba(198, 72, 62, 0.84); background: linear-gradient(180deg, rgba(58, 20, 17, 0.94), rgba(34, 12, 10, 0.96)); color: #fad3cf; }
@@ -1250,6 +1279,35 @@
     padding: 14px 18px; border-bottom: 1px solid rgba(207, 162, 85, 0.3);
     background: linear-gradient(180deg, rgba(20, 40, 29, 0.55), rgba(18, 12, 8, 0.2));
     display: flex; align-items: center; justify-content: space-between;
+  }
+  .drawer-quick-actions {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    padding: 8px 16px; border-bottom: 1px solid rgba(207, 162, 85, 0.22);
+    background: rgba(14, 9, 6, 0.56);
+  }
+  .dqa-btn {
+    flex: 1 1 auto; min-width: 96px;
+    background: rgba(28, 19, 13, 0.85);
+    border: 1px solid rgba(207, 162, 85, 0.36);
+    color: var(--chalk); border-radius: 4px;
+    padding: 5px 8px; font-family: var(--font-mono);
+    font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .dqa-btn:hover { border-color: var(--brass-bright); color: var(--brass-foil); background: rgba(44, 30, 18, 0.92); }
+  .dqa-btn.on { border-color: rgba(126, 224, 160, 0.65); color: #d6f9e2; background: rgba(20, 56, 36, 0.72); }
+  .combo-drill-picker {
+    padding: 10px 12px; margin-bottom: 8px; border-radius: 6px;
+    border: 1px solid rgba(207, 162, 85, 0.32);
+    background: linear-gradient(180deg, rgba(24, 38, 28, 0.45), rgba(16, 11, 8, 0.62));
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .combo-drill-picker .cdp-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px; font-weight: 700; color: var(--brass-foil);
+  }
+  .combo-drill-picker .cdp-pills {
+    display: flex; flex-wrap: wrap; gap: 4px;
   }
   .drawer-tabs { display: flex; gap: 8px; }
   .dtab {
@@ -1802,19 +1860,20 @@
     body.tut-step-board .trev-stage { width: 58px; height: 64px; }
     .score-big { font-size: 25px; }
     .prompt-task { font-size: 12px; max-width: none; }
-    .right-stack { flex-direction: column; align-items: stretch; width: 100%; gap: 4px; }
-    .controls-row { gap: 4px; width: 100%; justify-content: space-between; }
+    .right-stack { flex-direction: row-reverse; align-items: center; justify-content: space-between; width: 100%; gap: 6px; }
+    .controls-row { gap: 5px; width: auto; flex-shrink: 0; }
     .kb-hint { display: none; }
-    .hud-btn { padding: 5px 7px; font-size: 9.5px; flex: 1; text-align: center; white-space: nowrap; }
-    .flow-plate { padding: 4px 8px; gap: 6px; font-size: 9.5px; justify-content: space-between; width: 100%; }
+    .hud-btn { padding: 5px 9px; font-size: 9.5px; flex: 0 0 auto; text-align: center; white-space: nowrap; }
+    .hud-btn.menu-btn { padding: 5px 10px; }
+    .flow-plate { padding: 4px 8px; gap: 6px; font-size: 9.5px; justify-content: space-between; width: auto; flex: 1; }
     .flow-bar-track { width: 46px; height: 6px; }
     .flow-pct { font-size: 10px; min-width: 24px; }
     .bev-bank-pill { font-size: 9.5px; padding: 1px 5px; }
     .flow-plate .hide-sm { display: none; }
     .hud-bottom { gap: 6px; }
-    .feedback-strip { font-size: 10.5px; padding: 4px 8px; min-height: 32px; max-height: 46px; line-height: 1.18; overflow: hidden; }
+    .feedback-strip { font-size: 10.5px; padding: 4px 8px; min-height: 30px; max-height: 44px; line-height: 1.18; overflow: hidden; }
     .audio-pills { gap: 4px; }
-    .sound-pill { padding: 5px 7px; font-size: 9px; white-space: nowrap; }
+    .sound-pill.icon-only { width: 30px; height: 30px; padding: 0; font-size: 13.5px; }
     .hover-bed { display: none; }
     .numpad-panel {
       left: 50%; right: auto; transform: translateX(-50%);
