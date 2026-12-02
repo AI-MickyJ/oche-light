@@ -1,15 +1,17 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
 
 /**
- * Stage 2 Venue Mood definitions & Procedural Pub PMREM Lighting Controller.
- * Zero extra CDN dependencies — uses Three.js r160 built-in PMREMGenerator
- * and consolidates 9 real-time lights into 4 purposeful lights + baked pub IBL.
+ * Stage 2.5 Venue Mood definitions & Procedural Pub PMREM Lighting Controller.
+ * Zero extra CDN dependencies — uses Three.js r160 built-in PMREMGenerator,
+ * 4 purposeful real-time lights, and 1 lightweight animated stage-atmosphere shader
+ * behind the cabinet so all 4 Venue Moods feel unmistakably distinct while keeping
+ * the dartboard & both Welsh chalk slates razor-crisp and <=55 draw calls.
  */
 export const VENUE_MOODS = {
   boozer: {
     id: 'boozer',
     name: 'East End Boozer',
-    subtitle: 'Friday Night · 2700K Tungsten',
+    subtitle: 'Friday Night · 2700K Candlelit Snug',
     bgHex: 0x110c09,
     fogDensity: 0.034,
     exposure: 1.18,
@@ -23,14 +25,17 @@ export const VENUE_MOODS = {
     rimColor: 0x7c9eb2,
     rimInt: 0.95,
     rimPos: [-5.8, 2.2, 3.6],
+    brickColor: 0xffffff,
+    brickEmissive: 0x0b0502,
     lampShadeColor: 0x18522e,
     lampBulbColor: 0xffe6ad,
     lampConeColor: 0xffd07a,
     lampConeBase: 0.125,
     dustColor: 0xf7dfaf,
     glassTint: 0xffd291,
-    glassOpacity: 0.88,
-    sunbeamOpacity: 0.0,
+    glassOpacity: 0.90,
+    backdropMode: 0, // 0 = off (classic cozy pub)
+    backdropIntensity: 0.0,
     shadowTint: [0.95, 0.92, 0.90],
     warmTint: [1.04, 1.01, 0.95],
     haloColor: [0.048, 0.030, 0.007],
@@ -46,112 +51,121 @@ export const VENUE_MOODS = {
   sunday: {
     id: 'sunday',
     name: 'Sunday Local',
-    subtitle: 'Golden Hour · Sunlit Leaded Glass',
-    bgHex: 0x1a130d,
-    fogDensity: 0.026,
-    exposure: 1.24,
-    hemiSky: 0xe6c79a,
-    hemiGround: 0x2f1e13,
-    hemiInt: 1.12,
-    spotColor: 0xffebc6,
+    subtitle: 'Golden Hour · Sunbeams & Honey Warmth',
+    bgHex: 0x25190e,
+    fogDensity: 0.022,
+    exposure: 1.28,
+    hemiSky: 0xffe0aa,
+    hemiGround: 0x452b16,
+    hemiInt: 1.32,
+    spotColor: 0xffefc8,
     spotInt: 35.0,
-    lowerColor: 0xffe6be,
-    lowerInt: 20.0,
-    rimColor: 0xffbe63,
-    rimInt: 1.45,
-    rimPos: [-6.4, 3.4, 3.2],
-    lampShadeColor: 0x1f5f37,
-    lampBulbColor: 0xfff0c8,
-    lampConeColor: 0xffdf99,
-    lampConeBase: 0.105,
-    dustColor: 0xffe9b5,
-    glassTint: 0xffe6aa,
-    glassOpacity: 0.98,
-    sunbeamOpacity: 0.14,
-    shadowTint: [0.99, 0.94, 0.88],
-    warmTint: [1.06, 1.02, 0.93],
-    haloColor: [0.056, 0.036, 0.009],
+    lowerColor: 0xffe6bd,
+    lowerInt: 21.0,
+    rimColor: 0xffc668,
+    rimInt: 1.85,
+    rimPos: [-6.6, 3.6, 3.2],
+    brickColor: 0xffe8c6,
+    brickEmissive: 0x2b1808,
+    lampShadeColor: 0x21693d,
+    lampBulbColor: 0xfff4d0,
+    lampConeColor: 0xffe49e,
+    lampConeBase: 0.115,
+    dustColor: 0xfff0bc,
+    glassTint: 0xfff2ba,
+    glassOpacity: 1.0,
+    backdropMode: 1, // 1 = bold diagonal afternoon sunbeams from left window!
+    backdropIntensity: 0.36,
+    shadowTint: [1.04, 0.96, 0.85],
+    warmTint: [1.09, 1.03, 0.91],
+    haloColor: [0.068, 0.044, 0.011],
     pmrem: {
-      roomBg: 0x24180f,
-      topLamp: 0xfff0c2,
-      windowL: 0xffd578,
-      windowR: 0xffbe63,
-      barBack: 0x875029,
-      coolAccent: 0x70583c,
+      roomBg: 0x2c1d10,
+      topLamp: 0xfff2c6,
+      windowL: 0xffe084,
+      windowR: 0xffc468,
+      barBack: 0x9c5d2c,
+      coolAccent: 0x8a6a42,
     },
   },
   league: {
     id: 'league',
     name: 'County League Night',
-    subtitle: 'Crisp Match Oche · Emerald & Brass',
-    bgHex: 0x0c1411,
-    fogDensity: 0.030,
-    exposure: 1.20,
-    hemiSky: 0xb8d4c4,
-    hemiGround: 0x161d19,
-    hemiInt: 0.98,
-    spotColor: 0xfff3de,
-    spotInt: 41.0,
-    lowerColor: 0xfff0d8,
-    lowerInt: 20.0,
-    rimColor: 0x4fb890,
-    rimInt: 1.15,
-    rimPos: [-5.4, 2.4, 3.8],
-    lampShadeColor: 0x135c36,
-    lampBulbColor: 0xfff6e2,
-    lampConeColor: 0xf4e8c4,
-    lampConeBase: 0.12,
-    dustColor: 0xe6f2dc,
-    glassTint: 0xb6e0c2,
-    glassOpacity: 0.72,
-    sunbeamOpacity: 0.0,
-    shadowTint: [0.91, 0.97, 0.94],
-    warmTint: [1.02, 1.03, 0.99],
-    haloColor: [0.025, 0.045, 0.030],
+    subtitle: 'Emerald & Brass · Club Match Hall',
+    bgHex: 0x071a13,
+    fogDensity: 0.028,
+    exposure: 1.22,
+    hemiSky: 0x9ef0c8,
+    hemiGround: 0x10281d,
+    hemiInt: 1.08,
+    spotColor: 0xfff6e4,
+    spotInt: 42.0,
+    lowerColor: 0xfff0da,
+    lowerInt: 20.5,
+    rimColor: 0x3de09a,
+    rimInt: 1.65,
+    rimPos: [-5.4, 2.6, 3.8],
+    brickColor: 0x8cdbb4,
+    brickEmissive: 0x08281a,
+    lampShadeColor: 0x0d7a42,
+    lampBulbColor: 0xfff8e6,
+    lampConeColor: 0xdff7d4,
+    lampConeBase: 0.135,
+    dustColor: 0xc2f7dc,
+    glassTint: 0xa6ffd4,
+    glassOpacity: 0.96,
+    backdropMode: 2, // 2 = crisp emerald & brass championship club uplights!
+    backdropIntensity: 0.36,
+    shadowTint: [0.85, 1.03, 0.94],
+    warmTint: [1.00, 1.04, 0.97],
+    haloColor: [0.020, 0.058, 0.036],
     pmrem: {
-      roomBg: 0x0f1a16,
-      topLamp: 0xfff6e3,
-      windowL: 0x67c496,
-      windowR: 0xf0c975,
-      barBack: 0x264839,
-      coolAccent: 0x3b6e5c,
+      roomBg: 0x0a2218,
+      topLamp: 0xfff8e6,
+      windowL: 0x45e096,
+      windowR: 0xf4cd74,
+      barBack: 0x1c543a,
+      coolAccent: 0x2d8a62,
     },
   },
   ally_pally: {
     id: 'ally_pally',
     name: 'Ally Pally Finals',
-    subtitle: 'Championship Stage · Sapphire & Gold',
-    bgHex: 0x090d19,
-    fogDensity: 0.032,
-    exposure: 1.22,
-    hemiSky: 0x9ab4de,
-    hemiGround: 0x141322,
-    hemiInt: 0.94,
-    spotColor: 0xfff8ee,
-    spotInt: 43.0,
-    lowerColor: 0xfff2dc,
-    lowerInt: 20.0,
-    rimColor: 0x5c88e6,
-    rimInt: 1.45,
+    subtitle: 'PDC World Stage · Sweeping Arena Beams',
+    bgHex: 0x060b1f,
+    fogDensity: 0.026,
+    exposure: 1.24,
+    hemiSky: 0x8ab4ff,
+    hemiGround: 0x101433,
+    hemiInt: 1.08,
+    spotColor: 0xfffaf0,
+    spotInt: 45.0,
+    lowerColor: 0xfff4e0,
+    lowerInt: 20.5,
+    rimColor: 0x4a8cff,
+    rimInt: 2.15,
     rimPos: [-6.0, 2.8, 3.6],
-    lampShadeColor: 0x14335c,
-    lampBulbColor: 0xfff9ec,
-    lampConeColor: 0xffe4a8,
-    lampConeBase: 0.145,
-    dustColor: 0xffdf8c,
-    glassTint: 0x7ba4f0,
-    glassOpacity: 0.76,
-    sunbeamOpacity: 0.0,
-    shadowTint: [0.89, 0.93, 1.04],
-    warmTint: [1.04, 1.02, 0.97],
-    haloColor: [0.044, 0.034, 0.012],
+    brickColor: 0x6b95f0,
+    brickEmissive: 0x0c1b45,
+    lampShadeColor: 0x124494,
+    lampBulbColor: 0xfffbf2,
+    lampConeColor: 0xffdf94,
+    lampConeBase: 0.165,
+    dustColor: 0xffdf80,
+    glassTint: 0xaad4ff,
+    glassOpacity: 0.98,
+    backdropMode: 3, // 3 = sweeping electric royal-blue & championship-gold Ally Pally beams!
+    backdropIntensity: 0.48,
+    shadowTint: [0.82, 0.90, 1.15],
+    warmTint: [1.04, 1.02, 0.99],
+    haloColor: [0.036, 0.046, 0.088],
     pmrem: {
-      roomBg: 0x0c1224,
-      topLamp: 0xfff8e6,
-      windowL: 0x5d8df2,
-      windowR: 0xf2c15a,
-      barBack: 0x24345c,
-      coolAccent: 0x4266b8,
+      roomBg: 0x081230,
+      topLamp: 0xfff9ea,
+      windowL: 0x4b8eff,
+      windowR: 0xffc84d,
+      barBack: 0x1f3670,
+      coolAccent: 0x3b76f6,
     },
   },
 };
@@ -174,14 +188,10 @@ function buildPubPMREM(renderer, pmremSpec) {
   };
 
   const disposables = [
-    // Bright overhead tungsten oche lamp reflection bar (makes horizontal brass trims & dart barrels gleam!)
     addPanel(pmremSpec.topLamp, 9.0, 3.2, [0, 7.5, 4.0], [Math.PI / 2.6, 0, 0]),
-    // Warm left & right leaded pub-window reflection strips (sculpts vertical edges of dart barrels, hinges & lamp shade!)
     addPanel(pmremSpec.windowL, 4.5, 8.0, [-9.0, 1.5, 3.5], [0, Math.PI / 2.2, 0]),
     addPanel(pmremSpec.windowR, 4.5, 8.0, [9.0, 1.5, 3.5], [0, -Math.PI / 2.2, 0]),
-    // Warm back-bar mahogany & amber bottle bounce behind the viewer
     addPanel(pmremSpec.barBack, 14.0, 6.5, [0, -0.5, 10.0], [0, Math.PI, 0]),
-    // Subtle contrasting top-side rim panel (cool London dusk or championship sapphire)
     addPanel(pmremSpec.coolAccent, 8.0, 4.0, [-6.5, 5.5, -5.0], [Math.PI / 4, Math.PI / 4, 0]),
   ];
 
@@ -198,14 +208,15 @@ export function createPubLightingRig({
   renderer,
   scene,
   postMat,
+  brickWall,
   lampShade,
   lampBulb,
   lampConeMat,
   dustMat,
   pubGlassMat,
 }) {
-  // 4 Purposeful Real-Time Lights (down from 9!) paired with baked PubPMREM IBL
-  const hemiLight = new THREE.HemisphereLight(0xd0a97c, 0x221610, 0.92);
+  // 4 Purposeful Real-Time Lights paired with baked PubPMREM IBL
+  const hemiLight = new THREE.HemisphereLight(0xd0a97c, 0x221610, 0.94);
   scene.add(hemiLight);
 
   const mainSpot = new THREE.SpotLight(0xffe2b4, 38.0, 24, Math.PI / 1.82, 0.92, 0.85);
@@ -219,7 +230,7 @@ export function createPubLightingRig({
   scene.add(mainSpot);
   scene.add(mainSpot.target);
 
-  const boardLowerFill = new THREE.PointLight(0xffe4bc, 24.0, 15.5, 1.08);
+  const boardLowerFill = new THREE.PointLight(0xffe4bc, 19.5, 15.5, 1.08);
   boardLowerFill.position.set(0.0, -1.55, 4.15);
   scene.add(boardLowerFill);
 
@@ -227,11 +238,14 @@ export function createPubLightingRig({
   moodRimLight.position.set(-5.8, 2.2, 3.6);
   scene.add(moodRimLight);
 
-  // Golden-Hour Sunbeam Shaft (1 lightweight additive mesh, visible strictly on 'sunday' mood!)
-  const sunbeamMat = new THREE.ShaderMaterial({
+  // Single lightweight animated stage-atmosphere backdrop plane behind the cabinet (z = -1.04)
+  // Mode 1: Sunday Golden Sunbeams | Mode 2: County League Emerald Uplights | Mode 3: Ally Pally Sweeping Arena Searchlights!
+  const stageBackdropMat = new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color(0xffd27a) },
-      uOpacity: { value: 0.0 },
+      uMode: { value: 0.0 },
+      uIntensity: { value: 0.0 },
+      uTime: { value: 0.0 },
+      uFlow: { value: 0.0 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -242,15 +256,70 @@ export function createPubLightingRig({
     `,
     fragmentShader: `
       precision highp float;
-      uniform vec3 uColor;
-      uniform float uOpacity;
+      uniform float uMode;
+      uniform float uIntensity;
+      uniform float uTime;
+      uniform float uFlow;
       varying vec2 vUv;
+
+      float beamCone(vec2 uv, vec2 origin, float angle, float width) {
+        vec2 d = uv - origin;
+        float dist = length(d);
+        vec2 dir = vec2(cos(angle), sin(angle));
+        float proj = dot(d, dir);
+        if (proj < 0.0) return 0.0;
+        float perp = abs(d.x * (-dir.y) + d.y * dir.x);
+        float cone = exp(-pow(perp / (width * (0.14 + proj * 0.62)), 2.0));
+        float atten = smoothstep(1.35, 0.08, dist) * smoothstep(0.0, 0.09, proj);
+        return cone * atten;
+      }
+
       void main() {
-        float beamA = exp(-pow((vUv.x - 0.36) * 4.4, 2.0));
-        float beamB = exp(-pow((vUv.x - 0.64) * 5.2, 2.0)) * 0.72;
-        float fadeY = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.80, vUv.y);
-        float alpha = (beamA + beamB) * fadeY * uOpacity;
-        gl_FragColor = vec4(uColor, alpha);
+        vec3 col = vec3(0.0);
+        float alpha = 0.0;
+
+        if (uMode > 0.5 && uMode < 1.5) {
+          // SUNDAY LOCAL: Warm diagonal afternoon golden-hour sunbeams slicing from left leaded window!
+          float drift = sin(uTime * 0.35) * 0.012;
+          float b1 = beamCone(vUv, vec2(0.08, 0.94), -0.68 + drift, 0.19);
+          float b2 = beamCone(vUv, vec2(0.14, 0.80), -0.64 - drift, 0.16) * 0.82;
+          float b3 = beamCone(vUv, vec2(0.04, 0.66), -0.62 + drift * 0.6, 0.14) * 0.62;
+          float warmWash = exp(-length((vUv - vec2(0.18, 0.58)) * vec2(1.4, 1.2)) * 2.2) * 0.45;
+          float sum = (b1 + b2 + b3 + warmWash) * uIntensity * (1.0 + uFlow * 0.25);
+          col = mix(vec3(1.0, 0.72, 0.30), vec3(1.0, 0.92, 0.66), clamp(b1 + b2, 0.0, 1.0));
+          alpha = clamp(sum, 0.0, 0.62);
+        } else if (uMode > 1.5 && uMode < 2.5) {
+          // COUNTY LEAGUE NIGHT: Crisp emerald & brass tournament uplights flanking the cabinet!
+          float sway = sin(uTime * 0.45) * 0.05;
+          float uL = beamCone(vUv, vec2(0.17, 0.04), 1.38 + sway, 0.20);
+          float uR = beamCone(vUv, vec2(0.83, 0.04), 1.76 - sway, 0.20);
+          float halo = exp(-pow(length((vUv - vec2(0.5, 0.52)) * vec2(1.2, 1.6)), 2.0) * 4.5) * 0.35;
+          col = vec3(0.18, 0.88, 0.54) * (uL + uR) + vec3(0.95, 0.78, 0.36) * halo;
+          alpha = clamp((uL + uR + halo) * uIntensity * (1.0 + uFlow * 0.25), 0.0, 0.52);
+        } else if (uMode > 2.5) {
+          // ALLY PALLY FINALS: Sweeping electric royal-blue & championship-gold theatre searchlights!
+          // Positioned cleanly across the visible upper truss & flanking arena wings so beams crisscross unmistakably above & beside the cabinet!
+          float s1 = sin(uTime * 0.58) * 0.22;
+          float s2 = cos(uTime * 0.44 + 0.9) * 0.19;
+          // Crisscrossing upper-truss searchlights fanning across the visible top theatre wall & flanks
+          float blueTopL = beamCone(vUv, vec2(0.06, 0.98), -0.34 + s1, 0.14);
+          float blueTopR = beamCone(vUv, vec2(0.94, 0.98), -2.80 - s1, 0.14);
+          float goldTopL = beamCone(vUv, vec2(0.24, 1.00), -0.58 - s2, 0.11) * 0.92;
+          float goldTopR = beamCone(vUv, vec2(0.76, 1.00), -2.56 + s2, 0.11) * 0.92;
+          // Lower arena uplight sweeps visible along far-left/right wings & under cabinet
+          float blueBotL = beamCone(vUv, vec2(0.08, 0.04), 1.38 + s2 * 0.6, 0.15) * 0.78;
+          float blueBotR = beamCone(vUv, vec2(0.92, 0.04), 1.76 - s2 * 0.6, 0.15) * 0.78;
+          float goldFloor = (beamCone(vUv, vec2(0.26, 0.02), 1.50, 0.16) + beamCone(vUv, vec2(0.74, 0.02), 1.64, 0.16)) * 0.48;
+          // Electric sapphire theatre crown wash behind upper wall (restrained so top stays rich royal-navy, never pale sky!)
+          float topGlow = exp(-pow((vUv.y - 0.92) * 4.2, 2.0)) * 0.16;
+          vec3 royalBlue = vec3(0.18, 0.46, 0.98);
+          vec3 champGold = vec3(1.0, 0.76, 0.24);
+          col = royalBlue * (blueTopL + blueTopR + blueBotL + blueBotR + topGlow) + champGold * (goldTopL + goldTopR + goldFloor);
+          float energy = (blueTopL + blueTopR + goldTopL + goldTopR + blueBotL + blueBotR + goldFloor + topGlow * 0.5) * uIntensity * (1.0 + uFlow * 0.28);
+          alpha = clamp(energy, 0.0, 0.68);
+        }
+
+        gl_FragColor = vec4(col, alpha);
       }
     `,
     transparent: true,
@@ -258,12 +327,11 @@ export function createPubLightingRig({
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
   });
-  const sunbeamMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 7.6), sunbeamMat);
-  sunbeamMesh.position.set(-4.35, 1.05, 0.55);
-  sunbeamMesh.rotation.z = -0.44;
-  sunbeamMesh.renderOrder = 1;
-  sunbeamMesh.visible = false;
-  scene.add(sunbeamMesh);
+  const stageBackdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 12.6), stageBackdropMat);
+  stageBackdropMesh.position.set(0.35, 0.15, -1.04);
+  stageBackdropMesh.renderOrder = 1;
+  stageBackdropMesh.visible = false;
+  scene.add(stageBackdropMesh);
 
   const pmremCache = new Map();
   let activeMoodId = 'boozer';
@@ -272,7 +340,6 @@ export function createPubLightingRig({
     const mood = VENUE_MOODS[moodId] || VENUE_MOODS.boozer;
     activeMoodId = mood.id;
 
-    // Cache prefiltered PMREM per mood (zero runtime rebuild on repeat visits!)
     let envRT = pmremCache.get(mood.id);
     if (!envRT) {
       envRT = buildPubPMREM(renderer, mood.pmrem);
@@ -297,6 +364,10 @@ export function createPubLightingRig({
     moodRimLight.intensity = mood.rimInt;
     moodRimLight.position.set(mood.rimPos[0], mood.rimPos[1], mood.rimPos[2]);
 
+    if (brickWall && brickWall.material) {
+      brickWall.material.color.setHex(mood.brickColor);
+      if (brickWall.material.emissive) brickWall.material.emissive.setHex(mood.brickEmissive);
+    }
     if (lampShade && lampShade.material) lampShade.material.color.setHex(mood.lampShadeColor);
     if (lampBulb && lampBulb.material) lampBulb.material.color.setHex(mood.lampBulbColor);
     if (lampConeMat && lampConeMat.uniforms) lampConeMat.uniforms.uColor.value.setHex(mood.lampConeColor);
@@ -306,8 +377,9 @@ export function createPubLightingRig({
       pubGlassMat.opacity = mood.glassOpacity;
     }
 
-    sunbeamMat.uniforms.uOpacity.value = mood.sunbeamOpacity;
-    sunbeamMesh.visible = mood.sunbeamOpacity > 0.001;
+    stageBackdropMat.uniforms.uMode.value = mood.backdropMode;
+    stageBackdropMat.uniforms.uIntensity.value = mood.backdropIntensity;
+    stageBackdropMesh.visible = mood.backdropMode > 0;
 
     if (postMat && postMat.uniforms) {
       if (postMat.uniforms.uMoodShadowTint) postMat.uniforms.uMoodShadowTint.value.set(...mood.shadowTint);
@@ -317,7 +389,7 @@ export function createPubLightingRig({
     return mood;
   }
 
-  function updateDynamic({ flowBoost = 0, curTension = 0, zSurge = 0, flicker = 1 }) {
+  function updateDynamic({ flowBoost = 0, curTension = 0, zSurge = 0, flicker = 1, clockSec = 0 }) {
     const mood = VENUE_MOODS[activeMoodId] || VENUE_MOODS.boozer;
     mainSpot.intensity = (mood.spotInt + flowBoost * 8.5 + curTension * 10.5 + zSurge * 13.0) * flicker;
     boardLowerFill.intensity = mood.lowerInt + flowBoost * 3.5 + curTension * 2.2 + zSurge * 4.5;
@@ -328,8 +400,9 @@ export function createPubLightingRig({
       dustMat.opacity = 0.36 + flowBoost * 0.28 + curTension * 0.16 + zSurge * 0.24;
       dustMat.size = 0.038 + flowBoost * 0.012 + zSurge * 0.014;
     }
-    if (sunbeamMesh.visible) {
-      sunbeamMat.uniforms.uOpacity.value = mood.sunbeamOpacity * (0.94 + flowBoost * 0.24 + zSurge * 0.30);
+    if (stageBackdropMesh.visible) {
+      stageBackdropMat.uniforms.uTime.value = clockSec;
+      stageBackdropMat.uniforms.uFlow.value = Math.min(1.5, flowBoost + curTension * 0.5 + zSurge * 0.8);
     }
   }
 

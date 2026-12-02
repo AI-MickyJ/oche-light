@@ -566,7 +566,8 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=28'), 'Audio/module cache-buster must be bumped to ?v=28');
+  assert(allAppSource.includes('?v=29'), 'Audio/module cache-buster must be bumped to ?v=29');
+  assert(fs.existsSync(path.join(ROOT, 'manifest.webmanifest')) && fs.existsSync(path.join(ROOT, 'assets', 'favicon.svg')) && fs.existsSync(path.join(ROOT, 'assets', 'icon-192.png')), 'Stage 2.5 Launch Kit (manifest.webmanifest, favicon.svg, icon-192.png) must exist');
   assert(allAppSource.includes('mergeStaticGeometries') && allAppSource.includes('createPubLightingRig') && allAppSource.includes('VENUE_MOODS'), 'Stage 2 geometry merging, PubPMREM & 4 Venue Moods must be wired');
   assert(fs.existsSync(path.join(ROOT, 'main-ref', 'OCHE_HERO.png')), 'Stage 2 locked Master Art Anchor main-ref/OCHE_HERO.png must exist');
   for (const ch of ['trev', 'bev', 'kev']) {

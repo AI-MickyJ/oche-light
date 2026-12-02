@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v2-stage2-art-and-lighting` (branched cleanly off `main` `474ab89`; `main` untouched at `origin/main`)
-- **Current Stage:** **Stage 2 (Art Direction, PubPMREM/PBR Lighting, 4 Venue Moods, 12-Expression Harmonized Cast & `<= 55` Draw-Call Lock) COMPLETE & VERIFIED** → Ready for User Playtest / Merge!
-- **Zero-Build Sync:** `index.html === oche_light.html` (`393` lines) + `assets/oche.css` + `13` native ES modules under `src/` (`?v=28` unified, `0` build step)
+- **Active Branch:** `exp/v2-stage2-5-venue-drama-and-launch` (branched cleanly off `main` `7d716d6`; `main` untouched at `origin/main`)
+- **Current Stage:** **Stage 2.5 (Dramatic 4-Venue Atmosphere Shader, Settings Live-Peek & Ship-Ready Launch Kit) COMPLETE & VERIFIED** → Ready for User Playtest / Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`409` lines) + `assets/oche.css` + `13` native ES modules under `src/` (`?v=29` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture
@@ -16,10 +16,12 @@
   - **Procedural `PubPMREM` IBL, PBR Surface Maps & 4 Venue Moods (`src/render/lighting.mjs`, `src/render/textures.mjs`):** Consolidated `9` real-time lights → `4` purposeful lights + per-mood cached procedural `PubPMREM` cubemaps, upgraded `postRT` to `HalfFloatType`, added waxed mahogany, soot-brick mortar, brushed-brass, and Welsh slate PBR bump/roughness maps + glowing Victorian diamond leaded-glass windows, and wired **4 Venue Moods** (`Auto`, `East End Boozer`, `Sunday Local` with golden sunbeams, `County League Night`, `Ally Pally Finals`) in **☰ Menu → Settings**.
   - **12-Expression Harmonized Cast (`assets/cast/*.webp`, `src/ui/cast.mjs`, `src/ui/trev-portrait.mjs`):** Preserved the beloved chunky East End pub-cartoon style across **Coach Trev**, **Auntie Bev**, and **Cousin Kev** with **4 live expressions each** (`neutral`, `proud`, `tease`, `hype`, `38–66KB` transparent `512×512` WebPs), retired the `55KB` inline base64 Trev blob and duplicate floating SVG pint overlays, and synced Welcome Modal & 6-Step Tutorial Step 2 copy to match the Stage 1.4/1.5 HUD.
 
-## Verified Latest Metrics (`?v=28`)
-- `node sim/smoke-check.mjs`: **PASS** (`index.html === oche_light.html` `393` lines, `13` ES modules, `213` named local imports, unified `?v=28`, `12/12` cast WebPs, `main-ref/OCHE_HERO.png`, `255` MP3 clips)
-- Live Browser QA (`0` console/page/HTTP errors, `0px` horizontal overflow, `75.2 FPS`, `p95: 14.0–14.2ms`):
-  - **13" Laptop `1280×700` — East End Boozer Match Night 501 (2 darts + proud Trev):** **`24` draw calls** (`final_step_769.png`, zero wood glare, glowing leaded glass, crisp cast)
-  - **13" Laptop `1280×700` — Sunday Local / Ally Pally Finals:** **`19` / `18` draw calls** (`75.2 FPS`, `p95: 14.1–14.2ms`)
-  - **13" Laptop `1280×700` — Level 3 (3 darts + 3D cue) / Match 501 Aim Open:** **`39` / `28` draw calls** (`75.2 FPS`)
-  - **Mobile Portrait `390×844` — Level 6 (Kev expression + bubble):** **`21` draw calls** (`75.2 FPS`, `p95: 14.0ms`, `0px` overflow)
+## Verified Latest Metrics (`?v=29`)
+- **Stage 2.5 Venue Drama & Ship-Ready Launch Kit (`exp/v2-stage2-5-venue-drama-and-launch`, `?v=29`):**
+  - **Dramatic 4-Venue Backdrop Shader (`src/render/lighting.mjs`):** Added a single lightweight animated stage-atmosphere backdrop plane behind the cabinet (`0–1` draw call) + mood-keyed brick/window illumination so **Ally Pally Finals** (sweeping royal-blue & championship-gold searchlight beams), **Sunday Local** (warm golden-hour afternoon room & diagonal honey sunbeams), **County League Night** (emerald & brass club uplights), and **East End Boozer** (2700K candlelit snug) feel unmistakably distinct while keeping both Welsh slates & dartboard razor-sharp.
+  - **Settings Live-Peek Preview (`src/main.mjs`, `assets/oche.css`):** Clicking any Venue Mood button in **☰ Menu → Settings** triggers `.drawer-backdrop.venue-peek` (`1.75s` smooth fade/slide) + live feedback toast so players immediately see the 3D venue transform live without closing the drawer.
+  - **Ship-Ready Launch Kit (`assets/favicon.svg`, `assets/apple-touch-icon.png`, `assets/icon-192.png`, `assets/icon-512.png`, `manifest.webmanifest`, `index.html === oche_light.html`):** Added custom brass-and-sisal dartboard favicon (eliminating `/favicon.ico` 404s), standalone PWA Home-Screen manifest + icons, and OpenGraph / Twitter preview tags anchored to `main-ref/OCHE_HERO.png`.
+- `node sim/smoke-check.mjs`: **PASS** (`index.html === oche_light.html` `409` lines, `13` ES modules, `213` named local imports, unified `?v=29`, Launch Kit + `12/12` cast WebPs + `255` MP3 clips)
+- Live Browser QA (`0` console/page/HTTP errors, `0` `/favicon.ico` 404s, `75.2 FPS`, `p95: 14.0–14.3ms`):
+  - **13" Laptop `1280×700` — Ally Pally Finals / Sunday Local / League Night:** **`19` draw calls** (`final_step_784.png`, Live-Peek + toast verified)
+  - **13" Laptop `1280×700` — East End Boozer Match Night 501 / Level 3 / Mobile `390×844`:** **`24` / `39` / `21` draw calls** (`final_step_769.png`, `75.2 FPS`)
