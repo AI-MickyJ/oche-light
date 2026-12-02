@@ -1,9 +1,9 @@
-import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=30';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=30';
-import { mastery } from '../game/mastery.mjs?v=30';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=30';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=30';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=30';
+import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=31';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=31';
+import { mastery } from '../game/mastery.mjs?v=31';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=31';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=31';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=31';
 
 const _castDeps = {
   getState: () => ({}),
@@ -199,14 +199,30 @@ export const TREV_DECKS = {
   ],
 };
 
-const CAST_EXPR_VER = '28';
+const CAST_EXPR_VER = '31';
 function castPortraitUrl(who, expr = 'neutral') {
   const safeWho = (who === 'bev' || who === 'kev') ? who : 'trev';
   const safeExpr = (expr === 'proud' || expr === 'tease' || expr === 'hype') ? expr : 'neutral';
   return `./assets/cast/${safeWho}_${safeExpr}.webp?v=${CAST_EXPR_VER}`;
 }
-function moodToExpression(mood = '') {
+function moodToExpression(mood = '', who = 'trev', clipId = null) {
   const m = String(mood || '').toLowerCase();
+  const cid = String(clipId || '').toLowerCase();
+  // On Trev's iconic pint-on-head gag, use his clean arms-down grin so the wobbling pint sits squarely on his head!
+  if (who === 'trev' && m === 'pint') return 'neutral';
+  // Rich clip-matched poses for Bev & Kev so all 4 expressions shine naturally across banter, tips & cheers!
+  if (who === 'bev' && cid) {
+    if (/(banked|match_call|streak|cardigan)/.test(cid)) return 'hype';
+    if (/(marbella|straw|frosties|kev_t14|roast_trev|scold|bust|seagull|rival_miss)/.test(cid)) return 'tease';
+    if (/(praise|g44|jumper)/.test(cid)) return 'proud';
+    if (/(tap|nerves|wire_dart3)/.test(cid)) return 'neutral';
+  }
+  if (who === 'kev' && cid) {
+    if (/(_step_|g44_glint|trap_dodge)/.test(cid)) return 'hype';
+    if (/(roast_dad|mum_regulars|red5|board_audit|bogey_stat|stats_memorise|praise_2)/.test(cid)) return 'tease';
+    if (/(rule_25|rule_30|rule_35|rule40_43|two_t19|praise_1)/.test(cid)) return 'proud';
+    if (/(board0|croupier|roundhop|below60|miss20|sods|safe_wedge|memorise_)/.test(cid)) return 'neutral';
+  }
   if (m === 'pint' || m === 'crown' || m === 'hype' || m === 'zone') return 'hype';
   if (m === 'toast' || m === 'cheer' || m === 'proud') return 'proud';
   if (m === 'wince' || m === 'tease' || m === 'cheeky') return 'tease';
@@ -837,22 +853,25 @@ export class CoachTrev {
     this.unlockCast('bev');
     const routines = [
       [
-        { who: 'bev',  mood: 'cheer', holdMs: 5000, clipId: 'bev_voice_marbella_gt', txt: "Finishing's all about keeping your head still and breathing out — same way I like me G&T: in a proper straight glass, not like that Marbella goldfish bowl! Trev says I can drink like a goldfish, mind, but he can talk!" },
+        { who: 'bev',  mood: 'tease', holdMs: 5000, clipId: 'bev_voice_marbella_gt', txt: "Finishing's all about keeping your head still and breathing out — same way I like me G&T: in a proper straight glass, not like that Marbella goldfish bowl! Trev says I can drink like a goldfish, mind, but he can talk!" },
         { who: 'trev', mood: 'wince', holdMs: 2600, clipId: 'trev_reply_sangria', txt: "Oi! That sangria pitcher in Marbella was for the whole table, Bev, and you know it!" },
-        { who: 'bev',  mood: 'cheer', holdMs: 3200, clipId: 'bev_reply_straw', txt: "Was it, treacle? Funny, I didn't see anyone else holding a straw! Now come on love, breathe out, nice and steady — let's pin this double." },
+        { who: 'bev',  mood: 'proud', holdMs: 3200, clipId: 'bev_reply_straw', txt: "Was it, treacle? Funny, I didn't see anyone else holding a straw! Now come on love, breathe out, nice and steady — let's pin this double." },
       ],
       [
-        { who: 'bev',  mood: 'cheer', holdMs: 4200, clipId: 'bev_voice_kev_frosties', txt: "Listen to me little boffin, love — sits at the kitchen table with his glasses slipping down his nose muttering 'Rule of 25' into his Frosties! Definitely gets his brains from my side of the family — Trevor still has to take his shoes off to count past ten!" },
+        { who: 'bev',  mood: 'hype', holdMs: 3600, clipId: 'bev_voice_streak', txt: "Look at you flying now! Even my gin's rattling on the table — keep that streak rolling, love!" },
       ],
       [
-        { who: 'bev',  mood: 'cheer', holdMs: 3200, clipId: 'bev_voice_kev_jumper', txt: "Go on Kev, darling, show 'em the clever bridge — and zip your jumper up, it's brass monkeys by that dartboard!" },
-        { who: 'kev',  mood: 'wince', holdMs: 3000, clipId: 'kev_reply_mum_regulars', txt: "Muuuum, not in front of the regulars! I'm doing the maths demonstration! Right, back to the board!" },
+        { who: 'bev',  mood: 'tease', holdMs: 4200, clipId: 'bev_voice_kev_frosties', txt: "Listen to me little boffin, love — sits at the kitchen table with his glasses slipping down his nose muttering 'Rule of 25' into his Frosties! Definitely gets his brains from my side of the family — Trevor still has to take his shoes off to count past ten!" },
       ],
       [
-        { who: 'bev',  mood: 'cheer', holdMs: 4000, clipId: 'bev_voice_kev_t14', txt: "Bless him, he's eleven going on forty-five! Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain what treble fourteen was to his dad last Tuesday!" },
+        { who: 'bev',  mood: 'proud', holdMs: 3200, clipId: 'bev_voice_kev_jumper', txt: "Go on Kev, darling, show 'em the clever bridge — and zip your jumper up, it's brass monkeys by that dartboard!" },
+        { who: 'kev',  mood: 'tease', holdMs: 3000, clipId: 'kev_reply_mum_regulars', txt: "Muuuum, not in front of the regulars! I'm doing the maths demonstration! Right, back to the board!" },
       ],
       [
-        { who: 'bev',  mood: 'cheer', holdMs: 3200, clipId: 'bev_voice_tap', txt: "Alright sweetheart? Bev's keeping an eye on Trevor for you — make sure you listen to Kev's maths tricks, he's cleverer than the pair of us!" },
+        { who: 'bev',  mood: 'tease', holdMs: 4000, clipId: 'bev_voice_kev_t14', txt: "Bless him, he's eleven going on forty-five! Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain what treble fourteen was to his dad last Tuesday!" },
+      ],
+      [
+        { who: 'bev',  mood: 'neutral', holdMs: 3200, clipId: 'bev_voice_tap', txt: "Alright sweetheart? Bev's keeping an eye on Trevor for you — make sure you listen to Kev's maths tricks, he's cleverer than the pair of us!" },
         { who: 'trev', mood: 'wince', holdMs: 2600, clipId: 'trev_reply_bev', txt: "Oi, watch it Bev! That 42 bust on our anniversary was a dodgy dart flight and you know it!" },
       ],
     ];
@@ -863,35 +882,44 @@ export class CoachTrev {
   triggerBevCardiganUnlock() {
     this.unlockCast('bev');
     this.sayExchange([
-      { who: 'trev', mood: 'pint', holdMs: 6500, clipId: 'bev_darts_unlock', txt: TREV_BEV_DARTS_LINE },
-      { who: 'bev', mood: 'cheer', holdMs: 4200, clipId: 'bev_voice_cardigan', txt: "OI TREVOR! I heard that from the bar! You nicked my favourite leopard-print cardigan for dart flights?! Lucky for you they look fabulous on the board!" },
+      { who: 'trev', mood: 'hype', holdMs: 6500, clipId: 'bev_darts_unlock', txt: TREV_BEV_DARTS_LINE },
+      { who: 'bev', mood: 'hype', holdMs: 4200, clipId: 'bev_voice_cardigan', txt: "OI TREVOR! I heard that from the bar! You nicked my favourite leopard-print cardigan for dart flights?! Lucky for you they look fabulous on the board!" },
     ], { allowInGhost: true });
   }
-  setMood(mood = '', holdMs = 0) {
+  setMood(mood = '', holdMs = 0, clipId = null) {
     if (this.moodTimer) { clearTimeout(this.moodTimer); this.moodTimer = null; }
     this.elStage.classList.remove('mood-pint', 'mood-toast', 'mood-crown', 'mood-cheer', 'mood-wince');
-    const expr = moodToExpression(mood);
+    // Only balance the wobbling pint glass on Trev's head for his exact "knocking this off" pint-on-head line (pint_classic)!
+    const isPintHeadClip = clipId === 'pint_classic';
+    const effectiveMood = (mood === 'pint' && !isPintHeadClip)
+      ? ((clipId === 'pint_london' || clipId === 'bev_pint' || clipId === 'pint_tab') ? 'proud' : 'hype')
+      : mood;
+    const expr = moodToExpression(effectiveMood, this.speaker, clipId);
     this.expression = expr;
     const spec = FAMILY_CAST[this.speaker] || FAMILY_CAST.trev;
     if (this.elImg) {
       const nextUrl = spec.img(expr);
       if (this.elImg.getAttribute('src') !== nextUrl) this.elImg.src = nextUrl;
     }
-    if (mood) {
+    const cssMood = (effectiveMood === 'tease' || effectiveMood === 'cheeky') ? 'wince'
+      : (effectiveMood === 'proud') ? 'cheer'
+      : (effectiveMood === 'hype' || effectiveMood === 'zone') ? 'cheer'
+      : effectiveMood;
+    if (cssMood) {
       void this.elStage.offsetWidth; // restart keyframe animation cleanly
-      this.elStage.classList.add('mood-' + mood);
-      if (holdMs > 0) {
-        this.moodTimer = setTimeout(() => {
-          this.elStage.classList.remove('mood-' + mood);
-          this.expression = 'neutral';
-          const sp = FAMILY_CAST[this.speaker] || FAMILY_CAST.trev;
-          if (this.elImg) {
-            const idleUrl = sp.img('neutral');
-            if (this.elImg.getAttribute('src') !== idleUrl) this.elImg.src = idleUrl;
-          }
-          this.moodTimer = null;
-        }, holdMs);
-      }
+      this.elStage.classList.add('mood-' + cssMood);
+    }
+    if (holdMs > 0) {
+      this.moodTimer = setTimeout(() => {
+        if (cssMood) this.elStage.classList.remove('mood-' + cssMood);
+        this.expression = 'neutral';
+        const sp = FAMILY_CAST[this.speaker] || FAMILY_CAST.trev;
+        if (this.elImg) {
+          const idleUrl = sp.img('neutral');
+          if (this.elImg.getAttribute('src') !== idleUrl) this.elImg.src = idleUrl;
+        }
+        this.moodTimer = null;
+      }, holdMs);
     }
   }
   say(text, { speaker = null, mood = '', holdMs = 0, actions = [], speak = true, forceOpen = false, allowInGhost = false, clipId = null, fromExchange = false, onClipEnded = null, onAudioMeta = null } = {}) {
@@ -926,7 +954,7 @@ export class CoachTrev {
       });
       this.elActs.appendChild(b);
     }
-    if (mood) this.setMood(mood, holdMs);
+    this.setMood(mood || '', holdMs || (clipId ? 3600 : 0), clipId);
     this.pulseTalk(Math.min(3400, Math.max(1100, text.length * 32)));
 
     if (this.bubbleAutoTimer) { clearTimeout(this.bubbleAutoTimer); this.bubbleAutoTimer = null; }
@@ -998,6 +1026,21 @@ export class CoachTrev {
 
   onTapped() {
     this.clickCount++;
+    if (this.speaker === 'bev') {
+      this.summonBevBanter();
+      return;
+    }
+    if (this.speaker === 'kev') {
+      const kevQuips = [
+        { mood: 'tease',   clipId: 'kev_roast_dad_1',  txt: "Actually Dad, you missed double 8 three times on Tuesday because you forgot 64 splits into T16 and D8!" },
+        { mood: 'hype',    clipId: 'kev_g44_glint',    txt: "Ooh, that's one of the Golden 44! Memorise those 44 two-dart routes and your checkout percentage shoots right up!" },
+        { mood: 'proud',   clipId: 'kev_praise_1',     txt: "Textbook maths! Cleanest route on the board — I'm putting that one straight in my notebook!" },
+        { mood: 'neutral', clipId: 'kev_tip_croupier', txt: "Don't add three darts one by one! Snap two easy anchor darts first, then add the third dart straight on top!" },
+      ];
+      const q = kevQuips[this.clickCount % kevQuips.length];
+      this.say(q.txt, { speaker: 'kev', mood: q.mood, holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: q.clipId });
+      return;
+    }
     const ch = _state().challenge;
     // If the player is already on a solid streak (4+) or taps for a laugh every 4th tap, show off the Pint gag!
     if (mastery.data.streak >= 4 || (this.clickCount % 4 === 0 && mastery.data.totalCorrect >= 2)) {
