@@ -25,27 +25,27 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=29';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=29';
+} from './engine.mjs?v=30';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=30';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=29';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=29';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=29';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=29';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=29';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=29';
+} from './game/config.mjs?v=30';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=30';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=30';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=30';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=30';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=30';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=29';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=29';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=29';
-import { createDartRig } from './render/dart-rig.mjs?v=29';
+} from './render/textures.mjs?v=30';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=30';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=30';
+import { createDartRig } from './render/dart-rig.mjs?v=30';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -8724,9 +8724,9 @@ function commitSectorComboDart(landedBed, pt, zone = null) {
 
 function handleBoardClick(bed, rawXY) {
   if (!bed || state.busy || !state.challenge) return;
-  if (!state.ghostMode && !audio.ctx) {
-    audio.unlock();
-    syncSoundPillUI();
+  if (!state.ghostMode) {
+    if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+    else audio.ensureResumed();
   }
   const ch = state.challenge;
   if (ch.kind === 'double_val' || ch.kind === 'treble_val' || ch.kind === 'marking' || ch.kind === 'miss_rule' || ch.missPrompt) {
@@ -10196,7 +10196,7 @@ function raycastBoard(clientX, clientY) {
     const sec = xyToSectorNumber(pt.x, pt.y);
     return sec ? { bed: { code: 'NUM' + sec, ring: 'NUM', sector: sec, value: sec, sub: 'NUM' }, pt } : null;
   }
-  const bed = xyToBed(pt.x, pt.y);
+  const bed = xyToBed(pt.x, pt.y, 0.05);
   return bed ? { bed, pt } : null;
 }
 
@@ -10700,9 +10700,13 @@ elSoundPill.addEventListener('click', () => {
     if (trev.voiceMode === 'cockney') {
       trevClips.preload(['welcome_pips', 'first_pip', 'praise_01', 'praise_02', 'miss_01', 'pint_classic', 'sub_trick_intro']);
     }
-    trev.say("Wahey, sound's up! Hear the regulars chatting and the jukebox in the corner? Proper East End boozer now.", {
-      mood: 'toast', holdMs: 2800, speak: true, allowInGhost: true, clipId: 'sound_on',
-    });
+    if (!trev.voiceOn) {
+      setFeedback('Pub sound ON — spoken voices are currently OFF (tap 🔇 Voices Off or Menu → Settings to enable)', 'cue');
+    } else {
+      trev.say("Wahey, sound's up! Hear the regulars chatting and the jukebox in the corner? Proper East End boozer now.", {
+        mood: 'toast', holdMs: 2800, speak: true, allowInGhost: true, clipId: 'sound_on',
+      });
+    }
   } else {
     trevClips.cancelPending();
     kokoro.cancelPending();

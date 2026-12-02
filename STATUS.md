@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v2-stage2-5-venue-drama-and-launch` (branched cleanly off `main` `7d716d6`; `main` untouched at `origin/main`)
-- **Current Stage:** **Stage 2.5 (Dramatic 4-Venue Atmosphere Shader, Settings Live-Peek & Ship-Ready Launch Kit) COMPLETE & VERIFIED** → Ready for User Playtest / Merge!
-- **Zero-Build Sync:** `index.html === oche_light.html` (`409` lines) + `assets/oche.css` + `13` native ES modules under `src/` (`?v=29` unified, `0` build step)
+- **Active Branch:** `exp/v2-fix-double-wire-and-voice-cue` (branched cleanly off `main` `c200c98`; `main` untouched at `origin/main`)
+- **Current Stage:** **Playtest Fix (Strict Outer Double-Wire Physics + Conditional Muted-Voice Chip & AudioContext Resume Guard) COMPLETE & VERIFIED** → Ready to Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`410` lines) + `assets/oche.css` + `13` native ES modules under `src/` (`?v=30` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture

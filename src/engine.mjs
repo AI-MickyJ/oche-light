@@ -213,16 +213,17 @@ export function xyToSectorNumber(x, y) {
   return SECTORS[idx] || null;
 }
 
-export function xyToBed(x, y) {
+export function xyToBed(x, y, clickPad = 0) {
   const r = Math.hypot(x, y);
-  if (r > R_DOUBLE_OUT + 0.05) return null;
+  const outerLimit = R_DOUBLE_OUT + (clickPad > 0 ? clickPad : 0);
+  if (r > outerLimit) return null;
   if (r <= R_INNER_BULL) return { code: 'BULL', ring: 'BULL', sector: 25, value: 50, sub: 'BULL' };
   if (r <= R_OUTER_BULL) return { code: '25', ring: '25', sector: 25, value: 25, sub: '25' };
   let cw = Math.atan2(x, y);
   if (cw < 0) cw += Math.PI * 2;
   const idx = Math.floor(((cw + Math.PI / 20) % (Math.PI * 2)) / (Math.PI / 10));
   const sector = SECTORS[idx];
-  if (r >= R_DOUBLE_IN && r <= R_DOUBLE_OUT + 0.05) {
+  if (r >= R_DOUBLE_IN && r <= outerLimit) {
     return { code: 'D' + sector, ring: 'D', sector, value: sector * 2, sub: 'D' };
   }
   if (r >= R_TREBLE_IN && r <= R_TREBLE_OUT) {
@@ -1114,7 +1115,7 @@ export function getScreenAxisLabels(bed, xy) {
     const px = pt.x + dx;
     const py = pt.y + dy;
     const r = Math.hypot(px, py);
-    if (r > R_DOUBLE_OUT + 0.04) return 'OUT';
+    if (r > R_DOUBLE_OUT) return 'OUT';
     const b = xyToBed(px, py);
     if (!b) return 'OUT';
     if (b.code === 'BULL' || b.code === '25') return '25';
@@ -1688,7 +1689,8 @@ export function computeMultiAxisDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg
       // Red zone: strictly monotonic continuation across spider wire into neighboring sector or outside wire!
       const t = (a - am) / Math.max(0.01, 1 - am);
       const redStart = Math.max(amberEnd + 0.02, edge * 1.16, 0.16);
-      return s * (redStart + t * 0.32);
+      const redSpan = (!hitsRing && aimBed.ring === 'D') ? 0.20 : 0.32;
+      return s * (redStart + t * redSpan);
     };
 
     const dx = mapScreenAxis(horizU, hSweet, hAmber, edgeX, hitsRingX);
@@ -1705,6 +1707,8 @@ export function computeMultiAxisDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg
     }
   }
 
+  const preJitterOutsideWire = aimBed.ring === 'D' && allowOutsideMiss && Math.hypot(x, y) > R_DOUBLE_OUT;
+
   if (jitterXY) {
     x += jitterXY.x;
     y += jitterXY.y;
@@ -1712,6 +1716,14 @@ export function computeMultiAxisDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg
       const rr = Math.hypot(x, y);
       if (rr > R_DOUBLE_OUT - 0.02) {
         const sc = (R_DOUBLE_OUT - 0.02) / rr;
+        x *= sc; y *= sc;
+      }
+    } else if (preJitterOutsideWire) {
+      // Honest Double-Out physics: if the gauge release missed outside the outer wire (e.g. HI on Tops),
+      // random grip jitter must NEVER pull a missed shot back inside the double to award a fake checkout!
+      const rr = Math.hypot(x, y);
+      if (rr <= R_DOUBLE_OUT + 0.012 && rr > 0.001) {
+        const sc = (R_DOUBLE_OUT + 0.015) / rr;
         x *= sc; y *= sc;
       }
     }

@@ -25,6 +25,11 @@ export class PubAudio {
     this.updateAmbientLevel();
     return true;
   }
+  ensureResumed() {
+    if (this.enabled && this.ctx && this.ctx.state === 'suspended') {
+      try { this.ctx.resume(); } catch (_) {}
+    }
+  }
   toggle() {
     if (!this.ctx) return this.unlock();
     if (this.ctx.state === 'suspended') {
@@ -831,24 +836,34 @@ export class PubAudio {
       if (onEnd) onEnd();
       return false;
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-    this.stopVoice();
-    const bus = this.ensureVoiceBus();
-    const src = this.ctx.createBufferSource();
-    src.buffer = audioBuffer;
-    src.playbackRate.value = rate;
-    src.connect(bus);
-    this.voiceSrc = src;
-    this.duckAmbience(true);
-    if (onStart) onStart();
-    src.onended = () => {
-      if (this.voiceSrc === src) {
-        this.voiceSrc = null;
-        this.duckAmbience(false);
+    const startPlayback = () => {
+      if (!this.enabled || !this.ctx) {
+        if (onEnd) onEnd();
+        return;
       }
-      if (onEnd) onEnd();
+      this.stopVoice();
+      const bus = this.ensureVoiceBus();
+      const src = this.ctx.createBufferSource();
+      src.buffer = audioBuffer;
+      src.playbackRate.value = rate;
+      src.connect(bus);
+      this.voiceSrc = src;
+      this.duckAmbience(true);
+      if (onStart) onStart();
+      src.onended = () => {
+        if (this.voiceSrc === src) {
+          this.voiceSrc = null;
+          this.duckAmbience(false);
+        }
+        if (onEnd) onEnd();
+      };
+      src.start(0);
     };
-    src.start(0);
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().then(startPlayback).catch(() => { if (onEnd) onEnd(); });
+      return true;
+    }
+    startPlayback();
     return true;
   }
 }
