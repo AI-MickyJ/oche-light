@@ -98,6 +98,105 @@ export function bedToXY(code, opts = {}) {
   return { x: Math.sin(theta) * r + jx, y: Math.cos(theta) * r + jy };
 }
 
+// Deliberately fans 2 or 3 darts landing in the SAME bed across the arc with opposing yawBias
+// so stacked trebles/doubles (e.g. 2x T19 + D19, 3x T20) NEVER visually merge into a single dart!
+export function layoutVisitDartCoords(darts, opts = {}) {
+  const rng = opts.rng || Math.random;
+  const jitter = opts.jitter ?? 0.032;
+  const list = Array.isArray(darts) ? darts : [];
+  const counts = {};
+  for (const code of list) {
+    if (!code) continue;
+    counts[code] = (counts[code] || 0) + 1;
+  }
+  const seen = {};
+  return list.map((code, idx) => {
+    const totalInBed = counts[code] || 1;
+    const slot = seen[code] || 0;
+    seen[code] = slot + 1;
+
+    if (!code || code === 'MISS') {
+      const ang = (slot * 0.42 + (idx * 0.25)) + (rng() - 0.5) * 0.15;
+      const r = R_DOUBLE_OUT + 0.18 + slot * 0.04;
+      return { code: 'MISS', x: Math.sin(ang) * r, y: Math.cos(ang) * r, yawBias: 0, clusterSize: totalInBed, clusterSlot: slot };
+    }
+    if (code === 'BULL') {
+      if (totalInBed === 1) {
+        const p = bedToXY('BULL', { jitter: 0.02, rng });
+        return { code, x: p.x, y: p.y, yawBias: 0, clusterSize: 1, clusterSlot: 0 };
+      }
+      const angles = totalInBed === 2 ? [-1.15, 1.15] : [-1.2, 1.2, 3.14];
+      const a = angles[slot % angles.length];
+      const r = R_INNER_BULL * 0.56;
+      const yawBias = Math.sin(a) * 0.16;
+      return { code, x: Math.sin(a) * r, y: Math.cos(a) * r, yawBias, clusterSize: totalInBed, clusterSlot: slot };
+    }
+    if (code === '25') {
+      if (totalInBed === 1) {
+        const p = bedToXY('25', { jitter: 0.02, rng });
+        return { code, x: p.x, y: p.y, yawBias: 0, clusterSize: 1, clusterSlot: 0 };
+      }
+      const angles = totalInBed === 2 ? [-1.1, 1.1] : [-1.15, 1.15, 3.14];
+      const a = angles[slot % angles.length];
+      const r = (R_INNER_BULL + R_OUTER_BULL) * 0.54;
+      const yawBias = Math.sin(a) * 0.15;
+      return { code, x: Math.sin(a) * r, y: Math.cos(a) * r, yawBias, clusterSize: totalInBed, clusterSlot: slot };
+    }
+
+    const ring = code[0];
+    const sec = parseInt(code.slice(1), 10);
+    const sIdx = SECTOR_INDEX[sec];
+    if (sIdx === undefined) {
+      const p = bedToXY(code, { jitter, rng });
+      return { code, x: p.x, y: p.y, yawBias: 0, clusterSize: totalInBed, clusterSlot: slot };
+    }
+    const baseTheta = sIdx * (Math.PI / 10);
+
+    if (ring === 'T' || ring === 'D') {
+      const rMid = ring === 'D' ? (R_DOUBLE_IN + R_DOUBLE_OUT) * 0.5 : (R_TREBLE_IN + R_TREBLE_OUT) * 0.5;
+      let wireShift = 0;
+      let rOff = 0;
+      let yawBias = 0;
+      if (totalInBed === 2) {
+        wireShift = slot === 0 ? -0.072 : 0.072;
+        rOff = slot === 0 ? -0.014 : 0.014;
+        yawBias = slot === 0 ? -0.15 : 0.15;
+      } else if (totalInBed >= 3) {
+        const shifts = [-0.088, 0.0, 0.088];
+        const rOffs = [-0.015, 0.022, -0.015];
+        const yaws = [-0.19, 0.0, 0.19];
+        wireShift = shifts[slot % 3];
+        rOff = rOffs[slot % 3];
+        yawBias = yaws[slot % 3];
+      } else {
+        wireShift = (rng() - 0.5) * 0.04;
+      }
+      const theta = baseTheta + wireShift;
+      const r = rMid + rOff;
+      return { code, x: Math.sin(theta) * r, y: Math.cos(theta) * r, yawBias, clusterSize: totalInBed, clusterSlot: slot };
+    }
+
+    // Single bed ('S'): fan across outer-left, outer-right, and inner-single when multiple darts land in same single!
+    let wireShift = (rng() - 0.5) * 0.05;
+    let r = (idx === 2 && totalInBed === 1) ? 0.62 : 1.32;
+    let yawBias = 0;
+    if (totalInBed === 2) {
+      wireShift = slot === 0 ? -0.066 : 0.066;
+      r = slot === 0 ? 1.38 : 1.24;
+      yawBias = slot === 0 ? -0.12 : 0.12;
+    } else if (totalInBed >= 3) {
+      const shifts = [-0.072, 0.072, 0.0];
+      const rs = [1.39, 1.32, 0.64];
+      const yaws = [-0.14, 0.14, 0.0];
+      wireShift = shifts[slot % 3];
+      r = rs[slot % 3];
+      yawBias = yaws[slot % 3];
+    }
+    const theta = baseTheta + wireShift;
+    return { code, x: Math.sin(theta) * r, y: Math.cos(theta) * r, yawBias, clusterSize: totalInBed, clusterSlot: slot };
+  });
+}
+
 export function sectorNumberXY(sector) {
   const idx = SECTOR_INDEX[sector];
   if (idx === undefined) return { x: 0, y: 0 };
@@ -1736,7 +1835,12 @@ export function generateSectorComboVisit(targetSector = 20, opts = {}) {
     picked[0] = anchor;
   }
   const darts = picked.map(d => d.code);
-  const dartCoords = picked.map(d => ({ code: d.code, x: d.x, y: d.y, spread: d.spread }));
+  const fanned = layoutVisitDartCoords(darts, { rng });
+  const dartCoords = picked.map((d, i) => (
+    d.code === 'MISS' || fanned[i].clusterSize === 1
+      ? { code: d.code, x: d.x, y: d.y, yawBias: 0, spread: d.spread }
+      : { code: d.code, x: fanned[i].x, y: fanned[i].y, yawBias: fanned[i].yawBias, spread: d.spread }
+  ));
   const snap = buildCroupierSnap(darts);
   return {
     id: `SC_${sec}_${darts.join('_')}`,
@@ -1792,7 +1896,12 @@ export function generateSwitchComboVisit(opts = {}) {
     picked[0] = { ...anchor, aimedSector: spec.route[0] };
   }
   const darts = picked.map(d => d.code);
-  const dartCoords = picked.map(d => ({ code: d.code, x: d.x, y: d.y, spread: d.spread, aimedSector: d.aimedSector }));
+  const fanned = layoutVisitDartCoords(darts, { rng });
+  const dartCoords = picked.map((d, i) => (
+    d.code === 'MISS' || fanned[i].clusterSize === 1
+      ? { code: d.code, x: d.x, y: d.y, yawBias: 0, spread: d.spread, aimedSector: d.aimedSector }
+      : { code: d.code, x: fanned[i].x, y: fanned[i].y, yawBias: fanned[i].yawBias, spread: d.spread, aimedSector: d.aimedSector }
+  ));
   const snap = buildCroupierSnap(darts);
   return {
     id: `SW_${spec.route.join('_')}_${darts.join('_')}`,

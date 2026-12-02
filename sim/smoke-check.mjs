@@ -566,7 +566,12 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=22'), 'Audio/module cache-buster must be bumped to ?v=22 for refreshed East End Bev & Kev chalkboard voices');
+  assert(allAppSource.includes('?v=23'), 'Audio/module cache-buster must be bumped to ?v=23');
+  assert(idxHtml.includes('id="visit-dart-pills"'), 'Missing #visit-dart-pills landed dart readability strip');
+  const fanned2T19 = engine.layoutVisitDartCoords(['T19', 'T19', 'D19']);
+  assert(fanned2T19.length === 3 && Math.hypot(fanned2T19[0].x - fanned2T19[1].x, fanned2T19[0].y - fanned2T19[1].y) >= 0.12, 'layoutVisitDartCoords must visibly separate 2x T19 darts (>=0.12 units apart)');
+  assert(engine.xyToBed(fanned2T19[0].x, fanned2T19[0].y)?.code === 'T19' && engine.xyToBed(fanned2T19[1].x, fanned2T19[1].y)?.code === 'T19', 'Fanned 2x T19 darts must stay cleanly inside T19 wires');
+  assert(fanned2T19[0].yawBias < 0 && fanned2T19[1].yawBias > 0, 'Fanned 2x T19 darts must carry opposing yawBias to separate flights');
   // Level 3 Part-by-Part Croupier & Level 4 3-Part Bridge-to-100 Chalkboard assertions
   const mk20 = engine.MARKING_ITEMS.find(m => m.id === 'MK_20_4X');
   const mk19 = engine.MARKING_ITEMS.find(m => m.id === 'MK_19_4X');

@@ -1446,6 +1446,24 @@
       "text": "Right, move aside Trevor, I've got this! Quiet at the bar, everybody \u2014 drop your shoulders, steady arm, and stick this double straight in!",
       "speaker": "bev",
       "bytes": 65900
+    },
+    "kev_l3_step_2t": {
+      "file": "kev_l3_step_2t.mp3",
+      "speaker": "kev",
+      "bytes": 124268,
+      "text": "Nice one on treble plus single pairs! Now let's try two-treble combos \u2014 like two treble 20s for 120, treble 20 plus treble 19 for 117, and two treble 19s for 114!"
+    },
+    "kev_l3_step_3d": {
+      "file": "kev_l3_step_3d.mp3",
+      "speaker": "kev",
+      "bytes": 65900,
+      "text": "Anchors locked! Now let's step up to all three darts \u2014 call the two-dart gold anchor pair first, then count on with the third dart!"
+    },
+    "kev_l3_step_full": {
+      "file": "kev_l3_step_full.mp3",
+      "speaker": "kev",
+      "bytes": 69932,
+      "text": "Proper Croupier now! Time for full three-dart pub visits in one clean call \u2014 keep an eye on the dart strip and double-hit badges!"
     }
   },
   "cast": {
