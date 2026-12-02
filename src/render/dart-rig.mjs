@@ -1,7 +1,77 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import { getDartSetSpec } from '../game/config.mjs?v=27';
-import { getFlightPatternTexture } from './textures.mjs?v=27';
-import { audio } from '../audio/mix.mjs?v=27';
+import { getDartSetSpec } from '../game/config.mjs?v=28';
+import { getFlightPatternTexture } from './textures.mjs?v=28';
+import { mergeStaticGeometries, makeTransformMatrix } from './geometry.mjs?v=28';
+import { audio } from '../audio/mix.mjs?v=28';
+
+// Shared static dart sub-geometries (built once, never re-allocated per throw!)
+// Collapses each 3D dart from 15 draw calls -> JUST 3 draw calls (metal body, stem, 4 merged flight vanes)!
+const _sharedStemGeo = (() => {
+  const g = new THREE.CylinderGeometry(0.015, 0.018, 0.44, 8);
+  g.rotateX(Math.PI / 2);
+  g.translate(0, 0, 0.90);
+  return g;
+})();
+
+const _sharedFlightsGeo = (() => {
+  const fShape = new THREE.Shape();
+  fShape.moveTo(0.004, 0);
+  fShape.lineTo(0.115, 0.085);
+  fShape.quadraticCurveTo(0.142, 0.22, 0.132, 0.35);
+  fShape.lineTo(0.025, 0.43);
+  fShape.lineTo(0.004, 0.43);
+  fShape.closePath();
+  const fGeo = new THREE.ShapeGeometry(fShape);
+  const fPos = fGeo.attributes.position;
+  const fUv = fGeo.attributes.uv;
+  for (let i = 0; i < fPos.count; i++) {
+    fUv.setXY(i, Math.min(1, Math.max(0, fPos.getX(i) / 0.145)), Math.min(1, Math.max(0, fPos.getY(i) / 0.43)));
+  }
+  fUv.needsUpdate = true;
+  fGeo.rotateX(Math.PI / 2);
+
+  const vanes = [];
+  for (let k = 0; k < 4; k++) {
+    vanes.push({
+      geometry: fGeo,
+      matrix: makeTransformMatrix([0, 0, 1.03], [0, 0, k * (Math.PI / 2)]),
+    });
+  }
+  const merged = mergeStaticGeometries(vanes);
+  fGeo.dispose();
+  return merged;
+})();
+
+const _metalGeoCache = new Map();
+function getSharedMetalGeo(barrelHex) {
+  const key = String(barrelHex);
+  if (_metalGeoCache.has(key)) return _metalGeoCache.get(key);
+  const tipGeo = new THREE.CylinderGeometry(0.008, 0.002, 0.30, 8);
+  const barrelGeo = new THREE.CylinderGeometry(0.032, 0.026, 0.48, 12);
+  const ringGeo = new THREE.TorusGeometry(0.032, 0.005, 6, 14);
+  const collarGeo = new THREE.CylinderGeometry(0.021, 0.017, 0.055, 10);
+
+  const merged = mergeStaticGeometries([
+    { geometry: tipGeo,    matrix: makeTransformMatrix([0, 0, 0.07], [Math.PI / 2, 0, 0]), color: 0xc8d0d8 },
+    { geometry: barrelGeo, matrix: makeTransformMatrix([0, 0, 0.45], [Math.PI / 2, 0, 0]), color: barrelHex },
+    { geometry: ringGeo,   matrix: makeTransformMatrix([0, 0, 0.36], [0, 0, 0]),           color: 0xe0b562 },
+    { geometry: ringGeo,   matrix: makeTransformMatrix([0, 0, 0.46], [0, 0, 0]),           color: 0xe0b562 },
+    { geometry: ringGeo,   matrix: makeTransformMatrix([0, 0, 0.56], [0, 0, 0]),           color: 0xe0b562 },
+    { geometry: collarGeo, matrix: makeTransformMatrix([0, 0, 1.03], [Math.PI / 2, 0, 0]), color: 0xe0b562 },
+  ], { vertexColors: true });
+
+  tipGeo.dispose(); barrelGeo.dispose(); ringGeo.dispose(); collarGeo.dispose();
+  _metalGeoCache.set(key, merged);
+  return merged;
+}
+
+const _sharedMatCache = new Map();
+function getCachedMaterial(key, factory) {
+  if (_sharedMatCache.has(key)) return _sharedMatCache.get(key);
+  const m = factory();
+  _sharedMatCache.set(key, m);
+  return m;
+}
 
 export function createDartRig({
   scene,
@@ -29,111 +99,53 @@ function buildDartMesh(accentHex = 0x8f231e) {
   const spec = isPlayerDart ? getDartSetSpec(getDartSetId()) : null;
   const barrelHex = spec ? spec.barrelHex : 0x7b8088;
   const shaftHex = spec ? spec.stemHex : 0x1a1d22;
-  const pTex = spec ? getFlightPatternTexture(spec.pattern, spec.flightHex, spec.trimHex) : null;
-  const flightColor = pTex ? 0xffffff : (spec ? spec.flightHex : accentHex);
+  const flightBaseHex = spec ? spec.flightHex : accentHex;
   const trimColor = spec ? spec.trimHex : 0xe6c47a;
+  const pTex = getFlightPatternTexture(spec ? spec.pattern : 'solid', flightBaseHex, trimColor);
 
-  // Local +Z points back toward flight, tip is at z = 0 (so embedding at z=0 puts tip right into sisal!)
-  const tipMat = new THREE.MeshStandardMaterial({ color: 0xbec5cc, roughness: 0.28, metalness: 0.88 });
-  const barrelMat = new THREE.MeshStandardMaterial({
-    color: barrelHex,
-    roughness: spec && spec.id === 'black_tungsten' ? 0.44 : spec && spec.id === 'oxblood_gold' ? 0.26 : 0.36,
-    metalness: 0.86,
-  });
-  const shaftMat = new THREE.MeshStandardMaterial({ color: shaftHex, roughness: 0.65, metalness: 0.15 });
-  const flightMat = new THREE.MeshStandardMaterial({
-    color: flightColor, map: pTex || null, roughness: 0.68, metalness: 0.06, side: THREE.DoubleSide,
-  });
+  const metalRough = spec && spec.id === 'black_tungsten' ? 0.40 : spec && spec.id === 'oxblood_gold' ? 0.24 : 0.30;
+  const metalMat = getCachedMaterial(`metal_${metalRough}`, () => new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: metalRough,
+    metalness: 0.88,
+    envMapIntensity: 1.35,
+  }));
+  const shaftMat = getCachedMaterial(`shaft_${shaftHex}`, () => new THREE.MeshStandardMaterial({
+    color: shaftHex,
+    roughness: 0.56,
+    metalness: 0.18,
+    envMapIntensity: 0.85,
+  }));
+  const flightMat = getCachedMaterial(`flight_${spec ? spec.pattern : 'solid'}_${flightBaseHex}_${trimColor}`, () => new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: pTex,
+    roughness: 0.62,
+    metalness: 0.08,
+    envMapIntensity: 0.55,
+    side: THREE.DoubleSide,
+  }));
 
-  // Steel point (-0.08 into sisal to +0.22) — zero cast shadows onto dartboard
-  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.002, 0.30, 8), tipMat);
-  tip.rotation.x = Math.PI / 2; tip.position.z = 0.07; tip.castShadow = false;
-  g.add(tip);
+  // 1) Merged metallic steel tip + tungsten barrel + 3 brass grip rings + brass collar (1 draw call!)
+  const metalMesh = new THREE.Mesh(getSharedMetalGeo(barrelHex), metalMat);
+  metalMesh.castShadow = false;
+  g.add(metalMesh);
 
-  // Knurled tungsten barrel (+0.22 to +0.70)
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.48, 12), barrelMat);
-  barrel.rotation.x = Math.PI / 2; barrel.position.z = 0.45; barrel.castShadow = false;
-  g.add(barrel);
+  // 2) Stem (1 draw call!)
+  const stemMesh = new THREE.Mesh(_sharedStemGeo, shaftMat);
+  stemMesh.castShadow = false;
+  g.add(stemMesh);
 
-  // Brass grip rings on barrel
-  [0.36, 0.46, 0.56].forEach(z => {
-    const r = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.005, 6, 14), brassMat);
-    r.position.z = z;
-    r.castShadow = false;
-    g.add(r);
-  });
+  // 3) Merged 4-vane sculpted pear flights with baked metallic trim band (1 draw call!)
+  const flightMesh = new THREE.Mesh(_sharedFlightsGeo, flightMat);
+  flightMesh.castShadow = false;
+  g.add(flightMesh);
 
-  // Stem (+0.69 to +1.12)
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.44, 8), shaftMat);
-  stem.rotation.x = Math.PI / 2; stem.position.z = 0.90; stem.castShadow = false;
-  g.add(stem);
-
-  // Brass shaft collar ring where flight seats into stem
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.017, 0.055, 10), brassMat);
-  collar.rotation.x = Math.PI / 2; collar.position.z = 1.03; collar.castShadow = false;
-  g.add(collar);
-
-  // 4-Vane Cross Flights (+1.03 to +1.46): pre-rotate fin geometry onto +Z axis BEFORE radial fan so all 4 vanes form a true 90° cross!
-  const fShape = new THREE.Shape();
-  fShape.moveTo(0.004, 0);
-  fShape.lineTo(0.115, 0.085);
-  fShape.quadraticCurveTo(0.142, 0.22, 0.132, 0.35);
-  fShape.lineTo(0.025, 0.43);
-  fShape.lineTo(0.004, 0.43);
-  fShape.closePath();
-  const fGeo = new THREE.ShapeGeometry(fShape);
-  // Normalize UVs cleanly onto [0..1] so procedural leopard/stripe/chevron textures look crisp on every vane!
-  const fPos = fGeo.attributes.position;
-  const fUv = fGeo.attributes.uv;
-  for (let i = 0; i < fPos.count; i++) {
-    fUv.setXY(i, Math.min(1, Math.max(0, fPos.getX(i) / 0.145)), Math.min(1, Math.max(0, fPos.getY(i) / 0.43)));
-  }
-  fUv.needsUpdate = true;
-  fGeo.rotateX(Math.PI / 2); // maps local Y -> +Z along dart shaft, local X -> radial fin width!
-
-  const flightTrimMat = new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.46, metalness: 0.35, side: THREE.DoubleSide });
-  const trimShape = new THREE.Shape();
-  trimShape.moveTo(0.006, 0.34);
-  trimShape.lineTo(0.130, 0.34);
-  trimShape.lineTo(0.124, 0.365);
-  trimShape.lineTo(0.006, 0.365);
-  trimShape.closePath();
-  const trimGeo = new THREE.ShapeGeometry(trimShape);
-  trimGeo.rotateX(Math.PI / 2);
-
-  for (let k = 0; k < 4; k++) {
-    const ang = k * (Math.PI / 2);
-    const vane = new THREE.Mesh(fGeo, flightMat);
-    vane.rotation.z = ang;
-    vane.position.z = 1.03;
-    vane.castShadow = false;
-    g.add(vane);
-
-    const stripe = new THREE.Mesh(trimGeo, flightTrimMat);
-    stripe.rotation.z = ang;
-    stripe.position.z = 1.03;
-    stripe.castShadow = false;
-    g.add(stripe);
-  }
   return g;
 }
 
-function disposeDartMesh(grp) {
-  const seenGeo = new Set();
-  const seenMat = new Set();
-  grp.traverse(obj => {
-    if (obj.geometry && !seenGeo.has(obj.geometry)) {
-      seenGeo.add(obj.geometry);
-      obj.geometry.dispose();
-    }
-    const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
-    for (const m of mats) {
-      if (m && m !== brassMat && !seenMat.has(m)) {
-        seenMat.add(m);
-        m.dispose();
-      }
-    }
-  });
+function disposeDartMesh() {
+  // All dart geometries & materials are shared/cached across the session (zero GC churn & zero leaked GPU buffers!)
 }
 
 function clearDarts() {

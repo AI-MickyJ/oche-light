@@ -1,9 +1,9 @@
-import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=27';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=27';
-import { mastery } from '../game/mastery.mjs?v=27';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=27';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=27';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=27';
+import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=28';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=28';
+import { mastery } from '../game/mastery.mjs?v=28';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=28';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=28';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=28';
 
 const _castDeps = {
   getState: () => ({}),
@@ -199,10 +199,24 @@ export const TREV_DECKS = {
   ],
 };
 
+const CAST_EXPR_VER = '28';
+function castPortraitUrl(who, expr = 'neutral') {
+  const safeWho = (who === 'bev' || who === 'kev') ? who : 'trev';
+  const safeExpr = (expr === 'proud' || expr === 'tease' || expr === 'hype') ? expr : 'neutral';
+  return `./assets/cast/${safeWho}_${safeExpr}.webp?v=${CAST_EXPR_VER}`;
+}
+function moodToExpression(mood = '') {
+  const m = String(mood || '').toLowerCase();
+  if (m === 'pint' || m === 'crown' || m === 'hype' || m === 'zone') return 'hype';
+  if (m === 'toast' || m === 'cheer' || m === 'proud') return 'proud';
+  if (m === 'wince' || m === 'tease' || m === 'cheeky') return 'tease';
+  return 'neutral';
+}
+
 export const FAMILY_CAST = {
-  trev: { id: 'trev', name: 'TREV · COACH', badge: 'Coach Trev · East End Oche', img: () => TREV_IMG_URI, cls: 'char-trev', alt: 'Coach Trev' },
-  bev:  { id: 'bev',  name: 'BEV · MISSUS', badge: 'Bev · The Missus (Leopard Print)', img: () => './assets/bev_cutout.png', cls: 'char-bev', alt: 'Bev (Trev\'s Wife)' },
-  kev:  { id: 'kev',  name: 'KEV · BOFFIN', badge: 'Kev · Darts Boffin (Age 11)', img: () => './assets/kev_cutout.png?v=2', cls: 'char-kev', alt: 'Kev (Darts Boffin)' },
+  trev: { id: 'trev', name: 'TREV · COACH', badge: 'Coach Trev · East End Oche', img: (expr = 'neutral') => castPortraitUrl('trev', expr), cls: 'char-trev', alt: 'Coach Trev' },
+  bev:  { id: 'bev',  name: 'BEV · MISSUS', badge: 'Bev · The Missus (Leopard Print)', img: (expr = 'neutral') => castPortraitUrl('bev', expr), cls: 'char-bev', alt: 'Bev (Trev\'s Wife)' },
+  kev:  { id: 'kev',  name: 'KEV · BOFFIN', badge: 'Kev · Darts Boffin (Age 11)', img: (expr = 'neutral') => castPortraitUrl('kev', expr), cls: 'char-kev', alt: 'Kev (Darts Boffin)' },
 };
 
 
@@ -224,12 +238,27 @@ export class CoachTrev {
     this.famTabBtns = Array.from(document.querySelectorAll('.fam-tab'));
 
     this.speaker = 'trev';
+    this.expression = 'neutral';
     this.exchangeTimer = null;
     this.exchangeSeq = 0;
     this.missStreak = 0;
-    this.elImg.src = TREV_IMG_URI;
-    this.elBriefImg.src = TREV_IMG_URI;
-    if (this.elTheaterImg) this.elTheaterImg.src = TREV_IMG_URI;
+    this.elImg.src = castPortraitUrl('trev', 'neutral');
+    this.elBriefImg.src = castPortraitUrl('trev', 'proud');
+    if (this.elTheaterImg) this.elTheaterImg.src = castPortraitUrl('trev', 'neutral');
+    // Warm-preload all 12 tiny harmonized WebP cutouts on idle so expression swaps are instant!
+    if (typeof window !== 'undefined') {
+      const preloadCast = () => {
+        for (const ch of ['trev', 'bev', 'kev']) {
+          for (const ex of ['neutral', 'proud', 'tease', 'hype']) {
+            const im = new Image();
+            im.decoding = 'async';
+            im.src = castPortraitUrl(ch, ex);
+          }
+        }
+      };
+      if ('requestIdleCallback' in window) window.requestIdleCallback(preloadCast, { timeout: 1500 });
+      else setTimeout(preloadCast, 500);
+    }
 
     this.voiceOn = true;
     try {
@@ -548,16 +577,20 @@ export class CoachTrev {
     if (changed) mastery.save();
     this.syncCastDock();
   }
-  setSpeaker(who = 'trev') {
+  setSpeaker(who = 'trev', expr = null) {
     const spec = FAMILY_CAST[who] || FAMILY_CAST.trev;
+    const changed = this.speaker !== spec.id;
     this.speaker = spec.id;
+    if (expr) this.expression = expr;
+    else if (changed) this.expression = 'neutral';
     if (this.elDock) {
       this.elDock.classList.remove('char-trev', 'char-bev', 'char-kev');
       this.elDock.classList.add(spec.cls);
     }
     if (this.elSpeakerName) this.elSpeakerName.textContent = spec.name;
     if (this.elImg) {
-      this.elImg.src = spec.img();
+      const nextUrl = spec.img(this.expression);
+      if (this.elImg.getAttribute('src') !== nextUrl) this.elImg.src = nextUrl;
       this.elImg.alt = spec.alt;
     }
     this.famTabBtns.forEach(b => b.classList.toggle('active', b.dataset.char === spec.id));
@@ -826,12 +859,25 @@ export class CoachTrev {
   setMood(mood = '', holdMs = 0) {
     if (this.moodTimer) { clearTimeout(this.moodTimer); this.moodTimer = null; }
     this.elStage.classList.remove('mood-pint', 'mood-toast', 'mood-crown', 'mood-cheer', 'mood-wince');
+    const expr = moodToExpression(mood);
+    this.expression = expr;
+    const spec = FAMILY_CAST[this.speaker] || FAMILY_CAST.trev;
+    if (this.elImg) {
+      const nextUrl = spec.img(expr);
+      if (this.elImg.getAttribute('src') !== nextUrl) this.elImg.src = nextUrl;
+    }
     if (mood) {
       void this.elStage.offsetWidth; // restart keyframe animation cleanly
       this.elStage.classList.add('mood-' + mood);
       if (holdMs > 0) {
         this.moodTimer = setTimeout(() => {
           this.elStage.classList.remove('mood-' + mood);
+          this.expression = 'neutral';
+          const sp = FAMILY_CAST[this.speaker] || FAMILY_CAST.trev;
+          if (this.elImg) {
+            const idleUrl = sp.img('neutral');
+            if (this.elImg.getAttribute('src') !== idleUrl) this.elImg.src = idleUrl;
+          }
           this.moodTimer = null;
         }, holdMs);
       }
