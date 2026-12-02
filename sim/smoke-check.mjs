@@ -123,10 +123,15 @@ async function run() {
   console.log(`PASS: All ${srcFiles.length} ES modules under src/ passed V8 --check & ${verifiedImportEdges} named local import checks`);
 
   // 3. Engine curriculum, physics, and auditor unit assertions
-  assert(engine.MARKING_ITEMS.length === 62, 'Expected 62 MARKING_ITEMS');
+  assert(engine.MARKING_ITEMS.length >= 70, `Expected >=70 MARKING_ITEMS (got ${engine.MARKING_ITEMS.length})`);
   for (const it of engine.MARKING_ITEMS) {
     const sum = it.darts.reduce((s, c) => s + engine.bedValue(c), 0);
     assert(sum === it.total, `MARKING_ITEM ${it.id} mismatch: ${sum} vs ${it.total}`);
+    if (it.cat === 'anchor2' || it.cat === 'anchor2_cross') {
+      assert(it.darts.length === 2, `2-Dart Anchor ${it.id} must have exactly 2 darts`);
+    } else {
+      assert(it.darts.length === 3, `3-Dart Visit ${it.id} (${it.cat}) must have exactly 3 darts`);
+    }
     const snap = engine.buildCroupierSnap(it.darts);
     assert(snap && snap.total === it.total, `buildCroupierSnap(${it.id}) total mismatch`);
   }
@@ -203,8 +208,9 @@ async function run() {
   assert(d11Lbls.left === 'OUT' && d11Lbls.high === '14' && d11Lbls.low === '8', `D11 axis labels mismatch: ${JSON.stringify(d11Lbls)}`);
   const d6Lbls = engine.getScreenAxisLabels(d6, d6xy);
   assert(d6Lbls.right === 'OUT' && d6Lbls.high === '13' && d6Lbls.low === '10', `D6 axis labels mismatch: ${JSON.stringify(d6Lbls)}`);
-  assert(engine.subtractionMethodInfo(301, 85).badge === 'Method: -100, +?', 'Round-100 subtraction method badge');
-  assert(engine.subtractionMethodInfo(301, 57).badge === 'Method: -60, +?', 'Round-up tens subtraction method badge');
+  assert(engine.subtractionMethodInfo(301, 85).badge === '3-Step: 100−85=15 → −100 → +15', 'Bridge-to-100 subtraction method badge (85)');
+  assert(engine.subtractionMethodInfo(301, 57).badge === '3-Step: 100−57=43 → −100 → +43', 'Bridge-to-100 subtraction method badge (57)');
+  assert(engine.subtractionMethodInfo(301, 47).badge === 'Method: -50, +?', 'Round-up tens subtraction method badge (<50)');
   for (const domId of ['aim-row-focus', 'aim-row-horiz', 'aim-row-vert', 'aim-f-needle', 'aim-h-needle', 'aim-v-needle', 'aim-flow-pill', 'aim-flow-strip', 'aim-fs-fill', 'aim-bev-btn', 'flow-bar-fill', 'flow-pct', 'bev-bank-pill', 'aim-low-lbl', 'aim-high-lbl', 'aim-tac-row', 'aim-lie-pill', 'aim-bias-btn', 'aim-nerve-pill', 'aim-breath-btn', 'mfinish-pill', 'hand-darts', 'hand-darts-fan', 'trev-theater', 'theater-trev-img', 'theater-hero-badge', 'theater-banter', 'theater-banter-btn', 'theater-go', 'theater-demo', 'theater-skip', 'kev-demo-banner', 'kev-demo-step', 'kev-demo-headline', 'kev-demo-dots', 'kev-demo-fill', 'kev-demo-pills', 'kev-demo-replay', 'kev-demo-done', 'tut-banner', 'tut-tag', 'tut-headline', 'tut-foot', 'tut-skip', 'tut-pins', 'tut-pin-left-slate', 'tut-pin-right-slate', 'tut-pin-trev', 'tut-pin-hand', 'tut-pin-levels', 'tut-pin-tools', 'brand-plate', 'controls-row', 'trev-speaker-name', 'w-tour', 'chalk-assist', 'chalk-assist-btn', 'np-eq', 'np-val', 'np-autocall-btn', 'intro-skip-btn', 'briefing-demo']) {
     assert(idxHtml.includes(`id="${domId}"`), `Missing DOM element #${domId}`);
   }
@@ -560,7 +566,20 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=20'), 'Audio/module cache-buster must be bumped to ?v=20 for Stage 1 normalized voices');
+  assert(allAppSource.includes('?v=22'), 'Audio/module cache-buster must be bumped to ?v=22 for refreshed East End Bev & Kev chalkboard voices');
+  // Level 3 Part-by-Part Croupier & Level 4 3-Part Bridge-to-100 Chalkboard assertions
+  const mk20 = engine.MARKING_ITEMS.find(m => m.id === 'MK_20_4X');
+  const mk19 = engine.MARKING_ITEMS.find(m => m.id === 'MK_19_4X');
+  const mk18 = engine.MARKING_ITEMS.find(m => m.id === 'MK_18_4X');
+  assert(mk20 && mk20.total === 80 && mk20.darts.length === 2 && mk20.cat === 'anchor2', 'Level 3 Part 1 must include T20+S20=80 2-dart anchor');
+  assert(mk19 && mk19.total === 76 && mk18 && mk18.total === 72, 'Level 3 Part 1 must include T19+S19=76 & T18+S18=72 2-dart anchors');
+  const pairInfo = engine.getMarkingPairInfo(engine.MARKING_ITEMS.find(m => m.id === 'MK_A3_19_7'));
+  assert(pairInfo && pairInfo.pairSum === 76 && pairInfo.thirdDart === 'S7' && pairInfo.total === 83, 'Level 3 Part 2 getMarkingPairInfo must split T19+S19 (76) + S7 = 83');
+  const br217 = engine.buildSubtractionChunk(217, 63);
+  assert(br217.canBridge100 && br217.carryOver === 37 && br217.hopMid === 117 && br217.expected === 154 && br217.bridgeSteps.length === 3, 'Level 4 3-Part Bridge-to-100 must solve 217-63 via 37 -> 117 -> 154');
+  assert(engine.KEV_BOARD_DEMOS.kev_tip_roundhop && engine.KEV_BOARD_DEMOS.kev_tip_roundhop.practice.numSteps.length === 3, 'Kev Level 4 chalkboard demo kev_tip_roundhop must have 3 interactive numSteps');
+  assert(engine.KEV_BOARD_DEMOS.kev_tip_croupier && engine.KEV_BOARD_DEMOS.kev_tip_croupier.practice.numSteps.length === 3, 'Kev Level 3 chalkboard demo kev_tip_croupier must have 3 interactive numSteps');
+  assert(engine.getKevDemoForContext({ kind: 'countdown301' }, 'LEVEL_4') === 'kev_tip_roundhop', 'Level 4 Kev context demo must route to kev_tip_roundhop');
   assert(allAppSource.includes('window.__OCHE_PERF__'), 'Missing lightweight window.__OCHE_PERF__ 60fps & draw-call telemetry');
   // Stage 1: Golden Rule (player-facing only), 301/301 DI/501, Visible Bot Flow & Unlockable Classic Challenges
   assert(!idxHtml.includes('id="trev-hd-btn"'), 'Golden Rule: legacy #trev-hd-btn dev button must be removed from HTML');

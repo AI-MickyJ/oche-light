@@ -788,10 +788,10 @@
       "bytes": 199148
     },
     "kev_lesson_l4": {
-      "file": "assets/trev_voice/kev_lesson_l4.mp3",
-      "text": "Haha, nice try Dad! Level four is Round-Hop Subtraction and Bogey Watch. Never borrow digits in your head \u2014 knock off a clean hundred or sixty first, then add the spare back on! And from one-seventy-nine to one-eighty-nine, throw Teen Cover to dodge dead bogeys like one-sixty-nine and land cleanly on one-seventy \u2014 or one-sixty from one-seventy-nine!",
+      "file": "kev_lesson_l4.mp3",
       "speaker": "kev",
-      "bytes": 173612
+      "bytes": 186860,
+      "text": "Haha, nice try Dad! Never borrow digits in your head \u2014 break subtraction into three chalk steps! Say you're on 217 and score 63: first work out what's left to make 100, that's 37; second drop 100 off 217 for 117; third add that 37 back on for 154! Hit Watch Kev and I'll draw it on the chalkboard!"
     },
     "kev_lesson_l5": {
       "file": "assets/trev_voice/kev_lesson_l5.mp3",
@@ -881,55 +881,55 @@
       "file": "assets/trev_voice/bev_voice_scold_1.mp3",
       "text": "Too right he will! Step aside, Trevor, alright sweetheart, take a breath, stop rushing the sums, and stick the next arrow straight in!",
       "speaker": "bev",
-      "bytes": 74348
+      "bytes": 67244
     },
     "bev_voice_scold_2": {
       "file": "assets/trev_voice/bev_voice_scold_2.mp3",
       "text": "Trevor sent me over, love! Don't let that wire bounce wind you up, listen to Kev's trick, trust your head, and show me husband how it's done!",
       "speaker": "bev",
-      "bytes": 71660
+      "bytes": 62828
     },
     "bev_voice_scold_3": {
       "file": "assets/trev_voice/bev_voice_scold_3.mp3",
       "text": "Honestly, if I can count a round of gins at closing time, you can nail this bed, sweetheart! Deep breath, look at the yellow cue, and go again!",
       "speaker": "bev",
-      "bytes": 67820
+      "bytes": 69164
     },
     "bev_voice_bust": {
       "file": "assets/trev_voice/bev_voice_bust.mp3",
       "text": "Oh, busted! Don't look at Trevor, love, he busted forty-two on our anniversary! Shake it off and smash the next visit!",
       "speaker": "bev",
-      "bytes": 65324
+      "bytes": 62828
     },
     "bev_voice_cardigan": {
       "file": "assets/trev_voice/bev_voice_cardigan.mp3",
       "text": "Oi Trevor! I heard that from the bar! You nicked me favourite leopard-print cardigan for dart flights? Lucky for you they look fabulous on the board!",
       "speaker": "bev",
-      "bytes": 66092
+      "bytes": 67244
     },
     "bev_voice_roast_trev_1": {
       "file": "assets/trev_voice/bev_voice_roast_trev_1.mp3",
       "text": "Don't listen to Trevor acting big, love, he couldn't hit double one with a shovel! You're doing lovely, sweetheart!",
       "speaker": "bev",
-      "bytes": 50540
+      "bytes": 46700
     },
     "bev_voice_roast_trev_2": {
       "file": "assets/trev_voice/bev_voice_roast_trev_2.mp3",
       "text": "Leave your dad alone, Kevin! Although the boy's not wrong, Trevor, you still owe me a gin and tonic from Tuesday night!",
       "speaker": "bev",
-      "bytes": 50348
+      "bytes": 49964
     },
     "bev_voice_praise_1": {
       "file": "assets/trev_voice/bev_voice_praise_1.mp3",
       "text": "Ooh, lovely arrow, darling! Neat as you like! Trevor, get them a drink!",
       "speaker": "bev",
-      "bytes": 30956
+      "bytes": 30188
     },
     "bev_voice_praise_2": {
       "file": "assets/trev_voice/bev_voice_praise_2.mp3",
       "text": "That's the way, sweetheart! Put me husband to shame, proper tidy finishing!",
       "speaker": "bev",
-      "bytes": 35948
+      "bytes": 44396
     },
     "bev_voice_g44": {
       "file": "assets/trev_voice/bev_voice_g44.mp3",
@@ -941,25 +941,25 @@
       "file": "assets/trev_voice/bev_voice_rival_miss.mp3",
       "text": "Ha! Look at your rival missing that double, door's wide open, sweetheart, go put them out of their misery!",
       "speaker": "bev",
-      "bytes": 49580
+      "bytes": 50924
     },
     "bev_voice_streak": {
       "file": "assets/trev_voice/bev_voice_streak.mp3",
       "text": "Look at you flying now! Even me gin's rattling on the table, keep that streak rolling, love!",
       "speaker": "bev",
-      "bytes": 41324
+      "bytes": 34604
     },
     "bev_voice_nerves": {
       "file": "assets/trev_voice/bev_voice_nerves.mp3",
       "text": "Deep breath, darling! Ignore the noisy lot at the bar, steady hand, pin that double, and the next gin's on Trevor!",
       "speaker": "bev",
-      "bytes": 56876
+      "bytes": 48620
     },
     "bev_voice_tap": {
       "file": "assets/trev_voice/bev_voice_tap.mp3",
       "text": "Alright sweetheart? Bev's keeping an eye on Trevor for you! Make sure you listen to Kev's maths tricks, he's cleverer than the pair of us!",
       "speaker": "bev",
-      "bytes": 61100
+      "bytes": 67244
     },
     "trev_intro_kev_proud": {
       "file": "assets/trev_voice/trev_intro_kev_proud.mp3",
@@ -1130,16 +1130,16 @@
       "bytes": 94124
     },
     "kev_tip_croupier": {
-      "file": "assets/trev_voice/kev_tip_croupier.mp3",
-      "text": "Remember Croupier Snap! Don't add all three darts one by one, snap two familiar darts together first like treble twenty and twenty equals eighty, then slap the third dart on top! Learning your trebles by heart makes this effortless!",
+      "file": "kev_tip_croupier.mp3",
       "speaker": "kev",
-      "bytes": 119660
+      "bytes": 246380,
+      "text": "Don't add three darts one by one! Part 1: memorise the two-dart treble plus single anchors \u2014 treble 20 plus single 20 is always 80, treble 19 plus single 19 is always 76, treble 18 plus single 18 is always 72, and treble 17 plus single 17 is always 68! Part 2: once you spot treble 19 and single 19 for 76, just count on with the third dart \u2014 76 plus 7 is 83! Same trick on 18s: 72 plus 4 is 76!"
     },
     "kev_tip_roundhop": {
-      "file": "assets/trev_voice/kev_tip_roundhop.mp3",
-      "text": "Remember Round-Hop Subtraction! Never borrow in your head, jump down a clean hundred or sixty first, then add the spare bits back on! Way faster and keeps your arm in flow!",
+      "file": "kev_tip_roundhop.mp3",
       "speaker": "kev",
-      "bytes": 72236
+      "bytes": 229868,
+      "text": "Never borrow digits in your head! Break subtraction into three chalk steps! Say you're left on 217 and you score 63. Part 1: work out what's left to make 100 \u2014 63 leaves 37 as your carry-over! Part 2: drop 100 straight off 217 to get 117! Part 3: add that 37 carry-over onto 117 \u2014 117 plus 37 equals 154!"
     },
     "kev_tip_board_audit": {
       "file": "assets/trev_voice/kev_tip_board_audit.mp3",
@@ -1172,10 +1172,10 @@
       "bytes": 51308
     },
     "kev_lesson_l3_croupier": {
-      "file": "assets/trev_voice/kev_lesson_l3_croupier.mp3",
-      "text": "Cheers Dad, though Mum knows I learnt this myself! Level three is Croupier Adding. Statistically, fast counting gives you way better board management because you spot finish routes two darts early. Never add one plus two plus three \u2014 learn the Core Four shapes on nineteen, eighteen, and seventeen, plus the four tiny cross-segment batches like fifty-four to fifty-seven, and snap two familiar darts together first!",
+      "file": "kev_lesson_l3_croupier.mp3",
       "speaker": "kev",
-      "bytes": 182636
+      "bytes": 171500,
+      "text": "Cheers Dad \u2014 though Mum knows I learnt this myself! We break 3-dart adding into clear parts: first lock in the 2-dart treble plus single anchors \u2014 treble 20 plus 20 is always 80, treble 19 plus 19 is always 76, and treble 18 plus 18 is always 72 \u2014 then count straight on from that anchor with your third dart!"
     },
     "kev_lesson_l5_below60": {
       "file": "assets/trev_voice/kev_lesson_l5_below60.mp3",
@@ -1247,7 +1247,7 @@
       "file": "assets/trev_voice/bev_voice_marbella_gt.mp3",
       "text": "Oh, move over Trevor, you're giving the poor soul palpitations! Ignore him, sweetheart \u2014 finishing's all about keeping your head still and breathing out. Same way I like me gin and tonic: in a proper straight glass, not like that stuff they served me on holiday in Marbella that looked like a big enough bowl for a goldfish to live in! Trev says I can drink like a goldfish, mind, but he can talk!",
       "speaker": "bev",
-      "bytes": 182636
+      "bytes": 154220
     },
     "trev_reply_sangria": {
       "file": "assets/trev_voice/trev_reply_sangria.mp3",
@@ -1271,7 +1271,7 @@
       "file": "assets/trev_voice/bev_voice_tilt_seagull.mp3",
       "text": "Leave 'em alone, Trevor, you're hovering over their shoulder like a seagull over a chip shop! You're doing lovely, darling \u2014 forget the last dart, drop your shoulders, and let your arm swing through.",
       "speaker": "bev",
-      "bytes": 81068
+      "bytes": 87788
     },
     "trev_reply_back_bar": {
       "file": "assets/trev_voice/trev_reply_back_bar.mp3",
@@ -1283,43 +1283,43 @@
       "file": "assets/trev_voice/bev_voice_wire_dart3.mp3",
       "text": "Right on the wire, love \u2014 don't snatch at it! You've still got a dart in your hand. Hit Deep Breath, straight glass, steady hand \u2014 go again!",
       "speaker": "bev",
-      "bytes": 66092
+      "bytes": 73580
     },
     "bev_voice_inside_halve": {
       "file": "assets/trev_voice/bev_voice_inside_halve.mp3",
       "text": "Dropped inside, no drama at all, sweetheart! Half it cleanly \u2014 you've still got your third dart in hand to pin the new double!",
       "speaker": "bev",
-      "bytes": 57644
+      "bytes": 62060
     },
     "bev_voice_odd_leave": {
       "file": "assets/trev_voice/bev_voice_odd_leave.mp3",
       "text": "Ooh, dropped inside to an odd number \u2014 no panic, love! Tap an odd single with your last dart to leave a lovely fat double for when you come back!",
       "speaker": "bev",
-      "bytes": 74348
+      "bytes": 80684
     },
     "bev_voice_miss_honest": {
       "file": "assets/trev_voice/bev_voice_miss_honest.mp3",
       "text": "Unlucky, love \u2014 your maths route was spot-on, the wire just didn't play fair this visit. Shake it off, next one's yours!",
       "speaker": "bev",
-      "bytes": 65516
+      "bytes": 59948
     },
     "bev_voice_breath_pin": {
       "file": "assets/trev_voice/bev_voice_breath_pin.mp3",
       "text": "Yes! Look at that \u2014 cool as a cucumber! See, Trevor? Calm and steady \u2014 not waving your arms about like a man directing traffic at Heathrow!",
       "speaker": "bev",
-      "bytes": 69740
+      "bytes": 72236
     },
     "bev_voice_kev_frosties": {
       "file": "assets/trev_voice/bev_voice_kev_frosties.mp3",
       "text": "Listen to me little boffin, love \u2014 sits at the kitchen table with his glasses slipping down his nose muttering 'Rule of twenty-five' into his Frosties! Definitely gets his brains from my side of the family \u2014 Trevor still has to take his shoes off to count past ten!",
       "speaker": "bev",
-      "bytes": 112748
+      "bytes": 122540
     },
     "bev_voice_kev_jumper": {
       "file": "assets/trev_voice/bev_voice_kev_jumper.mp3",
       "text": "Go on Kev, darling, show 'em the clever bridge \u2014 and zip your jumper up, it's brass monkeys by that dartboard!",
       "speaker": "bev",
-      "bytes": 54380
+      "bytes": 47084
     },
     "kev_reply_mum_regulars": {
       "file": "assets/trev_voice/kev_reply_mum_regulars.mp3",
@@ -1331,7 +1331,7 @@
       "file": "assets/trev_voice/bev_voice_kev_t14.mp3",
       "text": "Bless him, he's eleven going on forty-five! Trevor tells half the pub he taught Kev everything he knows \u2014 truth is, Kev had to explain what treble fourteen was to his dad last Tuesday!",
       "speaker": "bev",
-      "bytes": 84716
+      "bytes": 83564
     },
     "kev_sector_combos": {
       "file": "assets/trev_voice/kev_sector_combos.mp3",
@@ -1439,13 +1439,13 @@
       "file": "assets/trev_voice/bev_voice_banked.mp3",
       "text": "Ooh, full flow, darling! You've banked a Bev \u2014 call me over in Match Night whenever you want a steady hand on a big double!",
       "speaker": "bev",
-      "bytes": 56684
+      "bytes": 48044
     },
     "bev_voice_match_call": {
       "file": "assets/trev_voice/bev_voice_match_call.mp3",
       "text": "Right, move aside Trevor, I've got this! Quiet at the bar, everybody \u2014 drop your shoulders, steady arm, and stick this double straight in!",
       "speaker": "bev",
-      "bytes": 64748
+      "bytes": 65900
     }
   },
   "cast": {

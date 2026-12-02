@@ -1,7 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import { getDartSetSpec } from '../game/config.mjs?v=21';
-import { getFlightPatternTexture } from './textures.mjs?v=21';
-import { audio } from '../audio/mix.mjs?v=21';
+import { getDartSetSpec } from '../game/config.mjs?v=22';
+import { getFlightPatternTexture } from './textures.mjs?v=22';
+import { audio } from '../audio/mix.mjs?v=22';
 
 export function createDartRig({
   scene,
