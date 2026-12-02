@@ -25,24 +25,24 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=23';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=23';
+} from './engine.mjs?v=24';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=24';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=23';
-import { MasteryEngine, mastery, bindMasteryHooks } from './game/mastery.mjs?v=23';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=23';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=23';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=23';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=23';
+} from './game/config.mjs?v=24';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=24';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=24';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=24';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=24';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=24';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeBrickTexture, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=23';
-import { createDartRig } from './render/dart-rig.mjs?v=23';
+} from './render/textures.mjs?v=24';
+import { createDartRig } from './render/dart-rig.mjs?v=24';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -392,11 +392,30 @@ function renderLeftSlate({ header = "COACH'S GUIDE", big = '', sub = '', lines =
       const badgeCol = isDone ? '#8cf0ae' : isActive ? '#ffe28a' : 'rgba(236, 226, 204, 0.48)';
       drawChalkText(ctx, badgeStr, 66, y + cardH * 0.62, badgeCol, 0.18);
 
-      // Hand-chalked step equation/instruction
+      // Hand-chalked step equation/instruction (auto-fit single line or clean 2-line wrap so zero text ever clips!)
       ctx.textAlign = 'left';
       const textCol = isDone ? '#c6f6d6' : isActive ? '#fff9e6' : 'rgba(236, 226, 204, 0.56)';
-      ctx.font = `700 ${steps.length >= 4 ? 26 : 29}px ${CHALK_FONT}`;
-      drawChalkText(ctx, st.text.slice(0, 34), 94, y + cardH * 0.65, textCol, isActive ? 0.24 : 0.16);
+      const maxCardW = 366;
+      const baseSz = steps.length >= 4 ? 25 : 28;
+      ctx.font = `700 ${baseSz}px ${CHALK_FONT}`;
+      const rawStep = String(st.text || '');
+      if (ctx.measureText(rawStep).width <= maxCardW) {
+        drawChalkText(ctx, rawStep, 94, y + cardH * 0.64, textCol, isActive ? 0.24 : 0.16);
+      } else {
+        ctx.font = `700 ${baseSz - 4}px ${CHALK_FONT}`;
+        if (ctx.measureText(rawStep).width <= maxCardW) {
+          drawChalkText(ctx, rawStep, 94, y + cardH * 0.63, textCol, isActive ? 0.22 : 0.16);
+        } else {
+          ctx.font = `700 20px ${CHALK_FONT}`;
+          const wrapped = wrapText(ctx, rawStep, maxCardW).slice(0, 2);
+          if (wrapped.length === 1) {
+            drawChalkText(ctx, wrapped[0], 94, y + cardH * 0.62, textCol, isActive ? 0.2 : 0.15);
+          } else {
+            drawChalkText(ctx, wrapped[0], 94, y + cardH * 0.43, textCol, isActive ? 0.2 : 0.15);
+            drawChalkText(ctx, wrapped[1], 94, y + cardH * 0.80, textCol, isActive ? 0.2 : 0.15);
+          }
+        }
+      }
       y += cardH + gap;
     }
     y += 4;
@@ -569,30 +588,35 @@ function renderProgressSlate() {
   ctx.beginPath(); ctx.moveTo(40, 204); ctx.lineTo(472, 204); ctx.stroke();
 
   // Live Score & Speed Stats Box
+  const pace = getPubPaceGrade(avgMs);
   ctx.font = `600 13px ${SLATE_MONO}`;
   ctx.fillStyle = 'rgba(236, 226, 204, 0.56)';
-  ctx.fillText('STREAK', 112, 232);
-  ctx.fillText('AVG SPEED', 256, 232);
-  ctx.fillText('SESSION', 400, 232);
+  ctx.fillText('STREAK', 112, 230);
+  ctx.fillText('AVG SPEED', 256, 230);
+  ctx.fillText('SESSION', 400, 230);
 
-  ctx.font = `700 42px ${CHALK_FONT}`;
-  drawChalkText(ctx, mult >= 2 ? `${streak} (×${mult})` : String(streak), 112, 278, mult >= 2 ? '#ffe394' : '#faf3e2', 0.24);
-  drawChalkText(ctx, avgMs ? `${(avgMs / 1000).toFixed(1)}s` : '—', 256, 278, '#faf3e2', 0.24);
+  ctx.font = `700 40px ${CHALK_FONT}`;
+  drawChalkText(ctx, mult >= 2 ? `${streak} (×${mult})` : String(streak), 112, 272, mult >= 2 ? '#ffe394' : '#faf3e2', 0.24);
+  drawChalkText(ctx, avgMs ? `${(avgMs / 1000).toFixed(1)}s` : '—', 256, 272, pace ? pace.color : '#faf3e2', 0.24);
   const sOk = hasData ? (state.sessionOk || 0) : 0;
   const sTot = hasData ? (state.sessionTotal || 0) : 0;
-  drawChalkText(ctx, sTot ? `${sOk}/${sTot}` : '0/0', 400, 278, '#a5f0be', 0.24);
+  drawChalkText(ctx, sTot ? `${sOk}/${sTot}` : '0/0', 400, 272, '#a5f0be', 0.24);
+  if (pace) {
+    ctx.font = `700 12px ${SLATE_MONO}`;
+    drawChalkText(ctx, `${pace.icon} ${pace.grade}`, 256, 294, pace.color, 0.14);
+  }
 
   ctx.strokeStyle = 'rgba(236, 226, 204, 0.24)';
-  ctx.beginPath(); ctx.moveTo(40, 302); ctx.lineTo(472, 302); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(40, 306); ctx.lineTo(472, 306); ctx.stroke();
 
   // Recent Chalked Shots Tally Log
   ctx.textAlign = 'center';
   ctx.font = `700 14px ${SLATE_MONO}`;
-  drawChalkText(ctx, 'RECENT SHOTS', 256, 332, '#ebd093', 0.16);
+  drawChalkText(ctx, 'RECENT SHOTS', 256, 334, '#ebd093', 0.16);
 
   const log = (hasData && Array.isArray(state.sessionLog)) ? state.sessionLog : [];
   ctx.textAlign = 'left';
-  let y = 376;
+  let y = 378;
   if (!log.length) {
     ctx.textAlign = 'center';
     ctx.font = `600 28px ${CHALK_FONT}`;
@@ -624,17 +648,20 @@ function renderProgressSlate() {
   ctx.beginPath(); ctx.moveTo(40, 666); ctx.lineTo(472, 666); ctx.stroke();
   ctx.textAlign = 'center';
   ctx.font = `700 17px ${SLATE_MONO}`;
+  const conqueredTot = (mastery.data && mastery.data.records && mastery.data.records.conqueredStumpers) || 0;
   drawChalkText(ctx, rk.cur.title.toUpperCase(), 256, 700, '#f3d28b', 0.16);
   ctx.font = `600 24px ${CHALK_FONT}`;
-  drawChalkText(ctx, `Fav Double: ${hasData ? state.favDouble : 'D20'}  ·  Flow ${streak}`, 256, 732, 'rgba(236, 226, 204, 0.78)', 0.16);
+  drawChalkText(ctx, conqueredTot > 0
+    ? `Fav: ${hasData ? state.favDouble : 'D20'}  ·  🏆 ${conqueredTot} Conquered`
+    : `Fav Double: ${hasData ? state.favDouble : 'D20'}  ·  Flow ${streak}`, 256, 732, 'rgba(236, 226, 204, 0.78)', 0.16);
 
   ctx.restore();
   chalkTex.needsUpdate = true;
 }
 
-// Right Cabinet Door (Post-Trial Debrief): Fastest mastered beds vs. beds needing more reps!
-function renderTrialDebriefSlate({ stageShort = 'LEVEL', stars = 2, fastest = [], needsWork = [] }) {
-  lastChalkDraw = { fn: 'debrief', args: { stageShort, stars, fastest, needsWork } };
+// Right Cabinet Door (Post-Trial Debrief): Pub Speedometer, fastest beds & stumpers!
+function renderTrialDebriefSlate({ stageShort = 'LEVEL', stars = 2, fastest = [], needsWork = [], avgCallMs = null, paceGrade = null, conqueredCount = 0 }) {
+  lastChalkDraw = { fn: 'debrief', args: { stageShort, stars, fastest, needsWork, avgCallMs, paceGrade, conqueredCount } };
   const ctx = chalkCtx;
   ctx.save();
   ctx.setTransform(2, 0, 0, 2, 0, 0);
@@ -649,19 +676,23 @@ function renderTrialDebriefSlate({ stageShort = 'LEVEL', stars = 2, fastest = []
 
   ctx.font = `700 22px ${SLATE_SERIF}`;
   ctx.textAlign = 'center';
-  drawChalkText(ctx, 'TRIAL DEBRIEF', 256, 66, '#f3d28b', 0.2);
+  drawChalkText(ctx, 'TRIAL DEBRIEF', 256, 62, '#f3d28b', 0.2);
 
   ctx.strokeStyle = 'rgba(236, 226, 204, 0.28)';
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(40, 84); ctx.lineTo(472, 84); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(40, 78); ctx.lineTo(472, 78); ctx.stroke();
 
-  ctx.font = `700 54px ${CHALK_FONT}`;
-  drawChalkText(ctx, `${formatStars(stars)} PASSED!`, 256, 152, '#a5f0be', 0.26);
-  ctx.font = `600 16px ${SLATE_MONO}`;
-  drawChalkText(ctx, stageShort.toUpperCase(), 256, 188, '#ebd093', 0.16);
+  ctx.font = `700 50px ${CHALK_FONT}`;
+  drawChalkText(ctx, `${formatStars(stars)} PASSED!`, 256, 138, '#a5f0be', 0.26);
+  ctx.font = `600 15px ${SLATE_MONO}`;
+  drawChalkText(ctx, stageShort.toUpperCase(), 256, 170, '#ebd093', 0.16);
+  if (avgCallMs && paceGrade) {
+    ctx.font = `700 14px ${SLATE_MONO}`;
+    drawChalkText(ctx, `${paceGrade.icon} AVG ${(avgCallMs / 1000).toFixed(1)}s · ${paceGrade.grade}`, 256, 198, paceGrade.color, 0.16);
+  }
 
   ctx.strokeStyle = 'rgba(236, 226, 204, 0.24)';
-  ctx.beginPath(); ctx.moveTo(40, 214); ctx.lineTo(472, 214); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(40, 216); ctx.lineTo(472, 216); ctx.stroke();
 
   ctx.textAlign = 'left';
   ctx.font = `700 15px ${SLATE_MONO}`;
@@ -691,8 +722,10 @@ function renderTrialDebriefSlate({ stageShort = 'LEVEL', stars = 2, fastest = []
   ctx.strokeStyle = 'rgba(236, 226, 204, 0.24)';
   ctx.beginPath(); ctx.moveTo(40, 668); ctx.lineTo(472, 668); ctx.stroke();
   ctx.textAlign = 'center';
-  ctx.font = `600 15px ${SLATE_MONO}`;
-  drawChalkText(ctx, 'TRY WEAK-SPOT WARM-UP IN ARCADE!', 256, 712, '#ebd093', 0.16);
+  ctx.font = `700 15px ${SLATE_MONO}`;
+  drawChalkText(ctx, conqueredCount > 0
+    ? `🏆 ${conqueredCount} STUMPER${conqueredCount > 1 ? 'S' : ''} CONQUERED THIS LEVEL!`
+    : 'TRY WEAK-SPOT WARM-UP IN CHALLENGES!', 256, 712, conqueredCount > 0 ? '#ffe394' : '#ebd093', 0.16);
   ctx.restore();
   chalkTex.needsUpdate = true;
 }
@@ -1792,6 +1825,9 @@ const state = {
   missedDoubleStreak: 0,
   nerveBeatAcc: 0,
   lastNerveVoiceAt: 0,
+  zoneFlash: 0,
+  lastSubStage: null,
+  l3ThrowDone: false,
   seenBriefings: new Set(),
   seenFdiRules: { 25: false, 30: false, 35: false },
   introducedKevLive: false,
@@ -2242,6 +2278,9 @@ function renderFlowBarUI(delta = 0, bankedBevEarned = false) {
   if (elFlowPlate) {
     elFlowPlate.classList.toggle('zone', tierKey === 'zone');
   }
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('in-zone', tierKey === 'zone' && !state.ghostMode);
+  }
   if (elBevBankPill) {
     const n = fb.bevTokens || 0;
     elBevBankPill.textContent = n > 0 ? `🍸 ×${n}` : '🍸 0';
@@ -2295,7 +2334,10 @@ function applyFlowEvent(event, { silent = false } = {}) {
 
   if (res.bankedBevEarned) {
     audio.playFlowTierUp('in_flow');
+    audio.playZoneSurge();
     audio.playBell('ok');
+    state.zoneFlash = 1.0;
+    spawnBurst(0, 0.28, 'gold');
     triggerHaptic([18, 30, 30]);
     spawnCallout(`🍸 BEV BANKED! (${res.bevTokens}/${MAX_BEV_BANK})`, { x: 0, y: 0.56, style: 'gold' });
     trev.unlockCast('bev');
@@ -2306,9 +2348,13 @@ function applyFlowEvent(event, { silent = false } = {}) {
     }
   } else if (!silent && res.crossedZone) {
     audio.playFlowTierUp('in_flow');
-    spawnCallout('⚡ IN THE ZONE! CALMER AIM', { x: 0, y: 0.56, style: 'gold' });
+    audio.playZoneSurge();
+    state.zoneFlash = 1.0;
+    spawnBurst(0, 0.25, 'gold');
+    spawnCallout('⚡ IN THE ZONE! PUB LOCKED IN', { x: 0, y: 0.56, style: 'gold' });
   } else if (!silent && prevTier !== 'sharp' && prevTier !== 'in_flow' && res.flow.tier === 'sharp') {
     audio.playFlowTierUp('sharp');
+    state.zoneFlash = Math.max(state.zoneFlash || 0, 0.45);
     spawnCallout('✦ DIALLED IN!', { x: 0, y: 0.54, style: 'ok' });
   }
   if (!silent && res.clutchSaved) {
@@ -4054,6 +4100,7 @@ function skipLevelIntro() {
   state.inIntroDemo = false;
   state.introDemo = null;
   state.lastL3SubStage = null;
+  state.lastSubStage = null;
   mastery.data.seenIntros = mastery.data.seenIntros || {};
   mastery.data.seenIntros[stageId] = true;
   mastery.save();
@@ -4089,8 +4136,13 @@ function buildLevelDebrief(lvlId) {
     ];
   }
   const seen = pool.map(p => ({ ...p, st: mastery.get(p.id) })).filter(x => x.st.ok > 0 || x.st.miss > 0);
-  const fastest = seen
-    .filter(x => x.st.ok > 0 && x.st.bestMs < 90000)
+  const timedOk = seen.filter(x => x.st.ok > 0 && x.st.bestMs < 90000);
+  const avgCallMs = timedOk.length
+    ? Math.round(timedOk.reduce((acc, x) => acc + x.st.bestMs, 0) / timedOk.length)
+    : mastery.avgMs();
+  const paceGrade = getPubPaceGrade(avgCallMs);
+  const conqueredCount = seen.filter(x => x.st.conquered).length;
+  const fastest = timedOk
     .sort((a, b) => a.st.bestMs - b.st.bestMs)
     .slice(0, 3)
     .map(x => ({ label: x.label, detail: `${(x.st.bestMs / 1000).toFixed(1)}s` }));
@@ -4102,7 +4154,7 @@ function buildLevelDebrief(lvlId) {
       label: x.label,
       detail: x.st.miss > 0 ? `${x.st.miss} slip${x.st.miss > 1 ? 's' : ''}` : `${(x.st.bestMs / 1000).toFixed(1)}s`,
     }));
-  return { fastest, needsWork };
+  return { fastest, needsWork, avgCallMs, paceGrade, conqueredCount };
 }
 
 function closeStageBriefing() {
@@ -4690,6 +4742,14 @@ function startLevelTrial(levelId = state.stage) {
   loadChallenge(nextChallengeForStage(levelId));
 }
 
+function launchQuickMatch(gameMode = '301', rivalId = 'big_dave', format = 'single') {
+  state.matchGame = gameMode;
+  state.rivalId = resolveRivalId(rivalId);
+  state.matchFormat = format === 'bo3' ? 'bo3' : 'single';
+  resetMatch501();
+  selectStage('LEVEL_9', true, false);
+}
+
 function finishLevelTrial(passed) {
   const lvlId = state.stage;
   state.inTrial = false;
@@ -4709,6 +4769,7 @@ function finishLevelTrial(passed) {
     mastery.data.xp = (mastery.data.xp || 0) + 60;
     mastery.save();
     audio.playCrowdRoar(1.2);
+    state.zoneFlash = 1.0;
     spawnBurst(0, 0.25, 'gold');
     spawnCallout(`TRIAL PASSED! ${formatStars(earned)}`, { center: true, style: 'big' });
     const debrief = buildLevelDebrief(lvlId);
@@ -4721,17 +4782,36 @@ function finishLevelTrial(passed) {
     }
     const acts = [];
     if (nextSt) acts.push({ label: `Advance to ${nextSt.short} →`, onClick: () => selectStage(nextId, true) });
+    // Mid-Career Real-Match Payoffs: use the skills you just learned in real pub legs right away!
+    if (lvlId === 'LEVEL_4') {
+      acts.push({ label: '🎯 Play Your First 301 vs Big Dave!', onClick: () => launchQuickMatch('301', 'big_dave', 'single') });
+    } else if (lvlId === 'LEVEL_5') {
+      acts.push({ label: '🎯 Try 301 Double In vs Big Dave!', onClick: () => launchQuickMatch('301di', 'big_dave', 'single') });
+    } else if (lvlId === 'LEVEL_6') {
+      acts.push({ label: '🎯 Challenge Steady Eddie (301 DI)!', onClick: () => launchQuickMatch('301di', 'steady_eddie', 'single') });
+    } else if (lvlId === 'LEVEL_7') {
+      acts.push({ label: '🎯 Challenge Nervy Nigel (501)!', onClick: () => launchQuickMatch('501', 'nervy_nigel', 'single') });
+    }
     if (earned < 3) {
       const faster = (state.difficulty === 'relaxed' || state.difficulty === 'adaptive') ? 'league' : 'pro';
-      acts.push({ label: `Try ${DIFFICULTY_PROFILES[faster].label} for ${starsForDifficulty(faster)}★`, onClick: () => { setDifficulty(faster, false); startLevelTrial(lvlId); } });
+      acts.push({ label: `Try ${DIFFICULTY_PROFILES[faster].label} for ${starsForDifficulty(faster)}★`, ghost: true, onClick: () => { setDifficulty(faster, false); startLevelTrial(lvlId); } });
     }
     acts.push({ label: 'Keep Practicing Here', ghost: true, onClick: () => loadChallenge(nextChallengeForStage(lvlId)) });
+    const paceSummary = (debrief.avgCallMs && debrief.paceGrade)
+      ? ` · Pace: ${debrief.paceGrade.icon} ${(debrief.avgCallMs / 1000).toFixed(1)}s (${debrief.paceGrade.short})`
+      : '';
     const fastSummary = debrief.fastest.length ? ` · Sharpest: ${debrief.fastest.slice(0, 2).map(x => `${x.label} (${x.detail})`).join(', ')}` : '';
+    const stumperSummary = debrief.conqueredCount > 0 ? ` · 🏆 ${debrief.conqueredCount} stumper${debrief.conqueredCount > 1 ? 's' : ''} conquered!` : '';
     const weakSummary = debrief.needsWork.length ? ` · Drill next: ${debrief.needsWork.slice(0, 2).map(x => x.label).join(', ')}` : '';
+    const unlockExtraNote = lvlId === 'LEVEL_1' ? " · 🎯 UNLOCKED: Bob's 27 (Challenges)!"
+      : lvlId === 'LEVEL_4' ? ' · 🍺 MATCH READY: Try a real 301 leg vs Big Dave!'
+      : lvlId === 'LEVEL_6' ? ' · 🎯 UNLOCKED: Catch 40 (Challenges)!'
+      : lvlId === 'LEVEL_7' ? ' · 🔥 UNLOCKED: 121 Climb (Challenges)!'
+      : '';
     const dartUnlockNote = unlockedBevDarts ? " · 🐆 UNLOCKED: Bev's Leopard-Print Flights (Armory)!" : '';
     showLevelUpBanner(
       `${curSt.short} Trial Passed! ${formatStars(earned)}`,
-      `Smashing darts! You earned ${formatStars(earned)} on ${currentProfile().label} (+60 XP)${fastSummary}${weakSummary}${dartUnlockNote}`,
+      `Smashing darts! You earned ${formatStars(earned)} on ${currentProfile().label} (+60 XP)${paceSummary}${fastSummary}${stumperSummary}${weakSummary}${unlockExtraNote}${dartUnlockNote}`,
       acts
     );
   } else {
@@ -4759,6 +4839,8 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
   state.inIntroDemo = false;
   state.introDemo = null;
   state.lastL3SubStage = null;
+  state.lastSubStage = null;
+  state.l3ThrowDone = false;
   if (!keepArcade) {
     clearArcadeSubmodes();
   } else {
@@ -5631,11 +5713,27 @@ function nextChallengeForStage(stageId) {
       return buildSectorComboChallenge(sec, state.sectorComboThrowMode);
     }
     if (!state.inTrial) {
+      const pipsL3Now = mastery.getPips('LEVEL_3');
+      // Active Throw <-> Count beat on Pip 6: throw 3 live darts at 20 and count your OWN visit!
+      if (!state.ghostMode && act === 3 && pipsL3Now === 6 && !state.l3ThrowDone) {
+        const throwCh = buildSectorComboChallenge(20, 'throw');
+        throwCh.l3SubStage = '3_throw';
+        throwCh.stageSubStage = '3_3_throw';
+        return throwCh;
+      }
       const rMix = Math.random();
-      if (act === 3 && rMix < 0.20) return buildSwitchComboChallenge('machine');
+      if (act === 3 && rMix < 0.20) {
+        const sw = buildSwitchComboChallenge('machine');
+        sw.l3SubStage = '3_full';
+        sw.stageSubStage = '3_3_full';
+        return sw;
+      }
       if (act === 3 && rMix < 0.40) {
         const sec = SECTOR_COMBO_TARGETS[Math.floor(Math.random() * SECTOR_COMBO_TARGETS.length)];
-        return buildSectorComboChallenge(sec, 'machine');
+        const sc = buildSectorComboChallenge(sec, 'machine');
+        sc.l3SubStage = '3_full';
+        sc.stageSubStage = '3_3_full';
+        return sc;
       }
     }
     // PART 1A (Pips 0-1): STRICTLY Treble + Single 2-Dart Anchor Pairs FIRST (T20+S20=80, T19+S19=76, T18+S18=72, T17+S17=68...)!
@@ -5646,7 +5744,7 @@ function nextChallengeForStage(stageId) {
         const item = mastery.pickNext(tsPairs, x => x.id, state.lastItemId, m =>
           ['MK_20_4X', 'MK_19_4X', 'MK_18_4X', 'MK_17_4X'].includes(m.id) ? 2.2 : 1.0
         );
-        return { kind: 'marking', item, l3SubStage: '1a_ts', speedMs: 7800 };
+        return { kind: 'marking', item, l3SubStage: '1a_ts', stageSubStage: '3_1a_ts', speedMs: 7800 };
       }
       // PART 1B (Pip 2): Step up explicitly to Two-Treble 2-Dart Combos!
       const twoTreblePairs = MARKING_ITEMS.filter(m =>
@@ -5655,7 +5753,7 @@ function nextChallengeForStage(stageId) {
       const item = mastery.pickNext(twoTreblePairs, x => x.id, state.lastItemId, m =>
         ['MK_20_6X', 'MK_19_6X', 'MK_18_6X', 'MK_117', 'MK_114'].includes(m.id) ? 1.8 : 1.0
       );
-      return { kind: 'marking', item, l3SubStage: '1b_2t', speedMs: 8200 };
+      return { kind: 'marking', item, l3SubStage: '1b_2t', stageSubStage: '3_1b_2t', speedMs: 8200 };
     }
     // PART 2 (Act 2, Pips 3-5): STRICTLY 3-Dart Anchor+Add Visits — tested in 2 steps (Anchor Pair first -> Add 3rd dart)!
     if (act === 2 && !state.inTrial) {
@@ -5663,14 +5761,14 @@ function nextChallengeForStage(stageId) {
       const item = mastery.pickNext(anchors3, x => x.id, state.lastItemId, m =>
         ['MK_A3_19_7', 'MK_A3_20_5', 'MK_A3_18_4', 'MK_A3_17_3', 'MK_A3_20_14'].includes(m.id) ? 1.6 : 1.0
       );
-      return { kind: 'marking', item, l3SubStage: '2_anchor3', twoStep: true, markingStep: 'pair', speedMs: 11000 };
+      return { kind: 'marking', item, l3SubStage: '2_anchor3', stageSubStage: '3_2_anchor3', twoStep: true, markingStep: 'pair', speedMs: 11000 };
     }
     // PART 3 (Act 3, Pips 6-7) & Trial: STRICTLY 3-Dart Visits at full speed (strays, Bull/25, cross-segment & core)!
     const all3Dart = MARKING_ITEMS.filter(m => m.darts.length === 3);
     const item = mastery.pickNext(all3Dart, x => x.id, state.lastItemId, m =>
       (m.cat === 'miss' || m.cat === 'bull') ? 1.45 : (m.cat === 'cross' ? 1.3 : 1.0)
     );
-    return { kind: 'marking', item, l3SubStage: state.inTrial ? 'trial' : '3_full', speedMs: 8500 };
+    return { kind: 'marking', item, l3SubStage: state.inTrial ? 'trial' : '3_full', stageSubStage: state.inTrial ? null : '3_3_full', speedMs: 8500 };
   }
 
   // LEVEL 4: 301 / Under-260 Chalk & Countdown (Part 1: 3-Part Bridge-to-100 Chalkboard -> Part 2: Your Throw + Fast Hop -> Part 3: Full Mix)
@@ -5701,12 +5799,13 @@ function nextChallengeForStage(stageId) {
       visitMode,
       visit,
       guidedBridge3Part: isAct1Bridge,
+      stageSubStage: state.inTrial ? null : (act === 1 ? '4_1_bridge' : act === 2 ? '4_2_throw' : '4_3_flow'),
       speedMs: visitMode === 'throw' ? 16000 : 13500,
       chalkSpeedMs: 13500,
     };
   }
 
-  // LEVEL 5: Dedicated Below-60 Double Smiths (Act 1: Core D20/D16/D18 -> Act 2: 50 Playbook, 46/48 Wedges & Aim High -> Act 3: Full Mix incl. D14/D4/D12)
+  // LEVEL 5: Dedicated Below-60 Double Smiths (Part 1: Core D20/D16/D18 -> Part 2: 50 Playbook, 46/48 Wedges & Aim High -> Part 3: Full Mix incl. D14/D4/D12)
   if (stageId === 'LEVEL_5') {
     const sideFor = (d) => d === 'D16' ? ['D16', 'D8', 'D4'] : d === 'D18' ? ['D18', 'D9'] : ['D20', 'D10'];
     const preferredSet = new Set(sideFor(state.favDouble));
@@ -5715,17 +5814,21 @@ function nextChallengeForStage(stageId) {
       pool = BELOW_60_ITEMS.filter(x => x.tier === 'core' && x.targetD !== 'ANY');
     } else if (act === 2) {
       const playbook = BELOW_60_ITEMS.filter(x => x.targetD === 'ANY' || x.aimHigh || x.no25Trap);
-      pool = Math.random() < 0.65 && playbook.length ? playbook : BELOW_60_ITEMS.filter(x => x.tier === 'core');
+      pool = playbook.length ? playbook : BELOW_60_ITEMS.filter(x => x.tier === 'core');
     }
     const item = mastery.pickNext(pool.length ? pool : BELOW_60_ITEMS, x => x.id, state.lastItemId, x => {
       if (x.targetD === 'ANY') return 1.5;
       const onMySide = preferredSet.has(x.targetD);
       return state.weakSideMode ? (onMySide ? 0.45 : 2.6) : (onMySide ? 2.4 : 0.85);
     });
-    return { kind: 'below60', item, speedMs: 3600 };
+    return {
+      kind: 'below60', item,
+      stageSubStage: state.inTrial ? null : (act === 1 ? '5_1_core' : act === 2 ? '5_2_playbook' : '5_3_all'),
+      speedMs: 3600,
+    };
   }
 
-  // LEVEL 6: Dedicated Golden 44 & 25/30/35 FDIs (Act 1: 5 Red Outlaws + Rule 25 -> Act 2: Rule 30/Comp-10 & Rule 35 -> Act 3: Green & Full Golden 44!)
+  // LEVEL 6: Dedicated Golden 44 & 25/30/35 FDIs (Part 1A: Rule of 25 60s -> Part 1B: 5 Red Outlaws -> Part 2: Rules 30 & 35 -> Part 3: Green & Full Golden 44!)
   if (stageId === 'LEVEL_6') {
     const roll = Math.random();
     if (state.fdiPairsOnly) {
@@ -5738,38 +5841,41 @@ function nextChallengeForStage(stageId) {
     const y60 = GOLDEN_44.filter(x => x.group === 'yellow60' || x.score === 70);
     const y7080 = GOLDEN_44.filter(x => x.group === 'yellow70' || x.group === 'yellow80' || x.score === 90);
     const greens = GOLDEN_44.filter(x => x.group === 'green');
-    if (act === 1) {
-      if (roll < 0.34) {
-        const item = mastery.pickNext(reds, x => 'G44_' + x.score, state.lastItemId);
-        return { kind: 'g44', item, speedMs: 4000 };
+    if (act === 1 && !state.inTrial) {
+      const pipsL6 = mastery.getPips('LEVEL_6');
+      // PART 1A (Pips 0-1): STRICTLY 60s FDIs (Rule of 25) + Pair Hunter first!
+      if (pipsL6 < 2) {
+        if (roll < 0.55) {
+          const fdi60 = FDI_SCORES.filter(s => s <= 70);
+          const score = mastery.pickNext(fdi60, s => 'FDIP_' + s, state.lastItemId);
+          return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant: 'partner', stageSubStage: '6_1a_r25', speedMs: 6800 };
+        }
+        const item = mastery.pickNext(y60, x => 'G44_' + x.score, state.lastItemId);
+        return { kind: 'g44', item, stageSubStage: '6_1a_r25', speedMs: 3800 };
       }
-      if (roll < 0.72) {
-        const fdi60 = FDI_SCORES.filter(s => s <= 70);
-        const score = mastery.pickNext(fdi60, s => 'FDIP_' + s, state.lastItemId);
-        return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant: 'partner', speedMs: 6800 };
-      }
-      const item = mastery.pickNext(y60, x => 'G44_' + x.score, state.lastItemId);
-      return { kind: 'g44', item, speedMs: 3800 };
+      // PART 1B (Pip 2): Step up explicitly to the 5 Red Outlaws (73, 81, 83, 86, 93)!
+      const item = mastery.pickNext(reds, x => 'G44_' + x.score, state.lastItemId);
+      return { kind: 'g44', item, stageSubStage: '6_1b_reds', speedMs: 4000 };
     }
-    if (act === 2) {
+    if (act === 2 && !state.inTrial) {
       if (roll < 0.35) {
         const fdi7080 = FDI_SCORES.filter(s => s > 70);
         const score = mastery.pickNext(fdi7080, s => 'FDIP_' + s, state.lastItemId);
-        return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant: Math.random() < 0.5 ? 'partner' : 'both', speedMs: 7600 };
+        return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant: Math.random() < 0.5 ? 'partner' : 'both', stageSubStage: '6_2_r3035', speedMs: 7600 };
       }
       const item = mastery.pickNext(y7080, x => 'G44_' + x.score, state.lastItemId);
-      return { kind: 'g44', item, speedMs: 3800 };
+      return { kind: 'g44', item, stageSubStage: '6_2_r3035', speedMs: 3800 };
     }
     if (roll < 0.24) {
       const score = mastery.pickNext(FDI_SCORES, s => 'FDIP_' + s, state.lastItemId);
-      return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant: 'both', speedMs: 8000 };
+      return { kind: 'fdi_pair', id: 'FDIP_' + score, score, variant: 'both', stageSubStage: state.inTrial ? null : '6_3_full', speedMs: 8000 };
     }
     const pool = roll < 0.58 ? greens : GOLDEN_44;
     const item = mastery.pickNext(pool, x => 'G44_' + x.score, state.lastItemId);
-    return { kind: 'g44', item, speedMs: 3800 };
+    return { kind: 'g44', item, stageSubStage: state.inTrial ? null : '6_3_full', speedMs: 3800 };
   }
 
-  // LEVEL 7: The Miss Rule (-20 Add-Back & 90-95 Bull/25) & 101-170 Bridges (+40, +43, Two-T19 -14 & T18 Starts!)
+  // LEVEL 7: The Miss Rule (-20 Add-Back & 90-95 Bull/25) -> 101-170 Bridges (+40, +43) -> Two-T19 (-14) & Full Ton-Plus!
   if (stageId === 'LEVEL_7') {
     if (state.gauntlet170Mode && !state.inTrial) {
       const idx = state.gauntlet170Idx % GAUNTLET_170_SCORES.length;
@@ -5784,64 +5890,63 @@ function nextChallengeForStage(stageId) {
         chalkSpeedMs: 10000,
       };
     }
-    const cleanBridges = TON_PLUS_ITEMS.filter(x => !x.traps || x.score >= 122);
+    const cleanBridges = TON_PLUS_ITEMS.filter(x => (!x.traps || x.score >= 122) && x.fdiBridge);
     const twoT19Pool = TON_PLUS_ITEMS.filter(x => x.twoT19 || x.score === 122 || x.score === 128);
-    if (act === 1) {
-      if (Math.random() < 0.68) {
-        const item = mastery.pickNext(MISS_RULE_ITEMS, x => x.id, state.lastItemId);
-        return { kind: 'miss_rule', item, speedMs: 6500 };
-      }
-      const item = mastery.pickNext(cleanBridges.filter(x => x.fdiBridge), x => x.id, state.lastItemId);
-      return { kind: 'tonplus', item, speedMs: 4400 };
-    }
-    if (act === 2) {
-      const pool = TON_PLUS_ITEMS.filter(x => x.fdiBridge || x.score >= 115);
-      const item = mastery.pickNext(pool.length ? pool : TON_PLUS_ITEMS, x => x.id, state.lastItemId);
-      return { kind: 'tonplus', item, speedMs: 4400 };
-    }
-    const r7 = Math.random();
-    if (r7 < 0.25) {
+    // PART 1 (Pips 0-2): STRICTLY The Miss Rule (-20 Add-Back & 90-95 Bull/25)!
+    if (act === 1 && !state.inTrial) {
       const item = mastery.pickNext(MISS_RULE_ITEMS, x => x.id, state.lastItemId);
-      return { kind: 'miss_rule', item, speedMs: 6200 };
+      return { kind: 'miss_rule', item, stageSubStage: '7_1_miss', speedMs: 6500 };
     }
-    if (r7 < 0.60 && twoT19Pool.length) {
+    // PART 2 (Pips 3-5): Step up explicitly to Clean +40 / +43 101-170 Bridges!
+    if (act === 2 && !state.inTrial) {
+      const pool = cleanBridges.length ? cleanBridges : TON_PLUS_ITEMS.filter(x => x.score >= 115);
+      const item = mastery.pickNext(pool.length ? pool : TON_PLUS_ITEMS, x => x.id, state.lastItemId);
+      return { kind: 'tonplus', item, stageSubStage: '7_2_bridges', speedMs: 4400 };
+    }
+    // PART 3 (Pips 6-7) & Trial: Two-T19 (-14), T18 starts & full 101-170 mix!
+    const r7 = Math.random();
+    if (r7 < 0.22) {
+      const item = mastery.pickNext(MISS_RULE_ITEMS, x => x.id, state.lastItemId);
+      return { kind: 'miss_rule', item, stageSubStage: state.inTrial ? null : '7_3_two19', speedMs: 6200 };
+    }
+    if (r7 < 0.65 && twoT19Pool.length) {
       const item = mastery.pickNext(twoT19Pool, x => x.id, state.lastItemId);
-      return { kind: 'tonplus', item, speedMs: 4400 };
+      return { kind: 'tonplus', item, stageSubStage: state.inTrial ? null : '7_3_two19', speedMs: 4400 };
     }
     const item = mastery.pickNext(TON_PLUS_ITEMS, x => x.id, state.lastItemId);
-    return { kind: 'tonplus', item, speedMs: 4400 };
+    return { kind: 'tonplus', item, stageSubStage: state.inTrial ? null : '7_3_two19', speedMs: 4400 };
   }
 
-  // LEVEL 8: Board Management & Bogey Warfare (Act 1: Sod's Law & <70 -> Act 2: 5-Treble Splash Audits -> Act 3: 7 Bogeys & Teen Covers!)
+  // LEVEL 8: Board Management & Bogey Warfare (Part 1: Sod's Law -> Part 2: 5-Treble Splash Audits -> Part 3: 7 Bogeys & Teen Covers!)
   if (stageId === 'LEVEL_8') {
     if (state.auditOnly && !state.inTrial) {
       const item = mastery.pickNext(BOARD_AUDIT_101_109, x => x.id, state.lastItemId);
       return { kind: 'board_audit', item, speedMs: 5200 };
     }
     const trapTon = TON_PLUS_ITEMS.filter(x => x.traps && Object.keys(x.traps).length > 0);
-    if (act === 1) {
+    if (act === 1 && !state.inTrial) {
       const item = mastery.pickNext(SODS_LAW_ITEMS, x => x.id, state.lastItemId);
-      return { kind: 'sods', item, speedMs: 3800 };
+      return { kind: 'sods', item, stageSubStage: '8_1_sods', speedMs: 3800 };
     }
-    if (act === 2) {
-      if (Math.random() < 0.60) {
+    if (act === 2 && !state.inTrial) {
+      if (Math.random() < 0.65) {
         const item = mastery.pickNext(BOARD_AUDIT_101_109, x => x.id, state.lastItemId);
-        return { kind: 'board_audit', item, speedMs: 5200 };
+        return { kind: 'board_audit', item, stageSubStage: '8_2_audit', speedMs: 5200 };
       }
       const item = mastery.pickNext(trapTon.length ? trapTon : TON_PLUS_ITEMS, x => x.id, state.lastItemId);
-      return { kind: 'tonplus', item, speedMs: 4400 };
+      return { kind: 'tonplus', item, stageSubStage: '8_2_audit', speedMs: 4400 };
     }
     const r8 = Math.random();
-    if (r8 < 0.42) {
+    if (r8 < 0.50) {
       const item = mastery.pickNext(BOGEY_ITEMS, x => x.id, state.lastItemId);
-      return { kind: 'bogey', item, speedMs: 3600 };
+      return { kind: 'bogey', item, stageSubStage: state.inTrial ? null : '8_3_bogey', speedMs: 3600 };
     }
-    if (r8 < 0.72) {
+    if (r8 < 0.78) {
       const item = mastery.pickNext(BOARD_AUDIT_101_109, x => x.id, state.lastItemId);
-      return { kind: 'board_audit', item, speedMs: 5200 };
+      return { kind: 'board_audit', item, stageSubStage: state.inTrial ? null : '8_3_bogey', speedMs: 5200 };
     }
     const item = mastery.pickNext(SODS_LAW_ITEMS, x => x.id, state.lastItemId);
-    return { kind: 'sods', item, speedMs: 3800 };
+    return { kind: 'sods', item, stageSubStage: state.inTrial ? null : '8_3_bogey', speedMs: 3800 };
   }
 
   // LEVEL 9: Championship 501 vs. 5 Physics Bots + Live Board-Management Auditor
@@ -5865,6 +5970,111 @@ function challengeItemId(ch) {
   if (ch.kind === 'g44') return 'G44_' + ch.item.score;
   if (ch.item) return ch.item.id;
   return ch.id;
+}
+
+const STAGE_STEPUP_CALLS = {
+  // Level 3: Treble+Single -> Two-Treble -> 3-Dart Anchor+3rd -> Throw Your Own 3 -> Full 3-Dart Flow
+  '3_1b_2t': {
+    alwaysAnnounce: true,
+    callout: '⬆️ NOW TRY TWO-TREBLE COMBOS!',
+    clipId: 'kev_l3_step_2t',
+    line: "Nice one on Treble + Single pairs! Now let's try Two-Treble combos — like 2× T20 = 120, T20 + T19 = 117, and 2× T19 = 114!",
+  },
+  '3_2_anchor3': {
+    callout: '⬆️ STEP UP · 3 DARTS (ANCHOR + 3RD)!',
+    clipId: 'kev_l3_step_3d',
+    line: "Anchors locked! Now let's step up to all 3 darts — call the 2-dart gold anchor pair first, then count on with the 3rd dart!",
+  },
+  '3_3_throw': {
+    alwaysAnnounce: true,
+    callout: '🎯 YOUR DARTS · THROW 3 & CALL IT!',
+    clipId: 'kev_l3_step_throw',
+    line: "Anchors nailed! Now grab your darts — throw three yourself at twenty and add up your own visit!",
+  },
+  '3_3_full': {
+    callout: '⬆️ STEP UP · FULL 3-DART VISITS!',
+    clipId: 'kev_l3_step_full',
+    line: "Proper Croupier now! Time for full 3-dart pub visits in one clean call — keep an eye on the dart strip and 2× badges!",
+  },
+  // Level 4: 3-Part Bridge -> Your Throw + Fast Hop -> Full 260 Countdown
+  '4_2_throw': {
+    callout: '⬆️ STEP UP · THROW 3 & CHALK IT!',
+    clipId: 'kev_l4_step_throw',
+    line: "You've cracked the three-part hundred hop! Now grab your darts — throw three yourself and chalk your own score off 301!",
+  },
+  '4_3_flow': {
+    callout: '⬆️ STEP UP · FULL 260 MATCH RHYTHM!',
+    clipId: 'kev_l4_step_flow',
+    line: "Proper pub rhythm now! Full 260 countdown at match pace — nail these last two visits and you're ready for your Trial!",
+  },
+  // Level 5: Core Fav Double -> 50 Playbook & Safe Wedges -> All Doubles Mix
+  '5_2_playbook': {
+    callout: '⬆️ STEP UP · 50 PLAYBOOK & SAFE WEDGES!',
+    clipId: 'kev_l5_step_playbook',
+    line: "Spot on with your favourite double! Now let's step up to the 50 Playbook and the 46 and 48 safe wedges — aim high on the wire so both singles leave a clean double!",
+  },
+  '5_3_all': {
+    callout: '⬆️ STEP UP · ALL BELOW-60 SETUPS!',
+    clipId: 'kev_l5_step_all',
+    line: "Proper double smith now! Full Below-60 mix — including D14, D12, and D4 setups cold!",
+  },
+  // Level 6: Rule of 25 (60s) -> 5 Red Outlaws -> Rules 30 & 35 -> Full Golden 44
+  '6_1b_reds': {
+    alwaysAnnounce: true,
+    callout: '⬆️ MEET THE 5 RED OUTLAWS!',
+    clipId: 'kev_l6_step_reds',
+    line: "Rule of 25 locked in! Now meet the five Red Outlaws — 73, 81, 83, 86, and 93 — the only five pattern-breakers in the Golden 44!",
+  },
+  '6_2_r3035': {
+    callout: '⬆️ STEP UP · RULES OF 30 & 35!',
+    clipId: 'kev_l6_step_3035',
+    line: "Red Outlaws sorted! Now let's climb into the 70s and 80s — same trick, just add up to 30 for the 70s, and 35 for the 80s!",
+  },
+  '6_3_full': {
+    callout: '⬆️ STEP UP · FULL GOLDEN 44 MIX!',
+    clipId: 'kev_l6_step_full',
+    line: "Proper Golden 44 caller now! Time for the full mix — Green quick wins, Red Outlaws, and every finish from 61 to 100!",
+  },
+  // Level 7: Miss Rule -> +40 / +43 Bridges -> Two-T19 (-14) & Full 101-170
+  '7_2_bridges': {
+    callout: '⬆️ STEP UP · 101–170 BRIDGES (+40 / +43)!',
+    clipId: 'kev_l7_step_bridges',
+    line: "Miss Rule sorted! Now let's step up to 101 to 170 finishes — drop the one and add 40 for Treble 20, or add 43 for Treble 19, straight into your Golden 44!",
+  },
+  '7_3_two19': {
+    callout: '⬆️ STEP UP · TWO-T19 (−14) & BIG FISH!',
+    clipId: 'kev_l7_step_two19',
+    line: "Now for the heavy artillery — Two Treble 19s minus 14, Treble 18 starts, and full Ton-Plus finishes up to the Big Fish!",
+  },
+  // Level 8: Sod's Law -> 5-Treble Splash Audits -> 7 Bogeys & Teen Covers
+  '8_2_audit': {
+    callout: '⬆️ STEP UP · 5-TREBLE SPLASH AUDITS!',
+    clipId: 'kev_l8_step_audit',
+    line: "Nice work on Sod's Law! Now let's try Five-Treble Splash Audits — inspect the neighbouring singles on 101 to 109 so a wire slip never traps you on a bogey!",
+  },
+  '8_3_bogey': {
+    callout: '⬆️ FINAL STEP · BOGEY WARFARE!',
+    clipId: 'kev_l8_step_bogey',
+    line: "Final pub masterclass — Bogey Warfare! Spot 179 to 308 and hit the Teen Cover so you always step up on 170 or 160!",
+  },
+};
+
+function announceSubStageStepUp(ch) {
+  if (!ch || state.ghostMode || state.inTrial || ch.isIntroDemo || state.theaterOpen) return;
+  const subKey = ch.stageSubStage || (ch.l3SubStage ? `3_${ch.l3SubStage}` : null);
+  if (!subKey) return;
+  const prevSub = state.lastSubStage;
+  if (subKey === prevSub) return;
+  state.lastSubStage = subKey;
+  if (ch.l3SubStage) state.lastL3SubStage = ch.l3SubStage;
+  const spec = STAGE_STEPUP_CALLS[subKey];
+  if (!spec) return;
+  if (!prevSub && !spec.alwaysAnnounce) return;
+  trev.unlockCast('kev');
+  spawnCallout(spec.callout, { center: true, style: 'gold' });
+  trev.say(spec.line, {
+    speaker: 'kev', mood: 'cheer', holdMs: 4600, forceOpen: true, speak: true, clipId: spec.clipId,
+  });
 }
 
 function loadChallenge(ch) {
@@ -5891,6 +6101,7 @@ function loadChallenge(ch) {
   setBridgeBadge(null);
   const V = actionVerb();
   const modeTag = state.stage === 'CALIBRATION' ? 'Placement' : state.inTrial ? 'Pub Trial' : null;
+  announceSubStageStepUp(ch);
 
   // Configure per challenge type
   if (ch.kind === 'board_basics') {
@@ -5917,28 +6128,28 @@ function loadChallenge(ch) {
     state.remainingScore = it.score;
     const sv = bedValue(it.landed);
     const addBack = 20 - sv;
-    elPromptSub.textContent = `${modeTag || 'Level 7'} · Miss Rule (${it.kind === 'bull90' ? '90–95 Center' : '−20 Add-Back'})`;
+    elPromptSub.textContent = `${modeTag || 'Level 7 · Part 1'} · Miss Rule (${it.kind === 'bull90' ? '90–95 Center' : '−20 Add-Back'})`;
     elScoreBig.textContent = `${it.score} − ${it.landed}`;
     elPromptTask.textContent = `Aimed ${it.aimed}, slipped into ${it.landed} (${sv}) — CALL what's left!`;
     showNumpad(true);
     const p = bedToXY(it.landed, { jitter: 0.04 });
     throwDartTo(p.x, p.y, { kind: it.landed === 'BULL' ? 'BULL' : it.landed === '25' ? '25' : 'S', accent: 0x2b4a69 });
-    setMethodBadge(it.kind === 'bull90' ? '90–95 BULL/25' : `−20, +${addBack}`, 'fdi-70');
+    setMethodBadge(it.kind === 'bull90' ? 'PART 1 · 90–95 BULL/25' : `PART 1 · DROP 20, +${addBack}`, 'fdi-70');
+    const missSteps = it.kind === 'bull90'
+      ? [
+          { badge: '①', text: sv === 50 ? 'Bull (50) off 90–95 -> same last digit!' : 'Outer 25 off 90–95 -> +5 to last digit!', state: 'active' },
+          { badge: '②', text: `${it.score} − ${sv}  =  ?`, state: 'next' },
+        ]
+      : [
+          { badge: '①', text: `Drop 20: ${it.score} − 20  =  ${it.score - 20}`, state: tier === 1 ? 'done' : 'active' },
+          { badge: '②', text: `Add back +${addBack}: ${tier === 1 ? `${it.score - 20} + ${addBack} = ?` : '(press [Tab] to Hop −20!)'}`, state: tier === 1 ? 'active' : 'next' },
+        ];
     renderChalkboard({
       header: 'LEVEL 7 · MISS RULE',
       big: `${it.score} − ${sv}`,
-      sub: `Aimed ${it.aimed} → landed ${it.landed}`,
-      lines: it.kind === 'bull90'
-        ? [
-            '90–95 Bull (50) → leaves 40–45 (exact same last digit!)',
-            '90–95 Outer Bull (25) → add +5 to last digit (60s FDI)!',
-            tier === 1 ? it.cue : 'Type remaining score & press CALL!',
-          ]
-        : [
-            `Drop 20 from ${it.score}, then add back +${addBack}!`,
-            'Press [Tab] to Hop −20 on screen!',
-            tier === 1 ? it.cue : 'Type remaining score & press CALL!',
-          ],
+      sub: `Aimed ${it.aimed} → slipped ${it.landed} (${sv})`,
+      chalkSteps: missSteps,
+      footer: 'Type remaining score & press CALL!',
     });
     if (tier === 1) applyChallengeHint(true);
   } else if (ch.kind === 'double_find') {
@@ -5989,31 +6200,6 @@ function loadChallenge(ch) {
     state.dartsLeft = 0;
     const laidOut = layoutVisitDartCoords(it.darts);
     ch.dartCoords = laidOut.map(d => ({ code: d.code, x: d.x, y: d.y, yawBias: d.yawBias }));
-
-    // Clear Step-Up Announcements when Level 3 progresses from Treble+Single -> Two-Treble -> 3-Dart Anchor+Add -> Full 3-Dart Visits!
-    if (!state.ghostMode && !state.inTrial && !ch.isIntroDemo && ch.l3SubStage && ch.l3SubStage !== state.lastL3SubStage) {
-      const prevSub = state.lastL3SubStage;
-      state.lastL3SubStage = ch.l3SubStage;
-      if (ch.l3SubStage === '1b_2t') {
-        trev.unlockCast('kev');
-        spawnCallout('⬆️ NOW TRY TWO-TREBLE COMBOS!', { center: true, style: 'gold' });
-        trev.say("Nice one on Treble + Single pairs! Now let's try Two-Treble combos — like 2× T20 = 120, T20 + T19 = 117, and 2× T19 = 114!", {
-          speaker: 'kev', mood: 'cheer', holdMs: 4400, forceOpen: true, speak: true, clipId: 'kev_l3_step_2t',
-        });
-      } else if (ch.l3SubStage === '2_anchor3' && prevSub) {
-        trev.unlockCast('kev');
-        spawnCallout('⬆️ STEP UP · 3 DARTS (ANCHOR + 3RD)!', { center: true, style: 'gold' });
-        trev.say("Anchors locked! Now let's step up to all 3 darts — call the 2-dart gold anchor pair first, then count on with the 3rd dart!", {
-          speaker: 'kev', mood: 'cheer', holdMs: 4400, forceOpen: true, speak: true, clipId: 'kev_l3_step_3d',
-        });
-      } else if (ch.l3SubStage === '3_full' && prevSub) {
-        trev.unlockCast('kev');
-        spawnCallout('⬆️ STEP UP · FULL 3-DART VISITS!', { center: true, style: 'gold' });
-        trev.say("Proper Croupier now! Time for full 3-dart pub visits in one clean call — keep an eye on the dart strip and 2× badges!", {
-          speaker: 'kev', mood: 'cheer', holdMs: 4400, forceOpen: true, speak: true, clipId: 'kev_l3_step_full',
-        });
-      }
-    }
 
     if (nDarts === 2) {
       // PART 1A (Treble + Single) or PART 1B (Two-Treble Combos) — STRICTLY 2 DARTS!
@@ -6196,7 +6382,7 @@ function loadChallenge(ch) {
       trev.say("Cover-Shot Switches! 20 down to 19, then 18 or 17! Follow the gold circle around the clock — snap the two biggest darts together first (like T20+T19 = 117), and use +20 minus 2 or 3 for sneaky 18s and 17s!", {
         speaker: 'kev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'kev_switch_combos',
       });
-    } else if (!isSw && !state.ghostMode && !state.theaterOpen && !state.seenSectorComboTip) {
+    } else if (!isSw && !state.ghostMode && !state.theaterOpen && !state.seenSectorComboTip && ch.stageSubStage !== '3_3_throw') {
       state.seenSectorComboTip = true;
       trev.unlockCast('kev');
       trev.say("Target-Sector Combos! Watch the gold circle around 20 down to 15 — darts can nail the treble, slip into wire neighbours, fly wild two slices out, go high for double or off the board, or drop low into 25 and Bull! Add all three fast using Croupier Snap!", {
@@ -6263,20 +6449,30 @@ function loadChallenge(ch) {
       ? `${fdi.tNum} is circled! ${V} its partner on the outer ring (${fdi.tNum} + ? = ${fdi.sum})`
       : `${V} BOTH outer-ring numbers adding to ${fdi.sum} (T + D = ${fdi.sum})!`;
     showNumpad(false);
-    const eqLine = ch.foundT
-      ? `${fdi.tNum} + ? = ${fdi.sum}`
-      : `? + ? = ${fdi.sum} (T = 10 + ${ch.score % 10 === 0 ? '10' : ch.score % 10})`;
     const isZeroPair = (ch.score % 10 === 0);
     renderChalkboard({
       header: `RULE OF ${fdi.sum} · RING HUNT`, big: ch.score,
       sub: isZeroPair ? `${fdi.decade} Zero-Ending Rule -> T20 + ? = ${fdi.sum}` : `${fdi.decade} FDI · Put 1 in front -> Add to ${fdi.sum}`,
-      lines: [
-        isZeroPair
-          ? `1. Zero-Ending Rule (${ch.score}) -> always T20!`
-          : `1. Put 1 in front of ${ch.score % 10} -> T${fdi.tNum}`,
-        `2. Double: ${fdi.tNum} + ? = ${fdi.sum} (Rule of ${fdi.sum})`,
-        `Safety net: miss S${fdi.tNum} -> leaves ${fdi.miss}!`,
+      chalkSteps: [
+        {
+          badge: ch.foundT ? '✓' : '①',
+          text: isZeroPair
+            ? `Zero-Ending (${ch.score}) -> always T20`
+            : `Put 1 in front of ${ch.score % 10} -> T${fdi.tNum}`,
+          state: ch.foundT ? 'done' : 'active',
+        },
+        {
+          badge: '②',
+          text: `Double: ${fdi.tNum} + ? = ${fdi.sum} (Rule of ${fdi.sum})`,
+          state: ch.foundT ? 'active' : 'next',
+        },
+        {
+          badge: '★',
+          text: `Safety net: single S${fdi.tNum} leaves ${fdi.miss}!`,
+          state: 'next',
+        },
       ],
+      footer: ch.foundT ? `Click partner number on outer ring!` : `Click BOTH outer-ring numbers!`,
     });
     if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && fdi && !state.seenFdiRules[fdi.sum]) {
       state.seenFdiRules[fdi.sum] = true;
@@ -6296,20 +6492,33 @@ function loadChallenge(ch) {
     const use3Darts = state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo;
     state.dartsLeft = use3Darts ? 3 : (it.darts || 2);
     const modeLbl = state.weakSideMode ? `Weak-Side (Off ${state.favDouble})` : `Fav: ${state.favDouble}`;
-    elPromptSub.textContent = `${modeTag || 'Level 5'} · Below-60 (${modeLbl})`;
+    const b60PartLbl = ch.stageSubStage === '5_1_core' ? 'Level 5 · Part 1'
+      : ch.stageSubStage === '5_2_playbook' ? 'Level 5 · Part 2'
+      : ch.stageSubStage === '5_3_all' ? 'Level 5 · Part 3' : 'Level 5';
+    elPromptSub.textContent = `${modeTag || b60PartLbl} · Below-60 (${modeLbl})`;
     elScoreBig.textContent = String(it.score);
     elPromptTask.textContent = it.targetD === 'ANY'
       ? `${V} smart setup on ${it.score}`
       : `${V} single setup to leave ${it.targetD}`;
     showNumpad(false);
+    const ruleLine = it.targetD === 'ANY'
+      ? (it.score === 50 ? '50 Playbook: 2-3 darts -> T10/S10 (D20/D10)!' : 'Safe wedge: aim the wire where both singles leave a double!')
+      : it.targetD === 'D20' ? 'D20 (40): Read straight off 40!'
+      : it.targetD === 'D16' ? 'D16 (32): Take 2 off last digit (cap 52)!'
+      : (it.targetD === 'D18' || it.targetD === 'D8') ? 'All 8s (D18 / D8): Add +4 to last digit!'
+      : (it.targetD === 'D14' || it.targetD === 'D4') ? 'All 4s (D14 / D4): Add +2 to last digit!'
+      : it.targetD === 'D12' ? 'D12 (24): Add +6 to last digit!'
+      : 'D20: off 40 · D16: −2 · D18/D8: +4 · D14/D4: +2';
     renderChalkboard({
-      header: state.weakSideMode ? 'WEAK-SIDE DRILL' : `BELOW 60 · ${state.favDouble}`,
+      header: state.weakSideMode ? 'WEAK-SIDE DRILL' : `BELOW 60 · ${it.targetD === 'ANY' ? 'PLAYBOOK' : it.targetD}`,
       big: it.score,
-      sub: it.targetD === 'ANY' ? 'Safe setup / wedge' : `Target Double: ${it.targetD}`,
-      lines: [
-        tier === 1 ? it.cue : 'D20: read off 40 · D16: -2 · D18/D8: +4',
-        use3Darts ? '3 darts in hand: Dart 2 double + live Dart 3 recovery!' : 'Switch Fav Double or Weak-Side in Pub Ladder!',
+      sub: it.targetD === 'ANY' ? '50 Playbook / Safe Wedge' : `Target Double: ${it.targetD} (${bedValue(it.targetD)})`,
+      chalkSteps: [
+        { badge: '①', text: ruleLine, state: 'active' },
+        { badge: '②', text: tier === 1 && !state.inTrial ? it.cue : `Single setup -> leaves ${it.targetD === 'ANY' ? 'clean double' : it.targetD}`, state: 'next' },
+        { badge: '★', text: use3Darts ? '3 darts: Dart 2 double + Dart 3 recovery!' : 'Nail the setup clean!', state: 'next' },
       ],
+      footer: `${V} the setup bed on the 3D board!`,
     });
     if (tier === 1) applyChallengeHint(true);
   } else if (ch.kind === 'g44') {
@@ -6320,31 +6529,58 @@ function loadChallenge(ch) {
     state.dartsLeft = use3Darts ? 3 : 2;
     const fdi = getFdiRule(it.score);
     if (fdi) setBridgeBadge(fdi);
+    else if (it.group === 'red') setMethodBadge('PART 1B · RED OUTLAW (5 ONLY)', 'fdi-80');
+    else setMethodBadge('GREEN QUICK WIN', 'fdi-60');
     const grpName = it.group === 'green' ? 'Green Quick Win' : it.group === 'red' ? 'Red Outlaw' : 'Yellow FDI';
     const visLink = GOLDEN_44_VISUAL_LINKS[it.score] || '';
-    elPromptSub.innerHTML = formatRichPubText(`${modeTag || 'Level 6'} · Golden 44 (${grpName})`, { playChime: !state.ghostMode });
+    const g44PartLbl = ch.stageSubStage === '6_1a_r25' ? 'Level 6 · Part 1A'
+      : ch.stageSubStage === '6_1b_reds' ? 'Level 6 · Part 1B'
+      : ch.stageSubStage === '6_2_r3035' ? 'Level 6 · Part 2'
+      : ch.stageSubStage === '6_3_full' ? 'Level 6 · Part 3' : 'Level 6';
+    elPromptSub.innerHTML = formatRichPubText(`${modeTag || g44PartLbl} · Golden 44 (${grpName})`, { playChime: !state.ghostMode });
     elScoreBig.textContent = String(it.score);
     elPromptTask.textContent = `2-dart checkout on ${it.score} — ${V.toLowerCase()} Dart 1`;
     showNumpad(false);
     const isZeroFdi = Boolean(fdi && it.score % 10 === 0);
-    renderChalkboard({ header: 'GOLDEN 44', big: it.score, sub: fdi ? `${fdi.decade} FDI · Rule of ${fdi.sum}` : grpName,
-      lines: fdi
-        ? (tier === 1 && !state.inTrial
-            ? [
-                isZeroFdi
-                  ? `1. Zero-Ending Rule (${it.score}) -> always T20!`
-                  : `1. Put 1 in front of ${it.score % 10} -> ${fdi.treble}`,
-                `2. Double: ${fdi.tNum} + ? = ${fdi.sum} -> ${fdi.dbl}`,
-                visLink ? `Link: ${visLink}` : `Safety net: single S${fdi.tNum} leaves ${fdi.miss}!`,
-              ]
-            : [
-                isZeroFdi
-                  ? `1. Zero-Ending Rule (70/80/90/100/110) -> T20!`
-                  : `1. Put 1 in front of last digit (digits 1–9)`,
-                `2. Partner adds to ${fdi.sum} (Rule of ${fdi.sum})`,
-                `Single miss ALWAYS leaves ${fdi.miss}!`,
-              ])
-        : [tier === 1 ? it.cue : 'Dart 1 -> Double -> Miss Rule', ...(tier === 1 && visLink ? [`Link: ${visLink}`] : [])] });
+    const g44Steps = fdi
+      ? [
+          {
+            badge: '①',
+            text: isZeroFdi
+              ? `Zero-Ending (${it.score}) -> always T20!`
+              : (tier === 1 && !state.inTrial ? `Put 1 in front of ${it.score % 10} -> ${fdi.treble}` : `Put 1 in front of last digit -> Treble`),
+            state: 'active',
+          },
+          {
+            badge: '②',
+            text: tier === 1 && !state.inTrial
+              ? `Partner adds to ${fdi.sum}: ${fdi.tNum} + ? -> ${fdi.dbl}`
+              : `Double partner adds to ${fdi.sum} (Rule of ${fdi.sum})`,
+            state: 'next',
+          },
+          {
+            badge: '★',
+            text: visLink && tier === 1 && !state.inTrial ? `Link: ${visLink}` : `Safety net: single miss leaves ${fdi.miss}!`,
+            state: 'next',
+          },
+        ]
+      : it.group === 'red'
+        ? [
+            { badge: '!', text: '1 of only 5 Red Outlaws (73, 81, 83, 86, 93)!', state: 'active' },
+            { badge: '②', text: tier === 1 && !state.inTrial ? it.cue : 'No FDI rule — recall this outlaw pair cold!', state: 'next' },
+            { badge: '★', text: `Single miss leaves ${it.miss} — stay sharp!`, state: 'next' },
+          ]
+        : [
+            { badge: '①', text: tier === 1 && !state.inTrial ? it.cue : 'Green Quick Win: clean natural treble -> double!', state: 'active' },
+            { badge: '★', text: visLink && tier === 1 && !state.inTrial ? `Link: ${visLink}` : `Single miss leaves ${it.miss}!`, state: 'next' },
+          ];
+    renderChalkboard({
+      header: fdi ? `GOLDEN 44 · RULE OF ${fdi.sum}` : `GOLDEN 44 · ${grpName.toUpperCase()}`,
+      big: it.score,
+      sub: fdi ? `${fdi.decade} FDI · Rule of ${fdi.sum}` : grpName,
+      chalkSteps: g44Steps,
+      footer: `${V} Dart 1 to start the checkout!`,
+    });
     if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && fdi && !state.seenFdiRules[fdi.sum]) {
       state.seenFdiRules[fdi.sum] = true;
       trev.explainFdiRule(fdi, { withProudDad: !state.introducedKevLive });
@@ -6361,20 +6597,30 @@ function loadChallenge(ch) {
       elRivalTag.textContent = 'Rival on D16!';
       elRivalTag.className = 'rival-tag';
     }
-    elPromptSub.textContent = `${modeTag || 'Level 8'} · Sod's Law (${it.darts} ${it.darts === 1 ? 'Dart' : 'Darts'})`;
+    setMethodBadge(it.darts === 1 ? 'PART 1 · 1-DART SWITCH' : 'PART 1 · <70 SAFETY', 'fdi-60');
+    elPromptSub.textContent = `${modeTag || 'Level 8 · Part 1'} · Sod's Law (${it.darts} ${it.darts === 1 ? 'Dart' : 'Darts'})`;
     elScoreBig.textContent = String(it.score);
     elPromptTask.textContent = it.darts === 1
       ? `1 dart left on ${it.score} — ${V.toLowerCase()} best setup!`
       : `Play ${it.score} safely (watch for single-miss!)`;
     showNumpad(false);
-    renderChalkboard({ header: "SOD'S LAW", big: it.score, sub: `${it.darts} dart(s) in hand`,
-      lines: [tier === 1 ? it.cue : 'Track darts in hand & <70 safety'] });
+    renderChalkboard({
+      header: "LEVEL 8 · SOD'S LAW",
+      big: it.score,
+      sub: `${it.darts} dart${it.darts === 1 ? '' : 's'} in hand${rival ? ' · Rival on D16!' : ''}`,
+      chalkSteps: [
+        { badge: '①', text: it.darts === 1 ? '1 dart left on 62–70 -> bin FDI, check T10 hub!' : 'Assume single-miss first — avoid awkward leaves!', state: 'active' },
+        { badge: '②', text: tier === 1 && !state.inTrial ? it.cue : 'Drop <70 safely or set a clean top double!', state: 'next' },
+      ],
+      footer: `${V} the smart tactical bed!`,
+    });
     if (tier === 1) applyChallengeHint(true);
   } else if (ch.kind === 'board_audit') {
     const it = ch.item;
     state.remainingScore = it.score;
     state.dartsLeft = 3;
-    elPromptSub.textContent = `${modeTag || 'Level 8'} · 5-Treble Danger Audit`;
+    setMethodBadge('PART 2 · 5-TREBLE SPLASH AUDIT', 'fdi-70');
+    elPromptSub.textContent = `${modeTag || 'Level 8 · Part 2'} · 5-Treble Danger Audit`;
     elScoreBig.textContent = String(it.score);
     elPromptTask.textContent = `3 darts on ${it.score} — inspect T20–T16 & ${V.toLowerCase()} a trap-free opener!`;
     showNumpad(false);
@@ -6387,11 +6633,12 @@ function loadChallenge(ch) {
       header: '5-TREBLE BOARD AUDIT',
       big: it.score,
       sub: '3 darts · Inspect T20, T19, T18, T17 & T16',
-      lines: [
-        '1. Check both neighboring singles on each treble.',
-        '2. Dodge dead leaves (99, 102, 103, 105, 106, 108)!',
-        tier === 1 ? it.cue : `Tap a danger-free winner (press Cue [H] if stuck).`,
+      chalkSteps: [
+        { badge: '①', text: 'Check BOTH neighbouring singles on each treble!', state: 'active' },
+        { badge: '②', text: 'Dodge dead leaves: 99, 102, 103, 105, 106, 108!', state: 'next' },
+        { badge: '★', text: tier === 1 && !state.inTrial ? it.cue : 'Pick the wire-safe opener!', state: 'next' },
       ],
+      footer: `${V} a trap-free treble on the board!`,
     });
     if (tier === 1) applyChallengeHint(true);
   } else if (ch.kind === 'gauntlet170') {
@@ -6421,18 +6668,39 @@ function loadChallenge(ch) {
     const it = ch.item;
     state.remainingScore = it.score;
     state.dartsLeft = 3;
-    elPromptSub.textContent = `${modeTag || 'Level 7'} · 3-Dart Finish (101–170)`;
+    const tpPart = ch.stageSubStage === '7_2_bridges' ? 'Level 7 · Part 2'
+      : ch.stageSubStage === '7_3_two19' ? 'Level 7 · Part 3' : 'Level 7';
+    const isTwo19 = Boolean(it.twoT19);
+    const isT19Start = it.open && it.open[0] === 'T19';
+    setMethodBadge(isTwo19 ? 'PART 3 · TWO-T19 (−14)' : isT19Start ? 'BRIDGE · RULE OF 43 (+43)' : 'BRIDGE · RULE OF 40 (+40)', isTwo19 ? 'fdi-80' : 'fdi-70');
+    elPromptSub.textContent = `${modeTag || tpPart} · 3-Dart Finish (101–170)`;
     elScoreBig.textContent = String(it.score);
     elPromptTask.textContent = `3 darts on ${it.score} — ${V.toLowerCase()} opening treble`;
     showNumpad(false);
-    renderChalkboard({ header: 'LEVEL 7 · 101–170', big: it.score, sub: '3 darts in hand',
-      lines: [tier === 1 ? it.cue : 'Rule of 40 (+40), Rule of 43 (+43), Two-T19 (-14)'] });
+    const lastTwo = it.score - 100;
+    const tpSteps = isTwo19
+      ? [
+          { badge: '①', text: `Two-T19 (114) shortcut: ${it.score} − 114 -> drop 100, −14!`, state: 'active' },
+          { badge: '②', text: tier === 1 && !state.inTrial ? it.cue : 'Open on T19 -> second T19 -> Double!', state: 'next' },
+        ]
+      : [
+          { badge: '①', text: `Drop the 1 (${lastTwo}): T20 = +40 (${lastTwo + 40}) · T19 = +43 (${lastTwo + 43})`, state: 'active' },
+          { badge: '②', text: tier === 1 && !state.inTrial ? it.cue : 'Bridge straight into your Golden 44!', state: 'next' },
+        ];
+    renderChalkboard({
+      header: isTwo19 ? 'TON-PLUS · TWO-T19 (−14)' : 'TON-PLUS · BRIDGE TO G44',
+      big: it.score,
+      sub: '3 darts in hand · Drop the leading 1',
+      chalkSteps: tpSteps,
+      footer: `${V} your opening treble!`,
+    });
     if (tier === 1) applyChallengeHint(true);
   } else if (ch.kind === 'bogey') {
     const it = ch.item;
     state.remainingScore = it.rem;
     state.dartsLeft = 1;
-    elPromptSub.textContent = `${modeTag || 'Level 8'} · Bogey Dodger (Started ${it.score})`;
+    setMethodBadge('PART 3 · BOGEY WARFARE', 'fdi-80');
+    elPromptSub.textContent = `${modeTag || 'Level 8 · Part 3'} · Bogey Dodger (Started ${it.score})`;
     elScoreBig.textContent = String(it.rem);
     elPromptTask.textContent = `Dart 3 after ${it.prior.join('+')} — avoid bogey!`;
     showNumpad(false);
@@ -6440,8 +6708,17 @@ function loadChallenge(ch) {
       const p = bedToXY(b, { jitter: 0.08 });
       throwDartTo(p.x, p.y, { kind: b[0], delay: i * 0.08 });
     });
-    renderChalkboard({ header: 'BOGEY DODGER', big: it.rem, sub: `Started ${it.score} · 1 dart left`,
-      lines: [tier === 1 ? it.cue : 'Teen Cover S(10+d) -> 170/160 (avoid 159,162,163,165,166,168,169)'] });
+    renderChalkboard({
+      header: 'LEVEL 8 · BOGEY DODGER',
+      big: it.rem,
+      sub: `Started ${it.score} · 1 dart left`,
+      chalkSteps: [
+        { badge: '①', text: '7 Bogeys: 159, 162, 163, 165, 166, 168, 169!', state: 'active' },
+        { badge: '②', text: tier === 1 && !state.inTrial ? it.cue : 'Teen Cover S(10+d) -> leaves 170 or 160!', state: 'next' },
+        { badge: '!', text: 'NEVER aim 25 on 228 / 268 / 308!', state: 'next' },
+      ],
+      footer: `${V} the safe Teen Cover bed!`,
+    });
     if (tier === 1) applyChallengeHint(true);
   } else if (ch.kind === 'match501') {
     const m = state.match501;
@@ -7417,20 +7694,34 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
   }
 
   if (correct) {
-    if (rec.lightning && !state.ghostMode) {
+    if (ch.stageSubStage === '3_3_throw') state.l3ThrowDone = true;
+    if (rec.conqueredStumper && !state.ghostMode) {
+      audio.playStumperConquered();
+      state.zoneFlash = Math.max(state.zoneFlash || 0, 0.78);
+      spawnBurst(0, 0.28, 'gold');
+      spawnCallout('🏆 STUMPER CONQUERED! +25 XP', { x: 0, y: 0.48, style: 'gold' });
+    } else if (rec.lightning && !state.ghostMode) {
       audio.playSweetSpot();
       audio.playStreakChime(mastery.data.streak || 1);
-      spawnCallout(`⚡ LIGHTNING! ${(ms / 1000).toFixed(1)}s`, { x: 0, y: 0.42, style: 'gold' });
+      spawnCallout(`⚡ ${(ms / 1000).toFixed(1)}s INSTANT!`, { x: 0, y: 0.42, style: 'gold' });
     } else {
       if (!state.ghostMode && (mastery.data.streak || 0) >= 2) audio.playStreakChime(mastery.data.streak);
       else audio.playBell('ok');
       if (!state.ghostMode) {
-        const popTxt = rec.flowMult >= 3 ? `🔥 ×${rec.flowMult} FLOW! +${rec.xpGain}` : rec.flowMult === 2 ? `×2 FLOW! +${rec.xpGain}` : `CLEAN! +${rec.xpGain} XP`;
-        spawnCallout(popTxt, { x: 0, y: 0.35, style: rec.flowMult >= 2 ? 'gold' : 'ok' });
+        const isSharpCall = !state.usedHint && ms > 200 && ms <= 2500;
+        const popTxt = rec.flowMult >= 3
+          ? `🔥 ×${rec.flowMult} FLOW! ${(ms / 1000).toFixed(1)}s`
+          : isSharpCall
+            ? `✦ ${(ms / 1000).toFixed(1)}s SHARP! +${rec.xpGain}`
+            : rec.flowMult === 2
+              ? `×2 FLOW! +${rec.xpGain}`
+              : `CLEAN! +${rec.xpGain} XP`;
+        spawnCallout(popTxt, { x: 0, y: 0.35, style: (rec.flowMult >= 2 || isSharpCall) ? 'gold' : 'ok' });
       }
     }
     if (mastery.data.streak > 0 && mastery.data.streak % 5 === 0 && !state.ghostMode) {
       audio.playCrowdRoar(1.0);
+      state.zoneFlash = Math.max(state.zoneFlash || 0, 0.85);
       spawnBurst(0, 0.25, 'gold');
     }
     const multTxt = !state.ghostMode && rec.flowMult > 1 ? ` ×${rec.flowMult}` : '';
@@ -10338,6 +10629,7 @@ function startWeakSpotWarmUp() {
   state.inIntroDemo = false;
   state.introDemo = null;
   state.lastL3SubStage = null;
+  state.lastSubStage = null;
   clearArcadeSubmodes();
   state.weakSpotMode = true;
   closeDrawer();
@@ -10370,6 +10662,7 @@ function startExtraChallenge(challengeId) {
   state.inIntroDemo = false;
   state.introDemo = null;
   state.lastL3SubStage = null;
+  state.lastSubStage = null;
   clearArcadeSubmodes();
   closeDrawer();
 
@@ -11442,18 +11735,20 @@ function animate(now) {
   curTension += (targetTension - curTension) * moodAlpha;
   curRattled += (targetRattled - curRattled) * moodAlpha;
 
-  // Steady warm pub tungsten glow (removed high-frequency strobe that shimmered on the bottom cabinet rail)
+  // Steady warm pub tungsten glow + Whole-Room Zone Surge pulse
+  state.zoneFlash = Math.max(0, (state.zoneFlash || 0) - dt * 0.85);
+  const zSurge = state.zoneFlash || 0;
   const flicker = 1 + Math.sin(clockSec * 1.3) * 0.003;
-  mainSpot.intensity = (44 + flowBoost * 7.5 + curTension * 9.5) * flicker;
-  boardLowerFill.intensity = (18.5 + flowBoost * 3.0 + curTension * 2.0);
-  slateLight.intensity = (25.0 + flowBoost * 3.5 - curTension * 3.0);
-  leftDoorAccent.intensity = (24.0 + flowBoost * 3.0 - curTension * 4.0);
+  mainSpot.intensity = (44 + flowBoost * 7.5 + curTension * 9.5 + zSurge * 12.0) * flicker;
+  boardLowerFill.intensity = (18.5 + flowBoost * 3.0 + curTension * 2.0 + zSurge * 4.0);
+  slateLight.intensity = (25.0 + flowBoost * 3.5 + zSurge * 3.0 - curTension * 3.0);
+  leftDoorAccent.intensity = (24.0 + flowBoost * 3.0 + zSurge * 3.0 - curTension * 4.0);
   if (typeof lampConeMat !== 'undefined') {
-    lampConeMat.uniforms.uIntensity.value = (0.115 + flowBoost * 0.065 + curTension * 0.075) * flicker;
+    lampConeMat.uniforms.uIntensity.value = (0.115 + flowBoost * 0.065 + curTension * 0.075 + zSurge * 0.11) * flicker;
   }
-  dustMat.opacity = 0.36 + flowBoost * 0.28 + curTension * 0.16;
-  dustMat.size = 0.038 + flowBoost * 0.012;
-  postMat.uniforms.uFlowBoost.value = flowBoost;
+  dustMat.opacity = 0.36 + flowBoost * 0.28 + curTension * 0.16 + zSurge * 0.24;
+  dustMat.size = 0.038 + flowBoost * 0.012 + zSurge * 0.014;
+  postMat.uniforms.uFlowBoost.value = Math.min(1.45, flowBoost + zSurge * 0.55);
   postMat.uniforms.uTension.value = curTension;
   postMat.uniforms.uRattled.value = curRattled;
   postMat.uniforms.uTime.value = clockSec;

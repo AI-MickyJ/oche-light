@@ -388,3 +388,18 @@
   - **Part 2 (Pips 3–5):** Kev announces *"Anchors locked! Now let's step up to all 3 darts..."* (`kev_l3_step_3d.mp3` + gold banner) for 3-dart 2-step counting (Anchor Pair → +3rd dart).
   - **Part 3 (Pips 6–7):** Kev announces *"Proper Croupier now! Time for full 3-dart pub visits in one clean call..."* (`kev_l3_step_full.mp3` + gold banner).
 - **Verification:** `node sim/smoke-check.mjs` PASS (`201` named local imports, unified `?v=23`), `node tools/audiocheck.mjs --strict` **243/243 PASS** (`-16.44 LUFS`, `1.4 dB` spread, `-1.6 dBTP` max), live Desktop QA (`1440×900`) **PASS** (`75.2 FPS`, `p95: 14.3ms`, `0` errors).
+
+## Stage 1.3 Fun & Pedagogy Pass — Levels 3–8 Step-Up Scaffolding, Active Throw↔Count, Mid-Career `301` Payoffs, Zone Surge & Pub Speedometer (`exp/v2-stage1-3-fun-and-pedagogy`, `?v=24`)
+- **Unified Step-by-Step Scaffolding & Framed Chalk Cards (`src/main.mjs`, `src/engine.mjs`, `src/game/config.mjs` + `12` new Kev MP3s):**
+  - Added `STAGE_STEPUP_CALLS` + `announceSubStageStepUp` across **Levels 3–8** so every major difficulty climb gets a clear brass banner and spoken East London Kev transition (`12` new studio-mastered clips, bringing the voice pack to **`255/255 PASS`**):
+    - **Level 3:** Active **Throw 3 & Call It** beat on Pip 6 (`kev_l3_step_throw.mp3`) right before the final full-visit sprint.
+    - **Level 4:** Spoken step-ups into Your Throw + Fast Hop (`kev_l4_step_throw.mp3`) and Full 260 Rhythm (`kev_l4_step_flow.mp3`).
+    - **Level 5:** Framed `chalkSteps` cards for Below-60 formulas + spoken transitions (`kev_l5_step_playbook.mp3`, `kev_l5_step_all.mp3`).
+    - **Level 6:** Cleanly separated **Part 1A Rule of 25 (60s FDIs)** → **Part 1B 5 Red Outlaws (`73/81/83/86/93`)** (`kev_l6_step_reds.mp3`) → **Part 2 Rules 30 & 35** (`kev_l6_step_3035.mp3`) → **Part 3 Full Golden 44** (`kev_l6_step_full.mp3`) with framed `chalkSteps`.
+    - **Level 7:** Cleanly separated **Part 1 Miss Rule** → **Part 2 `+40/+43` Bridges** (`kev_l7_step_bridges.mp3`) → **Part 3 Two-`T19` (`−14`) & Big Fish** (`kev_l7_step_two19.mp3`) with framed `chalkSteps`.
+    - **Level 8:** Framed `chalkSteps` across `sods`, `board_audit`, and `bogey` + spoken transitions (`kev_l8_step_audit.mp3`, `kev_l8_step_bogey.mp3`), plus auto-wrapping chalk step cards in `renderLeftSlate` so long cues never clip.
+- **Mid-Career Real Match Payoffs (`launchQuickMatch` in `finishLevelTrial`):** Passing Level 4 Trial immediately offers **`🎯 Play Your First 301 vs Big Dave!`** (Level 5 → `301 Double In vs Big Dave`, Level 6 → `301 DI vs Steady Eddie`, Level 7 → `501 vs Nervy Nigel`) so players put counting & checkouts straight into real legs.
+- **Whole-Room Zone Surge, Pub Speedometer & Stumper Conquered (`src/game/mastery.mjs`, `src/audio/mix.mjs`, `src/main.mjs`, `assets/oche.css`):**
+  - Added `audio.playZoneSurge()`, `audio.playStumperConquered()`, `state.zoneFlash` tungsten/dust room surge, and `body.in-zone` gilded brass HUD glow.
+  - Added `getPubPaceGrade()` (**Pub Speedometer**: `⚡ PRO OCHE PACE` / `✦ PUB LEAGUE PACE` / `🎯 LOCAL REGULAR`) and **`🏆 STUMPER CONQUERED!`** (`+25 XP`) detection surfaced live on the Right Progress Slate, Trial Debrief Slate, and Trial Passed banner.
+- **Verification:** `node sim/smoke-check.mjs` PASS (`202` named local imports, unified `?v=24`, `255` MP3 clips), `node tools/audiocheck.mjs --strict` **255/255 PASS** (`-16.48 LUFS`, `-1.2 dBTP` max), `sim/run-matches.mjs --legs 40` PASS (`1,000` matches in `32ms`), live Desktop QA (`1440×900`) **PASS** (`75.2 FPS`, `p95: 14.1–14.4ms`, `0` console/page/HTTP errors).

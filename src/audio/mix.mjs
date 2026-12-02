@@ -729,6 +729,66 @@ export class PubAudio {
       o.stop(st + n.dur + 0.02); o2.stop(st + n.dur + 0.02);
     });
   }
+  playZoneSurge() {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // Whole-room Zone Surge: warm pub brass chord swell + celebratory pint-glass clinks!
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2400, t);
+    lp.Q.value = 0.7;
+    lp.connect(ctx.destination);
+    [261.63, 329.63, 392.0, 523.25].forEach((freq, idx) => {
+      const st = t + idx * 0.045;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = idx === 3 ? 'sine' : 'triangle';
+      o.frequency.setValueAtTime(freq, st);
+      g.gain.setValueAtTime(0.0005, st);
+      g.gain.linearRampToValueAtTime(0.038 - idx * 0.004, st + 0.09);
+      g.gain.exponentialRampToValueAtTime(0.0004, st + 0.68);
+      o.connect(g).connect(lp);
+      o.start(st); o.stop(st + 0.72);
+    });
+    // Twin celebratory pint-glass clinks
+    [0.09, 0.21].forEach((off, k) => {
+      const ct = t + off;
+      [2340, 3890].forEach((f, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f * (1 + k * 0.06), ct);
+        g.gain.setValueAtTime(0.018 / (idx + 1), ct);
+        g.gain.exponentialRampToValueAtTime(0.0002, ct + 0.16);
+        o.connect(g).connect(ctx.destination);
+        o.start(ct); o.stop(ct + 0.18);
+      });
+    });
+  }
+  playStumperConquered() {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // Crisp 3-note triumph fanfare when conquering a previously missed bed/sum!
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(2800, t); lp.Q.value = 0.6;
+    lp.connect(ctx.destination);
+    [
+      { freq: 523.25, off: 0.0,  dur: 0.16 },
+      { freq: 659.25, off: 0.09, dur: 0.16 },
+      { freq: 783.99, off: 0.18, dur: 0.34 },
+    ].forEach((n) => {
+      const st = t + n.off;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(n.freq, st);
+      g.gain.setValueAtTime(0.0005, st);
+      g.gain.linearRampToValueAtTime(0.052, st + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0005, st + n.dur);
+      o.connect(g).connect(lp);
+      o.start(st); o.stop(st + n.dur + 0.02);
+    });
+  }
   ensureVoiceBus() {
     if (!this.ctx) return null;
     if (this.voiceBus) return this.voiceBus;

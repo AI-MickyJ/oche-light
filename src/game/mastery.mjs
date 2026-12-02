@@ -1,9 +1,17 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage } from '../engine.mjs?v=23';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=23';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage } from '../engine.mjs?v=24';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=24';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
   Object.assign(_masteryHooks, hooks);
+}
+
+export function getPubPaceGrade(avgMs) {
+  if (!Number.isFinite(avgMs) || avgMs <= 0) return null;
+  if (avgMs <= 1850) return { id: 'pro', grade: 'PRO OCHE PACE', short: 'Pro Oche', icon: '⚡', color: '#ffe394' };
+  if (avgMs <= 2900) return { id: 'league', grade: 'PUB LEAGUE PACE', short: 'Pub League', icon: '✦', color: '#a5f0be' };
+  if (avgMs <= 4500) return { id: 'regular', grade: 'LOCAL REGULAR', short: 'Local Regular', icon: '🎯', color: '#f3d28b' };
+  return { id: 'building', grade: 'BUILDING RHYTHM', short: 'Building', icon: '🧱', color: '#d7c9ae' };
 }
 
 function createDefaultRecords() {
@@ -12,6 +20,7 @@ function createDefaultRecords() {
     count180: 0,
     tonPlusVisits: 0,
     fastestMs: 99999,
+    conqueredStumpers: 0,
     legsWon501: 0,
     legsWon301: 0,
     legsWon301DI: 0,
@@ -269,6 +278,7 @@ export class MasteryEngine {
 
     this.data.totalAttempts++;
     let lightning = false;
+    let conqueredStumper = false;
     if (correct) {
       this.data.totalCorrect++;
       this.data.streak++;
@@ -293,6 +303,12 @@ export class MasteryEngine {
           lightning = true;
           xpGain += 10; // lightning pub recall bonus!
         }
+        if (!usedHint && (s.miss || 0) >= 1 && !s.conquered && s.streak >= 2) {
+          s.conquered = true;
+          conqueredStumper = true;
+          rec.conqueredStumpers = (rec.conqueredStumpers || 0) + 1;
+          xpGain += 25;
+        }
         s.dueTurn = this.turn + Math.min(20, 4 + s.streak * 4);
       }
       this.recentRt.push(ms);
@@ -301,6 +317,7 @@ export class MasteryEngine {
       this.data.streak = 0;
       s.miss++;
       s.streak = 0;
+      s.conquered = false;
       s.dueTurn = this.turn + 2; // Leitner: return in 2 turns!
     }
     this.data.items[id] = s;
@@ -311,7 +328,7 @@ export class MasteryEngine {
     this.data.xp = (this.data.xp || 0) + xpGain;
     const newRank = this.getRank().cur.title;
     this.save();
-    return { xpGain, flowMult, lightning, rankedUp: newRank !== prevRank ? newRank : null };
+    return { xpGain, flowMult, lightning, conqueredStumper, rankedUp: newRank !== prevRank ? newRank : null };
   }
   pickNext(pool, idFn, avoidId = null, weightFn = null) {
     if (!pool.length) return null;
