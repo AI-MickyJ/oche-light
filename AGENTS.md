@@ -1,14 +1,19 @@
 # Oche Light — Project Rules
 
 ## Repo & Sync
-- `index.html` and `oche_light.html` are identical standalone entry points for Oche Light. Before finishing any milestone, sync `index.html` and `oche_light.html` so `diff -q index.html oche_light.html` reports zero differences (unless explicitly noted during an in-progress refactor).
-- Keep zero-build static hosting on GitHub Pages working: `index.html` and native ES modules under `src/` must load cleanly over HTTP with zero bundler or build step.
-- Do not commit untracked scratch art files (`trev.png`, `trev_3darts.png`, `trev_cutout.webp`); keep the embedded WebP cutout inside `index.html`.
+- `index.html` and `oche_light.html` are identical standalone entry points for OCHE LIGHT. Before finishing any milestone, sync them (`cp index.html oche_light.html`) so `diff -q index.html oche_light.html` reports zero differences.
+- Keep zero-build static hosting on GitHub Pages working: `index.html`, `oche_light.html`, and native ES modules under `src/` must load cleanly over HTTP with zero bundler or build step.
+- Never stage or commit untracked scratch art files (`trev.png`, `trev_3darts.png`, `trev_cutout.webp`).
+- Work cleanly on feature branches (`exp/*`); never commit, merge, or push directly to `main` without explicit user instruction.
 
-## Coding & Tool Discipline
-- Preserve existing `localStorage` schemas (`oche_light_mastery_v1`, `oche_trev_kokoro_on`, `oche_trev_kokoro_voice`), the 7-level `STAGES` progression (`LEVEL_1`..`LEVEL_7` + `CALIBRATION`), `Pub Trial` flow, Kokoro-82M Web Worker voice, and darts math rules (`BOGEY_NUMBERS`, `G44_BY_SCORE`, `TON_PLUS_ITEMS`, `audit501Decision`).
-- Keep pure, DOM-free darts geometry, aim/scatter physics, checkout tables, and 501/301 scoring rules in `src/engine.mjs`, and AI bot personalities in `src/bots.mjs`.
+## Architecture & Domain Integrity
+- Preserve existing `localStorage` schemas (`oche_light_mastery_v1`, voice/audio/preferred-double/Flow-Bev settings) with backward-compatible migrations.
+- Preserve the 10-level `@yourdarts` curriculum (`LEVEL_0`..`LEVEL_9` + `CALIBRATION`), 19 interactive Kev Watch→Try It! 3D demos, 6-step Coach Trev Tutorial, `Pub Trial` flow, Oche Flow Power-Up Bar (`0%..100%`), Practice vs. Match Pace, Bev in the Bank (`🍸 ×0..3`), and Live Touch vs. Desktop adaptive instructions.
+- Keep pure, DOM-free darts geometry, 360° aiming/scatter physics, checkout tables (`BOGEY_NUMBERS`, `G44_BY_SCORE`, `TON_PLUS_ITEMS`, `audit501Decision`), and Flow/Bev rules in `src/engine.mjs`, and real-physics pub bots in `src/bots.mjs`.
 - Keep zero dart/wire cast shadows on the 3D dartboard (`castShadow = false`, `boardFace.receiveShadow = false`).
-- Use tool calls efficiently: read targeted line ranges instead of re-reading the entire HTML file.
-- Always run verification scripts (`node sim/run-matches.mjs`, `node sim/smoke-check.mjs`, and visual browser check when UI changes) before reporting done.
-- Commit clean milestones on the current feature branch (`exp/fun-pass`); never push or merge to `main` without explicit user instruction.
+- Keep `assets/trev_voice/manifest.json` subtitles in proper British English spelling (e.g., `"treble"`, never phonetic `"trebble"`).
+
+## Tooling, Critics & Tracking Discipline
+- Read targeted line ranges rather than whole large files; prefer modular files under `src/` once decomposed.
+- Always run verification scripts (`node sim/smoke-check.mjs`, `node sim/run-matches.mjs`, `node sim/run-human-sim.mjs`, plus `tools/*` critics once added) and inspect live browser screenshots via `read_file` before reporting done.
+- Maintain `STATUS.md`, `docs/design/`, `docs/research/`, `docs/reviews/`, and `RELEASE_NOTES.md` so context stays crisp across rounds and compactions.
