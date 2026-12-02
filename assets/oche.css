@@ -1842,13 +1842,18 @@
     .sc-pill { padding: 2px 5px; font-size: 9.5px; white-space: nowrap; }
     .sc-throw-row { flex-shrink: 0; gap: 3px; }
     .sc-mode-btn { flex: 0 0 auto; padding: 2px 6px; font-size: 9.5px; white-space: nowrap; }
-    .prompt-plate { min-width: 0; max-width: none; width: 100%; padding: 6px 10px 6px; }
+    .prompt-plate { min-width: 0; max-width: none; width: 100%; padding: 5px 9px 5px; gap: 3px; }
+    .prompt-meta { gap: 4px; font-size: 9px; line-height: 1.2; }
+    .bridge-tag { font-size: 8.5px; padding: 1px 5px; }
+    .visit-dart-pills { margin-top: 1px; gap: 4px; }
+    .vdp-lbl { font-size: 8.5px; }
+    .vdp-chip, .vdp-mult { padding: 1px 6px; font-size: 10px; }
     .kev-demo-banner { flex: 0 0 auto; min-width: 0; max-width: none; width: 100%; height: auto; padding: 5px 9px 5px; gap: 3px; }
     .kev-demo-headline { font-size: 11px; line-height: 1.22; }
     /* Collapse top-left/right chrome during Kev Live Demo & Practice on mobile so D20 & full board stay 100% unobstructed! */
     body.kev-demo-active #brand-plate,
     body.kev-demo-active .right-stack { display: none !important; }
-    body.kev-demo-practice .trev-bubble { max-height: 92px; font-size: 10.5px; padding: 5px 8px; }
+    body.kev-demo-practice .trev-bubble { max-height: 128px; font-size: 10.5px; padding: 6px 11px; }
     body.kev-demo-practice .trev-stage { width: 58px; height: 64px; }
     .tut-banner { flex: 0 0 auto; min-width: 0; max-width: none; width: 100%; height: auto; padding: 5px 9px 5px; gap: 3px; }
     .tut-headline { font-size: 11px; line-height: 1.22; }
@@ -1899,7 +1904,7 @@
     body.numpad-open .trev-dock, body.aim-open .trev-dock { opacity: 0; pointer-events: none; }
     .toast-stack { bottom: 58px; }
     .trev-dock {
-      left: 6px; right: 6px; bottom: 58px;
+      left: 6px; right: 6px; bottom: 50px;
       flex-direction: row-reverse; align-items: flex-end; justify-content: flex-end; gap: 8px;
     }
     .trev-stage { width: 70px; height: 78px; flex-shrink: 0; }
@@ -1907,10 +1912,13 @@
     .trev-crown { width: 34px; height: 22px; top: -15px; }
     .trev-toast-pint { width: 26px; height: 34px; right: -10px; bottom: 8px; }
     .trev-bubble {
-      flex: 1; max-width: none; min-width: 0; max-height: 92px; overflow-y: auto;
-      font-size: 11px; line-height: 1.32; padding: 7px 9px;
+      flex: 1; max-width: none; min-width: 0; max-height: 148px; overflow-y: auto;
+      scrollbar-width: thin; scrollbar-color: rgba(142, 46, 36, 0.42) transparent;
+      font-size: 11px; line-height: 1.32; padding: 7px 12px 8px 12px;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #f4e8cd, inset 0 0 0 3px rgba(142, 46, 36, 0.5);
     }
+    .trev-bubble::-webkit-scrollbar { width: 4px; }
+    .trev-bubble::-webkit-scrollbar-thumb { background: rgba(142, 46, 36, 0.42); border-radius: 99px; }
     .trev-bubble::after {
       left: -7px; bottom: 18px; top: auto; background: #eedcb8;
       border-right: none; border-bottom: 1.5px solid #c9a362;
@@ -1919,14 +1927,14 @@
   }
 
   /* Dedicated Phone Landscape Layout (wide & short, e.g. 850x360 / 915x412):
-     Keeps Top HUD ultra-slim (~48px), Trev compact bottom-left beside his bubble,
+     Keeps Top HUD ultra-slim (~48-72px even with 3 landed dart pills), Trev compact bottom-left beside his bubble,
      Pub Till & Aim Panel neatly docked in the right wing below .right-stack,
      and the entire 3D dartboard + D20 100% unobstructed in the center! */
   @media (max-height: 540px) and (min-width: 560px) {
     .hud-layer { padding: 4px 8px; gap: 3px; }
     .hud-top { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 6px; }
     .brand-plate {
-      min-width: 0; max-width: 28vw; padding: 3px 7px; gap: 2px;
+      min-width: 0; max-width: 24vw; padding: 3px 7px; gap: 2px;
       flex-direction: column; align-items: stretch;
     }
     .brand-row { gap: 5px; }
@@ -1941,17 +1949,26 @@
     .sc-mode-btn { padding: 1px 5px; font-size: 8.5px; }
 
     .prompt-plate {
-      min-width: 0; width: auto; max-width: 40vw;
+      min-width: 0; width: auto; max-width: 54vw;
       padding: 3px 9px 4px; gap: 2px;
     }
-    .prompt-top { font-size: 8.5px; gap: 5px; }
-    .prompt-main { gap: 7px; }
-    .score-big { font-size: 19px; }
-    .prompt-task { font-size: 10.5px; line-height: 1.15; }
+    .prompt-meta {
+      flex-wrap: nowrap; overflow: hidden; white-space: nowrap;
+      font-size: 8px; gap: 4px; line-height: 1.15;
+    }
+    .prompt-meta .dart-icons { display: none; }
+    #prompt-sub { overflow: hidden; text-overflow: ellipsis; max-width: 24vw; }
+    .bridge-tag { font-size: 7.5px; padding: 1px 4px; flex-shrink: 0; }
+    .prompt-main { gap: 6px; align-items: center; }
+    .score-big { font-size: 18px; line-height: 1; flex-shrink: 0; }
+    .prompt-task { font-size: 9.5px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .visit-dart-pills { margin-top: 1px; gap: 3px; flex-wrap: nowrap; }
+    .vdp-lbl { font-size: 8px; }
+    .vdp-chip, .vdp-mult { padding: 0.5px 5px; font-size: 8.5px; }
     .timer-row { gap: 5px; }
     .timer-track { height: 3px; }
-    .timer-sec { font-size: 9px; }
-    .mfinish-pill, .intro-skip-btn { padding: 1px 5px; font-size: 8px; }
+    .timer-sec { font-size: 8.5px; }
+    .mfinish-pill, .intro-skip-btn { padding: 1px 5px; font-size: 7.5px; flex-shrink: 0; }
 
     .kev-demo-banner, .tut-banner {
       flex: 0 0 auto; height: auto; min-width: 0; width: min(440px, 46vw); max-width: 46vw;
@@ -1962,11 +1979,11 @@
     .kev-demo-headline, .tut-headline { font-size: 10px; line-height: 1.16; }
     .kev-demo-pill { padding: 1px 5px; font-size: 8px; }
 
-    .right-stack { width: auto; max-width: 32vw; gap: 3px; align-items: flex-end; }
+    .right-stack { width: auto; max-width: 26vw; gap: 3px; align-items: flex-end; flex-direction: column; }
     .controls-row { gap: 3px; flex-wrap: nowrap; width: auto; }
     .kb-hint { display: none; }
-    .hud-btn { padding: 3px 6px; font-size: 8.5px; flex: 0 0 auto; white-space: nowrap; }
-    .flow-plate { padding: 2px 7px; gap: 6px; font-size: 9px; width: auto; }
+    .hud-btn { padding: 3px 7px; font-size: 8.5px; flex: 0 0 auto; white-space: nowrap; }
+    .flow-plate { padding: 2px 7px; gap: 6px; font-size: 9px; width: auto; flex: 0 0 auto; }
     .flow-plate .hide-sm, #rank-pill { display: none; }
     .flow-bar-track { width: 44px; height: 6px; }
     .flow-pct { font-size: 9.5px; min-width: 24px; }
@@ -1976,10 +1993,11 @@
     .hud-bottom { gap: 6px; }
     .audio-pills { gap: 4px; }
     .sound-pill { padding: 3px 7px; font-size: 8.5px; }
+    .sound-pill.icon-only { width: 28px; height: 28px; padding: 0; font-size: 13px; }
     .feedback-strip { font-size: 9.5px; padding: 3px 8px; min-height: 22px; max-height: 26px; line-height: 1.15; }
     .hover-bed { display: none !important; }
 
-    /* Compact side-by-side Coach Trev bottom-left so he NEVER collides with top-left brand plate! */
+    /* Compact side-by-side Coach Trev bottom-left so he NEVER collides with top-left brand plate or clips left letters! */
     .trev-dock {
       left: 6px; right: auto; bottom: 34px; max-width: 34vw;
       flex-direction: row-reverse; align-items: flex-end; justify-content: flex-end; gap: 6px;
@@ -1990,9 +2008,9 @@
     .trev-crown { width: 26px; height: 16px; top: -11px; }
     .trev-toast-pint { width: 20px; height: 26px; right: -7px; bottom: 5px; }
     .trev-bubble {
-      flex: 0 1 auto; min-width: 132px; max-width: min(224px, 27vw); max-height: 98px; overflow-y: auto;
-      scrollbar-width: thin;
-      padding: 4px 10px 5px 7px; font-size: 9.5px; line-height: 1.24;
+      flex: 0 1 auto; min-width: 140px; max-width: min(232px, 28vw); max-height: 112px; overflow-y: auto;
+      scrollbar-width: thin; scrollbar-color: rgba(142, 46, 36, 0.45) transparent;
+      padding: 5px 10px 6px 12px; font-size: 9.5px; line-height: 1.26;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #f4e8cd, inset 0 0 0 3px rgba(142, 46, 36, 0.5);
     }
     .trev-bubble::-webkit-scrollbar { width: 4px; }
@@ -2005,7 +2023,7 @@
       border-right: none; border-bottom: 1.5px solid #c9a362;
       border-left: 1.5px solid #c9a362;
     }
-    body.aim-open .trev-dock { opacity: 0; pointer-events: none; }
+    body.numpad-open .trev-dock, body.aim-open .trev-dock { opacity: 0; pointer-events: none; }
 
     /* Compact Pub Till docked neatly in the lower-right wing below .right-stack & clear of the dartboard! */
     .numpad-panel {
