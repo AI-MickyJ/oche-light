@@ -359,7 +359,7 @@
     transition: opacity 0.24s ease, transform 0.24s ease;
     filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.78));
   }
-  .hand-darts.hidden, body.numpad-open .hand-darts { opacity: 0 !important; transform: translateY(14px); pointer-events: none !important; }
+  .hand-darts.hidden, body.numpad-open .hand-darts, body.aim-open .hand-darts { opacity: 0 !important; transform: translateY(14px); pointer-events: none !important; }
   .hand-darts-fan {
     width: 196px; height: 112px; display: block; position: relative;
   }
@@ -963,10 +963,9 @@
 
   .feedback-strip {
     flex: 1; max-width: 620px; margin: 0 auto;
-    padding: 7px 18px; text-align: center;
-    font-size: 13.5px; line-height: 1.32; color: var(--chalk);
-    min-height: 36px; display: flex; align-items: center; justify-content: center;
-    gap: 10px;
+    padding: 8px 18px; text-align: center;
+    font-size: 13.5px; line-height: 1.35; color: var(--chalk);
+    min-height: 36px; display: block;
     opacity: 0; transform: translateY(7px); pointer-events: none;
     transition: opacity 0.28s ease, transform 0.28s ease, border-color 0.25s, background 0.25s;
   }
@@ -981,8 +980,10 @@
     padding: 6px 12px; min-width: 118px; text-align: right;
     font-family: var(--font-mono);
     font-size: 12px; color: var(--brass-bright);
+    transition: opacity 0.18s ease;
   }
   .hover-bed span { color: var(--chalk-dim); font-size: 9.5px; display: block; text-transform: uppercase; }
+  body.aim-open .hover-bed, body.numpad-open .hover-bed { opacity: 0; }
 
   /* Vintage Brass-and-Bakelite Pub Till Numpad (Classic 3x4 layout!) */
   .numpad-panel {
@@ -1101,15 +1102,23 @@
 
   /* 3-Beat Oche Rhythm Antique Mahogany & Brass Vernier Panel */
   .aim-gauge-panel {
-    position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%);
-    z-index: 26; width: min(426px, calc(100vw - 20px));
-    padding: 9px 14px 10px; display: none; flex-direction: column; gap: 5px;
+    position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%);
+    z-index: 26; width: min(408px, calc(100vw - 20px));
+    padding: 8px 12px 9px; display: none; flex-direction: column; gap: 4px;
     border-color: rgba(242, 210, 139, 0.78);
     box-shadow:
       0 14px 36px rgba(0, 0, 0, 0.88),
       0 0 0 1px rgba(92, 62, 24, 0.65),
       inset 0 1px 0 rgba(255, 240, 200, 0.28),
       inset 0 0 18px rgba(0, 0, 0, 0.45);
+  }
+  /* Dock 3-Beat Aim Bezel cleanly in the lower-right wing on wide laptops & PCs (>=1080px)
+     so ALL 20 dartboard beds (including D19/D3/D17) stay 100% unobstructed while aiming! */
+  @media (min-width: 1080px) {
+    .aim-gauge-panel {
+      left: auto; right: 20px; bottom: 52px; transform: none;
+      width: 318px; padding: 8px 11px 9px; gap: 4px;
+    }
   }
   .aim-gauge-panel.visible { display: flex; }
   .aim-top {
@@ -1526,18 +1535,24 @@
   .trev-dock:has(.mood-crown) { gap: 34px; }
   .trev-bubble {
     pointer-events: auto; position: relative;
-    max-width: 288px; min-width: 248px; max-height: 236px; overflow-y: auto;
+    max-width: 288px; min-width: 248px; overflow: visible;
     background: linear-gradient(168deg, #f6ead0 0%, #e9d6ae 100%);
     border: 1.5px solid #c9a362;
     box-shadow:
       0 11px 28px rgba(0, 0, 0, 0.76),
       inset 0 0 0 3px #f4e8cd,
       inset 0 0 0 4.5px rgba(142, 46, 36, 0.56);
-    border-radius: 10px; padding: 10px 12px 12px;
+    border-radius: 10px; padding: 10px 13px 11px;
     color: var(--ink-dark); font-size: 12px; line-height: 1.4;
     transform-origin: 28px bottom;
     transition: opacity 0.22s ease, transform 0.22s ease;
   }
+  #trev-text {
+    max-height: 176px; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: rgba(142, 46, 36, 0.42) transparent;
+  }
+  #trev-text::-webkit-scrollbar { width: 4px; }
+  #trev-text::-webkit-scrollbar-thumb { background: rgba(142, 46, 36, 0.42); border-radius: 99px; }
   .trev-bubble.hidden { opacity: 0; transform: translateY(8px) scale(0.95); pointer-events: none; }
   .trev-bubble::after {
     content: ''; position: absolute; left: 32px; bottom: -8px;
@@ -1817,6 +1832,71 @@
   .briefing-start:hover { filter: brightness(1.14); }
   .briefing-note { font-size: 10.5px; color: var(--chalk-dim); font-family: var(--font-mono); }
 
+  /* 13" Laptop & Short Desktop Windows (e.g. 1280x700 inside browser chrome):
+     Keep cast bubble tucked lower/slimmer and aim bezel neatly docked lower-right clear of all 20 dartboard beds! */
+  @media (min-width: 1080px) and (max-height: 755px) {
+    .trev-dock { bottom: 44px; gap: 10px; }
+    .trev-stage { width: 84px; height: 96px; }
+    .trev-bubble { max-width: 242px; min-width: 205px; font-size: 11.5px; line-height: 1.34; padding: 8px 11px 9px; }
+    #trev-text { max-height: 120px; }
+    .aim-gauge-panel { width: 296px; right: 16px; bottom: 48px; padding: 7px 10px 8px; gap: 3.5px; }
+    .numpad-panel { width: 222px; right: 16px; bottom: 48px; padding: 7px 9px 8px; gap: 4px; }
+    .numpad-panel .np-key { padding: 6.5px 0; font-size: 14px; }
+  }
+
+  /* Compact Laptop & Half-Screen PC Split-Window Tier (781px–1079px, e.g. 820x700 & 1024x700):
+     Eliminates the 781-959px dead zone — zero panel collisions, full dartboard & lamp clearance! */
+  @media (min-width: 781px) and (max-width: 1079px) {
+    .hud-layer { padding: 10px 12px; }
+    .hud-top { gap: 8px; }
+    .brand-plate { min-width: 164px; max-width: 206px; padding: 6px 10px; gap: 4px; }
+    .brand-title { font-size: 14.5px; letter-spacing: 1.4px; }
+    .stage-btn { padding: 4px 7px; font-size: 11px; }
+    .prompt-plate { min-width: 0; max-width: 48vw; padding: 5px 10px 6px; gap: 3px; }
+    .prompt-meta { gap: 5px; font-size: 9px; line-height: 1.18; }
+    .score-big { font-size: 24px; }
+    .prompt-task { font-size: 12px; line-height: 1.22; }
+    .visit-dart-pills { margin-top: 1px; gap: 4px; }
+    .vdp-lbl { font-size: 8.5px; }
+    .vdp-chip, .vdp-mult { padding: 1px 6px; font-size: 10px; }
+    .right-stack { gap: 5px; }
+    .hud-btn { padding: 6px 9px; font-size: 10px; }
+    .flow-plate { padding: 4px 9px; gap: 7px; font-size: 10px; }
+    .trev-dock { left: 10px; bottom: 44px; gap: 10px; }
+    .trev-stage { width: 82px; height: 92px; }
+    .trev-bubble { max-width: 204px; min-width: 170px; font-size: 11px; line-height: 1.32; padding: 7px 10px 8px; }
+    #trev-text { max-height: 118px; }
+    body.aim-open .trev-dock, body.numpad-open .trev-dock { opacity: 0; pointer-events: none; }
+    .numpad-panel { width: 184px; right: 10px; bottom: 46px; padding: 6px 7px 6px; gap: 4px; }
+    .numpad-panel .numpad-display { min-height: 30px; padding: 3px 7px; font-size: 17px; }
+    .numpad-panel .np-key { padding: 5.5px 0; font-size: 13.5px; }
+    .aim-gauge-panel {
+      left: auto; right: 10px; bottom: 46px; transform: none;
+      width: 274px; padding: 6px 9px 7px; gap: 3px;
+    }
+    .aim-row { padding: 1.5px 4px; }
+    .aim-throw-btn { padding: 6px 9px; font-size: 10.5px; }
+  }
+  @media (min-width: 781px) and (max-width: 959px) {
+    .aim-gauge-panel {
+      left: 50%; right: auto; bottom: 6px; transform: translateX(-50%);
+      width: min(356px, calc(100vw - 24px)); padding: 4px 8px 5px; gap: 2px;
+    }
+    .aim-top { font-size: 9px; gap: 5px; }
+    .aim-flow-strip { display: none; }
+    .aim-track { height: 10px; }
+    .aim-row { padding: 1px 4px; }
+    .aim-row-tag { width: 46px; font-size: 8.5px; }
+    .aim-breath-btn, .aim-bev-btn, .aim-bias-btn { padding: 2px 7px; font-size: 9px; }
+    .aim-throw-btn { padding: 4.5px 9px; font-size: 10px; }
+    .aim-cancel-btn { padding: 4.5px 7px; font-size: 9.5px; }
+    body.aim-open .feedback-strip { opacity: 0 !important; pointer-events: none; }
+    .numpad-panel { width: 174px; right: 8px; bottom: 44px; padding: 5px 6px; gap: 3px; }
+    .numpad-panel .np-key { padding: 5px 0; font-size: 13px; }
+    .trev-bubble { max-width: 188px; min-width: 158px; font-size: 10.5px; }
+    #trev-text { max-height: 112px; }
+  }
+
   @media (max-width: 780px) {
     .hud-layer { padding: 7px 8px; gap: 5px; }
     .hud-top { flex-direction: column; align-items: stretch; gap: 5px; }
@@ -1853,7 +1933,8 @@
     /* Collapse top-left/right chrome during Kev Live Demo & Practice on mobile so D20 & full board stay 100% unobstructed! */
     body.kev-demo-active #brand-plate,
     body.kev-demo-active .right-stack { display: none !important; }
-    body.kev-demo-practice .trev-bubble { max-height: 128px; font-size: 10.5px; padding: 6px 11px; }
+    body.kev-demo-practice .trev-bubble { font-size: 10.5px; padding: 6px 11px; }
+    body.kev-demo-practice #trev-text { max-height: 92px; }
     body.kev-demo-practice .trev-stage { width: 58px; height: 64px; }
     .tut-banner { flex: 0 0 auto; min-width: 0; max-width: none; width: 100%; height: auto; padding: 5px 9px 5px; gap: 3px; }
     .tut-headline { font-size: 11px; line-height: 1.22; }
@@ -1861,7 +1942,8 @@
     /* On mobile tutorial (except Step 2 Controls spotlight), collapse top-left/right chrome so Double Top (D20) is 100% unobstructed! */
     body.tut-active:not(.tut-step-controls) #brand-plate,
     body.tut-active:not(.tut-step-controls) .right-stack { display: none !important; }
-    body.tut-step-board .trev-bubble { max-height: 62px; font-size: 10.5px; padding: 5px 8px; }
+    body.tut-step-board .trev-bubble { font-size: 10.5px; padding: 5px 8px; }
+    body.tut-step-board #trev-text { max-height: 44px; }
     body.tut-step-board .trev-stage { width: 58px; height: 64px; }
     .score-big { font-size: 25px; }
     .prompt-task { font-size: 12px; max-width: none; }
@@ -1912,13 +1994,11 @@
     .trev-crown { width: 34px; height: 22px; top: -15px; }
     .trev-toast-pint { width: 26px; height: 34px; right: -10px; bottom: 8px; }
     .trev-bubble {
-      flex: 1; max-width: none; min-width: 0; max-height: 148px; overflow-y: auto;
-      scrollbar-width: thin; scrollbar-color: rgba(142, 46, 36, 0.42) transparent;
+      flex: 1; max-width: none; min-width: 0; max-height: none; overflow: visible;
       font-size: 11px; line-height: 1.32; padding: 7px 12px 8px 12px;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #f4e8cd, inset 0 0 0 3px rgba(142, 46, 36, 0.5);
     }
-    .trev-bubble::-webkit-scrollbar { width: 4px; }
-    .trev-bubble::-webkit-scrollbar-thumb { background: rgba(142, 46, 36, 0.42); border-radius: 99px; }
+    #trev-text { max-height: 114px; }
     .trev-bubble::after {
       left: -7px; bottom: 18px; top: auto; background: #eedcb8;
       border-right: none; border-bottom: 1.5px solid #c9a362;
@@ -2008,13 +2088,11 @@
     .trev-crown { width: 26px; height: 16px; top: -11px; }
     .trev-toast-pint { width: 20px; height: 26px; right: -7px; bottom: 5px; }
     .trev-bubble {
-      flex: 0 1 auto; min-width: 140px; max-width: min(232px, 28vw); max-height: 112px; overflow-y: auto;
-      scrollbar-width: thin; scrollbar-color: rgba(142, 46, 36, 0.45) transparent;
+      flex: 0 1 auto; min-width: 140px; max-width: min(232px, 28vw); max-height: none; overflow: visible;
       padding: 5px 10px 6px 12px; font-size: 9.5px; line-height: 1.26;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #f4e8cd, inset 0 0 0 3px rgba(142, 46, 36, 0.5);
     }
-    .trev-bubble::-webkit-scrollbar { width: 4px; }
-    .trev-bubble::-webkit-scrollbar-thumb { background: rgba(142, 46, 36, 0.45); border-radius: 99px; }
+    #trev-text { max-height: 82px; }
     .trev-bubble-top { margin-bottom: 2px; padding-bottom: 2px; font-size: 8px; gap: 3px; }
     .trev-cast-btn { padding: 0 4px; font-size: 8px; }
     .trev-voice-btn { padding: 1px 4px; font-size: 8px; }

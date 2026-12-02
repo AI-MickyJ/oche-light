@@ -566,7 +566,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=26'), 'Audio/module cache-buster must be bumped to ?v=26');
+  assert(allAppSource.includes('?v=27'), 'Audio/module cache-buster must be bumped to ?v=27');
   for (const removedId of ['pace-btn', 'rules-btn', 'skip-btn', 'ledger-btn', 'help-btn', 'rank-pill', 'avg-ms', 'tier-badge', 'mfinish-pill', 'voice-pill', 'trev-voice-btn']) {
     assert(!idxHtml.includes(`id="${removedId}"`), `Stage 1.4 HUD Declutter: redundant chrome #${removedId} should stay off main viewport HTML`);
   }
