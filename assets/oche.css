@@ -1716,29 +1716,14 @@
   .smoke-p1 { animation: smokeRise 3.2s ease-out infinite; transform-origin: 24px 66px; }
   .smoke-p2 { animation: smokeRise 3.2s ease-out 1.55s infinite; transform-origin: 24px 66px; }
 
-  /* Hand-drawn comic Pint Glass balanced right on Trev's noggin! */
-  .trev-pint-hat {
-    position: absolute; left: 50%; top: -54px; width: 58px; height: 74px;
-    transform: translateX(-46%) translateY(-28px) scale(0.4);
-    opacity: 0; pointer-events: none;
-    filter: drop-shadow(0 5px 8px rgba(0,0,0,0.65));
-    transition: opacity 0.25s ease;
-  }
-  .trev-stage.mood-pint .trev-pint-hat {
-    opacity: 1;
-    animation: pintDrop 0.45s cubic-bezier(0.22, 1.25, 0.36, 1) forwards,
-               pintBalance 2.1s ease-in-out 0.45s infinite;
-  }
-
-  /* Cheeky Pub Toast Pint raised near Trev's hand on 3+ streak */
-  .trev-toast-pint {
-    position: absolute; right: -22px; bottom: 26px; width: 46px; height: 60px;
-    opacity: 0; transform: translateY(18px) rotate(-18deg) scale(0.5);
-    pointer-events: none; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.65));
-    transition: all 0.32s cubic-bezier(0.22, 1.3, 0.36, 1);
-  }
+  /* Stage 2: Native 4-expression hand-drawn cast portraits express pint toasts & hype cheers directly
+     without floating legacy SVG pint overlays over the character's head or fist! */
+  .trev-pint-hat,
+  .trev-toast-pint,
+  .trev-stage.mood-pint .trev-pint-hat,
   .trev-stage.mood-toast .trev-toast-pint {
-    opacity: 1; transform: translateY(0) rotate(10deg) scale(1);
+    display: none !important;
+    opacity: 0 !important;
   }
 
   /* Vintage Brass Darts Crown on 8+ hot streaks / legends */

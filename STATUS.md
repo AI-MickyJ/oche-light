@@ -1,32 +1,25 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v2-stage1-5-mobile-polish` (branched cleanly off `main` `594922b`; `main` untouched at `origin/main`)
-- **Current Stage:** **Stage 1.5 (Cross-Device Responsive & Occlusion Audit — Mobile Portrait, Phone Landscape, Laptop & PC Window Sizing) COMPLETE & VERIFIED** → Ready for User Playtest / Merge, then **Stage 2 (Research Gate 2 + Locked Art & Lighting Overhaul)**
-- **Zero-Build Sync:** `index.html === oche_light.html` (`393` lines) + `assets/oche.css` + `11` native ES modules under `src/` (`?v=27` unified, `0` build step)
+- **Active Branch:** `exp/v2-stage2-art-and-lighting` (branched cleanly off `main` `474ab89`; `main` untouched at `origin/main`)
+- **Current Stage:** **Stage 2 (Art Direction, PubPMREM/PBR Lighting, 4 Venue Moods, 12-Expression Harmonized Cast & `<= 55` Draw-Call Lock) COMPLETE & VERIFIED** → Ready for User Playtest / Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`393` lines) + `assets/oche.css` + `13` native ES modules under `src/` (`?v=28` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture
 - [x] **Step 1:** **Research Gate 1 + HUD Cognitive Load Research** (`docs/research/PROGRESSION_AND_FLOW.md`, `THROW_FEEL_AND_AUDIO.md`, `INTERNAL_FRICTION_AUDIT.md`, `HUD_AND_SCREEN_LAYOUT.md`)
 - [x] **Step 2:** **Design Lock** (`docs/design/GAME_DESIGN.md` + `tools/audiocheck.mjs` + `sim/run-flow-baseline.mjs`)
-- [x] **Step 3:** **Zero-Build Modular Split + Perf Telemetry** (`assets/oche.css`, `11` ES modules under `src/`, `body[data-oche-perf]`)
-- [x] **Step 4:** **Stage 1 + 1.1 + 1.2 + 1.3 + 1.4 + 1.5 Complete & Verified** — ALL Critics GREEN across **Desktop HD (`1920×1080`)**, **13" Laptop (`1280×700`)**, **Narrow Laptop (`1024×700`)**, **Split-Screen PC (`820×700`)**, **Mobile Portrait (`390×844`)**, and **Phone Landscape (`844×390`)**!
-  - Audio: `255/255 PASS` (`-16.48 LUFS` mean, `2.3 dB` spread, `-1.2 dBTP` max, `0` peak violations) + Zone Surge & Stumper Conquered fanfare
-  - Progression: 3-Chapter Career (`Basics Training L0–L2`, `Counting & Checkout Method L3–L8`, `Match Night`), Golden Rule zero-dev-plumbing UI, dedicated `Settings` tab & Mid-Career `301`/`301 DI`/`501` payoffs after Levels 4–7 Trials
-  - Pedagogy (`L3–L8`): Unified step-by-step sub-stage scaffolding with auto-wrapped framed `chalkSteps` cards on the Left Welsh Slate + **15 spoken Kev step-up announcements** + active **Throw 3 & Call It** beat on Level 3 Pip 6
-  - HUD & Cross-Device Ergonomics (Stages 1.4 & 1.5): Research-backed ~6-element HUD + active-state occlusion verification across **6 viewport classes (`1920×1080`, `1280×700`, `1024×700`, `820×700`, `844×390`, `390×844`)** (`0` board bed occlusions, `0` panel collisions, `0` text clipping, `0` phantom scrollbars across Numpad, 3-Beat Aim Gauge, Landed Dart Pills, Cast Bubble, and Menu Drawer)
-  - Match Night & Challenges: `301` | `301 Double In` | `501` + East End 5-Rival Pub Wall with visible Bot Accuracy & Bot Flow States + `9` unlockable 3D Dart Sets + unlockable `Bob's 27`, `Catch 40`, `121 Climb`
-- [ ] **Step 5:** **Research Gate 2 + Locked Reference Tree** (`main-ref/OCHE_HERO.png` → ~18 locked venue/cast/material refs)
-- [ ] **Step 6:** **Stage 2 Parallel Build → 5-Critic Rounds** (Art Direction, PMREM/PBR Lighting, 4 Venue Moods, 4-Expression Cast & 60fps Lock)
+- [x] **Step 3:** **Zero-Build Modular Split + Perf Telemetry** (`assets/oche.css`, `13` ES modules under `src/`, `body[data-oche-perf]`)
+- [x] **Step 4:** **Stage 1 + 1.1 + 1.2 + 1.3 + 1.4 + 1.5 Complete & Verified** — ALL Critics GREEN across **6 viewport classes (`1920×1080`, `1280×700`, `1024×700`, `820×700`, `844×390`, `390×844`)**!
+- [x] **Step 5:** **Research Gate 2 + Visual Bible + Locked Art Anchor** (`docs/research/LIGHTING_AND_PBR.md`, `docs/design/PUB_BIBLE.md`, `main-ref/OCHE_HERO.png`)
+- [x] **Step 6:** **Stage 2 Visual, Lighting, Cast & Draw-Call Overhaul Complete & Verified (`?v=28`):**
+  - **Draw-Call Optimization (`86–145` → `18–39` draw calls, `<= 55` Hard Gate):** Pure zero-dependency `mergeStaticGeometries()` in `src/render/geometry.mjs` collapses `66` static cabinet/window/brass/wire/clip meshes into `5` single-draw-call meshes, collapses `recordsPlaqueMesh` (`6` → `1`) and `aimCrosshair` (`6` → `1`), and upgrades `src/render/dart-rig.mjs` to `3` draw calls per cached 3D dart (down from `15`!).
+  - **Procedural `PubPMREM` IBL, PBR Surface Maps & 4 Venue Moods (`src/render/lighting.mjs`, `src/render/textures.mjs`):** Consolidated `9` real-time lights → `4` purposeful lights + per-mood cached procedural `PubPMREM` cubemaps, upgraded `postRT` to `HalfFloatType`, added waxed mahogany, soot-brick mortar, brushed-brass, and Welsh slate PBR bump/roughness maps + glowing Victorian diamond leaded-glass windows, and wired **4 Venue Moods** (`Auto`, `East End Boozer`, `Sunday Local` with golden sunbeams, `County League Night`, `Ally Pally Finals`) in **☰ Menu → Settings**.
+  - **12-Expression Harmonized Cast (`assets/cast/*.webp`, `src/ui/cast.mjs`, `src/ui/trev-portrait.mjs`):** Preserved the beloved chunky East End pub-cartoon style across **Coach Trev**, **Auntie Bev**, and **Cousin Kev** with **4 live expressions each** (`neutral`, `proud`, `tease`, `hype`, `38–66KB` transparent `512×512` WebPs), retired the `55KB` inline base64 Trev blob and duplicate floating SVG pint overlays, and synced Welcome Modal & 6-Step Tutorial Step 2 copy to match the Stage 1.4/1.5 HUD.
 
-## Verified Latest Metrics (`?v=27`)
-- **Stage 1.5 Cross-Device Responsive & Occlusion Polish (`exp/v2-stage1-5-mobile-polish`, `?v=27`):**
-  - **Laptop & PC Lower-Right Aim Bezel (`>= 960px`):** Docked `.aim-gauge-panel` cleanly into the lower-right wing (`318px` on `>=1080px`, `296px` on `13"` laptops `max-height: 755px`, `274px` on `960–1079px`) and hid `#hand-darts` & `.hover-bed` during `body.aim-open` — keeping **all 20 dartboard beds** (including `19 / 3 / 17`, `D19 / D3 / D17`, `25`, `BULL`) AND the brass Pub Records plaque 100% unobstructed while aiming!
-  - **Closed the `781–959px` Split-Window Dead Zone (`820×700` & `1024×700`):** Added dedicated `781–1079px` & `781–959px` tiers that hide `#trev-dock` during `aim-open`/`numpad-open` (`0px` collision), slim `#numpad-panel` (`174px`) & `#trev-bubble` (`188px`) clear of side beds (`13/6/10`, `11/8/16`), and compact `#aim-gauge-panel` to `height: 150px` at `bottom: 6px` (hiding redundant `.aim-flow-strip` and background `.feedback-strip` during aiming) so `D3` & `19 / 3 / 17` stay 100% clear even in half-screen PC windows.
-  - **Zero Phantom Cast-Bubble Scrollbar & Clean Toast Wrapping:** Kept `.trev-bubble { overflow: visible; }` across all viewports and moved vertical scrolling strictly onto `#trev-text` (eliminating the `8px` phantom scrollbar caused by `.trev-bubble::after`); switched `.feedback-strip` from `display: flex` to `display: block` for natural inline text wrapping.
-  - **Phone Landscape (`844×390`) & Mobile Portrait (`390×844`):** Widened landscape `.prompt-plate` to `54vw` (`134.13px` → `80px`, leaving lamp & `D20` 100% clear), fixed landscape left-edge bubble padding (`12px`), raised portrait cast bubble height cleanly, and trimmed duplicate Level 6 `#prompt-sub` tags.
-- `node sim/smoke-check.mjs`: **PASS** (`index.html === oche_light.html` `393` lines, `11` ES modules, `202` named local imports, unified `?v=27`, `255` MP3 clips)
-- Live Browser QA (`0` console/page/HTTP errors, `0px` horizontal overflow, `75.2 FPS`, `p95: 13.9–15.3ms`):
-  - **13" Laptop `1280×700`** (Match Night `#aim-gauge-panel` docked lower-right + Level 6 Trev): **PASS** (`final_step_720.png`)
-  - **Split-Screen PC `820×700`** (Match Night `#aim-gauge-panel` + Level 3 Numpad + Level 6 Trev): **PASS** (`final_step_726.png`)
-  - **Narrow Laptop `1024×700` & Full HD `1920×1080`** (Match Night `#aim-gauge-panel` docked lower-right): **PASS**
-  - **Phone Landscape `844×390` & Mobile Portrait `390×844`** (Active Cover Switch / Level 6 / Numpad / Aim Gauge): **PASS** (`final_step_628.png`, `final_step_651.png`)
+## Verified Latest Metrics (`?v=28`)
+- `node sim/smoke-check.mjs`: **PASS** (`index.html === oche_light.html` `393` lines, `13` ES modules, `213` named local imports, unified `?v=28`, `12/12` cast WebPs, `main-ref/OCHE_HERO.png`, `255` MP3 clips)
+- Live Browser QA (`0` console/page/HTTP errors, `0px` horizontal overflow, `75.2 FPS`, `p95: 14.0–14.2ms`):
+  - **13" Laptop `1280×700` — East End Boozer Match Night 501 (2 darts + proud Trev):** **`24` draw calls** (`final_step_769.png`, zero wood glare, glowing leaded glass, crisp cast)
+  - **13" Laptop `1280×700` — Sunday Local / Ally Pally Finals:** **`19` / `18` draw calls** (`75.2 FPS`, `p95: 14.1–14.2ms`)
+  - **13" Laptop `1280×700` — Level 3 (3 darts + 3D cue) / Match 501 Aim Open:** **`39` / `28` draw calls** (`75.2 FPS`)
+  - **Mobile Portrait `390×844` — Level 6 (Kev expression + bubble):** **`21` draw calls** (`75.2 FPS`, `p95: 14.0ms`, `0px` overflow)

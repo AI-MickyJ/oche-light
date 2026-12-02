@@ -25,24 +25,27 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=27';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=27';
+} from './engine.mjs?v=28';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=28';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=27';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=27';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=27';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=27';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=27';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=27';
+} from './game/config.mjs?v=28';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=28';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=28';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=28';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=28';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=28';
 import {
-  makeSisalBoardTextures, makeWoodTexture, makeBrickTexture, makePubGlassTexture,
+  makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
+  makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=27';
-import { createDartRig } from './render/dart-rig.mjs?v=27';
+} from './render/textures.mjs?v=28';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=28';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=28';
+import { createDartRig } from './render/dart-rig.mjs?v=28';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -82,6 +85,7 @@ function createPostTarget(w, h) {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     format: THREE.RGBAFormat,
+    type: renderer.capabilities.isWebGL2 ? THREE.HalfFloatType : THREE.UnsignedByteType,
     depthBuffer: true,
     depthTexture: depthTex,
   });
@@ -105,6 +109,9 @@ const postMat = new THREE.ShaderMaterial({
     uRattled: { value: 0 },
     uNervePulse: { value: 0 },
     uNerveCalm: { value: 0 },
+    uMoodShadowTint: { value: new THREE.Vector3(0.95, 0.92, 0.90) },
+    uMoodWarmTint: { value: new THREE.Vector3(1.04, 1.01, 0.95) },
+    uMoodHaloColor: { value: new THREE.Vector3(0.048, 0.030, 0.007) },
   },
   vertexShader: `
     varying vec2 vUv;
@@ -127,6 +134,9 @@ const postMat = new THREE.ShaderMaterial({
     uniform float uRattled;
     uniform float uNervePulse;
     uniform float uNerveCalm;
+    uniform vec3 uMoodShadowTint;
+    uniform vec3 uMoodWarmTint;
+    uniform vec3 uMoodHaloColor;
     varying vec2 vUv;
 
     float linearizeDepth(float d) {
@@ -186,23 +196,23 @@ const postMat = new THREE.ShaderMaterial({
         col += texture2D(tDiffuse, vUv + vec2(-r2, -r2) * 0.707 * texel).rgb * 0.09;
       }
 
-      // Warm 2700K East End pub tungsten / mahogany-bottle split-tone (shifts subtly cool slate-blue if Rattled!)
+      // Mood-driven pub split-tone (shifts subtly cool slate-blue if Rattled!)
       float lum = dot(col, vec3(0.299, 0.587, 0.114));
-      vec3 pubShadow = vec3(0.95, 0.92, 0.90);
+      vec3 pubShadow = uMoodShadowTint;
       vec3 rattledShadow = vec3(0.84, 0.94, 1.15);
       vec3 shadowTint = mix(pubShadow, rattledShadow, uRattled);
-      vec3 warmTint = vec3(
-        1.04 + uFlowBoost * 0.04 + uTension * 0.03,
-        1.01 + uFlowBoost * 0.015,
-        0.95 - uFlowBoost * 0.02 - uTension * 0.015
+      vec3 warmTint = uMoodWarmTint + vec3(
+        uFlowBoost * 0.04 + uTension * 0.03,
+        uFlowBoost * 0.015,
+        -uFlowBoost * 0.02 - uTension * 0.015
       );
       col *= mix(shadowTint, warmTint, smoothstep(0.05, 0.52, lum));
 
-      // Subtle golden Flow radiance halo around the board when hot!
+      // Subtle mood-keyed Flow radiance halo around the board when hot!
       vec2 vc = vUv - 0.5;
       if (uFlowBoost > 0.01) {
         float halo = exp(-dot(vc * vec2(1.15, 1.05), vc * vec2(1.15, 1.05)) * 4.8);
-        col += vec3(0.048, 0.030, 0.007) * uFlowBoost * halo;
+        col += uMoodHaloColor * uFlowBoost * halo;
       }
 
       // Ultra-refined ordered Bayer dither ONLY in deep shadow falloff (zero grain/screen-door on lit board & chalk!)
@@ -923,98 +933,136 @@ if (document.fonts && document.fonts.ready) {
 }
 
 /* ============================================================================
-   6. BUILD THE 3D PUB SCENE, CABINET, BOARD, LAMPS & PROPS
+   6. BUILD THE 3D PUB SCENE, CABINET, BOARD, LAMPS & PROPS (STAGE 2 MERGED PBR)
    ============================================================================ */
-const woodTex = makeWoodTexture('#452315', '#1b0c06');
-const darkWoodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.64, metalness: 0.10 });
-const brassMat = new THREE.MeshStandardMaterial({ color: 0xd8ad5a, roughness: 0.29, metalness: 0.84 });
-const wireMat = new THREE.MeshStandardMaterial({ color: 0xd0c2a2, roughness: 0.32, metalness: 0.82 });
+const woodPBR = makeWoodPBRMaps('#452315', '#1b0c06');
+const brickPBR = makeBrickPBRMaps();
+const brassRoughMap = makeBrushedBrassRoughnessMap();
+const slateBumpMap = makeSlateBumpMap();
+
+const darkWoodMat = new THREE.MeshStandardMaterial({
+  map: woodPBR.map,
+  bumpMap: woodPBR.bumpMap,
+  bumpScale: 0.012,
+  roughnessMap: woodPBR.roughnessMap,
+  roughness: 0.84,
+  metalness: 0.03,
+  envMapIntensity: 0.52,
+});
+const brassMat = new THREE.MeshStandardMaterial({
+  color: 0xe0b562,
+  roughnessMap: brassRoughMap,
+  roughness: 0.30,
+  metalness: 0.88,
+  envMapIntensity: 1.35,
+});
+const wireMat = new THREE.MeshStandardMaterial({
+  color: 0xd8cbb0,
+  roughness: 0.34,
+  metalness: 0.84,
+  envMapIntensity: 1.15,
+});
+const clipMat = new THREE.MeshStandardMaterial({
+  color: 0xbeb9ad,
+  roughness: 0.32,
+  metalness: 0.80,
+  envMapIntensity: 1.15,
+});
+
+// Static geometry buckets — merged into single draw calls at the end of Section 6!
+const woodStaticParts = [];
+const brassStaticParts = [];
+const wireStaticParts = [];
+const clipStaticParts = [];
+const glassStaticParts = [];
+function pushStatic(bucket, geometry, pos = [0, 0, 0], rot = [0, 0, 0], parentMatrix = null) {
+  const local = makeTransformMatrix(pos, rot);
+  const matrix = parentMatrix ? parentMatrix.clone().multiply(local) : local;
+  bucket.push({ geometry, matrix });
+}
 
 // Back Pub Victorian Brick Wall + Peripheral Warm Leaded Pub-Glass Mullion Glow
 const brickWall = new THREE.Mesh(
   new THREE.PlaneGeometry(24, 14),
-  new THREE.MeshStandardMaterial({ map: makeBrickTexture(), roughness: 0.94, metalness: 0.02 })
+  new THREE.MeshStandardMaterial({
+    map: brickPBR.map,
+    bumpMap: brickPBR.bumpMap,
+    bumpScale: 0.022,
+    roughnessMap: brickPBR.roughnessMap,
+    roughness: 0.90,
+    metalness: 0.02,
+    envMapIntensity: 0.45,
+  })
 );
 brickWall.position.set(0.4, 0, -1.2);
 brickWall.receiveShadow = true;
 scene.add(brickWall);
 
-
-const pubGlassMat = new THREE.MeshBasicMaterial({ map: makePubGlassTexture(), transparent: true, opacity: 0.78 });
+const pubGlassMat = new THREE.MeshBasicMaterial({ map: makePubGlassTexture(), color: 0xffd291, transparent: true, opacity: 0.88 });
+const _winPaneGeo = new THREE.PlaneGeometry(2.6, 5.2);
+const _winTopGeo = new THREE.BoxGeometry(2.85, 0.16, 0.16);
+const _winBotGeo = new THREE.BoxGeometry(2.85, 0.18, 0.2);
+const _winStileGeo = new THREE.BoxGeometry(0.16, 5.4, 0.16);
 [-6.05, 6.45].forEach(wx => {
-  const winGroup = new THREE.Group();
-  winGroup.position.set(wx, 0.45, -1.12);
-  const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.2), pubGlassMat);
-  winGroup.add(pane);
-  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.16, 0.16), darkWoodMat);
-  frameTop.position.y = 2.62; winGroup.add(frameTop);
-  const frameBot = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.18, 0.2), darkWoodMat);
-  frameBot.position.y = -2.62; winGroup.add(frameBot);
-  [-1.34, 1.34].forEach(sx => {
-    const stile = new THREE.Mesh(new THREE.BoxGeometry(0.16, 5.4, 0.16), darkWoodMat);
-    stile.position.x = sx; winGroup.add(stile);
-  });
-  scene.add(winGroup);
+  const wm = makeTransformMatrix([wx, 0.45, -1.12]);
+  pushStatic(glassStaticParts, _winPaneGeo, [0, 0, 0], [0, 0, 0], wm);
+  pushStatic(woodStaticParts, _winTopGeo, [0, 2.62, 0], [0, 0, 0], wm);
+  pushStatic(woodStaticParts, _winBotGeo, [0, -2.62, 0], [0, 0, 0], wm);
+  pushStatic(woodStaticParts, _winStileGeo, [-1.34, 0, 0], [0, 0, 0], wm);
+  pushStatic(woodStaticParts, _winStileGeo, [1.34, 0, 0], [0, 0, 0], wm);
 });
+_winPaneGeo.dispose(); _winTopGeo.dispose(); _winBotGeo.dispose(); _winStileGeo.dispose();
+
 // Warm mahogany dado wainscoting rail running behind the cabinet for authentic pub-room depth
-const dadoRail = new THREE.Mesh(new THREE.BoxGeometry(20, 0.22, 0.16), darkWoodMat);
-dadoRail.position.set(0.2, -2.92, -1.08);
-scene.add(dadoRail);
+const _dadoGeo = new THREE.BoxGeometry(20, 0.22, 0.16);
+pushStatic(woodStaticParts, _dadoGeo, [0.2, -2.92, -1.08]);
+_dadoGeo.dispose();
 
 // Open Mahogany Dartboard Cabinet
 const cabinetGroup = new THREE.Group();
 scene.add(cabinetGroup);
 
-// Cabinet backboard
-const backBoard = new THREE.Mesh(new THREE.BoxGeometry(5.3, 5.4, 0.25), darkWoodMat);
-backBoard.position.set(0, 0, -0.52);
-backBoard.receiveShadow = true;
-cabinetGroup.add(backBoard);
+const _backGeo = new THREE.BoxGeometry(5.3, 5.4, 0.25);
+const _topRailGeo = new THREE.BoxGeometry(5.55, 0.34, 0.68);
+const _botRailGeo = new THREE.BoxGeometry(5.55, 0.34, 0.72);
+const _sideGeo = new THREE.BoxGeometry(0.26, 5.06, 0.62);
+const _brassTrimGeo = new THREE.BoxGeometry(5.26, 0.04, 0.036);
+pushStatic(woodStaticParts, _backGeo, [0, 0, -0.52]);
+pushStatic(woodStaticParts, _topRailGeo, [0, 2.7, -0.3]);
+pushStatic(woodStaticParts, _botRailGeo, [0, -2.72, -0.26]);
+pushStatic(woodStaticParts, _sideGeo, [-2.62, -0.01, -0.3]);
+pushStatic(woodStaticParts, _sideGeo, [2.62, -0.01, -0.3]);
+pushStatic(brassStaticParts, _brassTrimGeo, [0, 2.505, 0.022]);
+pushStatic(brassStaticParts, _brassTrimGeo, [0, -2.525, 0.062]);
+_backGeo.dispose(); _topRailGeo.dispose(); _botRailGeo.dispose(); _sideGeo.dispose(); _brassTrimGeo.dispose();
 
-// Cabinet frame rails (top, bottom, left, right) + subtle brass inner molding (clean non-overlapping z/y so ZERO Z-fighting!)
-const topRail = new THREE.Mesh(new THREE.BoxGeometry(5.55, 0.34, 0.68), darkWoodMat);
-topRail.position.set(0, 2.7, -0.3); topRail.castShadow = false; topRail.receiveShadow = true;
-cabinetGroup.add(topRail);
-const topBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.04, 0.036), brassMat);
-topBrassTrim.position.set(0, 2.505, 0.022);
-cabinetGroup.add(topBrassTrim);
-
-const botRail = new THREE.Mesh(new THREE.BoxGeometry(5.55, 0.34, 0.72), darkWoodMat);
-botRail.position.set(0, -2.72, -0.26); botRail.castShadow = false; botRail.receiveShadow = true;
-cabinetGroup.add(botRail);
-const botBrassTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.04, 0.036), brassMat);
-botBrassTrim.position.set(0, -2.525, 0.062);
-cabinetGroup.add(botBrassTrim);
-
-const leftSide = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.06, 0.62), darkWoodMat);
-leftSide.position.set(-2.62, -0.01, -0.3); leftSide.castShadow = true; leftSide.receiveShadow = true;
-cabinetGroup.add(leftSide);
-
-const rightSide = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.06, 0.62), darkWoodMat);
-rightSide.position.set(2.62, -0.01, -0.3); rightSide.castShadow = true; rightSide.receiveShadow = true;
-cabinetGroup.add(rightSide);
-
-// Open Left Door (Symmetrical Welsh Coaching & Instructions Slate + Bottom-Right Beer Mats & Live 3D Brass Dart Rack!)
+// Open Left Door (Symmetrical Welsh Coaching & Instructions Slate)
 const leftDoorPivot = new THREE.Group();
 leftDoorPivot.position.set(-2.72, 0, 0.02);
 leftDoorPivot.rotation.y = 0.36;
 cabinetGroup.add(leftDoorPivot);
-const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(2.65, 5.15, 0.16), darkWoodMat);
-leftDoor.position.set(-1.32, 0, 0); leftDoor.castShadow = true; leftDoor.receiveShadow = true;
-leftDoorPivot.add(leftDoor);
+const leftDoorMat4 = makeTransformMatrix([-2.72, 0, 0.02], [0, 0.36, 0]);
+const _doorGeo = new THREE.BoxGeometry(2.65, 5.15, 0.16);
+const _ledgeGeo = new THREE.BoxGeometry(2.14, 0.12, 0.26);
+pushStatic(woodStaticParts, _doorGeo, [-1.32, 0, 0], [0, 0, 0], leftDoorMat4);
+pushStatic(woodStaticParts, _ledgeGeo, [-1.32, -2.26, 0.16], [0, 0, 0], leftDoorMat4);
+
 const leftSlateMesh = new THREE.Mesh(
   new THREE.PlaneGeometry(2.26, 4.32),
-  new THREE.MeshStandardMaterial({ map: leftChalkTex, roughness: 0.92, metalness: 0.02 })
+  new THREE.MeshStandardMaterial({
+    map: leftChalkTex,
+    bumpMap: slateBumpMap,
+    bumpScale: 0.004,
+    roughness: 0.90,
+    metalness: 0.02,
+    envMapIntensity: 0.40,
+  })
 );
 leftSlateMesh.position.set(-1.32, 0.04, 0.095);
 leftSlateMesh.receiveShadow = true;
 leftDoorPivot.add(leftSlateMesh);
-// Symmetrical wooden ledge under left slate (clean dark mahogany — no blown-out beer mat or glowing cabinet darts!)
-const leftLedge = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.12, 0.26), darkWoodMat);
-leftLedge.position.set(-1.32, -2.26, 0.16);
-leftDoorPivot.add(leftLedge);
 
-// 3D Riveted Brushed-Brass "PUB RECORDS" Plaque mounted cleanly on the lower cabinet rail!
+// 3D Riveted Brushed-Brass "PUB RECORDS" Plaque mounted cleanly on the lower cabinet rail (1 draw call face + merged brass bezel!)
 const plaqueCanvas = document.createElement('canvas');
 plaqueCanvas.width = 768; plaqueCanvas.height = 128;
 const plaqueCtx = plaqueCanvas.getContext('2d');
@@ -1046,15 +1094,14 @@ function renderRecordsPlaque() {
   plaqueTex.needsUpdate = true;
 }
 renderRecordsPlaque();
+const _plaqueBackGeo = new THREE.BoxGeometry(2.68, 0.32, 0.042);
+pushStatic(brassStaticParts, _plaqueBackGeo, [0, -2.72, 0.140]);
+_plaqueBackGeo.dispose();
 const recordsPlaqueMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(2.65, 0.30, 0.045),
-  [
-    brassMat, brassMat, brassMat, brassMat,
-    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.48, metalness: 0.32 }),
-    brassMat,
-  ]
+  new THREE.PlaneGeometry(2.64, 0.29),
+  new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.42, metalness: 0.36, envMapIntensity: 0.95 })
 );
-recordsPlaqueMesh.position.set(0, -2.72, 0.145);
+recordsPlaqueMesh.position.set(0, -2.72, 0.165);
 cabinetGroup.add(recordsPlaqueMesh);
 
 
@@ -1133,22 +1180,26 @@ const rightDoorPivot = new THREE.Group();
 rightDoorPivot.position.set(2.72, 0, 0.02);
 rightDoorPivot.rotation.y = -0.36;
 cabinetGroup.add(rightDoorPivot);
-const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(2.65, 5.15, 0.16), darkWoodMat);
-rightDoor.position.set(1.32, 0, 0); rightDoor.castShadow = true; rightDoor.receiveShadow = true;
-rightDoorPivot.add(rightDoor);
+const rightDoorMat4 = makeTransformMatrix([2.72, 0, 0.02], [0, -0.36, 0]);
+pushStatic(woodStaticParts, _doorGeo, [1.32, 0, 0], [0, 0, 0], rightDoorMat4);
+pushStatic(woodStaticParts, _ledgeGeo, [1.32, -2.26, 0.16], [0, 0, 0], rightDoorMat4);
+_doorGeo.dispose(); _ledgeGeo.dispose();
 
 const slateMesh = new THREE.Mesh(
   new THREE.PlaneGeometry(2.26, 4.32),
-  new THREE.MeshStandardMaterial({ map: chalkTex, roughness: 0.92, metalness: 0.02 })
+  new THREE.MeshStandardMaterial({
+    map: chalkTex,
+    bumpMap: slateBumpMap,
+    bumpScale: 0.004,
+    roughness: 0.90,
+    metalness: 0.02,
+    envMapIntensity: 0.40,
+  })
 );
 slateMesh.position.set(1.32, 0.04, 0.095);
 slateMesh.receiveShadow = true;
 rightDoorPivot.add(slateMesh);
 
-// Chalk ledge under slate + white chalk stub + damp yellow pub chalk sponge!
-const chalkLedge = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.12, 0.26), darkWoodMat);
-chalkLedge.position.set(1.32, -2.26, 0.16);
-rightDoorPivot.add(chalkLedge);
 const chalkStick = new THREE.Mesh(
   new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8),
   new THREE.MeshStandardMaterial({ color: 0xf0e9d6, roughness: 0.95 })
@@ -1156,7 +1207,6 @@ const chalkStick = new THREE.Mesh(
 chalkStick.rotation.z = Math.PI / 2 - 0.08;
 chalkStick.position.set(1.06, -2.18, 0.21);
 rightDoorPivot.add(chalkStick);
-
 
 const chalkSponge = new THREE.Mesh(
   new THREE.BoxGeometry(0.36, 0.13, 0.19),
@@ -1166,21 +1216,20 @@ chalkSponge.position.set(1.76, -2.135, 0.20);
 chalkSponge.rotation.y = 0.15;
 rightDoorPivot.add(chalkSponge);
 
-// Brass Cabinet Hinges
+// Brass Cabinet Hinges (pushed into single merged brass hardware mesh!)
+const _hingeGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.38, 12);
 [-1.7, 1.7].forEach(hy => {
   [-2.74, 2.74].forEach(hx => {
-    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.38, 12), brassMat);
-    hinge.position.set(hx, hy, 0.05);
-    cabinetGroup.add(hinge);
+    pushStatic(brassStaticParts, _hingeGeo, [hx, hy, 0.05]);
   });
 });
-
-// Clean Victorian lower cabinet framing (legacy cropped shelf & stray cup primitives removed for crisp plaque visibility!)
+_hingeGeo.dispose();
 
 // Overhead Victorian Green-Enamel & Brass Gooseneck Oche Lamp (positioned cleanly below Desktop top HUD!)
 const lampGroup = new THREE.Group();
 lampGroup.position.set(0, 2.74, 1.32);
 scene.add(lampGroup);
+const lampMat4 = makeTransformMatrix([0, 2.74, 1.32]);
 
 // Curved brass gooseneck bracket rising from top rail into the green enamel shade
 const gooseCurve = new THREE.CatmullRomCurve3([
@@ -1189,26 +1238,28 @@ const gooseCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(0, 0.50, -0.72),
   new THREE.Vector3(0, 0.22, -0.04),
 ]);
-const lampArm = new THREE.Mesh(new THREE.TubeGeometry(gooseCurve, 24, 0.046, 10, false), brassMat);
-lampGroup.add(lampArm);
-const lampMount = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 16), brassMat);
-lampMount.position.set(0, -0.18, -1.66);
-lampGroup.add(lampMount);
-const lampNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.16, 14), brassMat);
-lampNeck.position.set(0, 0.20, -0.03);
-lampNeck.rotation.x = 0.28;
-lampGroup.add(lampNeck);
+const _lampArmGeo = new THREE.TubeGeometry(gooseCurve, 24, 0.046, 10, false);
+const _lampMountGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.08, 16);
+const _lampNeckGeo = new THREE.CylinderGeometry(0.095, 0.115, 0.16, 14);
+const _lampRimGeo = new THREE.TorusGeometry(0.68, 0.028, 8, 32);
+pushStatic(brassStaticParts, _lampArmGeo, [0, 0, 0], [0, 0, 0], lampMat4);
+pushStatic(brassStaticParts, _lampMountGeo, [0, -0.18, -1.66], [0, 0, 0], lampMat4);
+pushStatic(brassStaticParts, _lampNeckGeo, [0, 0.20, -0.03], [0.28, 0, 0], lampMat4);
+pushStatic(brassStaticParts, _lampRimGeo, [0, -0.20, 0.072], [Math.PI / 2 + 0.34, 0, 0], lampMat4);
+_lampArmGeo.dispose(); _lampMountGeo.dispose(); _lampNeckGeo.dispose(); _lampRimGeo.dispose();
 
 const lampShade = new THREE.Mesh(
   new THREE.ConeGeometry(0.68, 0.44, 28, 1, true),
-  new THREE.MeshStandardMaterial({ color: 0x1b522f, roughness: 0.34, metalness: 0.30, side: THREE.DoubleSide })
+  new THREE.MeshStandardMaterial({
+    color: 0x18522e,
+    roughness: 0.20,
+    metalness: 0.25,
+    envMapIntensity: 1.25,
+    side: THREE.DoubleSide,
+  })
 );
 lampShade.rotation.x = 0.34;
 lampGroup.add(lampShade);
-const lampRim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.028, 8, 32), brassMat);
-lampRim.rotation.x = Math.PI / 2 + 0.34;
-lampRim.position.set(0, -0.20, 0.072);
-lampGroup.add(lampRim);
 const lampBulb = new THREE.Mesh(
   new THREE.SphereGeometry(0.15, 14, 14),
   new THREE.MeshBasicMaterial({ color: 0xffe6ad })
@@ -1278,10 +1329,10 @@ boardBody.castShadow = true;
 boardBody.receiveShadow = true;
 boardGroup.add(boardBody);
 
-// Matte brass outer rim ring
-const outerBand = new THREE.Mesh(new THREE.TorusGeometry(R_BOARD_EDGE + 0.01, 0.042, 12, 72), brassMat);
-outerBand.position.z = -0.02;
-boardGroup.add(outerBand);
+// Matte brass outer rim ring (merged into static brass hardware!)
+const _outerBandGeo = new THREE.TorusGeometry(R_BOARD_EDGE + 0.01, 0.042, 12, 72);
+pushStatic(brassStaticParts, _outerBandGeo, [0, 0, -0.02]);
+_outerBandGeo.dispose();
 
 // Front Sisal Face (z = 0) — crisp raycast target with zero dart/wire shadow artifacts
 const boardFace = new THREE.Mesh(
@@ -1289,101 +1340,73 @@ const boardFace = new THREE.Mesh(
   new THREE.MeshStandardMaterial({
     map: boardTex,
     bumpMap: sisalBump,
-    bumpScale: 0.008,
-    roughness: 0.92,
+    bumpScale: 0.009,
+    roughness: 0.94,
     metalness: 0.02,
+    envMapIntensity: 0.35,
   })
 );
 boardFace.position.z = 0;
 boardFace.receiveShadow = false;
 boardGroup.add(boardFace);
 
-// Raised Matte Spider Wires (4 concentric rings + 20 radial wires + number ring; no messy cast shadows onto sisal)
+// Raised Matte Spider Wires (6 rings + number wire + 20 radial wires -> merged into ONE draw call!)
 const wireZ = 0.012;
 [R_INNER_BULL, R_OUTER_BULL, R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT].forEach(r => {
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.009, 8, 96), wireMat);
-  ring.position.z = wireZ;
-  ring.castShadow = false;
-  boardGroup.add(ring);
+  const rg = new THREE.TorusGeometry(r, 0.009, 8, 96);
+  pushStatic(wireStaticParts, rg, [0, 0, wireZ]);
+  rg.dispose();
 });
-const numWire = new THREE.Mesh(new THREE.TorusGeometry(R_NUM_RING + 0.13, 0.013, 8, 96), wireMat);
-numWire.position.z = 0.02;
-boardGroup.add(numWire);
-// 4 Iconic Brushed-Metal Number-Ring Mounting Clips (10:30, 1:30, 4:30, 7:30 — Blade 6 silhouette!)
-const clipMat = new THREE.MeshStandardMaterial({ color: 0xb6b2a6, roughness: 0.34, metalness: 0.78 });
-[-Math.PI * 0.255, Math.PI * 0.255, Math.PI * 0.745, -Math.PI * 0.745].forEach(ang => {
-  const cg = new THREE.Group();
-  const rClip = R_NUM_RING + 0.095;
-  cg.position.set(Math.sin(ang) * rClip, Math.cos(ang) * rClip, 0.024);
-  cg.rotation.z = -ang;
-  const tab = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.085, 0.025), clipMat);
-  cg.add(tab);
-  const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.032, 10), brassMat);
-  rivet.rotation.x = Math.PI / 2;
-  cg.add(rivet);
-  boardGroup.add(cg);
-});
+const _numWireGeo = new THREE.TorusGeometry(R_NUM_RING + 0.13, 0.013, 8, 96);
+pushStatic(wireStaticParts, _numWireGeo, [0, 0, 0.02]);
+_numWireGeo.dispose();
 
+// 4 Iconic Brushed-Metal Number-Ring Mounting Clips (merged into 1 clip mesh + 4 rivets into brass mesh!)
+const _clipTabGeo = new THREE.BoxGeometry(0.11, 0.085, 0.025);
+const _clipRivetGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.032, 10);
+[-Math.PI * 0.255, Math.PI * 0.255, Math.PI * 0.745, -Math.PI * 0.745].forEach(ang => {
+  const rClip = R_NUM_RING + 0.095;
+  const cm = makeTransformMatrix([Math.sin(ang) * rClip, Math.cos(ang) * rClip, 0.024], [0, 0, -ang]);
+  pushStatic(clipStaticParts, _clipTabGeo, [0, 0, 0], [0, 0, 0], cm);
+  pushStatic(brassStaticParts, _clipRivetGeo, [0, 0, 0], [Math.PI / 2, 0, 0], cm);
+});
+_clipTabGeo.dispose(); _clipRivetGeo.dispose();
+
+const _radLen = R_DOUBLE_OUT - R_OUTER_BULL;
+const _radMid = (R_DOUBLE_OUT + R_OUTER_BULL) * 0.5;
+const _radWireGeo = new THREE.CylinderGeometry(0.0075, 0.0075, _radLen, 6);
 for (let i = 0; i < 20; i++) {
   const theta = (i + 0.5) * (Math.PI / 10);
-  const len = R_DOUBLE_OUT - R_OUTER_BULL;
-  const rMid = (R_DOUBLE_OUT + R_OUTER_BULL) * 0.5;
-  const wMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, len, 6), wireMat);
-  wMesh.position.set(Math.sin(theta) * rMid, Math.cos(theta) * rMid, wireZ);
-  wMesh.rotation.z = -theta;
-  wMesh.castShadow = false;
-  boardGroup.add(wMesh);
+  pushStatic(wireStaticParts, _radWireGeo, [Math.sin(theta) * _radMid, Math.cos(theta) * _radMid, wireZ], [0, 0, -theta]);
 }
+_radWireGeo.dispose();
+
+// Flush all 5 static geometry buckets into 5 single-draw-call meshes (replaces 66 individual meshes!)
+const mergedWoodMesh = new THREE.Mesh(mergeStaticGeometries(woodStaticParts), darkWoodMat);
+mergedWoodMesh.castShadow = true;
+mergedWoodMesh.receiveShadow = true;
+scene.add(mergedWoodMesh);
+
+const mergedBrassMesh = new THREE.Mesh(mergeStaticGeometries(brassStaticParts), brassMat);
+mergedBrassMesh.castShadow = false;
+scene.add(mergedBrassMesh);
+
+const mergedWireMesh = new THREE.Mesh(mergeStaticGeometries(wireStaticParts), wireMat);
+mergedWireMesh.castShadow = false;
+boardGroup.add(mergedWireMesh);
+
+const mergedClipMesh = new THREE.Mesh(mergeStaticGeometries(clipStaticParts), clipMat);
+mergedClipMesh.castShadow = false;
+boardGroup.add(mergedClipMesh);
+
+const mergedGlassMesh = new THREE.Mesh(mergeStaticGeometries(glassStaticParts), pubGlassMat);
+scene.add(mergedGlassMesh);
 
 /* ============================================================================
-   7. LIGHTING (2700K EAST END PUB TUNGSTEN + SYMMETRICAL DUAL-SLATE FILL)
+   7. STAGE 2 PUB PMREM IBL & 4-LIGHT VENUE MOOD RIG
    ============================================================================ */
-// Warm candlelit pub hemisphere so mahogany cabinet, dual Welsh slates & London brick read richly
-scene.add(new THREE.HemisphereLight(0xc29e74, 0x1c1410, 0.86));
-
-// Primary Warm 2700K Overhead Oche Lamp (broad, even coverage across top & middle of board)
-const mainSpot = new THREE.SpotLight(0xffe2b4, 44, 22, Math.PI / 2.15, 0.85, 0.85);
-mainSpot.position.set(0.0, 3.05, 3.85);
-mainSpot.target.position.set(0.0, -0.12, 0);
-mainSpot.castShadow = true;
-mainSpot.shadow.mapSize.set(1024, 1024);
-mainSpot.shadow.bias = -0.0005;
-mainSpot.shadow.camera.near = 1.0;
-mainSpot.shadow.camera.far = 14;
-scene.add(mainSpot);
-scene.add(mainSpot.target);
-
-// Soft Lower-Front Corona Fill (eliminates dark bottom half on 19/3/17 so entire 360 deg board reads evenly!)
-const boardLowerFill = new THREE.PointLight(0xffe5bd, 18.5, 12, 1.15);
-boardLowerFill.position.set(0.0, -1.65, 3.75);
-scene.add(boardLowerFill);
-
-// Dedicated Even Warm Fill for BOTH 3D Hand-Chalked Welsh Slate Doors (Right = Score · Left = Instructions)
-const slateLight = new THREE.PointLight(0xffedd0, 25.0, 12.5, 1.2);
-slateLight.position.set(3.65, 0.65, 3.35);
-scene.add(slateLight);
-
-const coldRim = new THREE.DirectionalLight(0x7c9eb2, 0.85);
-coldRim.position.set(-5.8, 2.0, 3.4);
-scene.add(coldRim);
-const leftDoorAccent = new THREE.PointLight(0xffedd0, 23.0, 12.5, 1.2);
-leftDoorAccent.position.set(-3.65, 0.65, 3.35);
-scene.add(leftDoorAccent);
-
-// Warm Back-Bar Wall-Wash Sconces so Victorian brick, leaded pub glass & amber pint silhouette glow warmly (never pitch black!)
-const backWashL = new THREE.PointLight(0xffb45a, 18.0, 14.0, 1.4);
-backWashL.position.set(-5.8, 1.1, 1.2);
-scene.add(backWashL);
-const backWashR = new THREE.PointLight(0xffb45a, 18.0, 14.0, 1.4);
-backWashR.position.set(5.8, 1.1, 1.2);
-scene.add(backWashR);
-const shelfGlow = new THREE.PointLight(0xffcb7a, 12.0, 10.0, 1.4);
-shelfGlow.position.set(1.6, -2.5, 2.2);
-scene.add(shelfGlow);
-
-// Floating Chalk-Dust Motes inside the Warm Lamp Cone
-const DUST_COUNT = 110;
 const dustGeo = new THREE.BufferGeometry();
+const DUST_COUNT = 110;
 const dustPos = new Float32Array(DUST_COUNT * 3);
 const dustVel = [];
 for (let i = 0; i < DUST_COUNT; i++) {
@@ -1403,6 +1426,19 @@ const dustMat = new THREE.PointsMaterial({
 });
 const dustPoints = new THREE.Points(dustGeo, dustMat);
 scene.add(dustPoints);
+
+const lightingRig = createPubLightingRig({
+  renderer,
+  scene,
+  postMat,
+  lampShade,
+  lampBulb,
+  lampConeMat,
+  dustMat,
+  pubGlassMat,
+});
+const mainSpot = lightingRig.mainSpot;
+const boardLowerFill = lightingRig.boardLowerFill;
 
 // Impact Chalk-Puff, Brass Sparks, Golden Confetti & 3D Expanding Shockwave Rings
 const bursts = [];
@@ -1528,17 +1564,19 @@ aimGroup.add(aimLineGuide);
 
 const aimCrosshair = new THREE.Group();
 const aimCrossMat = new THREE.MeshBasicMaterial({ color: 0x7ae09f, transparent: true, opacity: 0.94, side: THREE.DoubleSide, depthWrite: false });
-const aimOuterRing = new THREE.Mesh(new THREE.RingGeometry(0.068, 0.088, 28), aimCrossMat);
-const aimCenterDot = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), aimCrossMat);
-aimCrosshair.add(aimOuterRing, aimCenterDot);
+const _aimCrossParts = [
+  { geometry: new THREE.RingGeometry(0.068, 0.088, 28) },
+  { geometry: new THREE.CircleGeometry(0.022, 16) },
+];
 [
   [0, 0.118, 0.014, 0.064], [0, -0.118, 0.014, 0.064],
   [0.118, 0, 0.064, 0.014], [-0.118, 0, 0.064, 0.014],
 ].forEach(([tx, ty, tw, th]) => {
-  const tick = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), aimCrossMat);
-  tick.position.set(tx, ty, 0);
-  aimCrosshair.add(tick);
+  _aimCrossParts.push({ geometry: new THREE.PlaneGeometry(tw, th), matrix: makeTransformMatrix([tx, ty, 0]) });
 });
+const aimCrossMesh = new THREE.Mesh(mergeStaticGeometries(_aimCrossParts), aimCrossMat);
+_aimCrossParts.forEach(p => p.geometry.dispose());
+aimCrosshair.add(aimCrossMesh);
 aimGroup.add(aimCrosshair);
 
 function makeBedShapeMesh(code, colorHex, opacity = 0.44, extra = {}) {
@@ -1789,6 +1827,7 @@ const state = {
   drawerSubTab: 'career', // 'career' | 'arcade' | 'match'
   matchFinishThrow: !!mastery.data.matchFinishThrow,
   dartSet: mastery.data.dartSet || 'pub_brass',
+  venueMood: mastery.data.venueMood || 'auto', // 'auto' | 'boozer' | 'sunday' | 'league' | 'ally_pally'
   liveSlipChecks: true,
   markRival: true,
   favDouble: mastery.data.favDouble || 'D20', // 'D20' | 'D16' | 'D18'
@@ -4098,6 +4137,7 @@ function startLevelIntro(stageId, { silentIntro = false } = {}) {
   state.inIntroDemo = true;
   state.introDemo = demo;
   state.stage = stageId;
+  syncVenueMood();
   state.inTrial = false;
   state.weakSpotMode = false;
   const chCopy = JSON.parse(JSON.stringify(demo.challenge));
@@ -4854,6 +4894,28 @@ function finishLevelTrial(passed) {
   updateHudStats();
 }
 
+function resolveVenueMood() {
+  const pref = state.venueMood || 'auto';
+  if (pref !== 'auto' && VENUE_MOODS[pref]) return pref;
+  if (state.stage === 'LEVEL_9') {
+    const rid = resolveRivalId(state.rivalId);
+    if (rid === 'pub_shark') return 'ally_pally';
+    if (rid === 'treble_hunter' || rid === 'nervy_nigel' || state.matchGame === '301di') return 'league';
+    return 'boozer';
+  }
+  if (state.stage === 'LEVEL_0' || state.stage === 'LEVEL_1' || state.stage === 'LEVEL_2') return 'sunday';
+  if (state.inTrial) return 'league';
+  return 'boozer';
+}
+function syncVenueMood() {
+  if (typeof lightingRig !== 'undefined' && lightingRig && lightingRig.applyMood) {
+    const mood = lightingRig.applyMood(resolveVenueMood());
+    if (typeof document !== 'undefined' && document.body && mood) {
+      document.body.dataset.venueMood = mood.id;
+    }
+  }
+}
+
 function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { keepArcade = false } = {}) {
   state.theaterCloseSeq++;
   if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
@@ -4877,6 +4939,7 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
     state.auditOnly = false;
   }
   state.stage = stageId;
+  syncVenueMood();
   if (startAsPlayer && !keepArcade && LEVEL_FLOW_ORDER.includes(stageId)) {
     mastery.data.lastStage = stageId;
     mastery.save();
@@ -11311,6 +11374,23 @@ function renderDrawer() {
             <button class="seg-btn ${!state.rivalPressure ? 'active' : ''}" data-rival="0">Practice</button>
           </div>
         </div>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Pub Venue &amp; Lighting Mood</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
+              state.venueMood === 'auto'
+                ? `Auto-Escalating · Currently: ${(VENUE_MOODS[lightingRig.getActiveMoodId()] || VENUE_MOODS.boozer).name}`
+                : `${(VENUE_MOODS[state.venueMood] || VENUE_MOODS.boozer).name} — ${(VENUE_MOODS[state.venueMood] || VENUE_MOODS.boozer).subtitle}`
+            }</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${state.venueMood === 'auto' ? 'active' : ''}" data-vmood="auto">Auto</button>
+            <button class="seg-btn ${state.venueMood === 'boozer' ? 'active' : ''}" data-vmood="boozer">Boozer</button>
+            <button class="seg-btn ${state.venueMood === 'sunday' ? 'active' : ''}" data-vmood="sunday">Sunday</button>
+            <button class="seg-btn ${state.venueMood === 'league' ? 'active' : ''}" data-vmood="league">League</button>
+            <button class="seg-btn ${state.venueMood === 'ally_pally' ? 'active' : ''}" data-vmood="ally_pally">Ally Pally</button>
+          </div>
+        </div>
         <div class="setting-row">
           <div>
             <div><span>Pub Sound (SFX &amp; Boozer Ambience)</span></div>
@@ -11375,11 +11455,20 @@ function renderDrawer() {
     }));
     elDrawerBody.querySelectorAll('[data-mgame]').forEach(b => b.addEventListener('click', () => {
       state.matchGame = b.dataset.mgame;
+      syncVenueMood();
       renderDrawer();
       if (state.stage === 'LEVEL_9' && !state.spectator.active) {
         resetMatch501(false);
         loadChallenge(nextChallengeForStage('LEVEL_9'));
       }
+    }));
+    elDrawerBody.querySelectorAll('[data-vmood]').forEach(b => b.addEventListener('click', () => {
+      const m = b.dataset.vmood;
+      state.venueMood = (m === 'auto' || VENUE_MOODS[m]) ? m : 'auto';
+      mastery.data.venueMood = state.venueMood;
+      mastery.save();
+      syncVenueMood();
+      renderDrawer();
     }));
     elDrawerBody.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => {
       setDifficulty(b.dataset.diff, true); renderDrawer();
@@ -11504,6 +11593,7 @@ function renderDrawer() {
     }));
     elDrawerBody.querySelectorAll('[data-rivalid]').forEach(b => b.addEventListener('click', () => {
       state.rivalId = resolveRivalId(b.dataset.rivalid);
+      syncVenueMood();
       renderDrawer();
       if (state.stage === 'LEVEL_9' && !state.spectator.active) {
         resetMatch501(false);
@@ -11889,19 +11979,11 @@ function animate(now) {
   curTension += (targetTension - curTension) * moodAlpha;
   curRattled += (targetRattled - curRattled) * moodAlpha;
 
-  // Steady warm pub tungsten glow + Whole-Room Zone Surge pulse
+  // Steady mood-driven PubPMREM tungsten glow + Whole-Room Zone Surge pulse
   state.zoneFlash = Math.max(0, (state.zoneFlash || 0) - dt * 0.85);
   const zSurge = state.zoneFlash || 0;
   const flicker = 1 + Math.sin(clockSec * 1.3) * 0.003;
-  mainSpot.intensity = (44 + flowBoost * 7.5 + curTension * 9.5 + zSurge * 12.0) * flicker;
-  boardLowerFill.intensity = (18.5 + flowBoost * 3.0 + curTension * 2.0 + zSurge * 4.0);
-  slateLight.intensity = (25.0 + flowBoost * 3.5 + zSurge * 3.0 - curTension * 3.0);
-  leftDoorAccent.intensity = (24.0 + flowBoost * 3.0 + zSurge * 3.0 - curTension * 4.0);
-  if (typeof lampConeMat !== 'undefined') {
-    lampConeMat.uniforms.uIntensity.value = (0.115 + flowBoost * 0.065 + curTension * 0.075 + zSurge * 0.11) * flicker;
-  }
-  dustMat.opacity = 0.36 + flowBoost * 0.28 + curTension * 0.16 + zSurge * 0.24;
-  dustMat.size = 0.038 + flowBoost * 0.012 + zSurge * 0.014;
+  lightingRig.updateDynamic({ flowBoost, curTension, zSurge, flicker });
   postMat.uniforms.uFlowBoost.value = Math.min(1.45, flowBoost + zSurge * 0.55);
   postMat.uniforms.uTension.value = curTension;
   postMat.uniforms.uRattled.value = curRattled;

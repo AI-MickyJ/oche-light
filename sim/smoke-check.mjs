@@ -566,7 +566,15 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=27'), 'Audio/module cache-buster must be bumped to ?v=27');
+  assert(allAppSource.includes('?v=28'), 'Audio/module cache-buster must be bumped to ?v=28');
+  assert(allAppSource.includes('mergeStaticGeometries') && allAppSource.includes('createPubLightingRig') && allAppSource.includes('VENUE_MOODS'), 'Stage 2 geometry merging, PubPMREM & 4 Venue Moods must be wired');
+  assert(fs.existsSync(path.join(ROOT, 'main-ref', 'OCHE_HERO.png')), 'Stage 2 locked Master Art Anchor main-ref/OCHE_HERO.png must exist');
+  for (const ch of ['trev', 'bev', 'kev']) {
+    for (const ex of ['neutral', 'proud', 'tease', 'hype']) {
+      const cp = path.join(ROOT, 'assets', 'cast', `${ch}_${ex}.webp`);
+      assert(fs.existsSync(cp) && fs.statSync(cp).size > 10000, `Stage 2 cast cutout assets/cast/${ch}_${ex}.webp missing or too small`);
+    }
+  }
   for (const removedId of ['pace-btn', 'rules-btn', 'skip-btn', 'ledger-btn', 'help-btn', 'rank-pill', 'avg-ms', 'tier-badge', 'mfinish-pill', 'voice-pill', 'trev-voice-btn']) {
     assert(!idxHtml.includes(`id="${removedId}"`), `Stage 1.4 HUD Declutter: redundant chrome #${removedId} should stay off main viewport HTML`);
   }

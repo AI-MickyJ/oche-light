@@ -2,7 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import {
   SECTORS,
   R_INNER_BULL, R_OUTER_BULL, R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT, R_NUM_RING, R_BOARD_EDGE,
-} from '../engine.mjs?v=27';
+} from '../engine.mjs?v=28';
 
 export function makeSisalBoardTextures(maxAnisotropy = 8) {
   const size = 2048;
@@ -248,31 +248,150 @@ export function makeWoodTexture(baseHex = '#3c2115', grainHex = '#190c07') {
   return tex;
 }
 
+export function makeWoodPBRMaps(baseHex = '#3d2013', grainHex = '#180b06') {
+  const mapC = document.createElement('canvas');
+  const bumpC = document.createElement('canvas');
+  const roughC = document.createElement('canvas');
+  mapC.width = mapC.height = bumpC.width = bumpC.height = roughC.width = roughC.height = 512;
+  const mCtx = mapC.getContext('2d');
+  const bCtx = bumpC.getContext('2d');
+  const rCtx = roughC.getContext('2d');
+
+  mCtx.fillStyle = baseHex;
+  mCtx.fillRect(0, 0, 512, 512);
+  bCtx.fillStyle = '#888888';
+  bCtx.fillRect(0, 0, 512, 512);
+  // Warm waxed-satin pub mahogany base roughness (~0.72 so angled doors never blow out into white glare!)
+  rCtx.fillStyle = '#b8b8b8';
+  rCtx.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 210; i++) {
+    const x = ((i * 37.3 + (i % 5) * 11) % 512);
+    const cp1 = x + Math.sin(i * 1.7) * 18;
+    const cp2 = x + Math.cos(i * 2.3) * 18;
+    const xEnd = x + Math.sin(i * 0.9) * 10;
+    const lw = 1.0 + (i % 7) * 0.55;
+    const isHighlight = i % 4 === 0;
+    const isPore = i % 3 === 1;
+
+    mCtx.strokeStyle = isHighlight ? 'rgba(156, 94, 46, 0.24)' : i % 7 === 0 ? 'rgba(182, 118, 58, 0.14)' : grainHex;
+    mCtx.lineWidth = lw;
+    mCtx.globalAlpha = 0.26 + (i % 5) * 0.08;
+    mCtx.beginPath(); mCtx.moveTo(x, 0); mCtx.bezierCurveTo(cp1, 170, cp2, 340, xEnd, 512); mCtx.stroke();
+
+    bCtx.strokeStyle = isPore ? 'rgba(42, 42, 42, 0.55)' : isHighlight ? 'rgba(218, 218, 218, 0.34)' : 'rgba(90, 90, 90, 0.30)';
+    bCtx.lineWidth = lw;
+    bCtx.beginPath(); bCtx.moveTo(x, 0); bCtx.bezierCurveTo(cp1, 170, cp2, 340, xEnd, 512); bCtx.stroke();
+
+    // Open pores matte (0.88), waxed grain ridges subtle satin (0.62)
+    rCtx.strokeStyle = isPore ? 'rgba(226, 226, 226, 0.45)' : 'rgba(158, 158, 158, 0.38)';
+    rCtx.lineWidth = lw;
+    rCtx.beginPath(); rCtx.moveTo(x, 0); rCtx.bezierCurveTo(cp1, 170, cp2, 340, xEnd, 512); rCtx.stroke();
+  }
+  mCtx.globalAlpha = 1;
+
+  const map = new THREE.CanvasTexture(mapC);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const bumpMap = new THREE.CanvasTexture(bumpC);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  const roughnessMap = new THREE.CanvasTexture(roughC);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  return { map, bumpMap, roughnessMap };
+}
+
 export function makeBrickTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  // Aged East End pub dark mortar
-  ctx.fillStyle = '#15100d';
-  ctx.fillRect(0, 0, 512, 512);
+  return makeBrickPBRMaps().map;
+}
+
+export function makeBrickPBRMaps() {
+  const mapC = document.createElement('canvas');
+  const bumpC = document.createElement('canvas');
+  const roughC = document.createElement('canvas');
+  mapC.width = mapC.height = bumpC.width = bumpC.height = roughC.width = roughC.height = 512;
+  const mCtx = mapC.getContext('2d');
+  const bCtx = bumpC.getContext('2d');
+  const rCtx = roughC.getContext('2d');
+
+  // Deep recessed East End lime mortar (matte roughness ~0.96, dark bump recess)
+  mCtx.fillStyle = '#15100d';
+  mCtx.fillRect(0, 0, 512, 512);
+  bCtx.fillStyle = '#202020';
+  bCtx.fillRect(0, 0, 512, 512);
+  rCtx.fillStyle = '#f2f2f2';
+  rCtx.fillRect(0, 0, 512, 512);
+
   const rows = 12, cols = 6;
   const bh = 512 / rows, bw = 512 / cols;
   for (let r = 0; r < rows; r++) {
     const off = (r % 2) * (bw * 0.5);
     for (let col = -1; col <= cols; col++) {
-      const shade = 28 + Math.floor(Math.random() * 22);
-      const warmBias = Math.floor(Math.random() * 14);
-      ctx.fillStyle = `rgb(${shade + 16 + warmBias}, ${shade + 4 + Math.floor(warmBias * 0.4)}, ${shade})`;
-      ctx.fillRect(col * bw + off + 3, r * bh + 3, bw - 6, bh - 6);
-      // Subtle soot-patina top edge on each brick
-      ctx.fillStyle = 'rgba(12, 7, 5, 0.26)';
-      ctx.fillRect(col * bw + off + 3, r * bh + 3, bw - 6, 4);
+      const seed = (r * 31 + (col + 2) * 17) & 255;
+      const shade = 29 + (seed % 21);
+      const warmBias = (seed * 3) % 15;
+      const bx = col * bw + off + 3;
+      const by = r * bh + 3;
+      const w = bw - 6, h = bh - 6;
+
+      mCtx.fillStyle = `rgb(${shade + 18 + warmBias}, ${shade + 5 + Math.floor(warmBias * 0.45)}, ${shade})`;
+      mCtx.fillRect(bx, by, w, h);
+      mCtx.fillStyle = 'rgba(12, 7, 5, 0.28)';
+      mCtx.fillRect(bx, by, w, 4);
+      mCtx.fillStyle = 'rgba(180, 126, 84, 0.08)';
+      mCtx.fillRect(bx, by + h - 3, w, 3);
+
+      // Raised brick face in bump map + subtle kiln sheen variance in roughness map
+      const bVal = 178 + (seed % 42);
+      bCtx.fillStyle = `rgb(${bVal}, ${bVal}, ${bVal})`;
+      bCtx.fillRect(bx + 1, by + 1, w - 2, h - 2);
+      const rVal = 188 + (seed % 46);
+      rCtx.fillStyle = `rgb(${rVal}, ${rVal}, ${rVal})`;
+      rCtx.fillRect(bx, by, w, h);
     }
   }
+
+  const wrap = (c, isColor) => {
+    const t = new THREE.CanvasTexture(c);
+    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3.5, 2.2);
+    return t;
+  };
+  return { map: wrap(mapC, true), bumpMap: wrap(bumpC, false), roughnessMap: wrap(roughC, false) };
+}
+
+export function makeBrushedBrassRoughnessMap() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#505050';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y++) {
+    const v = 56 + ((y * 29) % 44);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(0, y, 256, 1);
+  }
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3.5, 2.2);
+  return tex;
+}
+
+export function makeSlateBumpMap() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 650; i++) {
+    const x = (i * 53) % 256;
+    const y = (i * 97) % 256;
+    const v = i % 2 === 0 ? 114 : 146;
+    ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
+    ctx.fillRect(x, y, 3 + (i % 5), 1 + (i % 2));
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 3);
   return tex;
 }
 
@@ -349,24 +468,32 @@ export function makePubGlassTexture() {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 512;
   const ctx = c.getContext('2d');
-  // Warm candlelit East End bar-room amber glass glow
-  const g = ctx.createRadialGradient(128, 250, 20, 128, 250, 240);
-  g.addColorStop(0, 'rgba(226, 152, 64, 0.52)');
-  g.addColorStop(0.55, 'rgba(146, 78, 26, 0.28)');
-  g.addColorStop(1, 'rgba(26, 14, 8, 0.04)');
-  ctx.fillStyle = '#150d08';
+  // Rich glowing Victorian amber etched leaded-glass pub window (reads warmly even through peripheral vignette!)
+  ctx.fillStyle = '#24140a';
   ctx.fillRect(0, 0, 256, 512);
+  const g = ctx.createRadialGradient(128, 236, 18, 128, 250, 265);
+  g.addColorStop(0, 'rgba(255, 204, 114, 0.92)');
+  g.addColorStop(0.42, 'rgba(222, 134, 48, 0.68)');
+  g.addColorStop(0.78, 'rgba(126, 62, 22, 0.38)');
+  g.addColorStop(1, 'rgba(44, 22, 10, 0.16)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 512);
+  // Subtle frosted glass pebble mottling
+  for (let i = 0; i < 90; i++) {
+    const px = (i * 73) % 256;
+    const py = (i * 137) % 512;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 234, 174, 0.10)' : 'rgba(60, 28, 10, 0.10)';
+    ctx.beginPath(); ctx.arc(px, py, 8 + (i % 14), 0, Math.PI * 2); ctx.fill();
+  }
   // Victorian diamond leadwork mullions
-  ctx.strokeStyle = 'rgba(22, 13, 8, 0.78)';
+  ctx.strokeStyle = 'rgba(24, 14, 8, 0.86)';
   ctx.lineWidth = 5;
   for (let y = -256; y < 768; y += 64) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y + 256); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(256, y); ctx.lineTo(0, y + 256); ctx.stroke();
   }
-  // Etched brass-frosted arch motif
-  ctx.strokeStyle = 'rgba(246, 210, 136, 0.22)';
+  // Etched brass-frosted Victorian border arch
+  ctx.strokeStyle = 'rgba(255, 222, 148, 0.42)';
   ctx.lineWidth = 4;
   ctx.strokeRect(18, 18, 220, 476);
   const tex = new THREE.CanvasTexture(c);
@@ -375,9 +502,9 @@ export function makePubGlassTexture() {
 }
 
 const flightTexCache = new Map();
-export function getFlightPatternTexture(pattern, flightHex, trimHex) {
-  if (!pattern) return null;
-  const key = `${pattern}_${flightHex}_${trimHex}`;
+export function getFlightPatternTexture(pattern, flightHex, trimHex = 0xe6c47a) {
+  const mode = pattern || 'solid';
+  const key = `${mode}_${flightHex}_${trimHex}`;
   if (flightTexCache.has(key)) return flightTexCache.get(key);
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -386,7 +513,7 @@ export function getFlightPatternTexture(pattern, flightHex, trimHex) {
   ctx.fillStyle = hexStr(flightHex);
   ctx.fillRect(0, 0, 256, 256);
 
-  if (pattern === 'leopard') {
+  if (mode === 'leopard') {
     const grad = ctx.createLinearGradient(0, 0, 256, 256);
     grad.addColorStop(0, '#e3ad4e');
     grad.addColorStop(0.55, '#cf8f34');
@@ -421,7 +548,7 @@ export function getFlightPatternTexture(pattern, flightHex, trimHex) {
     ctx.strokeStyle = 'rgba(248, 214, 132, 0.75)';
     ctx.lineWidth = 8;
     ctx.strokeRect(4, 4, 248, 248);
-  } else if (pattern === 'stripe') {
+  } else if (mode === 'stripe') {
     ctx.fillStyle = hexStr(trimHex);
     ctx.fillRect(0, 34, 256, 16);
     ctx.fillRect(0, 62, 256, 8);
@@ -429,7 +556,7 @@ export function getFlightPatternTexture(pattern, flightHex, trimHex) {
     ctx.strokeStyle = 'rgba(255, 232, 162, 0.5)';
     ctx.lineWidth = 6;
     ctx.strokeRect(8, 8, 240, 240);
-  } else if (pattern === 'chevron') {
+  } else if (mode === 'chevron') {
     ctx.strokeStyle = hexStr(trimHex);
     ctx.lineWidth = 14;
     for (let y = 32; y <= 232; y += 54) {
@@ -439,7 +566,22 @@ export function getFlightPatternTexture(pattern, flightHex, trimHex) {
       ctx.lineTo(256, y + 26);
       ctx.stroke();
     }
+  } else {
+    // Classic solid pub flight with baked metallic trailing-edge trim stripe (eliminates 4 trim draw calls per dart!)
+    const sheen = ctx.createLinearGradient(0, 0, 256, 256);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+    sheen.addColorStop(0.6, 'rgba(0, 0, 0, 0.0)');
+    sheen.addColorStop(1, 'rgba(0, 0, 0, 0.16)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, 256, 256);
   }
+  // Baked precision trim band near trailing edge (UV v = 0.79..0.85 -> canvas y = 38..54)
+  ctx.fillStyle = hexStr(trimHex);
+  ctx.fillRect(0, 39, 256, 14);
+  ctx.fillStyle = 'rgba(18, 12, 8, 0.35)';
+  ctx.fillRect(0, 37, 256, 2);
+  ctx.fillRect(0, 53, 256, 2);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
