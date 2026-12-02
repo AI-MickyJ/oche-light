@@ -15,8 +15,9 @@ import {
   isCheckoutable1Dart,
   isCheckoutable2Dart,
   resolve501Dart,
+  resolveMatchDart,
   audit501Decision,
-} from './engine.mjs';
+} from './engine.mjs?v=21';
 
 const CLEAN_DOUBLES = [32, 40, 36, 16, 20, 24, 28, 8, 12];
 const AWKWARD_SPLIT_MAP = {
@@ -48,11 +49,23 @@ export const BOT_PROFILES = {
     name: 'Steady Eddie',
     archetype: 'Steady Scorer',
     short: 'EDDIE',
+    ladderOrder: 2,
     tagline: 'Methodical T20/S20 rhythm & crisp D16/D20 setups',
     avgLabel: '~67 Avg',
+    accuracyLabel: '~67 Avg · Steady',
+    flowLabel: 'Cap 78% · Metronomic',
+    recommendedFormat: '301',
+    unlockDartId: 'eddie_metro',
+    favDouble: 'D16',
+    flowStart: 34,
+    flowCap: 78,
+    flowCharge: 0.92,
+    flowDrain: 0.95,
+    flowDoubleDrain: 0.95,
+    flowTightenMax: 0.08,
     flightHex: 0x2b6cb0,
     aimCfg: { sweet: 0.13, amber: 0.68 },
-    sigmaU: 0.56,
+    sigmaU: 0.58,
     doubleSigmaU: 0.23,
     singleSigmaU: 0.32,
     streakiness: 0.08,
@@ -71,12 +84,24 @@ export const BOT_PROFILES = {
     name: 'Big Dave',
     archetype: 'Pub Veteran',
     short: 'DAVE',
+    ladderOrder: 1,
     tagline: 'Streaky pub veteran — big tons mixed with 26s, gritty on doubles',
     avgLabel: '~64 Avg',
+    accuracyLabel: '~64 Avg · Loose',
+    flowLabel: 'Cap 65% · Easy to Rattle',
+    recommendedFormat: '301',
+    unlockDartId: 'dave_bombers',
+    favDouble: 'D20',
+    flowStart: 24,
+    flowCap: 65,
+    flowCharge: 0.72,
+    flowDrain: 1.35,
+    flowDoubleDrain: 1.25,
+    flowTightenMax: 0.07,
     flightHex: 0x265685,
     aimCfg: { sweet: 0.132, amber: 0.56 },
-    sigmaU: 0.62,
-    doubleSigmaU: 0.20,
+    sigmaU: 0.61,
+    doubleSigmaU: 0.21,
     singleSigmaU: 0.33,
     streakiness: 0.36,
     nerveBoost: 0.10,
@@ -94,11 +119,23 @@ export const BOT_PROFILES = {
     name: '"Razor" Rita',
     archetype: 'Pub Shark',
     short: 'RITA',
+    ladderOrder: 5,
     tagline: 'Tactical pub shark — @yourdarts FDIs, bogey covers & ice-cold outs',
-    avgLabel: '~70 Avg',
+    avgLabel: '~76 Avg',
+    accuracyLabel: '~76 Avg · Surgical',
+    flowLabel: 'Cap 100% · Ice-Cold Zone',
+    recommendedFormat: '501',
+    unlockDartId: 'rita_pearls',
+    favDouble: 'D16',
+    flowStart: 50,
+    flowCap: 100,
+    flowCharge: 1.35,
+    flowDrain: 0.52,
+    flowDoubleDrain: 0.52,
+    flowTightenMax: 0.14,
     flightHex: 0x6b2e75,
-    aimCfg: { sweet: 0.135, amber: 0.66 },
-    sigmaU: 0.53,
+    aimCfg: { sweet: 0.142, amber: 0.67 },
+    sigmaU: 0.52,
     doubleSigmaU: 0.21,
     singleSigmaU: 0.26,
     streakiness: 0.08,
@@ -117,15 +154,27 @@ export const BOT_PROFILES = {
     name: 'Nervy Nigel',
     archetype: 'Power Scorer',
     short: 'NIGEL',
+    ladderOrder: 3,
     tagline: 'Heavy T20 scorer whose arm twitches on match-winning doubles',
-    avgLabel: '~72 Avg',
+    avgLabel: '~71 Avg',
+    accuracyLabel: '~71 Avg · Power',
+    flowLabel: 'Cap 96% · Volatile Doubles',
+    recommendedFormat: '301di',
+    unlockDartId: 'nigel_spark',
+    favDouble: 'D20',
+    flowStart: 36,
+    flowCap: 96,
+    flowCharge: 1.38,
+    flowDrain: 0.95,
+    flowDoubleDrain: 2.15,
+    flowTightenMax: 0.12,
     flightHex: 0xb57a28,
-    aimCfg: { sweet: 0.155, amber: 0.66 },
-    sigmaU: 0.46,
-    doubleSigmaU: 0.34,
+    aimCfg: { sweet: 0.15, amber: 0.66 },
+    sigmaU: 0.49,
+    doubleSigmaU: 0.32,
     singleSigmaU: 0.30,
     streakiness: 0.16,
-    nerveBoost: 0.32,
+    nerveBoost: 0.28,
     trailingFocus: 0.16,
     tacticalIQ: 0.68,
     favoriteDoubles: [40, 32, 20, 16],
@@ -140,17 +189,29 @@ export const BOT_PROFILES = {
     name: "The Guv'nor",
     archetype: 'Treble Hunter',
     short: 'GUV',
+    ladderOrder: 4,
     tagline: 'High-variance aggressor chasing T19/T18 switches & Bull finishes',
-    avgLabel: '~69 Avg',
+    avgLabel: '~73 Avg',
+    accuracyLabel: '~73 Avg · Aggressive',
+    flowLabel: 'Cap 92% · Sticky Covers',
+    recommendedFormat: '501',
+    unlockDartId: 'guvnor_obsidian',
+    favDouble: 'D20',
+    flowStart: 42,
+    flowCap: 92,
+    flowCharge: 1.22,
+    flowDrain: 0.76,
+    flowDoubleDrain: 0.82,
+    flowTightenMax: 0.13,
     flightHex: 0x246b55,
-    aimCfg: { sweet: 0.15, amber: 0.56 },
-    sigmaU: 0.55,
-    doubleSigmaU: 0.25,
-    singleSigmaU: 0.34,
-    streakiness: 0.30,
-    nerveBoost: 0.13,
+    aimCfg: { sweet: 0.148, amber: 0.60 },
+    sigmaU: 0.51,
+    doubleSigmaU: 0.23,
+    singleSigmaU: 0.32,
+    streakiness: 0.26,
+    nerveBoost: 0.12,
     trailingFocus: 0.22,
-    tacticalIQ: 0.54,
+    tacticalIQ: 0.62,
     favoriteDoubles: [40, 36, 32, 50, 24],
     switchAggression: 0.66,
     bullAggression: 0.85,
@@ -161,6 +222,70 @@ export const BOT_PROFILES = {
 };
 
 export const BOT_IDS = Object.keys(BOT_PROFILES);
+
+function botFlowTierInfo(rawFlow) {
+  const flow = Math.max(0, Math.min(100, Math.round(Number.isFinite(rawFlow) ? rawFlow : 30)));
+  if (flow >= 85) return { flow, tier: 'in_flow', label: '⚡ ZONE' };
+  if (flow >= 55) return { flow, tier: 'sharp', label: '✦ DIALLED IN' };
+  if (flow >= 25) return { flow, tier: 'steady', label: 'STEADY' };
+  return { flow, tier: 'cold', label: '❄ RATTLED' };
+}
+
+export function updateBotFlow(bot, currentFlow, visitMeta = {}) {
+  const cap = Number.isFinite(bot?.flowCap) ? bot.flowCap : 100;
+  const start = Number.isFinite(bot?.flowStart) ? bot.flowStart : 30;
+  const base = Number.isFinite(currentFlow) ? clamp(currentFlow, 0, cap) : start;
+  const charge = Number.isFinite(bot?.flowCharge) ? bot.flowCharge : 1.0;
+  const drain = Number.isFinite(bot?.flowDrain) ? bot.flowDrain : 1.0;
+  const doubleDrain = Number.isFinite(bot?.flowDoubleDrain) ? bot.flowDoubleDrain : drain;
+
+  const visitTotal = Number(visitMeta.visitTotal) || 0;
+  const busted = !!visitMeta.busted;
+  const checkedOut = !!(visitMeta.won || visitMeta.checkedOut);
+  const doubledIn = !!visitMeta.doubledIn;
+  const doubleInPending = !!visitMeta.doubleInPending;
+  const missedDoubleDarts = Math.max(0, Number(visitMeta.missedDoubleDarts) || 0);
+  const strayCount = Math.max(0, Number(visitMeta.strayCount) || 0);
+  const setupVisit = !!visitMeta.setupVisit;
+  const startScore = Number.isFinite(visitMeta.startScore) ? visitMeta.startScore : 501;
+
+  let delta = 0;
+  if (checkedOut) {
+    delta += 18 * charge;
+  } else if (busted) {
+    delta -= 18 * drain;
+  } else {
+    if (visitTotal === 180) delta += 28 * charge;
+    else if (visitTotal >= 140) delta += 22 * charge;
+    else if (visitTotal >= 100) delta += 16 * charge;
+    else if (visitTotal >= 80) delta += 10 * charge;
+    else if (visitTotal >= 60) delta += 6 * charge;
+    else if (visitTotal >= 45) delta += 2.5 * charge;
+
+    if (doubledIn) delta += 10 * charge;
+
+    if (doubleInPending) {
+      delta -= 9 * doubleDrain;
+    } else if (missedDoubleDarts > 0) {
+      delta -= missedDoubleDarts * 7.5 * doubleDrain;
+    } else if (visitTotal < 35 && !setupVisit && startScore > 60) {
+      delta -= 9 * drain;
+    }
+
+    if (strayCount > 0 && startScore > 100) {
+      delta -= strayCount * 2.5 * drain;
+    }
+  }
+
+  const nextFlow = Math.round(clamp(base + delta, 0, cap));
+  const info = botFlowTierInfo(nextFlow);
+  return {
+    flow: info.flow,
+    tier: info.tier,
+    label: info.label,
+    delta: info.flow - Math.round(base),
+  };
+}
 
 function pickSingleSetup(rem, favDoubles = CLEAN_DOUBLES) {
   for (const dbl of favDoubles) {
@@ -309,11 +434,28 @@ export function chooseBotAimBed(bot, { rem, dartsLeft, rivalScore, priorDarts = 
   return parseBedCode('T20');
 }
 
-export function throwBotDart(bot, { rem, dartsLeft, rivalScore, visitMood = 0, priorDarts = [], d1DartsInLeg = 0, rng = Math.random }) {
-  const aimed = chooseBotAimBed(bot, { rem, dartsLeft, rivalScore, priorDarts, rng });
+export function throwBotDart(bot, {
+  rem,
+  dartsLeft,
+  rivalScore,
+  visitMood = 0,
+  priorDarts = [],
+  d1DartsInLeg = 0,
+  aimOverride = null,
+  botFlow = null,
+  doubleIn = false,
+  isIn = true,
+  rng = Math.random,
+}) {
+  const needsDoubleIn = !!(doubleIn && !isIn);
+  const aimed = aimOverride
+    ? (typeof aimOverride === 'string' ? parseBedCode(aimOverride) : aimOverride)
+    : needsDoubleIn
+      ? parseBedCode(bot.favDouble || 'D20')
+      : chooseBotAimBed(bot, { rem, dartsLeft, rivalScore, priorDarts, rng });
   const aimXY = bedToXY(aimed.code, { jitter: 0.015, rng });
 
-  const isMatchDart = isCheckoutable1Dart(rem) && (aimed.ring === 'D' || aimed.ring === 'BULL');
+  const isMatchDart = !needsDoubleIn && isCheckoutable1Dart(rem) && (aimed.ring === 'D' || aimed.ring === 'BULL');
   const rivalClose = rivalScore <= 170;
   const rivalOnFinish = rivalScore <= 100;
   const deficit = rem - rivalScore;
@@ -327,8 +469,19 @@ export function throwBotDart(bot, { rem, dartsLeft, rivalScore, visitMood = 0, p
   // Authentic visit rhythm (hot hand vs loose pub visit)
   sigmaU = Math.max(0.16, sigmaU * (1 + visitMood));
 
+  // Bot Flow State scaling: higher Flow tightens grouping smoothly, rattled Flow widens gently
+  const effFlow = Number.isFinite(botFlow) ? clamp(botFlow, 0, bot.flowCap ?? 100) : (bot.flowStart ?? 35);
+  const tightenMax = Number.isFinite(bot.flowTightenMax) ? bot.flowTightenMax : 0.12;
+  if (effFlow >= 35) {
+    const flowT = (effFlow - 35) / 65;
+    sigmaU = Math.max(0.15, sigmaU * (1 - flowT * tightenMax));
+  } else {
+    const coldT = (35 - effFlow) / 35;
+    sigmaU = sigmaU * (1 + coldT * 0.12);
+  }
+
   // Trailing adrenaline focus when behind by >=90 (chasing down the leader!)
-  if (deficit >= 90 && !isMatchDart) {
+  if (deficit >= 90 && !isMatchDart && !needsDoubleIn) {
     const focus = (bot.trailingFocus || 0.12) * (deficit >= 140 ? 1.25 : 1.0);
     sigmaU = Math.max(0.18, sigmaU * (1 - focus));
   }
@@ -348,7 +501,7 @@ export function throwBotDart(bot, { rem, dartsLeft, rivalScore, visitMood = 0, p
   const v = clamp(sampleNormal(rng) * 0.50, -0.99, 0.99);
 
   const drop = computeAimDrop(aimed, aimXY, u, v, bot.aimCfg, true);
-  const res = resolve501Dart(rem, rem, drop.bed);
+  const res = resolveMatchDart(rem, drop.bed, { doubleIn, isIn, visitStartScore: rem });
 
   return {
     aimed,
@@ -357,14 +510,36 @@ export function throwBotDart(bot, { rem, dartsLeft, rivalScore, visitMood = 0, p
     y: drop.y,
     zone: drop.zone,
     isMatchDart,
-    rawNewRem: res.rawRem,
-    isWin: res.isWin,
+    rawNewRem: res.newScore,
+    isWin: res.doubledOut,
+    doubledIn: res.doubledIn,
+    ignoredNotIn: res.ignoredNotIn,
   };
 }
 
-export function simulateBot501Visit(bot, { startScore, rivalScore, rng = Math.random, rivalName = 'Opponent', priorD1Darts = 0 }) {
+export function simulateBotMatchVisit(bot, {
+  startScore = 501,
+  rivalScore = 501,
+  doubleIn = false,
+  isIn = true,
+  botFlow = null,
+  rng = Math.random,
+  rivalName = 'Opponent',
+  priorD1Darts = 0,
+} = {}) {
+  const botFlowBefore = Number.isFinite(botFlow)
+    ? clamp(Math.round(botFlow), 0, bot.flowCap ?? 100)
+    : (bot.flowStart ?? 30);
   const visitMood = bot.streakiness ? clamp(sampleNormal(rng) * bot.streakiness, -0.34, 0.44) : 0;
+
   let rem = startScore;
+  let inState = doubleIn ? !!isIn : true;
+  let doubledIn = false;
+  let ignoredNotInDarts = 0;
+  let missedDoubleDarts = 0;
+  let strayCount = 0;
+  let setupVisit = false;
+
   const throws = [];
   let auditTotal = 0;
   let auditGood = 0;
@@ -374,7 +549,7 @@ export function simulateBot501Visit(bot, { startScore, rivalScore, rng = Math.ra
 
   for (let d = 0; d < 3; d++) {
     const dartsLeft = 3 - d;
-    if (rem === 2) d1Darts++;
+    if (inState && rem === 2) d1Darts++;
 
     const shot = throwBotDart(bot, {
       rem,
@@ -383,10 +558,17 @@ export function simulateBot501Visit(bot, { startScore, rivalScore, rng = Math.ra
       visitMood,
       priorDarts: throws.map(t => t.landed.code),
       d1DartsInLeg: priorD1Darts + d1Darts,
+      botFlow: botFlowBefore,
+      doubleIn,
+      isIn: inState,
       rng,
     });
 
-    if (rem <= 189) {
+    if (inState && rem <= 100 && shot.aimed.ring === 'S') {
+      setupVisit = true;
+    }
+
+    if (inState && rem <= 189) {
       const audit = audit501Decision(rem, dartsLeft, shot.aimed, rivalScore, rivalName);
       if (audit) {
         auditTotal++;
@@ -394,7 +576,26 @@ export function simulateBot501Visit(bot, { startScore, rivalScore, rng = Math.ra
       }
     }
 
-    const res = resolve501Dart(rem, startScore, shot.landed);
+    const res = resolveMatchDart(rem, shot.landed, {
+      doubleIn,
+      isIn: inState,
+      visitStartScore: startScore,
+    });
+
+    if (res.ignoredNotIn) {
+      ignoredNotInDarts++;
+    } else if (res.doubledIn) {
+      inState = true;
+      doubledIn = true;
+    }
+
+    if (shot.isMatchDart && !res.doubledOut) {
+      missedDoubleDarts++;
+    }
+    if (inState && rem > 100 && (shot.landed.code === 'S1' || shot.landed.code === 'S5' || shot.landed.code === 'MISS')) {
+      strayCount++;
+    }
+
     throws.push({
       aimed: shot.aimed,
       landed: shot.landed,
@@ -402,25 +603,42 @@ export function simulateBot501Visit(bot, { startScore, rivalScore, rng = Math.ra
       y: shot.y,
       zone: shot.zone,
       isMatchDart: shot.isMatchDart,
-      isBust: res.isBust,
-      isWin: res.isWin,
-      remAfter: res.newRem,
+      isBust: res.bust,
+      isWin: res.doubledOut,
+      doubledIn: res.doubledIn,
+      ignoredNotIn: res.ignoredNotIn,
+      scoredValue: res.scoredValue,
+      remAfter: res.newScore,
     });
 
-    if (res.isWin) {
+    if (res.doubledOut) {
       rem = 0;
       won = true;
       break;
     }
-    if (res.isBust) {
+    if (res.bust) {
       rem = startScore;
       busted = true;
       break;
     }
-    rem = res.newRem;
+    rem = res.newScore;
   }
 
   const visitTotal = busted ? 0 : (startScore - rem);
+  const flowAfter = updateBotFlow(bot, botFlowBefore, {
+    startScore,
+    visitTotal,
+    busted,
+    won,
+    checkedOut: won,
+    doubledIn,
+    doubleInPending: doubleIn && !inState,
+    ignoredNotInDarts,
+    missedDoubleDarts,
+    strayCount,
+    setupVisit,
+  });
+
   return {
     startScore,
     endScore: rem,
@@ -428,12 +646,25 @@ export function simulateBot501Visit(bot, { startScore, rivalScore, rng = Math.ra
     dartsThrown: throws.length,
     throws,
     won,
+    checkedOut: won,
     busted,
     auditTotal,
     auditGood,
+    boardIqGood: auditGood,
+    boardIqTotal: auditTotal,
     d1Darts,
     finishingBed: won ? throws[throws.length - 1].landed.code : null,
+    isInAfter: inState,
+    doubledIn,
+    botFlowBefore,
+    botFlowAfter: flowAfter.flow,
+    botFlowTier: flowAfter.tier,
+    botFlowLabel: flowAfter.label,
   };
+}
+
+export function simulateBot501Visit(bot, opts = {}) {
+  return simulateBotMatchVisit(bot, { ...opts, doubleIn: false, isIn: true });
 }
 
 export const LEGACY_BIG_DAVE = {

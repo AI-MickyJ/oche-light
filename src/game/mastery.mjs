@@ -1,9 +1,35 @@
-import { updateAdaptiveStage } from '../engine.mjs?v=19';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES } from './config.mjs?v=19';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage } from '../engine.mjs?v=21';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=21';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
   Object.assign(_masteryHooks, hooks);
+}
+
+function createDefaultRecords() {
+  return {
+    bestVisit: 0,
+    count180: 0,
+    tonPlusVisits: 0,
+    fastestMs: 99999,
+    legsWon501: 0,
+    legsWon301: 0,
+    legsWon301DI: 0,
+    bestLegDarts: 999,
+    rivalStats: {},
+    challengeBests: { bobs27: 0, catch40: 0, climb121: 0 },
+  };
+}
+
+function createDefaultRivalStat() {
+  return {
+    wins: 0,
+    losses: 0,
+    bestLegDarts: 999,
+    cleared301: false,
+    cleared301DI: false,
+    cleared501: false,
+  };
 }
 
 export class MasteryEngine {
@@ -19,7 +45,7 @@ export class MasteryEngine {
       levelPips: {}, levelStars: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
       autoCall: true, dartSet: 'pub_brass', matchFinishThrow: true,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
-      records: { bestVisit: 0, count180: 0, tonPlusVisits: 0, fastestMs: 99999, legsWon501: 0, bestLegDarts: 999 },
+      records: createDefaultRecords(),
     };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -31,6 +57,7 @@ export class MasteryEngine {
           delete parsed.levelStars.LEVEL_7;
           parsed.migratedL10 = true;
         }
+        const parsedRec = parsed.records || {};
         const merged = {
           ...base, ...parsed,
           migratedL10: true,
@@ -38,7 +65,12 @@ export class MasteryEngine {
           seenIntros: { ...base.seenIntros, ...(parsed.seenIntros || {}) },
           seenLessons: { ...base.seenLessons, ...(parsed.seenLessons || {}) },
           adaptive: { ...base.adaptive, ...(parsed.adaptive || {}) },
-          records: { ...base.records, ...(parsed.records || {}) },
+          records: {
+            ...base.records,
+            ...parsedRec,
+            rivalStats: { ...(parsedRec.rivalStats || {}) },
+            challengeBests: { ...base.records.challengeBests, ...(parsedRec.challengeBests || {}) },
+          },
         };
         const hasActivity = (ids) => ids.some(id =>
           (merged.levelPips && merged.levelPips[id] > 0) ||
@@ -67,11 +99,22 @@ export class MasteryEngine {
       levelPips: {}, levelStars: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
       autoCall: this.data.autoCall !== false, dartSet: 'pub_brass', matchFinishThrow: true,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
-      records: { bestVisit: 0, count180: 0, tonPlusVisits: 0, fastestMs: 99999, legsWon501: 0, bestLegDarts: 999 },
+      records: createDefaultRecords(),
     };
     this.recentRt = [];
     this.save();
     if (_masteryHooks.onReset) _masteryHooks.onReset();
+  }
+  ensureRecords() {
+    const base = createDefaultRecords();
+    const cur = this.data.records || {};
+    this.data.records = {
+      ...base,
+      ...cur,
+      rivalStats: cur.rivalStats && typeof cur.rivalStats === 'object' ? cur.rivalStats : {},
+      challengeBests: { ...base.challengeBests, ...(cur.challengeBests || {}) },
+    };
+    return this.data.records;
   }
   totalStars() {
     return LEVEL_FLOW_ORDER.reduce((sum, id) => sum + this.getStars(id), 0);
@@ -93,8 +136,7 @@ export class MasteryEngine {
     return s >= 8 ? 4 : s >= 5 ? 3 : s >= 3 ? 2 : 1;
   }
   recordVisitScore(visitTotal) {
-    this.data.records = this.data.records || { bestVisit: 0, count180: 0, tonPlusVisits: 0, fastestMs: 99999, legsWon501: 0, bestLegDarts: 999 };
-    const r = this.data.records;
+    const r = this.ensureRecords();
     const isNewBest = visitTotal > (r.bestVisit || 0);
     if (isNewBest) r.bestVisit = visitTotal;
     if (visitTotal === 180) r.count180 = (r.count180 || 0) + 1;
@@ -103,11 +145,75 @@ export class MasteryEngine {
     return isNewBest && visitTotal >= 60;
   }
   record501Win(dartsUsed) {
-    this.data.records = this.data.records || { bestVisit: 0, count180: 0, tonPlusVisits: 0, fastestMs: 99999, legsWon501: 0, bestLegDarts: 999 };
-    const r = this.data.records;
+    const r = this.ensureRecords();
     r.legsWon501 = (r.legsWon501 || 0) + 1;
-    if (dartsUsed < (r.bestLegDarts || 999)) r.bestLegDarts = dartsUsed;
+    if (Number.isFinite(dartsUsed) && dartsUsed > 0 && dartsUsed < (r.bestLegDarts || 999)) {
+      r.bestLegDarts = dartsUsed;
+    }
     this.save();
+  }
+  recordMatchResult(botId, playerWon, dartsUsed, format = '501') {
+    const r = this.ensureRecords();
+    const key = botId || 'big_dave';
+    const rs = { ...createDefaultRivalStat(), ...(r.rivalStats[key] || {}) };
+    const fmt = String(format || '501').toLowerCase();
+    if (playerWon) {
+      rs.wins += 1;
+      if (Number.isFinite(dartsUsed) && dartsUsed > 0 && dartsUsed < (rs.bestLegDarts || 999)) {
+        rs.bestLegDarts = dartsUsed;
+      }
+      if (fmt === '301') {
+        rs.cleared301 = true;
+        r.legsWon301 = (r.legsWon301 || 0) + 1;
+      } else if (fmt === '301di' || fmt === '301_di' || fmt === '301-di') {
+        rs.cleared301DI = true;
+        r.legsWon301DI = (r.legsWon301DI || 0) + 1;
+      } else {
+        rs.cleared501 = true;
+        r.legsWon501 = (r.legsWon501 || 0) + 1;
+        if (Number.isFinite(dartsUsed) && dartsUsed > 0 && dartsUsed < (r.bestLegDarts || 999)) {
+          r.bestLegDarts = dartsUsed;
+        }
+      }
+    } else {
+      rs.losses += 1;
+    }
+    r.rivalStats[key] = rs;
+    this.save();
+    return { ...rs };
+  }
+  getRivalStats(botId) {
+    const r = this.ensureRecords();
+    return { ...createDefaultRivalStat(), ...(r.rivalStats[botId] || {}) };
+  }
+  hasBeatenRival(botId) {
+    if (!botId) return false;
+    return this.getRivalStats(botId).wins > 0;
+  }
+  isDartSetUnlocked(spec) {
+    if (!spec) return false;
+    if (spec.unlockRivalId) return this.hasBeatenRival(spec.unlockRivalId);
+    return this.totalStars() >= (spec.starsNeeded || 0);
+  }
+  isChallengeUnlocked(challengeId) {
+    const spec = EXTRA_CHALLENGES.find(c => c.id === challengeId);
+    if (!spec) return false;
+    return this.getStars(spec.unlockStage) >= (spec.unlockStars || 1);
+  }
+  getChallengeBest(challengeId) {
+    const r = this.ensureRecords();
+    return r.challengeBests[challengeId] || 0;
+  }
+  recordChallengeBest(challengeId, score) {
+    const r = this.ensureRecords();
+    const prev = r.challengeBests[challengeId] || 0;
+    const num = Number(score) || 0;
+    const isNewBest = num > prev;
+    if (isNewBest) {
+      r.challengeBests[challengeId] = num;
+      this.save();
+    }
+    return { best: r.challengeBests[challengeId] || 0, prev, isNewBest };
   }
   getPips(lvlId) { return (this.data.levelPips && this.data.levelPips[lvlId]) || 0; }
   addPip(lvlId) {
@@ -171,9 +277,9 @@ export class MasteryEngine {
       s.ok++;
       s.lastMs = Math.round(ms);
       if (!usedHint && ms < s.bestMs) s.bestMs = Math.round(ms);
-      this.data.records = this.data.records || { bestVisit: 0, count180: 0, tonPlusVisits: 0, fastestMs: 99999, legsWon501: 0, bestLegDarts: 999 };
-      if (!usedHint && ms > 150 && ms < (this.data.records.fastestMs || 99999)) {
-        this.data.records.fastestMs = Math.round(ms);
+      const rec = this.ensureRecords();
+      if (!usedHint && ms > 150 && ms < (rec.fastestMs || 99999)) {
+        rec.fastestMs = Math.round(ms);
       }
       xpGain += 10;
       if (firstHit) xpGain += 15;

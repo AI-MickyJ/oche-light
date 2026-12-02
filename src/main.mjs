@@ -12,7 +12,10 @@ import {
   multiAxisConfigForDifficulty, evaluateFocusBeat, computeMultiAxisDrop,
   DEFAULT_MATH_FLOW, computeMathFlowModifier, applyMathFlowToConfig,
   DEFAULT_FLOW_METER, MAX_BEV_BANK, BEV_STEADY_HAND_BUFF, createDefaultFlowBank, flowStateFromMeter, updateFlowMeter,
-  resolve501Dart, clamp301Dart, audit501Decision, isCheckoutable1Dart,
+  resolve501Dart, resolveMatchDart, clamp301Dart, audit501Decision, isCheckoutable1Dart,
+  BOBS_27_TARGETS, createBobs27State, stepBobs27Dart,
+  CATCH_40_SCORES, createCatch40State, stepCatch40Dart,
+  createClimb121State, stepClimb121Dart,
   FAV_DOUBLES, preferredDoubleSetup, evaluateBedLie, getWireBiasInfo,
   buildOchePrepPrompt, BOARD_AUDIT_101_109, GAUNTLET_170_SCORES, build170GauntletStep,
   getLevelIntroDemo, getPipBandForStage, computeComplexityParMs, DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, computeAdaptiveMultiplier,
@@ -22,24 +25,24 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=19';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit } from './bots.mjs?v=19';
+} from './engine.mjs?v=21';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=21';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
-  getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=19';
-import { MasteryEngine, mastery, bindMasteryHooks } from './game/mastery.mjs?v=19';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=19';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=19';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=19';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=19';
+  EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
+} from './game/config.mjs?v=21';
+import { MasteryEngine, mastery, bindMasteryHooks } from './game/mastery.mjs?v=21';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=21';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=21';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=21';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=21';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeBrickTexture, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=19';
-import { createDartRig } from './render/dart-rig.mjs?v=19';
+} from './render/textures.mjs?v=21';
+import { createDartRig } from './render/dart-rig.mjs?v=21';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -1636,6 +1639,7 @@ function updateHoverBed(bed) {
 /* ============================================================================
    9. 3D SCULPTED TUNGSTEN DARTS & PARABOLIC FLIGHT ENGINE (src/render/dart-rig.mjs)
    ============================================================================ */
+let hitstopTimer = 0;
 const {
   activeDarts,
   dartPoolGroup,
@@ -1651,7 +1655,8 @@ const {
   spawnBurst: (...a) => spawnBurst(...a),
   spawnShockwave: (...a) => spawnShockwave(...a),
   getCurTension: () => curTension,
-  onCameraKick: (k) => { cameraKick = k; },
+  onCameraKick: (k) => { cameraKick = Math.max(cameraKick, k); },
+  onClutchHitstop: (sec) => { hitstopTimer = Math.max(hitstopTimer, sec || 0.038); },
 });
 
 /* ============================================================================
@@ -1743,12 +1748,16 @@ const state = {
   trialReadyNotified: {},
   // Level 4: 301 / Under-260 Chalk & Countdown running leg
   leg301: { score: 301, startMode: 301, visitsDone: 0, nextMode: 'throw', rows: [{ scored: null, rem: 301 }] },
-  // Level 7: Championship 501 vs. 5 Real-Physics Pub Bots + Best-of-3 + Live 3D Bot-vs-Bot Spectator
+  // Level 9: Match Night (301 / 301 Double In / 501) vs. 5 Real-Physics Pub Bots + Visible Bot Flow
   rivalId: 'big_dave',
+  matchGame: '501', // '301' | '301di' | '501'
   matchFormat: 'single', // 'single' | 'bo3'
+  extraChallenge: null, // null | { id: 'bobs27'|'catch40'|'climb121', st: {...} }
   lastAimBed: null,
   lastAimXY: null,
   match501: {
+    startScore: 501, doubleIn: false, playerIsIn: true, rivalIsIn: true,
+    rivalFlow: 32, rivalFlowTier: 'steady', rivalFlowLabel: 'STEADY',
     playerScore: 501, rivalScore: 501, dartsThrown: 0, totalScored: 0,
     chalkOk: 0, chalkAttempts: 0, auditGood: 0, auditTotal: 0, auditNotes: [],
     visitNum: 1, lastDaveNote: '', finished: false,
@@ -1828,20 +1837,50 @@ function resetLeg301(startScore = null) {
     try { if (state.isTouch && navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch (_) {}
   }
 
+  function matchGameMeta(game = state.matchGame) {
+    if (game === '301') return { code: '301', label: '301', fullLabel: '301 Straight In', startScore: 301, doubleIn: false };
+    if (game === '301di') return { code: '301di', label: '301 DI', fullLabel: '301 Double In', startScore: 301, doubleIn: true };
+    return { code: '501', label: '501', fullLabel: 'Championship 501', startScore: 501, doubleIn: false };
+  }
+
+  function renderRivalTagUI() {
+    if (!elRivalTag) return;
+    const m = state.match501;
+    const rv = currentRival();
+    if (!m || !rv) return;
+    const f = Math.round(m.rivalFlow ?? rv.flowStart ?? 30);
+    const tier = m.rivalFlowTier || (f >= 85 ? 'in_flow' : f >= 55 ? 'sharp' : 'steady');
+    const icon = tier === 'in_flow' ? '⚡ ZONE' : tier === 'sharp' ? '✦ SHARP' : 'FLOW';
+    const inTag = (m.doubleIn && !m.rivalIsIn) ? ' · NEED DBL IN' : '';
+    elRivalTag.style.display = 'inline-block';
+    elRivalTag.textContent = `${rv.short}: ${m.rivalScore}${inTag} · ${icon} ${f}%`;
+    elRivalTag.className = 'rival-tag' + (tier === 'in_flow' ? ' flow-zone' : tier === 'sharp' ? ' flow-sharp' : '');
+  }
+
   function resetMatch501(keepSeries = false) {
   const rv = currentRival();
+  const gm = matchGameMeta();
   const prev = state.match501 || {};
   const legsYou = keepSeries ? (prev.legsYou || 0) : 0;
   const legsRival = keepSeries ? (prev.legsRival || 0) : 0;
   const legNum = keepSeries ? ((prev.legNum || 1) + 1) : 1;
+  const startFlow = Number.isFinite(rv.flowStart) ? rv.flowStart : 30;
+  const startFlowTier = startFlow >= 85 ? 'in_flow' : startFlow >= 55 ? 'sharp' : 'steady';
   state.match501 = {
-    playerScore: 501, rivalScore: 501, dartsThrown: 0, totalScored: 0,
+    startScore: gm.startScore,
+    doubleIn: gm.doubleIn,
+    playerIsIn: !gm.doubleIn,
+    rivalIsIn: !gm.doubleIn,
+    rivalFlow: startFlow,
+    rivalFlowTier: startFlowTier,
+    rivalFlowLabel: startFlowTier === 'in_flow' ? 'ZONE' : startFlowTier === 'sharp' ? 'SHARP' : 'STEADY',
+    playerScore: gm.startScore, rivalScore: gm.startScore, dartsThrown: 0, totalScored: 0,
     doubleAttempts: 0, doubleHits: 0, worstSlip: null,
     chalkOk: 0, chalkAttempts: 0, auditGood: 0, auditTotal: 0, auditNotes: [],
-    visitNum: 1, lastDaveNote: `${rv.name} (${rv.avgLabel}): 501`, finished: false,
+    visitNum: 1, lastDaveNote: `${rv.name} (${rv.avgLabel}): ${gm.startScore}`, finished: false,
     legsYou, legsRival, legNum, rivalD1Darts: 0,
-    playerRows: [{ scored: null, rem: 501 }],
-    rivalRows: [{ scored: null, rem: 501 }],
+    playerRows: [{ scored: null, rem: gm.startScore }],
+    rivalRows: [{ scored: null, rem: gm.startScore }],
   };
   state.bevMatchVisitActive = false;
   state.missedDoubleStreak = 0;
@@ -2067,14 +2106,14 @@ function renderFlowBarUI(delta = 0, bankedBevEarned = false) {
     elAimFsFill.style.width = `${mf.meter}%`;
     elAimFsFill.className = 'flow-bar-fill ' + tierKey;
     elAimFsLbl.textContent = `FLOW ${mf.meter}%`;
-    if (aimGauge.active && aimGauge.mode === '501' && state.bevMatchVisitActive) {
+    if (aimGauge.active && (aimGauge.mode === '501' || state.inTrial) && state.bevMatchVisitActive) {
       elAimFsMod.textContent = '🍸 BEV STEADY · -24% SPD · +30% AIM';
     } else if (mf.tier === 'in_flow') {
       elAimFsMod.textContent = '⚡ ZONE · -24% SPD · +28% AIM';
     } else if (mf.tier === 'sharp') {
       const sp = Math.round((1 - mf.speedMult) * 100);
       const zm = Math.round((mf.zoneMult - 1) * 100);
-      elAimFsMod.textContent = `✦ SHARP · -${sp}% SPD · +${zm}% AIM`;
+      elAimFsMod.textContent = `✦ DIALLED IN · -${sp}% SPD · +${zm}% AIM`;
     } else if (mf.tier === 'cold') {
       const sp = Math.round((mf.speedMult - 1) * 100);
       elAimFsMod.textContent = sp > 0 ? `❄ COLD · +${sp}% SPD` : '❄ COLD HAND';
@@ -2086,6 +2125,7 @@ function renderFlowBarUI(delta = 0, bankedBevEarned = false) {
 
 function applyFlowEvent(event, { silent = false } = {}) {
   if (state.ghostMode) return state.mathFlow;
+  const prevTier = flowStateFromMeter((state.flowBank && Number.isFinite(state.flowBank.meter)) ? state.flowBank.meter : DEFAULT_FLOW_METER).tier;
   const res = updateFlowMeter(state.flowBank, event);
   state.flowBank = {
     meter: res.meter,
@@ -2094,6 +2134,8 @@ function applyFlowEvent(event, { silent = false } = {}) {
     zoneHitsAtCap: res.zoneHitsAtCap,
     wireMissStreak: res.wireMissStreak,
     answerMissStreak: res.answerMissStreak,
+    lastWasSlip: Boolean(res.lastWasSlip),
+    zoneGrace: Boolean(res.zoneGrace),
   };
   mastery.data.flowBank = { ...state.flowBank };
   mastery.save();
@@ -2101,19 +2143,28 @@ function applyFlowEvent(event, { silent = false } = {}) {
   renderFlowBarUI(res.delta, res.bankedBevEarned);
 
   if (res.bankedBevEarned) {
-    audio.playSweetSpot();
+    audio.playFlowTierUp('in_flow');
     audio.playBell('ok');
     triggerHaptic([18, 30, 30]);
     spawnCallout(`🍸 BEV BANKED! (${res.bevTokens}/${MAX_BEV_BANK})`, { x: 0, y: 0.56, style: 'gold' });
     trev.unlockCast('bev');
     if (!silent && !state.theaterOpen && !state.kevDemoActive && !state.tutorialActive) {
-      trev.say("Ooh, full flow, darling! You've banked a Bev — call me over in Match Night whenever you want a steady hand on a big double!", {
+      trev.say("Ooh, full flow, darling! You've banked a Bev — call me over in Match Night or a Pub Trial whenever you want a steady hand on a big double!", {
         speaker: 'bev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'bev_voice_banked',
       });
     }
   } else if (!silent && res.crossedZone) {
-    audio.playSweetSpot();
+    audio.playFlowTierUp('in_flow');
     spawnCallout('⚡ IN THE ZONE! CALMER AIM', { x: 0, y: 0.56, style: 'gold' });
+  } else if (!silent && prevTier !== 'sharp' && prevTier !== 'in_flow' && res.flow.tier === 'sharp') {
+    audio.playFlowTierUp('sharp');
+    spawnCallout('✦ DIALLED IN!', { x: 0, y: 0.54, style: 'ok' });
+  }
+  if (!silent && res.clutchSaved) {
+    audio.playClutchSave();
+    spawnCallout('🔥 SAVED IT! +14% FLOW', { x: 0, y: 0.42, style: 'gold' });
+  } else if (!silent && res.zoneGraceUsed) {
+    spawnCallout('🛡️ ZONE GRACE!', { x: 0, y: 0.42, style: 'ok' });
   }
   return res.flow;
 }
@@ -2134,7 +2185,7 @@ function syncAimTacUI() {
   const hasLie = !!aimGauge.bedLie;
   const hasBias = !!aimGauge.wireBias;
   const hasNerves = Boolean(aimGauge.nerves && aimGauge.nerves.active);
-  const isMatch501 = aimGauge.mode === '501';
+  const isMatch501 = aimGauge.mode === '501' || Boolean(state.inTrial);
   const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
   const showBevBtn = isMatch501 && (state.bevMatchVisitActive || bankedBevs > 0);
   elAimTacRow.classList.toggle('visible', hasLie || hasBias || hasNerves || showBevBtn);
@@ -2210,7 +2261,8 @@ function takeDeepBreath() {
 if (elAimBreathBtn) elAimBreathBtn.addEventListener('click', (e) => { e.stopPropagation(); elAimBreathBtn.blur(); takeDeepBreath(); });
 
 function callBevInMatch() {
-  if (!aimGauge.active || aimGauge.mode !== '501' || state.bevMatchVisitActive) return false;
+  const canCallBev = aimGauge.active && (aimGauge.mode === '501' || state.inTrial);
+  if (!canCallBev || state.bevMatchVisitActive) return false;
   const tokens = (state.flowBank && state.flowBank.bevTokens) || 0;
   if (tokens <= 0) return false;
   state.flowBank.bevTokens = Math.max(0, tokens - 1);
@@ -2457,7 +2509,7 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   const rivalLow = Boolean(mode === '501' && state.match501.rivalScore <= 100);
   const missedPrevDouble = (state.missedDoubleStreak || 0) > 0;
   const nerveParams = { isMatchDart: onMatchDart, is180Dart: on180Dart, rivalLow, missedPrevDouble };
-  const bevActive = Boolean(mode === '501' && state.bevMatchVisitActive);
+  const bevActive = Boolean((mode === '501' || state.inTrial) && state.bevMatchVisitActive);
   const nerves = bevActive
     ? { active: true, level: 0, bpm: BEV_STEADY_HAND_BUFF.bpm, tremorAmp: 0, speedMult: 1.0, zoneMult: 1.0, label: BEV_STEADY_HAND_BUFF.label, calmed: true }
     : computeMatchDartNerves({ ...nerveParams, calmed: false });
@@ -2721,6 +2773,7 @@ function releaseAimGauge() {
   const cleanCover = Boolean(aimGauge.cleanCoverSwitch);
   const lieSnap = aimGauge.bedLie;
   const f = aimGauge.focusRes || { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056 };
+  const stability = f.zone === 'green' ? 0.98 : f.zone === 'amber' ? 0.68 : 0.25;
   const ja = Math.random() * Math.PI * 2;
   const jr = Math.random() * f.jitter * (cfg.jitterMult || 1.0);
   const jitterXY = { x: Math.cos(ja) * jr, y: Math.sin(ja) * jr };
@@ -2728,7 +2781,7 @@ function releaseAimGauge() {
   const effV = Math.max(-1, Math.min(1, aimGauge.vertV + biasV));
   const drop = mode === 'sector_combo'
     ? computeSectorComboThrowDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, jitterXY)
-    : computeMultiAxisDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, allowMiss || mode === 'finish', jitterXY);
+    : computeMultiAxisDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, allowMiss || mode === 'finish' || mode === 'extra_challenge', jitterXY);
   audio.playBeatLock(drop.zone, 3);
   cancelAimGauge();
   state.lastPlayerInputAt = now;
@@ -2736,7 +2789,9 @@ function releaseAimGauge() {
   if (mode === '301') {
     commit301Dart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone);
   } else if (mode === '501') {
-    commit501Dart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone, { biasUsed, biasTag, cleanCover, lieSnap });
+    commit501Dart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone, { biasUsed, biasTag, cleanCover, lieSnap, stability });
+  } else if (mode === 'extra_challenge') {
+    commitExtraChallengeDart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone, stability);
   } else if (mode === 'sector_combo') {
     commitSectorComboDart(drop.bed, { x: drop.x, y: drop.y }, drop.zone);
   } else if (mode === 'tutorial' && finishCtx && typeof finishCtx.onDone === 'function') {
@@ -2747,6 +2802,7 @@ function releaseAimGauge() {
       wireTink: false,
       ringHex,
       ringScale: 3.2,
+      stability,
     });
     updateHudStats();
     finishCtx.onDone(drop);
@@ -2759,6 +2815,8 @@ function releaseAimGauge() {
       wireTink: res.outcome === 'bust',
       ringHex,
       ringScale: res.outcome === 'pinned' ? 3.8 : 2.3,
+      stability,
+      clutch: res.outcome === 'pinned' && Boolean(state.inTrial),
     });
     finishCtx.onDone(res, usedBreath, { x: drop.x, y: drop.y });
   }
@@ -4063,20 +4121,31 @@ function syncX01LeftSlate(mode = '501') {
     });
   } else {
     const verb = state.isTouch ? 'Tap' : 'Click';
+    const gm = matchGameMeta();
+    const m = state.match501;
+    const needDblIn = Boolean(m && m.doubleIn && !m.playerIsIn);
     const aimHint501 = state.aimMode === 'scatter'
       ? `1. ${verb} any bed for an instant pub throw.`
       : state.aimMode === '2beat'
         ? `1. ${verb} a bed to open the 2-Beat aim bezel.`
         : `1. ${verb} a bed to open the 3-Beat aim bezel.`;
     renderLeftSlate({
-      header: `501 vs ${rv.short.toUpperCase()}`,
-      big: 'DOUBLE OUT',
-      sub: `Fav Double: ${state.favDouble} · Board IQ Live`,
-      lines: [
-        aimHint501,
-        '2. Watch for Blocked Bed -> T19 Cover or Guide Dart!',
-        '3. Fast chalking builds ⚡ IN FLOW (+18% sweet spot).',
-      ],
+      header: `${gm.label} vs ${rv.short.toUpperCase()}`,
+      big: needDblIn ? 'DOUBLE IN' : 'DOUBLE OUT',
+      sub: needDblIn
+        ? 'Hit ANY Double (or Bull) to open!'
+        : `Fav Double: ${state.favDouble} · Board IQ Live`,
+      lines: needDblIn
+        ? [
+            '1. Non-double darts do not score until you double in.',
+            `2. ${state.favDouble} or D16 is your fastest opener!`,
+            '3. Once in, subtract straight off 301 & build Flow!',
+          ]
+        : [
+            aimHint501,
+            '2. Watch for Blocked Bed -> T19 Cover or Guide Dart!',
+            '3. Fast chalking builds ⚡ IN FLOW (+28% sweet spot).',
+          ],
     });
   }
 }
@@ -4101,13 +4170,14 @@ function draw301Slate({ pending = null, footer = '', footer2 = '', startOverride
 function draw501Slate({ pendingLeft = null, pendingRight = null, footer = '', footer2 = '' } = {}) {
   const m = state.match501;
   const rv = currentRival();
+  const gm = matchGameMeta();
   const title = state.matchFormat === 'bo3'
-    ? `501 PUB NIGHT (L${m.legsYou}-${m.legsRival})`
-    : 'CHAMPIONSHIP 501';
+    ? `${gm.label} PUB NIGHT (L${m.legsYou}-${m.legsRival})`
+    : gm.fullLabel.toUpperCase();
   renderMatchChalkboard({
     title,
-    leftName: 'YOU',
-    rightName: rv.short,
+    leftName: m.doubleIn && !m.playerIsIn ? 'YOU (DBL IN)' : 'YOU',
+    rightName: m.doubleIn && !m.rivalIsIn ? `${rv.short} (DI)` : rv.short,
     leftRows: m.playerRows && m.playerRows.length ? m.playerRows : [{ scored: null, rem: m.playerScore }],
     rightRows: m.rivalRows && m.rivalRows.length ? m.rivalRows : [{ scored: null, rem: m.rivalScore }],
     pendingLeft,
@@ -4330,6 +4400,7 @@ function clearArcadeSubmodes() {
   state.fdiBridgesOnly = false;
   state.gauntlet170Mode = false;
   state.sectorComboTarget = 'off';
+  state.extraChallenge = null;
 }
 
 function startLevelTrial(levelId = state.stage) {
@@ -4531,11 +4602,20 @@ function updateHudStats() {
   const st = STAGES.find(s => s.id === state.stage);
   const stars = mastery.getStars(state.stage);
   const starTxt = stars > 0 ? ` ${formatStars(stars)}` : '';
-  elStageLabel.textContent = state.weakSpotMode
-    ? '🎯 Weak-Spot Warm-Up'
-    : state.auditOnly
-      ? '🛡️ 5-Treble Trap Audit'
-      : st ? `${st.short}${starTxt}` : state.stage;
+  document.body.classList.toggle('stage-basics-0', state.stage === 'LEVEL_0' && !state.extraChallenge);
+  const gm = matchGameMeta();
+  const extraLbl = state.extraChallenge
+    ? (state.extraChallenge.id === 'bobs27' ? "🎯 Bob's 27" : state.extraChallenge.id === 'catch40' ? '🎯 Catch 40' : '🔥 121 Climb')
+    : null;
+  elStageLabel.textContent = extraLbl
+    ? extraLbl
+    : state.weakSpotMode
+      ? '🎯 Weak-Spot Warm-Up'
+      : state.auditOnly
+        ? '🛡️ 5-Treble Trap Audit'
+        : state.stage === 'LEVEL_9'
+          ? `Match Night · ${gm.label}${starTxt}`
+          : st ? `${st.short}${starTxt}` : state.stage;
   elGhostPill.textContent = state.spectator.active ? 'Bot vs Bot' : state.ghostMode ? 'Ghost Demo' : state.inIntroDemo ? 'Chalk-Talk' : state.weakSpotMode ? 'Warm-Up' : (state.inTrial ? 'Pub Trial' : 'Your Throw');
   elGhostPill.classList.toggle('active-player', !state.ghostMode);
   const dartPips = elDartIcons.querySelectorAll('.dart-pip');
@@ -5960,14 +6040,15 @@ function loadChallenge(ch) {
     ch.subMethod = null;
     state.remainingScore = ch.startScore;
     state.dartsLeft = 3;
-    elRivalTag.style.display = 'inline-block';
-    elRivalTag.textContent = `${rv.name}: ${m.rivalScore}`;
-    elRivalTag.className = 'rival-tag';
-    if (ch.startScore <= 90) setBridgeBadge(getFdiRule(ch.startScore));
-    elPromptSub.textContent = `Level 9 · 501 Visit #${m.visitNum}`;
+    renderRivalTagUI();
+    const gm = matchGameMeta();
+    if (ch.startScore <= 90 && (!m.doubleIn || m.playerIsIn)) setBridgeBadge(getFdiRule(ch.startScore));
+    elPromptSub.textContent = `Match Night · ${gm.label} Visit #${m.visitNum}`;
     elScoreBig.textContent = String(ch.startScore);
     let taskMsg = `Scoring phase (${ch.startScore}) — ${V.toLowerCase()} 3 darts, then chalk!`;
-    if (ch.startScore <= 40 || ch.startScore === 50) {
+    if (m.doubleIn && !m.playerIsIn) {
+      taskMsg = `DOUBLE IN (${ch.startScore}) — ${V.toLowerCase()} ANY Double (or Bull) to open your score!`;
+    } else if (ch.startScore <= 40 || ch.startScore === 50) {
       taskMsg = `Double-Out zone (${ch.startScore}) — ${V.toLowerCase()} the winning double!`;
     } else if (ch.startScore <= 100 && !BOGEY_NUMBERS.has(ch.startScore)) {
       taskMsg = `2-dart checkout zone (${ch.startScore}) — No-Peek 25/30/35 FDIs & Board IQ live!`;
@@ -6505,31 +6586,41 @@ function runBigDaveTurn() {
   clearGroup(overlayGroup);
 
   const startScore = m.rivalScore;
-  const visit = simulateBot501Visit(rv, {
+  const visit = simulateBotMatchVisit(rv, {
     startScore,
     rivalScore: m.playerScore,
+    doubleIn: Boolean(m.doubleIn),
+    isIn: m.rivalIsIn !== false,
+    botFlow: Number.isFinite(m.rivalFlow) ? m.rivalFlow : (rv.flowStart || 30),
     rivalName: 'You',
     priorD1Darts: m.rivalD1Darts || 0,
   });
+  m.rivalIsIn = visit.isInAfter !== undefined ? visit.isInAfter : m.rivalIsIn;
+  m.rivalFlow = Number.isFinite(visit.botFlowAfter) ? visit.botFlowAfter : (m.rivalFlow || 30);
+  m.rivalFlowTier = visit.botFlowTier || 'steady';
+  m.rivalFlowLabel = visit.botFlowLabel || 'STEADY';
+  renderRivalTagUI();
 
   const daveScored = visit.visitTotal;
   const daveWon = visit.won;
   const landedCodes = visit.throws.map(t => t.landed.code);
   const missedMatchDart = visit.throws.some(t => t.isMatchDart && !t.isWin);
 
-  const ochePrep = (!state.ghostMode && state.markRival && !daveWon)
+  const ochePrep = (!state.ghostMode && state.markRival && !daveWon && (!m.doubleIn || m.playerIsIn))
     ? buildOchePrepPrompt(m.playerScore)
     : null;
   const doMarkRival = Boolean(
     !state.ghostMode && state.markRival && !daveWon && !visit.busted &&
-    !ochePrep && visit.throws.length === 3
+    !ochePrep && visit.throws.length === 3 && (!m.doubleIn || m.rivalIsIn) && daveScored > 0
   );
 
   const finalNote = daveWon
     ? `${rv.name} checked out ${startScore} (${landedCodes.join('+')})!`
     : visit.busted
       ? `${rv.name} BUSTED on ${startScore}!`
-      : `${rv.name}: ${landedCodes.join('+')} (${daveScored}) -> ${visit.endScore}`;
+      : (m.doubleIn && !m.rivalIsIn)
+        ? `${rv.name}: missed Double In (${landedCodes.join('+')}) — still ${startScore}`
+        : `${rv.name}: ${landedCodes.join('+')} (${daveScored}) -> ${visit.endScore}${visit.doubledIn ? ' [DBL IN!]' : ''}`;
 
   // Physically fly your rival's colored darts to their EXACT computeAimDrop() coordinates!
   visit.throws.forEach((t, idx) => {
@@ -6760,17 +6851,20 @@ function finish501Leg(playerWon) {
 
   if (playerWon) {
     const prevStars = mastery.totalStars();
+    const wasBeaten = mastery.hasBeatenRival(rv.id);
     const stars = starsForDifficulty();
     mastery.awardStars('LEVEL_9', stars);
-    const unlockedBevDarts = prevStars < 8 && mastery.totalStars() >= 8;
-    mastery.record501Win(m.dartsThrown);
+    const unlockedBevDarts = prevStars < 18 && mastery.totalStars() >= 18;
+    mastery.recordMatchResult(rv.id, true, m.dartsThrown, state.matchGame || '501');
+    const newlyUnlockedRivalSet = (!wasBeaten && rv.unlockDartId) ? getDartSetSpec(rv.unlockDartId) : null;
     const bo3Bonus = state.matchFormat === 'bo3' ? 60 : 0;
     mastery.data.xp = (mastery.data.xp || 0) + 100 + bo3Bonus;
     mastery.save();
     audio.playCrowdRoar(1.35);
     triggerHaptic([25, 35, 25, 35, 50]);
     spawnBurst(0, 0.2, 'gold');
-    const cupTxt = state.matchFormat === 'bo3' ? `PUB NIGHT CUP (${m.legsYou}-${m.legsRival})!!` : 'GAME SHOT & THE LEG!!';
+    const gm = matchGameMeta();
+    const cupTxt = state.matchFormat === 'bo3' ? `${gm.label} PUB NIGHT CUP (${m.legsYou}-${m.legsRival})!!` : `${gm.label} GAME SHOT & THE LEG!!`;
     spawnCallout(cupTxt, { center: true, style: 'big' });
     if (unlockedBevDarts) {
       trev.triggerBevCardiganUnlock();
@@ -6793,13 +6887,15 @@ function finish501Leg(playerWon) {
         startKevBoardDemo(pintDemoId);
       } });
     }
-    acts.push({ label: 'View Pub Ladder', ghost: true, onClick: () => openDrawer('stages') });
+    acts.push({ label: 'Match Night Ladder', ghost: true, onClick: () => { state.drawerSubTab = 'match'; openDrawer('stages'); } });
+    const rivalRewardNote = newlyUnlockedRivalSet ? ` · 🎯 UNLOCKED: ${newlyUnlockedRivalSet.name} (Armory)!` : '';
     showLevelUpBanner(
-      `${state.matchFormat === 'bo3' ? `MATCH WON ${m.legsYou}–${m.legsRival}!` : 'GAME SHOT & THE LEG!'} (Board IQ: ${iqGrade}) ${formatStars(stars)}`,
-      `Pint Report: ${m.dartsThrown}d (${avg3} avg) · Doubles ${dblTxt} · Chalk ${chalkPct}% · Board IQ ${iqPct}% (+${100 + bo3Bonus} XP). ${pintTakeaway}`,
+      `${state.matchFormat === 'bo3' ? `${gm.label} MATCH WON ${m.legsYou}–${m.legsRival}!` : `${gm.label} GAME SHOT!`} (Board IQ: ${iqGrade}) ${formatStars(stars)}`,
+      `Pint Report: ${m.dartsThrown}d (${avg3} avg) · Doubles ${dblTxt} · Chalk ${chalkPct}% · Board IQ ${iqPct}% (+${100 + bo3Bonus} XP)${rivalRewardNote}. ${pintTakeaway}`,
       acts
     );
   } else {
+    mastery.recordMatchResult(rv.id, false, m.dartsThrown, state.matchGame || '501');
     draw501Slate({
       footer: `${rv.short} WINS · Avg ${avg3} · Dbl ${dblTxt}`,
       footer2: `Board IQ ${iqGrade} (${iqPct}%) · Chalk ${chalkPct}%`,
@@ -6890,9 +6986,11 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
   if (correct) {
     if (rec.lightning && !state.ghostMode) {
       audio.playSweetSpot();
+      audio.playStreakChime(mastery.data.streak || 1);
       spawnCallout(`⚡ LIGHTNING! ${(ms / 1000).toFixed(1)}s`, { x: 0, y: 0.42, style: 'gold' });
     } else {
-      audio.playBell('ok');
+      if (!state.ghostMode && (mastery.data.streak || 0) >= 2) audio.playStreakChime(mastery.data.streak);
+      else audio.playBell('ok');
       if (!state.ghostMode) {
         const popTxt = rec.flowMult >= 3 ? `🔥 ×${rec.flowMult} FLOW! +${rec.xpGain}` : rec.flowMult === 2 ? `×2 FLOW! +${rec.xpGain}` : `CLEAN! +${rec.xpGain} XP`;
         spawnCallout(popTxt, { x: 0, y: 0.35, style: rec.flowMult >= 2 ? 'gold' : 'ok' });
@@ -7389,12 +7487,23 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     dartPt = bedToXY(dc, { jitter: 0.06 });
   }
 
-  const res501 = resolve501Dart(remBefore, ch.startScore, landed);
-  const newRem = res501.rawRem;
+  const isOpeningDoubleIn = Boolean(m.doubleIn && !m.playerIsIn);
+  const resM = resolveMatchDart(remBefore, landed, {
+    doubleIn: Boolean(m.doubleIn),
+    isIn: m.playerIsIn !== false,
+    visitStartScore: ch.startScore,
+  });
+  if (resM.doubledIn) {
+    m.playerIsIn = true;
+    spawnCallout(`✓ DOUBLED IN! (${landed.code})`, { x: dartPt.x, y: dartPt.y + 0.30, style: 'gold' });
+  }
+  const newRem = resM.newScore;
   m.dartsThrown++;
-  const isWin = res501.isWin;
-  const isBust = res501.isBust;
-  const wasMatchDoubleAttempt = !state.ghostMode && (
+  const isWin = resM.doubledOut;
+  const isBust = resM.bust;
+  const dartStability = Number.isFinite(tac.stability) ? tac.stability : 0.75;
+  const is180DartHit = ch.darts.length === 2 && ch.visitTotal === 120 && landed.code === 'T20';
+  const wasMatchDoubleAttempt = !state.ghostMode && !isOpeningDoubleIn && (
     (remBefore === 50 && aimedBed.code === 'BULL') ||
     (remBefore >= 2 && remBefore <= 40 && remBefore % 2 === 0 && aimedBed.ring === 'D' && aimedBed.value === remBefore)
   );
@@ -7455,8 +7564,12 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
   const ringScale = isWin ? 4.6 : sweetHit ? 3.5 : 2.3;
   throwDartTo(dartPt.x, dartPt.y, {
     kind: landed.ring === 'MISS' ? 'S' : landed.ring, accent: 0x8f231e, ringHex, ringScale,
+    stability: dartStability,
+    clutch: isWin || is180DartHit,
     onLand: (!state.ghostMode && !isWin) ? () => {
-      if (sweetHit) {
+      if (resM.ignoredNotIn) {
+        spawnCallout('NEED DOUBLE IN · 0', { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
+      } else if (sweetHit) {
         audio.playSweetSpot();
         spawnCallout(landed.code === 'BULL' ? 'BULLSEYE! +50' : `DEAD ON! +${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'gold' });
       } else if (landed.code === 'MISS') {
@@ -7464,13 +7577,13 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
       } else if (zone === 'red' && pulled) {
         spawnCallout(`WIRE PULL! ${landed.code}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
       } else {
-        spawnCallout(`+${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.14, style: 'ok' });
+        spawnCallout(`+${resM.scoredValue}`, { x: dartPt.x, y: dartPt.y + 0.14, style: 'ok' });
       }
     } : null,
   });
   ch.darts.push(landed.code);
   ch.dartCoords.push({ code: landed.code, x: dartPt.x, y: dartPt.y });
-  ch.visitTotal += landed.value;
+  ch.visitTotal += resM.scoredValue;
   ch.liveRem = newRem;
   state.remainingScore = newRem;
   state.dartsLeft = Math.max(0, 3 - ch.darts.length);
@@ -7787,6 +7900,18 @@ function handleBoardClick(bed, rawXY) {
   const fallbackXY = bed.ring === 'NUM' ? sectorNumberXY(bed.sector) : bedToXY(bed.code);
   const x = rawXY ? rawXY.x : fallbackXY.x;
   const y = rawXY ? rawXY.y : fallbackXY.y;
+
+  // 0X. Unlockable Extra Classic Darts Challenges (Bob's 27, Catch 40, 121 Climb)
+  if (ch.kind === 'extra_challenge' && state.extraChallenge) {
+    if (state.useAimGauge && !state.ghostMode) {
+      startAimGauge('extra_challenge', bed, { x, y });
+      return;
+    }
+    const landed = applyPubScatter(bed, { maxVal: 60, tight: true });
+    const pt = landed.scattered ? bedToXY(landed.code, { jitter: 0.06 }) : { x, y };
+    commitExtraChallengeDart(bed, landed, pt, landed.code === bed.code ? 'green' : 'amber', 0.8);
+    return;
+  }
 
   // 0S. Level 3 — Target-Sector Combos "You Throw" Mode (Wide ±1/±2/Double/Miss/Bull scatter!)
   if (ch.kind === 'sector_combo' && ch.phase === 'throw') {
@@ -9675,11 +9800,241 @@ function startWeakSpotWarmUp() {
   renderProgressSlate();
 }
 
+function startExtraChallenge(challengeId) {
+  const meta = (EXTRA_CHALLENGES || []).find(c => c.id === challengeId);
+  if (!meta) return;
+  if (!mastery.isChallengeUnlocked(challengeId)) {
+    const reqStage = STAGES.find(s => s.id === meta.unlockStage);
+    const reqName = reqStage ? reqStage.short : meta.unlockStage;
+    const label = meta.title || meta.name;
+    setFeedback(`${label} unlocks once you earn 1 Brass Star on ${reqName}!`, 'warn');
+    return;
+  }
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  cancelAimGauge();
+  claimPlayerControl();
+  dismissWelcome();
+  elLevelUp.classList.remove('show');
+  state.inTrial = false;
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  clearArcadeSubmodes();
+  closeDrawer();
+
+  const st = challengeId === 'bobs27'
+    ? createBobs27State()
+    : challengeId === 'catch40'
+      ? createCatch40State({ sprintCount: 10 })
+      : createClimb121State({ start: 121, dartsAllowed: 9 });
+  state.extraChallenge = { id: challengeId, st, meta };
+  state.challenge = { kind: 'extra_challenge', id: 'EC_' + challengeId, phase: 'throw', darts: [], dartCoords: [], speedMs: 18000 };
+  clearDarts();
+  clearGroup(overlayGroup);
+  renderExtraChallengeUI();
+  setFeedback(`${meta.title} live! ${meta.desc}`, 'cue');
+}
+
+function renderExtraChallengeUI() {
+  const ec = state.extraChallenge;
+  if (!ec) return;
+  const { id, st } = ec;
+  const V = actionVerb();
+  showNumpad(false);
+  elRivalTag.style.display = 'none';
+  elBridgeTag.style.display = 'none';
+  if (id === 'bobs27') {
+    const tgt = st.target || 'BULL';
+    const tgtVal = bedValue(tgt);
+    const leftInVisit = Math.max(1, 3 - (st.dartInVisit || 0));
+    state.dartsLeft = leftInVisit;
+    state.remainingScore = st.score;
+    elPromptSub.textContent = `Bob's 27 · Target ${st.targetIdx + 1}/${BOBS_27_TARGETS.length} (${tgt})`;
+    elScoreBig.textContent = `${tgt} · ${st.score}pt`;
+    elPromptTask.textContent = `${V} ${tgt} (${leftInVisit} dart${leftInVisit === 1 ? '' : 's'} left · Hit +${tgtVal} / 3 Misses −${tgtVal})`;
+    showBoardOverlays({ highlights: [{ code: tgt, color: 0xf3cc7d, opacity: 0.45, pulse: true }] });
+    renderChalkboard({
+      header: "BOB'S 27 · DOUBLES",
+      big: `${st.score} pts`,
+      sub: `Aim ${tgt} (${leftInVisit}/3 darts left)`,
+      lines: [
+        `Target ${st.targetIdx + 1}/${BOBS_27_TARGETS.length}: ${tgt} (worth ${tgtVal})`,
+        `Hits this visit: ${st.hitsInVisit || 0} · Best: ${mastery.getChallengeBest('bobs27')} pts`,
+        'Hit adds double value · 0/3 subtracts it · Bust <= 0!',
+      ],
+    });
+  } else if (id === 'catch40') {
+    const rem = st.rem;
+    const totalT = st.targets.length;
+    const dartsLeftTotal = Math.max(1, 6 - (st.dartInTarget || 0));
+    const leftInVisit = Math.max(1, 3 - (st.dartInVisit || 0));
+    state.dartsLeft = Math.min(leftInVisit, dartsLeftTotal);
+    state.remainingScore = rem;
+    elPromptSub.textContent = `Catch 40 · #${st.targetIdx + 1}/${totalT} · ${st.points} pts (${dartsLeftTotal}d left)`;
+    elScoreBig.textContent = String(rem);
+    elPromptTask.textContent = `Check out ${rem} Double-Out (${dartsLeftTotal} dart${dartsLeftTotal === 1 ? '' : 's'} left for 3/2/1 pts)!`;
+    clearGroup(overlayGroup);
+    if (rem <= 90) setBridgeBadge(getFdiRule(rem));
+    renderChalkboard({
+      header: 'CATCH 40 · CHECKOUTS',
+      big: rem,
+      sub: `Target #${st.targetIdx + 1}/${totalT} · ${st.points} pts`,
+      lines: [
+        `Started ${st.targetScore} · Darts left: ${dartsLeftTotal}/6`,
+        '2-darter = 3 pts · 3-darter = 2 pts · 4–6d = 1 pt',
+        `Personal Best: ${mastery.getChallengeBest('catch40')} pts`,
+      ],
+    });
+  } else {
+    const rem = st.rem;
+    const leftInVisit = Math.max(1, 3 - (st.dartInVisit || 0));
+    state.dartsLeft = Math.min(leftInVisit, st.dartsLeft);
+    state.remainingScore = rem;
+    elPromptSub.textContent = `121 Climb · Target ${st.target} (${st.dartsLeft}/${st.dartsAllowed} darts left)`;
+    elScoreBig.textContent = String(rem);
+    elPromptTask.textContent = `Pin ${rem} Double-Out in ${st.dartsLeft} dart${st.dartsLeft === 1 ? '' : 's'} to climb to ${st.target + 1}!`;
+    clearGroup(overlayGroup);
+    if (rem <= 90) setBridgeBadge(getFdiRule(rem));
+    renderChalkboard({
+      header: '121 CLIMB · 9 DARTS',
+      big: rem,
+      sub: `Climbing from ${st.target} · Best ${Math.max(st.highestCleared || 0, mastery.getChallengeBest('climb121')) || '—'}`,
+      lines: [
+        `Darts left: ${st.dartsLeft}/${st.dartsAllowed} · Clears: ${st.clears || 0}`,
+        'Check out -> climb +1 · Fail in 9 -> step back -1',
+        'Use Rule of 40 (+40), Rule of 43 (+43) & Golden 44!',
+      ],
+    });
+  }
+  updateHudStats();
+}
+
+function commitExtraChallengeDart(aimedBed, landedBed, pt, zone = 'amber', stability = 0.75) {
+  const ec = state.extraChallenge;
+  if (!ec || !ec.st) return;
+  const { id } = ec;
+  const prevSt = ec.st;
+  let nextSt;
+  let clearBoardNow = false;
+  let isClutch = false;
+  let isWireBounce = false;
+  let calloutTxt = landedBed.code === 'MISS' ? 'MISS' : landedBed.code;
+  let calloutStyle = 'ok';
+  let fbTxt = '';
+
+  if (id === 'bobs27') {
+    nextSt = stepBobs27Dart(prevSt, landedBed);
+    const hit = Boolean(nextSt.hit);
+    isClutch = hit && nextSt.done && nextSt.status === 'won';
+    calloutTxt = hit ? `${prevSt.target} HIT! +${bedValue(prevSt.target)}` : (landedBed.code === 'MISS' ? 'OUTSIDE WIRE' : landedBed.code);
+    calloutStyle = hit ? 'gold' : 'warn';
+    if (nextSt.targetCompleted) clearBoardNow = true;
+    fbTxt = hit ? `Nailed ${prevSt.target}! Score now ${nextSt.score} pts.` : `Missed ${prevSt.target} — score ${nextSt.score} pts.`;
+  } else if (id === 'catch40') {
+    nextSt = stepCatch40Dart(prevSt, landedBed);
+    if (nextSt.outcome === 'checkout') {
+      isClutch = true;
+      clearBoardNow = true;
+      calloutTxt = `CHECKOUT! +${nextSt.pointsEarned} PTS`;
+      calloutStyle = 'gold';
+      fbTxt = `Pinned ${prevSt.targetScore} in ${nextSt.dartsUsedOnTarget} darts (+${nextSt.pointsEarned} pts · Total ${nextSt.points})!`;
+    } else if (nextSt.bust) {
+      isWireBounce = true;
+      clearBoardNow = true;
+      calloutTxt = 'BUST!';
+      calloutStyle = 'warn';
+      fbTxt = `Busted on ${prevSt.rem} — resets to ${nextSt.rem}.`;
+    } else if (nextSt.targetCompleted) {
+      clearBoardNow = true;
+      calloutTxt = '0 PTS · NEXT TARGET';
+      calloutStyle = 'warn';
+      fbTxt = `Out of darts on ${prevSt.targetScore} — moving to ${nextSt.targetScore || 'finish'}!`;
+    } else {
+      if (nextSt.dartInVisit === 0) clearBoardNow = true;
+      calloutTxt = landedBed.code === 'MISS' ? 'MISS · 0' : `${landedBed.code} -> ${nextSt.rem}`;
+      fbTxt = `${landedBed.code} (${landedBed.value}) leaves ${nextSt.rem} (${6 - nextSt.dartInTarget} darts left).`;
+    }
+  } else {
+    nextSt = stepClimb121Dart(prevSt, landedBed);
+    if (nextSt.outcome === 'checkout') {
+      isClutch = true;
+      clearBoardNow = true;
+      mastery.recordChallengeBest('climb121', prevSt.target);
+      calloutTxt = `CLEARED ${prevSt.target}! -> ${nextSt.target}`;
+      calloutStyle = 'gold';
+      fbTxt = `Class finish on ${prevSt.target}! Climbing to ${nextSt.target}!`;
+    } else if (nextSt.bust) {
+      isWireBounce = true;
+      clearBoardNow = true;
+      calloutTxt = 'BUST!';
+      calloutStyle = 'warn';
+      fbTxt = `Busted on ${prevSt.rem} — score stays ${nextSt.rem} (${nextSt.dartsLeft} darts left).`;
+    } else if (nextSt.roundEnded) {
+      clearBoardNow = true;
+      calloutTxt = `OUT OF DARTS -> ${nextSt.target}`;
+      calloutStyle = 'warn';
+      fbTxt = `9 darts used on ${prevSt.target} — stepping back to ${nextSt.target}. Go again!`;
+    } else {
+      if (nextSt.dartInVisit === 0) clearBoardNow = true;
+      calloutTxt = landedBed.code === 'MISS' ? 'MISS · 0' : `${landedBed.code} -> ${nextSt.rem}`;
+      fbTxt = `${landedBed.code} leaves ${nextSt.rem} (${nextSt.dartsLeft}/${nextSt.dartsAllowed} darts left).`;
+    }
+  }
+
+  throwDartTo(pt.x, pt.y, {
+    kind: landedBed.ring === 'MISS' ? 'S' : landedBed.ring,
+    wireTink: isWireBounce,
+    stability,
+    clutch: isClutch,
+    ringHex: isClutch ? 0xffe494 : calloutStyle === 'gold' ? 0x7ae09f : null,
+    ringScale: isClutch ? 4.2 : 2.8,
+  });
+  if (isClutch) {
+    audio.playCrowdRoar(1.1);
+    spawnBurst(pt.x, pt.y, 'gold');
+  } else if (calloutStyle === 'gold') {
+    audio.playStreakChime(2);
+  }
+  spawnCallout(calloutTxt, { x: pt.x, y: pt.y + 0.2, style: calloutStyle });
+  setFeedback(fbTxt, calloutStyle === 'warn' ? 'warn' : 'ok');
+
+  ec.st = nextSt;
+  if (nextSt.done) {
+    const finalScore = id === 'bobs27' ? Math.max(0, nextSt.score) : id === 'catch40' ? nextSt.points : (nextSt.highestCleared || 0);
+    if (finalScore > 0) mastery.recordChallengeBest(id, finalScore);
+    const won = id === 'bobs27' ? nextSt.status === 'won' : true;
+    const title = id === 'bobs27'
+      ? (won ? `Bob's 27 Survived! (${nextSt.score} pts)` : `Bob's 27 Bust on ${prevSt.target}`)
+      : `Catch 40 Complete! (${nextSt.points}/${nextSt.maxPoints} pts)`;
+    showLevelUpBanner(title, `Personal Best: ${mastery.getChallengeBest(id)} pts`, [
+      { label: `Play ${ec.meta.title} Again`, onClick: () => startExtraChallenge(id) },
+      { label: 'Challenges Menu', ghost: true, onClick: () => { state.drawerSubTab = 'arcade'; openDrawer('stages'); } },
+    ]);
+    updateHudStats();
+    return;
+  }
+
+  if (clearBoardNow) {
+    state.busy = true;
+    setTimeout(() => {
+      state.busy = false;
+      if (!state.extraChallenge) return;
+      clearDarts();
+      renderExtraChallengeUI();
+    }, 850);
+  } else {
+    renderExtraChallengeUI();
+  }
+}
+
 function equipDartSet(setId) {
   const spec = getDartSetSpec(setId);
-  const stars = mastery.totalStars();
-  if (stars < spec.starsNeeded) {
-    setFeedback(`${spec.name} unlocks at ${spec.starsNeeded} Brass Stars (you have ${stars}★ — pass Pub Trials to earn more!).`, 'warn');
+  if (!mastery.isDartSetUnlocked(spec)) {
+    const reqMsg = spec.unlockRivalId
+      ? `Beat ${BOT_PROFILES[spec.unlockRivalId]?.name || spec.unlockRivalId} in Match Night to unlock ${spec.name}!`
+      : `${spec.name} unlocks at ${spec.starsNeeded} Brass Stars (you have ${mastery.totalStars()}★ — pass Pub Trials to earn more!).`;
+    setFeedback(reqMsg, 'warn');
     return;
   }
   state.dartSet = spec.id;
@@ -9701,6 +10056,8 @@ function renderDrawer() {
     const totalStars = mastery.totalStars();
     const adaptMult = effectiveTimerMult(state.stage);
     const weakCount = countWeakSpotItems();
+    const gm = matchGameMeta();
+    const rivalsBeaten = RIVAL_LADDER.filter(id => mastery.hasBeatenRival(id)).length;
     const FAV_DOUBLE_META = {
       D20: { label: 'Tops (D20)', rule: 'Read straight off 40 (41–59) & off 20 (21–39)' },
       D16: { label: 'Double 16 (D16)', rule: 'Last digit −2 for D16 (33–52), cap 53+ → D20' },
@@ -9708,8 +10065,224 @@ function renderDrawer() {
     };
     const favMeta = FAV_DOUBLE_META[state.favDouble] || FAV_DOUBLE_META.D20;
 
+    const renderStageCard = (st) => {
+      const pct = stageProgressPct(st.id);
+      const stars = mastery.getStars(st.id);
+      const pips = mastery.getPips(st.id);
+      const band = st.id !== 'LEVEL_9' ? getPipBandForStage(st.id, pips) : null;
+      const starBadge = stars > 0
+        ? `<span class="stars-tag">${formatStars(stars)}</span>`
+        : st.id === 'LEVEL_9' ? `${rivalsBeaten}/5 Rivals` : `${pips}/${PRACTICE_PIPS_NEEDED} · Act ${band.act}/3`;
+      const barW = st.id === 'LEVEL_9' ? Math.round((rivalsBeaten / 5) * 100) : Math.max(pct, Math.round((pips / PRACTICE_PIPS_NEEDED) * 100));
+      const isSelected = !state.extraChallenge && !state.weakSpotMode && !state.auditOnly && !state.gauntlet170Mode && !state.fdiPairsOnly && state.stage === st.id;
+      return `
+        <div class="stage-card ${isSelected ? 'selected' : ''}" data-stage="${st.id}">
+          <div class="sc-top">
+            <div class="sc-title">${st.title}</div>
+            <span class="sc-tag">${starBadge}</span>
+          </div>
+          <div class="sc-desc">${st.desc}</div>
+          <div class="sc-bar"><div class="sc-fill" style="width:${barW}%"></div></div>
+        </div>
+      `;
+    };
+
     let subBody = '';
     if (sub === 'career') {
+      const basicsStages = STAGES.filter(s => s.chapter === 'basics');
+      const methodStages = STAGES.filter(s => s.chapter === 'method');
+      const matchStage = STAGES.find(s => s.id === 'LEVEL_9');
+      subBody = `
+        <div class="career-quick-strip">
+          <button class="seg-btn active" id="drawer-tutorial-btn">🎯 60s Tutorial</button>
+          <button class="seg-btn" id="drawer-calib-btn">⚡ Placement Check</button>
+          <button class="seg-btn" id="drawer-stumpers-btn">🔥 ${weakCount > 0 ? `Warm Up (${Math.min(5, weakCount)})` : 'Pub Stumpers'}</button>
+        </div>
+        <div class="chapter-head">
+          <span>1 · Basics Training</span>
+          <span class="ch-sub">Foundations · Skippable via Placement Check</span>
+        </div>
+        ${basicsStages.map(renderStageCard).join('')}
+        <div class="chapter-head">
+          <span>2 · Counting &amp; Checkout Method</span>
+          <span class="ch-sub">Core @yourdarts patterns &amp; Pub Trials</span>
+        </div>
+        ${methodStages.map(renderStageCard).join('')}
+        <div class="chapter-head">
+          <span>3 · Match Night (301 · 301 Double In · 501)</span>
+          <span class="ch-sub">${rivalsBeaten}/5 Pub Rivals Beaten</span>
+        </div>
+        ${matchStage ? renderStageCard(matchStage) : ''}
+      `;
+    } else if (sub === 'arcade') {
+      subBody = `
+        <div class="chapter-head" style="margin-top:2px">
+          <span>Classic Darts Challenges</span>
+          <span class="ch-sub">Unlock by earning Brass Stars in Career</span>
+        </div>
+        ${(EXTRA_CHALLENGES || []).map(ec => {
+          const unlocked = mastery.isChallengeUnlocked(ec.id);
+          const best = mastery.getChallengeBest(ec.id);
+          const reqStage = STAGES.find(s => s.id === ec.unlockStage);
+          const isActive = state.extraChallenge && state.extraChallenge.id === ec.id;
+          const badge = unlocked
+            ? (best > 0 ? `Best ${best}${ec.id === 'climb121' ? '' : ' pts'}` : 'Unlocked ✓')
+            : `🔒 Earn 1★ on ${reqStage ? reqStage.short : ec.unlockStage}`;
+          return `
+            <button class="arcade-card ${isActive ? 'active' : ''} ${unlocked ? '' : 'locked'}" data-extra="${ec.id}">
+              <div class="sc-top">
+                <div class="sc-title">${ec.icon || '🎯'} ${ec.title || ec.name}</div>
+                <span class="sc-tag">${badge}</span>
+              </div>
+              <div class="sc-desc">${ec.desc}</div>
+            </button>
+          `;
+        }).join('')}
+        <div class="chapter-head">
+          <span>Focused Counting Drills</span>
+          <span class="ch-sub">Target specific board skills anytime</span>
+        </div>
+        <button class="arcade-card ${state.stage === 'LEVEL_3' && state.sectorComboTarget === 'switch' ? 'active' : ''}" data-arcade="switchcombo">
+          <div class="sc-top">
+            <div class="sc-title">🔀 Cover-Shot Switch Combos (20 → 19 → 18 / 17)</div>
+            <span class="sc-tag">High → Low · Machine/Throw</span>
+          </div>
+          <div class="sc-desc">Count real high-to-low cover switches (20 → 19 → 18, plus sneaky 17s!) with ±1/±2 wire strays, Doubles, Miss (0) &amp; 25/Bull.</div>
+        </button>
+        <button class="arcade-card ${state.stage === 'LEVEL_3' && state.sectorComboTarget !== 'off' && state.sectorComboTarget !== 'switch' ? 'active' : ''}" data-arcade="sectorcombo">
+          <div class="sc-top">
+            <div class="sc-title">🎯 Target-Sector Combos (20–15 + Strays)</div>
+            <span class="sc-tag">Machine or You Throw</span>
+          </div>
+          <div class="sc-desc">Highlight 20–15 (or Random!) with realistic ±1 wire strays, wild ±2 misses, Doubles/Miss (0) &amp; 25/Bull — add all 3 darts fast!</div>
+        </button>
+        <button class="arcade-card ${state.weakSpotMode ? 'active' : ''}" data-arcade="weakspot">
+          <div class="sc-top">
+            <div class="sc-title">🎯 Weak-Spot Warm-Up</div>
+            <span class="sc-tag">${weakCount > 0 ? `${weakCount} queued` : 'Pub Stumpers'}</span>
+          </div>
+          <div class="sc-desc">Pulls ONLY your slowest &amp; missed beds across every unlocked level so weak spots vanish fast!</div>
+        </button>
+        <button class="arcade-card ${state.gauntlet170Mode && state.stage === 'LEVEL_7' ? 'active' : ''}" data-arcade="gauntlet170">
+          <div class="sc-top">
+            <div class="sc-title">🔥 170 Down Blitz (170 → 130)</div>
+            <span class="sc-tag">Best ${mastery.data.gauntlet170Best || 0}/34</span>
+          </div>
+          <div class="sc-desc">Walk down all 34 finishable ton-plus checkouts from 170 to 130 in order, including live single-miss subtraction checks!</div>
+        </button>
+        <button class="arcade-card ${state.fdiPairsOnly && state.stage === 'LEVEL_6' ? 'active' : ''}" data-arcade="fdipairs">
+          <div class="sc-top">
+            <div class="sc-title">🟡 FDI Pair Hunter (25 / 30 / 35)</div>
+            <span class="sc-tag">Outer-Ring Pairs</span>
+          </div>
+          <div class="sc-desc">Spot and circle the two outer-ring numbers adding to 25 (60s), 30 (70s), or 35 (80s) directly on the 3D dartboard!</div>
+        </button>
+        <button class="arcade-card ${state.auditOnly && state.stage === 'LEVEL_8' ? 'active' : ''}" data-arcade="audit101">
+          <div class="sc-top">
+            <div class="sc-title">🛡️ 5-Treble Trap Audit (101–129)</div>
+            <span class="sc-tag">Splash Matrix</span>
+          </div>
+          <div class="sc-desc">Audit all 5 top trebles on 101–129 (3 darts in hand) to dodge deadly stray-wire splash traps like S1→102 and S3→99!</div>
+        </button>
+        <button class="arcade-card ${state.stage === 'CALIBRATION' ? 'active' : ''}" data-arcade="calib">
+          <div class="sc-top">
+            <div class="sc-title">⚡ 60s Placement Check</div>
+            <span class="sc-tag">12-Shot Diagnostic</span>
+          </div>
+          <div class="sc-desc">Quick 12-shot diagnostic across Levels 0–8 to pinpoint your sharpest skills and recommend your starting level.</div>
+        </button>
+      `;
+    } else if (sub === 'match') {
+      // Match Night (301 / 301 Double In / 501) + Visible 5-Rival Pub Ladder Wall + 9-Set Dart Armory!
+      subBody = `
+        <button class="arcade-card ${state.stage === 'LEVEL_9' && !state.spectator.active && !state.extraChallenge ? 'active' : ''}" data-stage="LEVEL_9">
+          <div class="sc-top">
+            <div class="sc-title">🏆 Step Up to Match Night (${gm.fullLabel})</div>
+            <span class="sc-tag">${currentRival().short} · ${state.matchFormat === 'bo3' ? 'Bo3' : '1 Leg'}</span>
+          </div>
+          <div class="sc-desc">Chalk your own throws, mark ${currentRival().name} on the Welsh slate, watch their live Flow State, and earn a Board IQ grade!</div>
+        </button>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><strong>Match Game &amp; Length</strong></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${gm.doubleIn ? '301 Double In: hit any Double (or Bull) to start counting down!' : gm.startScore === 301 ? '301 Sprint: fast pub match straight to checkout zone!' : 'Full 501 Championship Double-Out match'}</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${state.matchGame === '301' ? 'active' : ''}" data-mgame="301">301</button>
+            <button class="seg-btn ${state.matchGame === '301di' ? 'active' : ''}" data-mgame="301di">301 Double In</button>
+            <button class="seg-btn ${state.matchGame === '501' ? 'active' : ''}" data-mgame="501">501</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Series Format &amp; Exhibition</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${state.spectator.active ? 'Live 3D Bot vs Bot exhibition running' : state.matchFormat === 'bo3' ? 'Best of 3 legs (first to 2)' : 'Single leg match'}</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${state.matchFormat === 'single' ? 'active' : ''}" data-mformat="single">Single Leg</button>
+            <button class="seg-btn ${state.matchFormat === 'bo3' ? 'active' : ''}" data-mformat="bo3">Best of 3</button>
+            <button class="seg-btn ${state.spectator.active ? 'active' : ''}" data-spectate="1">${state.spectator.active ? 'Exit Watch' : 'Watch Bots →'}</button>
+          </div>
+        </div>
+        <div class="chapter-head">
+          <span>East End 5-Rival Pub Wall</span>
+          <span class="ch-sub">${rivalsBeaten}/5 Beaten · Rising Accuracy &amp; Flow</span>
+        </div>
+        <div class="rival-wall-grid">
+          ${RIVAL_LADDER.map((rid, idx) => {
+            const b = BOT_PROFILES[rid];
+            const rs = mastery.getRivalStats(rid);
+            const beaten = rs.wins > 0;
+            const sel = state.rivalId === rid;
+            const dartSpec = b.unlockDartId ? getDartSetSpec(b.unlockDartId) : null;
+            const cap = b.flowCap || 70;
+            return `
+              <button class="rival-wall-card ${sel ? 'selected' : ''} ${beaten ? 'beaten' : ''}" data-rivalid="${rid}">
+                <div class="rw-top">
+                  <span class="rw-name"><span class="rw-rank">${idx + 1}</span>${b.name}</span>
+                  <span class="rw-record ${beaten ? 'won' : ''}">${rs.wins}W–${rs.losses}L${rs.bestLegDarts < 999 ? ` · Best ${rs.bestLegDarts}d` : ''}</span>
+                </div>
+                <div class="rw-meta">
+                  <span class="rw-pill">${b.accuracyLabel || b.avgLabel}</span>
+                  <span class="rw-pill ${cap >= 85 ? 'flow-high' : ''}">⚡ ${b.flowLabel || `Flow Cap ${cap}%`}</span>
+                  ${rs.cleared301 ? '<span class="rw-pill done">301 ✓</span>' : ''}
+                  ${rs.cleared301DI ? '<span class="rw-pill done">301 DI ✓</span>' : ''}
+                  ${rs.cleared501 ? '<span class="rw-pill done">501 ✓</span>' : ''}
+                </div>
+                <div class="rw-flow-meter">
+                  <span>Flow Cap ${cap}%</span>
+                  <span class="rw-flow-track"><span class="rw-flow-fill" style="width:${cap}%"></span></span>
+                  <span>${dartSpec ? (beaten ? `🎯 ${dartSpec.name} ✓` : `Win: ${dartSpec.name}`) : ''}</span>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <div class="ledger-section-title" style="margin-top:8px">
+          <span>3D Dart Set Armory (${DART_SETS.filter(s => mastery.isDartSetUnlocked(s)).length}/${DART_SETS.length})</span>
+          <span class="stars-tag">${totalStars} ★ · ${rivalsBeaten}/5 Rivals</span>
+        </div>
+        <div class="armory-grid">
+          ${DART_SETS.map(ds => {
+            const unlocked = mastery.isDartSetUnlocked(ds);
+            const equipped = state.dartSet === ds.id;
+            const lockTxt = ds.unlockRivalId
+              ? `🔒 Beat ${BOT_PROFILES[ds.unlockRivalId]?.short || 'Rival'}`
+              : `🔒 ${ds.starsNeeded}★`;
+            return `
+              <button class="armory-card ${equipped ? 'equipped' : ''} ${unlocked ? '' : 'locked'}" data-dartset="${ds.id}">
+                <div class="armory-top">
+                  <span>${ds.name}</span>
+                  <span>${equipped ? '✓ ON' : unlocked ? 'EQUIP' : lockTxt}</span>
+                </div>
+                <div class="armory-sub">${ds.desc}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    } else {
+      // Dedicated Settings Tab — Player-Facing Only (zero AI/TTS plumbing exposed!)
       subBody = `
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
@@ -9732,7 +10305,7 @@ function renderDrawer() {
           </div>
         </div>
         <div class="setting-row">
-          <span>Numpad Smart Auto-Call</span>
+          <span>Pub Till Smart Auto-Call</span>
           <div class="seg-group">
             <button class="seg-btn ${state.autoCall ? 'active' : ''}" data-autocall="1">Auto-Snap ✓</button>
             <button class="seg-btn ${!state.autoCall ? 'active' : ''}" data-autocall="0">Manual CALL</button>
@@ -9740,138 +10313,24 @@ function renderDrawer() {
         </div>
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
-            <div><span>Coach Trev Voice</span></div>
+            <div><span>Throw Aim Style (301 / 501 / Challenges)</span></div>
             <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
-              trev.voiceMode === 'cockney'
-                ? 'East London Family Cast (Trev, Bev & Kev) · 232 Qwen3-TTS Studio clips!'
-                : !trev.kokoroOn
-                  ? 'Built-in browser voice (instant)'
-                  : kokoro.status === 'loading'
-                    ? `Downloading Kokoro-82M neural voice (${kokoro.progressPct}%)…`
-                    : kokoro.status === 'ready'
-                      ? `Kokoro-82M UK · ${(KOKORO_VOICES[trev.kokoroVoice] || KOKORO_VOICES.bm_george).desc}`
-                      : kokoro.status === 'error'
-                        ? 'CDN unreachable — using browser voice'
-                        : 'Kokoro-82M ready to load (~86MB cached)'
+              state.aimMode === '3beat' ? '1·Focus/Grip → 2·Line → 3·Height'
+              : state.aimMode === '2beat' ? 'Quick 2-Beat: 1·Line → 2·Height'
+              : 'Instant throw with pub scatter'
             }</div>
           </div>
-          <div class="seg-group" style="flex-wrap:wrap">
-            <button class="seg-btn ${trev.voiceMode === 'cockney' ? 'active' : ''}" data-kvoice="cockney">Cockney Trev</button>
-            <button class="seg-btn ${trev.voiceMode === 'browser' ? 'active' : ''}" data-kvoice="browser">Browser</button>
-            <button class="seg-btn ${trev.voiceMode === 'kokoro' && trev.kokoroVoice === 'bm_george' ? 'active' : ''}" data-kvoice="bm_george">George</button>
-            <button class="seg-btn ${trev.voiceMode === 'kokoro' && trev.kokoroVoice === 'bm_lewis' ? 'active' : ''}" data-kvoice="bm_lewis">Lewis</button>
-          </div>
-        </div>
-        <div class="setting-row" style="flex-wrap:wrap">
-          <div>
-            <div><span>Coach Trev Guided Tutorial &amp; Daily Warm-Up</span></div>
-            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Take Trev's 60s interactive tour, or drill your ${weakCount > 0 ? `${weakCount} slowest/missed beds` : 'classic pub stumpers'} right away</div>
-          </div>
-          <div class="seg-group" style="flex-wrap:wrap">
-            <button class="seg-btn active" id="drawer-tutorial-btn">🎯 Start Tutorial</button>
-            <button class="seg-btn" id="drawer-stumpers-btn">🔥 ${weakCount > 0 ? `Warm Up ${Math.min(5, weakCount)} Stumpers` : '5 Pub Stumpers'}</button>
-            <button class="seg-btn" id="drawer-tour-btn">🎬 Welcome Card</button>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div>
-            <div><span>Attract Demo (Auto-Play)</span></div>
-            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Off by default — no random darts fly unless you turn this on</div>
-          </div>
           <div class="seg-group">
-            <button class="seg-btn ${!state.autoGhostEnabled ? 'active' : ''}" data-autoghost="0">Off ✓</button>
-            <button class="seg-btn ${state.autoGhostEnabled ? 'active' : ''}" data-autoghost="1">On (Demo)</button>
-          </div>
-        </div>
-        ${STAGES.filter(s => s.id !== 'CALIBRATION').map(st => {
-          const pct = stageProgressPct(st.id);
-          const stars = mastery.getStars(st.id);
-          const pips = mastery.getPips(st.id);
-          const band = st.id !== 'LEVEL_9' ? getPipBandForStage(st.id, pips) : null;
-          const starBadge = stars > 0
-            ? `<span class="stars-tag">${formatStars(stars)}</span>`
-            : st.id === 'LEVEL_9' ? '0/3 ★' : `${pips}/${PRACTICE_PIPS_NEEDED} · Act ${band.act}/3`;
-          const barW = st.id === 'LEVEL_9' ? (stars ? Math.round((stars / 3) * 100) : 0) : Math.max(pct, Math.round((pips / PRACTICE_PIPS_NEEDED) * 100));
-          return `
-            <div class="stage-card ${!state.weakSpotMode && !state.auditOnly && !state.gauntlet170Mode && !state.fdiPairsOnly && state.stage === st.id ? 'selected' : ''}" data-stage="${st.id}">
-              <div class="sc-top">
-                <div class="sc-title">${st.title}</div>
-                <span class="sc-tag">${starBadge}</span>
-              </div>
-              <div class="sc-desc">${st.desc}</div>
-              <div class="sc-bar"><div class="sc-fill" style="width:${barW}%"></div></div>
-            </div>
-          `;
-        }).join('')}
-      `;
-    } else if (sub === 'arcade') {
-      subBody = `
-        <button class="arcade-card ${state.stage === 'LEVEL_3' && state.sectorComboTarget === 'switch' ? 'active' : ''}" data-arcade="switchcombo">
-          <div class="sc-top">
-            <div class="sc-title">🔀 Cover-Shot Switch Combos (20 → 19 → 18 / 17)</div>
-            <span class="sc-tag">High → Low · Machine/Throw</span>
-          </div>
-          <div class="sc-desc">Count real high-to-low cover switches (20 → 19 → 18, plus sneaky 17s!) with ±1/±2 wire strays, Doubles, Miss (0) &amp; 25/Bull — watch the gold target circle hop across the clock as you throw or let the machine chuck!</div>
-        </button>
-        <button class="arcade-card ${state.stage === 'LEVEL_3' && state.sectorComboTarget !== 'off' && state.sectorComboTarget !== 'switch' ? 'active' : ''}" data-arcade="sectorcombo">
-          <div class="sc-top">
-            <div class="sc-title">🎯 Target-Sector Combos (20–15 + Strays)</div>
-            <span class="sc-tag">Machine or You Throw</span>
-          </div>
-          <div class="sc-desc">Highlight 20, 19, 18, 17, 16, or 15 (or Random!) with realistic ±1 wire strays, wild ±2 misses (e.g. 12/18 on 20), high Doubles/Miss (0) &amp; low 25/Bull — throw them or let the machine chuck and add all 3 darts fast!</div>
-        </button>
-        <button class="arcade-card ${state.weakSpotMode ? 'active' : ''}" data-arcade="weakspot">
-          <div class="sc-top">
-            <div class="sc-title">🎯 Weak-Spot Warm-Up</div>
-            <span class="sc-tag">${weakCount > 0 ? `${weakCount} queued` : 'Pub Stumpers'}</span>
-          </div>
-          <div class="sc-desc">Pulls ONLY your slowest &amp; missed beds across every unlocked level (doubles, trebles, 3-dart sums, FDIs &amp; traps) so weak spots vanish fast!</div>
-        </button>
-        <button class="arcade-card ${state.gauntlet170Mode && state.stage === 'LEVEL_7' ? 'active' : ''}" data-arcade="gauntlet170">
-          <div class="sc-top">
-            <div class="sc-title">🔥 170 Down Blitz (170 → 130)</div>
-            <span class="sc-tag">Best ${mastery.data.gauntlet170Best || 0}/34</span>
-          </div>
-          <div class="sc-desc">Walk down all 34 finishable ton-plus checkouts from 170 to 130 in order, including live single-miss subtraction checks!</div>
-        </button>
-        <button class="arcade-card ${state.fdiPairsOnly && state.stage === 'LEVEL_6' ? 'active' : ''}" data-arcade="fdipairs">
-          <div class="sc-top">
-            <div class="sc-title">🟡 FDI Pair Hunter (25 / 30 / 35)</div>
-            <span class="sc-tag">Outer-Ring Pairs</span>
-          </div>
-          <div class="sc-desc">Spot and circle the two outer-ring numbers adding to 25 (60s), 30 (70s), or 35 (80s) directly on the 3D dartboard!</div>
-        </button>
-        <button class="arcade-card ${state.auditOnly && state.stage === 'LEVEL_8' ? 'active' : ''}" data-arcade="audit101">
-          <div class="sc-top">
-            <div class="sc-title">🛡️ 5-Treble Trap Audit (101–129)</div>
-            <span class="sc-tag">@yourdarts Matrix</span>
-          </div>
-          <div class="sc-desc">Audit all 5 top trebles on 101–109 &amp; 119–129 (3 darts in hand) to dodge deadly stray-wire splash traps like S1→102 and S3→99!</div>
-        </button>
-        <button class="arcade-card ${state.stage === 'CALIBRATION' ? 'active' : ''}" data-arcade="calib">
-          <div class="sc-top">
-            <div class="sc-title">⚡ 60s Placement Check</div>
-            <span class="sc-tag">12-Shot Diagnostic</span>
-          </div>
-          <div class="sc-desc">Quick 12-shot diagnostic across Levels 0–8 to pinpoint your sharpest skills and recommend your starting level.</div>
-        </button>
-        <div class="setting-row" style="flex-wrap:wrap">
-          <div>
-            <div><span>Match-Finish Throw (Levels 5–8)</span></div>
-            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Optionally throw the final finishing Double/Bull with the live 3-Beat Oche Rhythm!</div>
-          </div>
-          <div class="seg-group">
-            <button class="seg-btn ${state.matchFinishThrow ? 'active' : ''}" data-mfinish="1">Throw Finish ✓</button>
-            <button class="seg-btn ${!state.matchFinishThrow ? 'active' : ''}" data-mfinish="0">Tap Direct</button>
+            <button class="seg-btn ${state.aimMode === '3beat' ? 'active' : ''}" data-aimmode="3beat">3-Beat</button>
+            <button class="seg-btn ${state.aimMode === '2beat' ? 'active' : ''}" data-aimmode="2beat">2-Beat</button>
+            <button class="seg-btn ${state.aimMode === 'scatter' ? 'active' : ''}" data-aimmode="scatter">Instant</button>
           </div>
         </div>
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
-            <div><span>Favorite Double Archetype</span></div>
+            <div><span>Favorite Double (Levels 5–9)</span></div>
             <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
-              state.weakSideMode
-                ? `Weak-Side Challenge ON (drilling off-${state.favDouble} doubles!)`
-                : `${favMeta.label} — ${favMeta.rule}`
+              state.weakSideMode ? `Weak-Side Challenge ON (drilling off-${state.favDouble} doubles!)` : `${favMeta.label} — ${favMeta.rule}`
             }</div>
           </div>
           <div class="seg-group" style="flex-wrap:wrap">
@@ -9881,58 +10340,18 @@ function renderDrawer() {
             <button class="seg-btn ${state.weakSideMode ? 'active' : ''}" data-weakside="1">Weak-Side</button>
           </div>
         </div>
-      `;
-    } else {
-      // Match Night (501) + 3D Dart Set Armory!
-      subBody = `
-        <button class="arcade-card ${state.stage === 'LEVEL_9' && !state.spectator.active ? 'active' : ''}" data-stage="LEVEL_9">
-          <div class="sc-top">
-            <div class="sc-title">🏆 Step Up to Championship 501 (Level 9)</div>
-            <span class="sc-tag">${currentRival().short} · ${state.matchFormat === 'bo3' ? 'Bo3' : 'Single Leg'}</span>
-          </div>
-          <div class="sc-desc">Full Double-Out 501 match! Chalk your own throws, mark your rival on the Welsh slate, and earn a live Board IQ grade (S/A/B/C).</div>
-        </button>
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
-            <div><span>501 Pub Rival (5 Physics Bots)</span></div>
-            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${currentRival().name} (${currentRival().avgLabel}) — ${currentRival().tagline}</div>
-          </div>
-          <div class="seg-group" style="flex-wrap:wrap">
-            <button class="seg-btn ${state.rivalId === 'big_dave' ? 'active' : ''}" data-rivalid="big_dave">Big Dave</button>
-            <button class="seg-btn ${state.rivalId === 'steady_eddie' ? 'active' : ''}" data-rivalid="steady_eddie">Eddie</button>
-            <button class="seg-btn ${state.rivalId === 'nervy_nigel' ? 'active' : ''}" data-rivalid="nervy_nigel">Nigel</button>
-            <button class="seg-btn ${state.rivalId === 'treble_hunter' ? 'active' : ''}" data-rivalid="treble_hunter">Guv'nor</button>
-            <button class="seg-btn ${state.rivalId === 'pub_shark' ? 'active' : ''}" data-rivalid="pub_shark">Rita</button>
-          </div>
-        </div>
-        <div class="setting-row" style="flex-wrap:wrap">
-          <div>
-            <div><span>Format &amp; Bot Exhibition</span></div>
-            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${state.spectator.active ? 'Live 3D Bot vs Bot exhibition running' : state.matchFormat === 'bo3' ? 'Pub Night Best-of-3 (first to 2 legs)' : 'Single 501 Double-Out leg'}</div>
-          </div>
-          <div class="seg-group" style="flex-wrap:wrap">
-            <button class="seg-btn ${state.matchFormat === 'single' ? 'active' : ''}" data-mformat="single">Single Leg</button>
-            <button class="seg-btn ${state.matchFormat === 'bo3' ? 'active' : ''}" data-mformat="bo3">Best of 3</button>
-            <button class="seg-btn ${state.spectator.active ? 'active' : ''}" data-spectate="1">${state.spectator.active ? 'Exit Watch' : 'Watch Bot vs Bot →'}</button>
-          </div>
-        </div>
-        <div class="setting-row" style="flex-wrap:wrap">
-          <div>
-            <div><span>Throw Aim Rhythm (Levels 4 &amp; 9)</span></div>
-            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
-              state.aimMode === '3beat' ? '1·Focus/Grip → 2·Horizontal Line → 3·Vertical Height'
-              : state.aimMode === '2beat' ? 'Quick 2-Beat: 1·Horizontal Line → 2·Vertical Height'
-              : 'Instant throw with automatic pub scatter'
-            }</div>
+            <div><span>Throw Finish on Checkout Drills (Levels 5–8)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Practice throwing the final winning Double/Bull on the aim bars</div>
           </div>
           <div class="seg-group">
-            <button class="seg-btn ${state.aimMode === '3beat' ? 'active' : ''}" data-aimmode="3beat">3-Beat</button>
-            <button class="seg-btn ${state.aimMode === '2beat' ? 'active' : ''}" data-aimmode="2beat">2-Beat</button>
-            <button class="seg-btn ${state.aimMode === 'scatter' ? 'active' : ''}" data-aimmode="scatter">Instant</button>
+            <button class="seg-btn ${state.matchFinishThrow ? 'active' : ''}" data-mfinish="1">Throw Finish ✓</button>
+            <button class="seg-btn ${!state.matchFinishThrow ? 'active' : ''}" data-mfinish="0">Tap Direct</button>
           </div>
         </div>
         <div class="setting-row">
-          <span>Pub Marker &amp; Oche Prep</span>
+          <span>Pub Marker &amp; Pre-Calc (Match Night)</span>
           <div class="seg-group">
             <button class="seg-btn ${state.markRival ? 'active' : ''}" data-markrival="1">On</button>
             <button class="seg-btn ${!state.markRival ? 'active' : ''}" data-markrival="0">Off</button>
@@ -9946,39 +10365,43 @@ function renderDrawer() {
           </div>
         </div>
         <div class="setting-row">
-          <span>Match-Night Rival Pressure</span>
+          <span>Checkout Drill Pressure</span>
           <div class="seg-group">
             <button class="seg-btn ${state.rivalPressure ? 'active' : ''}" data-rival="1">Rival on D16</button>
             <button class="seg-btn ${!state.rivalPressure ? 'active' : ''}" data-rival="0">Practice</button>
           </div>
         </div>
-        <div class="ledger-section-title" style="margin-top:4px">
-          <span>3D Dart Set Armory</span>
-          <span class="stars-tag">${totalStars} ★ earned</span>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Pub Voices</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
+              trev.voiceMode === 'cockney' ? 'Full East London cast (Trev, Bev & Kev)' : 'Lightweight system voice'
+            }</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${trev.voiceMode === 'cockney' ? 'active' : ''}" data-kvoice="cockney">Pub Cast</button>
+            <button class="seg-btn ${trev.voiceMode === 'browser' ? 'active' : ''}" data-kvoice="browser">Simple Voice</button>
+          </div>
         </div>
-        <div class="armory-grid">
-          ${DART_SETS.map(ds => {
-            const unlocked = totalStars >= ds.starsNeeded;
-            const equipped = state.dartSet === ds.id;
-            return `
-              <button class="armory-card ${equipped ? 'equipped' : ''} ${unlocked ? '' : 'locked'}" data-dartset="${ds.id}">
-                <div class="armory-top">
-                  <span>${ds.name}</span>
-                  <span>${equipped ? '✓ ON' : unlocked ? 'EQUIP' : `🔒 ${ds.starsNeeded}★`}</span>
-                </div>
-                <div class="armory-sub">${ds.desc}</div>
-              </button>
-            `;
-          }).join('')}
+        <div class="setting-row">
+          <div>
+            <div><span>Attract Demo (Auto-Play)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Off by default — no automatic throws unless enabled</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${!state.autoGhostEnabled ? 'active' : ''}" data-autoghost="0">Off ✓</button>
+            <button class="seg-btn ${state.autoGhostEnabled ? 'active' : ''}" data-autoghost="1">On</button>
+          </div>
         </div>
       `;
     }
 
     elDrawerBody.innerHTML = `
       <div class="drawer-subtabs">
-        <button class="dsub-btn ${sub === 'career' ? 'active' : ''}" data-dsub="career">Career (0–9)</button>
-        <button class="dsub-btn ${sub === 'arcade' ? 'active' : ''}" data-dsub="arcade">Arcade Drills</button>
-        <button class="dsub-btn ${sub === 'match' ? 'active' : ''}" data-dsub="match">Match Night (501)</button>
+        <button class="dsub-btn ${sub === 'career' ? 'active' : ''}" data-dsub="career">Career</button>
+        <button class="dsub-btn ${sub === 'match' ? 'active' : ''}" data-dsub="match">Match Night</button>
+        <button class="dsub-btn ${sub === 'arcade' ? 'active' : ''}" data-dsub="arcade">Challenges</button>
+        <button class="dsub-btn ${sub === 'settings' ? 'active' : ''}" data-dsub="settings">Settings</button>
       </div>
       ${subBody}
     `;
@@ -9986,6 +10409,17 @@ function renderDrawer() {
     elDrawerBody.querySelectorAll('[data-dsub]').forEach(b => b.addEventListener('click', () => {
       state.drawerSubTab = b.dataset.dsub;
       renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-extra]').forEach(card => card.addEventListener('click', () => {
+      startExtraChallenge(card.dataset.extra);
+    }));
+    elDrawerBody.querySelectorAll('[data-mgame]').forEach(b => b.addEventListener('click', () => {
+      state.matchGame = b.dataset.mgame;
+      renderDrawer();
+      if (state.stage === 'LEVEL_9' && !state.spectator.active) {
+        resetMatch501(false);
+        loadChallenge(nextChallengeForStage('LEVEL_9'));
+      }
     }));
     elDrawerBody.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => {
       setDifficulty(b.dataset.diff, true); renderDrawer();
@@ -10004,12 +10438,7 @@ function renderDrawer() {
     }));
     elDrawerBody.querySelectorAll('[data-arcade]').forEach(card => card.addEventListener('click', () => {
       const mode = card.dataset.arcade;
-      state.weakSpotMode = false;
-      state.auditOnly = false;
-      state.fdiPairsOnly = false;
-      state.fdiBridgesOnly = false;
-      state.gauntlet170Mode = false;
-      state.sectorComboTarget = 'off';
+      clearArcadeSubmodes();
       if (mode === 'switchcombo') {
         state.sectorComboTarget = 'switch';
         closeDrawer();
@@ -10114,10 +10543,8 @@ function renderDrawer() {
       const v = b.dataset.kvoice;
       if (v === 'cockney') {
         trev.setVoiceMode('cockney', trev.kokoroVoice, true);
-      } else if (v === 'browser') {
-        trev.setVoiceMode('browser');
       } else {
-        trev.setVoiceMode('kokoro', v, true);
+        trev.setVoiceMode('browser');
       }
       renderDrawer();
     }));
@@ -10129,10 +10556,10 @@ function renderDrawer() {
     }));
     const elDrawerTut = document.getElementById('drawer-tutorial-btn');
     if (elDrawerTut) elDrawerTut.addEventListener('click', () => { closeDrawer(); startTrevTutorial(0); });
+    const elDrawerCalib = document.getElementById('drawer-calib-btn');
+    if (elDrawerCalib) elDrawerCalib.addEventListener('click', () => { closeDrawer(); selectStage('CALIBRATION', true, false); });
     const elDrawerStump = document.getElementById('drawer-stumpers-btn');
     if (elDrawerStump) elDrawerStump.addEventListener('click', () => { startWeakSpotWarmUp(); });
-    const elDrawerTour = document.getElementById('drawer-tour-btn');
-    if (elDrawerTour) elDrawerTour.addEventListener('click', () => { closeDrawer(); openMenuTour(false); });
     elDrawerBody.querySelectorAll('[data-autoghost]').forEach(b => b.addEventListener('click', () => {
       state.autoGhostEnabled = b.dataset.autoghost === '1';
       if (state.autoGhostEnabled) {
@@ -10147,12 +10574,7 @@ function renderDrawer() {
       }
     }));
     elDrawerBody.querySelectorAll('[data-stage]').forEach(card => card.addEventListener('click', () => {
-      state.fdiPairsOnly = false;
-      state.fdiBridgesOnly = false;
-      state.gauntlet170Mode = false;
-      state.auditOnly = false;
-      state.weakSpotMode = false;
-      state.sectorComboTarget = 'off';
+      clearArcadeSubmodes();
       closeDrawer();
       selectStage(card.dataset.stage, true);
     }));
@@ -10604,9 +11026,13 @@ function animate(now) {
     sw.mesh.material.opacity = 0.88 * (1 - u);
   }
 
-  updateAimGauge(dt);
-  updateDarts(dt);
-  tickGhost(dt);
+  if (hitstopTimer > 0) {
+    hitstopTimer = Math.max(0, hitstopTimer - dt);
+  } else {
+    updateAimGauge(dt);
+    updateDarts(dt);
+    tickGhost(dt);
+  }
 
   // Pass 1: Render 3D scene to reduced-res target with DepthTexture
   renderer.setRenderTarget(postRT);

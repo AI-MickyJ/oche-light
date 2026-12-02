@@ -1,7 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import { getDartSetSpec } from '../game/config.mjs?v=19';
-import { getFlightPatternTexture } from './textures.mjs?v=19';
-import { audio } from '../audio/mix.mjs?v=19';
+import { getDartSetSpec } from '../game/config.mjs?v=21';
+import { getFlightPatternTexture } from './textures.mjs?v=21';
+import { audio } from '../audio/mix.mjs?v=21';
 
 export function createDartRig({
   scene,
@@ -11,13 +11,20 @@ export function createDartRig({
   spawnShockwave = () => {},
   getCurTension = () => 0,
   onCameraKick = () => {},
+  onClutchHitstop = () => {},
 }) {
 const activeDarts = [];
 const dartPoolGroup = new THREE.Group();
 scene.add(dartPoolGroup);
 
+// Scratch vectors for zero-allocation parabolic flight & tangent updates
+const _pos = new THREE.Vector3();
+const _tangent = new THREE.Vector3();
+const _lookTarget = new THREE.Vector3();
+
 function buildDartMesh(accentHex = 0x8f231e) {
   const g = new THREE.Group();
+  g.castShadow = false;
   const isPlayerDart = accentHex === null || accentHex === undefined || accentHex === 0x8f231e;
   const spec = isPlayerDart ? getDartSetSpec(getDartSetId()) : null;
   const barrelHex = spec ? spec.barrelHex : 0x7b8088;
@@ -52,6 +59,7 @@ function buildDartMesh(accentHex = 0x8f231e) {
   [0.36, 0.46, 0.56].forEach(z => {
     const r = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.005, 6, 14), brassMat);
     r.position.z = z;
+    r.castShadow = false;
     g.add(r);
   });
 
@@ -111,9 +119,20 @@ function buildDartMesh(accentHex = 0x8f231e) {
 }
 
 function disposeDartMesh(grp) {
+  const seenGeo = new Set();
+  const seenMat = new Set();
   grp.traverse(obj => {
-    if (obj.geometry) obj.geometry.dispose();
-    if (obj.material && obj.material !== brassMat) obj.material.dispose();
+    if (obj.geometry && !seenGeo.has(obj.geometry)) {
+      seenGeo.add(obj.geometry);
+      obj.geometry.dispose();
+    }
+    const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+    for (const m of mats) {
+      if (m && m !== brassMat && !seenMat.has(m)) {
+        seenMat.add(m);
+        m.dispose();
+      }
+    }
   });
 }
 
@@ -129,7 +148,22 @@ function clearDarts() {
   }
 }
 
-function throwDartTo(x, y, { kind = 'S', accent = 0x8f231e, delay = 0, onLand = null, wireTink = false, ephemeral = false, ringHex = null, ringScale = 2.4 } = {}) {
+function throwDartTo(
+  x,
+  y,
+  {
+    kind = 'S',
+    accent = 0x8f231e,
+    delay = 0,
+    onLand = null,
+    wireTink = false,
+    ephemeral = false,
+    ringHex = null,
+    ringScale = 2.4,
+    stability = 0.75,
+    clutch = false,
+  } = {}
+) {
   // Wrong/trap throws automatically pull back out shortly after impact so the board never fills past 3 real darts!
   const isEphemeral = ephemeral || wireTink;
   // Never keep more than 3 committed darts on the board at once
@@ -144,6 +178,10 @@ function throwDartTo(x, y, { kind = 'S', accent = 0x8f231e, delay = 0, onLand = 
     }
   }
 
+  const stab = Number.isFinite(stability) ? Math.min(1, Math.max(0, stability)) : 0.75;
+  const instab = 1 - stab;
+  const loft = 0.56 + instab * 0.14;
+
   const mesh = buildDartMesh(accent);
   const start = new THREE.Vector3(x * 0.35 + (Math.random() - 0.5) * 0.45, -1.55, 6.2);
   const end = new THREE.Vector3(x, y, 0.0);
@@ -151,27 +189,47 @@ function throwDartTo(x, y, { kind = 'S', accent = 0x8f231e, delay = 0, onLand = 
   mesh.visible = delay <= 0;
   dartPoolGroup.add(mesh);
 
-  const entryPitch = -0.10 - Math.random() * 0.07; // slight realistic tail-up pub throw angle
-  const entryYaw = (Math.random() - 0.5) * 0.07;
+  // Realistic tail-up entry angle; snatched throws show slightly wider entry yaw scatter
+  const entryPitch = -0.105 - Math.random() * (0.045 + instab * 0.045);
+  const entryYaw = (Math.random() - 0.5) * (0.045 + instab * 0.085);
+  const entryRoll = Math.random() * Math.PI;
+
+  // High-speed tip-pivot tail-whip amplitude scaled from Beat-1 stability & bed type (0.048..0.115)
+  const bedWobbleBias =
+    kind === 'MISS' ? 0.010 :
+    (kind === 'T' || kind === 'D' || kind === 'BULL') ? 0.005 :
+    0.0;
+  const wobbleAmp = Math.min(0.115, Math.max(0.048, 0.048 + instab * 0.057 + bedWobbleBias));
 
   const dart = {
     mesh, start, end, t: -delay, duration: 0.26,
-    landed: false, wobbleT: 0, entryPitch, entryYaw,
+    landed: false, wobbleT: 0, wobbleSettled: false,
+    wobbleAmp,
+    wobbleYawRatio: (Math.random() < 0.5 ? 1 : -1) * (0.45 + instab * 0.30),
+    wobbleRollRatio: (Math.random() < 0.5 ? 1 : -1) * (0.20 + instab * 0.18),
+    entryPitch, entryYaw, entryRoll,
+    stability: stab,
+    clutch: Boolean(clutch),
+    loft,
+    flightPhase: Math.random() * Math.PI * 2,
+    flightSpin: (Math.random() < 0.5 ? 1 : -1) * (0.45 + instab * 0.55),
     kind, wireTink, onLand, ringHex, ringScale,
     ephemeral: isEphemeral,
     pullAge: 0,
-    bVx: (Math.random() - 0.5) * 2.6 + (x >= 0 ? 0.45 : -0.45),
-    bVy: 1.55 + Math.random() * 0.85,
-    bVz: 3.1 + Math.random() * 1.0,
-    bRx: 7.5 + Math.random() * 4.5,
-    bRy: (Math.random() - 0.5) * 6.5,
-    bRz: (Math.random() - 0.5) * 8.0,
+    // Snappy high-restitution steel-wire elastic bounce-out recoil parameters
+    bVx: (Math.random() - 0.5) * 2.9 + (x >= 0 ? 0.55 : -0.55),
+    bVy: 2.05 + Math.random() * 0.95,
+    bVz: 3.9 + Math.random() * 1.3,
+    bRx: 11.0 + Math.random() * 6.0,
+    bRy: (Math.random() - 0.5) * 8.5,
+    bRz: (Math.random() - 0.5) * 11.0,
   };
   activeDarts.push(dart);
   return dart;
 }
 
 function updateDarts(dt) {
+  if (!(dt > 0)) return;
   for (let i = activeDarts.length - 1; i >= 0; i--) {
     const d = activeDarts[i];
     if (!d.landed) {
@@ -179,32 +237,55 @@ function updateDarts(dt) {
       if (d.t < 0) continue;
       d.mesh.visible = true;
       const u = Math.min(1, d.t / d.duration);
-      const pos = new THREE.Vector3().lerpVectors(d.start, d.end, u);
-      pos.y += Math.sin(u * Math.PI) * 0.58; // realistic parabolic loft
-      d.mesh.position.copy(pos);
-      const uNext = Math.min(1, u + 0.04);
-      const next = new THREE.Vector3().lerpVectors(d.start, d.end, uNext);
-      next.y += Math.sin(uNext * Math.PI) * 0.58;
-      d.mesh.lookAt(pos.clone().sub(next.clone().sub(pos)));
 
-      if (u >= 1) {
+      if (u < 1) {
+        _pos.lerpVectors(d.start, d.end, u);
+        _pos.y += Math.sin(u * Math.PI) * d.loft;
+        d.mesh.position.copy(_pos);
+
+        // Align dart cleanly along exact parabolic velocity tangent (+Z = tail, -Z = steel tip)
+        _tangent.subVectors(d.end, d.start);
+        _tangent.y += Math.PI * Math.cos(u * Math.PI) * d.loft;
+        _lookTarget.copy(_pos).sub(_tangent);
+        d.mesh.lookAt(_lookTarget);
+
+        // Beat-1-coupled damped aerodynamic pitch/yaw fishtailing (dead-true on LOCKED IN, pronounced on SNATCHED)
+        const aeroEnv = (1 - d.stability) * Math.exp(-u * 2.8);
+        if (aeroEnv > 0.0005) {
+          const aeroYaw = aeroEnv * Math.sin(u * 18 + d.flightPhase) * 0.48;
+          const aeroPitch = aeroEnv * Math.sin(u * 18 + d.flightPhase + 1.25) * 0.32;
+          d.mesh.rotateY(aeroYaw);
+          d.mesh.rotateX(aeroPitch);
+        }
+        d.mesh.rotateZ(d.entryRoll - (1 - u) * d.flightSpin);
+      } else {
         d.landed = true;
+        d.wobbleT = 0;
+        d.wobbleSettled = false;
         d.mesh.position.copy(d.end);
-        d.mesh.rotation.set(d.entryPitch, d.entryYaw, Math.random() * Math.PI);
+        d.mesh.rotation.set(d.entryPitch, d.entryYaw, d.entryRoll);
         if (d.wireTink) {
-          // Real spider-wire bounce-out: sharp steel CLINK + sparks + instant ricochet!
+          // Real spider-wire elastic bounce-out: instant face recoil pop + sharp steel CLINK + sparks!
+          d.mesh.position.z = 0.045;
           audio.playWireTink(true);
           spawnBurst(d.end.x, d.end.y, 'spark');
-          onCameraKick(0.042);
+          onCameraKick(0.048);
         } else {
           audio.playThud(d.kind);
-          // Flight/barrel grouping clack + sympathetic wobble when landing close to an existing dart!
+          // Sympathetic tungsten-flight clack & fresh tail-whip impulse when landing within 0.24 of an embedded dart
           let clacked = false;
           for (const other of activeDarts) {
             if (other === d || !other.landed || other.wireTink) continue;
             const dist = Math.hypot(d.end.x - other.end.x, d.end.y - other.end.y);
-            if (dist < 0.23) {
-              other.wobbleT = 0.04; // sympathetic tungsten-flight nudge!
+            if (dist < 0.24) {
+              const prox = Math.max(0.35, 1 - dist / 0.24);
+              const pushSign = (other.end.x - d.end.x) >= 0 ? 1 : -1;
+              other.wobbleT = 0;
+              other.wobbleSettled = false;
+              other.wobbleAmp = Math.min(0.115, Math.max(other.wobbleAmp * 0.5, 0.048 + prox * 0.044));
+              other.wobbleYawRatio = pushSign * (0.55 + prox * 0.30);
+              other.wobbleRollRatio = -pushSign * (0.24 + prox * 0.14);
+              d.wobbleAmp = Math.min(0.115, d.wobbleAmp + 0.012 * prox);
               if (!clacked) { audio.playFlightClack(); clacked = true; }
             }
           }
@@ -212,33 +293,52 @@ function updateDarts(dt) {
           if (d.ringHex) {
             spawnShockwave(d.end.x, d.end.y, d.ringHex, d.ringScale || 2.6);
           } else if (d.kind === 'T' || d.kind === 'D' || d.kind === 'BULL') {
-            spawnShockwave(d.end.x, d.end.y, d.kind === 'BULL' ? 0xffe494 : 0xf3cc7d, d.kind === 'BULL' ? 3.2 : 2.3);
+            const ringScale = d.kind === 'BULL' ? (d.clutch ? 3.5 : 3.2) : (d.clutch ? 2.7 : 2.3);
+            spawnShockwave(d.end.x, d.end.y, d.kind === 'BULL' ? 0xffe494 : 0xf3cc7d, ringScale);
           }
-          onCameraKick((getCurTension() > 0.35) ? 0.068 : (d.kind === 'T' || d.kind === 'BULL') ? 0.042 : 0.032);
+          if (d.clutch) {
+            if (typeof onClutchHitstop === 'function') onClutchHitstop(0.038);
+            onCameraKick(0.074);
+          } else {
+            onCameraKick((getCurTension() > 0.35) ? 0.068 : (d.kind === 'T' || d.kind === 'BULL') ? 0.042 : 0.032);
+          }
         }
         if (d.onLand) d.onLand();
       }
     } else if (d.wireTink) {
-      // Instant live spider-wire ricochet & tumble down to the pub floor!
+      // Snappy high-restitution steel-wire ricochet, brief upward pop & crisp tumble off-screen!
       d.pullAge += dt;
-      d.bVy -= 13.8 * dt;
+      const airDrag = Math.exp(-0.95 * dt);
+      d.bVx *= airDrag;
+      d.bVz *= airDrag;
+      d.bVy -= 17.4 * dt;
       d.mesh.position.x += d.bVx * dt;
       d.mesh.position.y += d.bVy * dt;
       d.mesh.position.z += d.bVz * dt;
       d.mesh.rotation.x += d.bRx * dt;
       d.mesh.rotation.y += d.bRy * dt;
       d.mesh.rotation.z += d.bRz * dt;
-      if (d.pullAge > 0.78 || d.mesh.position.y < -4.6) {
+      if (d.pullAge > 0.78 || d.mesh.position.y < -4.6 || d.mesh.position.z > 8.5) {
         dartPoolGroup.remove(d.mesh);
         disposeDartMesh(d.mesh);
         activeDarts.splice(i, 1);
       }
     } else {
-      if (d.wobbleT < 0.56) {
+      // High-speed slow-mo tip-pivot (z = 0) tail whip decaying cleanly over ~200ms with coupled yaw & roll settle
+      if (!d.wobbleSettled) {
         d.wobbleT += dt;
-        const damp = Math.exp(-d.wobbleT * 9.5) * Math.sin(d.wobbleT * 54) * 0.072;
-        d.mesh.rotation.x = d.entryPitch + damp;
-        d.mesh.rotation.y = d.entryYaw + damp * 0.65;
+        if (d.wobbleT >= 0.38) {
+          d.wobbleSettled = true;
+          d.mesh.rotation.set(d.entryPitch, d.entryYaw, d.entryRoll);
+        } else {
+          const env = Math.exp(-d.wobbleT * 13.5) * d.wobbleAmp;
+          const pitchWhip = env * Math.sin(d.wobbleT * 68);
+          const yawWhip = env * Math.sin(d.wobbleT * 61) * d.wobbleYawRatio;
+          const rollSettle = env * Math.sin(d.wobbleT * 49) * d.wobbleRollRatio;
+          d.mesh.rotation.x = d.entryPitch + pitchWhip;
+          d.mesh.rotation.y = d.entryYaw + yawWhip;
+          d.mesh.rotation.z = d.entryRoll + rollSettle;
+        }
       }
       if (d.ephemeral) {
         d.pullAge += dt;

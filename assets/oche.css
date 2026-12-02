@@ -1927,3 +1927,77 @@
     .toast-stack { bottom: 36px; }
     .theater-modal { max-height: 92vh; padding: 10px 14px; }
   }
+
+  /* ==================== STAGE 1: PROGRESSIVE HUD, CHAPTERS & 5-RIVAL PUB WALL ==================== */
+  body.stage-basics-0 #bev-bank-pill:not(.ready) { display: none !important; }
+  .chapter-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 10px 0 4px; padding: 4px 2px 3px;
+    border-bottom: 1px solid rgba(226, 185, 102, 0.24);
+    font-size: 11px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
+    color: var(--brass-bright);
+  }
+  .chapter-head .ch-sub {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.2px; text-transform: none;
+    color: var(--chalk-dim);
+  }
+  .career-quick-strip {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px;
+  }
+  .career-quick-strip .seg-btn { flex: 1 1 auto; text-align: center; padding: 6px 8px; }
+  .rival-wall-grid { display: flex; flex-direction: column; gap: 7px; }
+  .rival-wall-card {
+    display: flex; flex-direction: column; gap: 5px; width: 100%; text-align: left;
+    padding: 9px 11px; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(180deg, rgba(32, 22, 16, 0.92), rgba(18, 13, 10, 0.96));
+    border: 1px solid rgba(212, 174, 102, 0.26); color: var(--chalk);
+    transition: border-color .15s, transform .12s, box-shadow .15s;
+  }
+  .rival-wall-card:hover { border-color: rgba(240, 206, 132, 0.65); transform: translateY(-1px); }
+  .rival-wall-card.selected {
+    border-color: var(--brass-bright);
+    box-shadow: 0 0 0 1px rgba(244, 211, 138, 0.4), 0 4px 14px rgba(0, 0, 0, 0.35);
+    background: linear-gradient(180deg, rgba(46, 30, 18, 0.95), rgba(24, 16, 11, 0.98));
+  }
+  .rival-wall-card.beaten { border-color: rgba(112, 208, 148, 0.45); }
+  .rw-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .rw-name { font-weight: 800; font-size: 13px; color: #f6ead2; display: flex; align-items: center; gap: 6px; }
+  .rw-rank {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%; font-size: 10.5px; font-weight: 800;
+    background: rgba(216, 173, 90, 0.22); color: var(--brass-bright); border: 1px solid rgba(216, 173, 90, 0.5);
+  }
+  .rw-record { font-family: var(--mono, monospace); font-size: 11px; color: var(--chalk-dim); }
+  .rw-record.won { color: #8ee8ae; font-weight: 700; }
+  .rw-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 10.5px; }
+  .rw-pill {
+    padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 700;
+    background: rgba(255, 255, 255, 0.06); color: #e6dac2; border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .rw-pill.flow-high { background: rgba(243, 204, 125, 0.16); color: #ffe298; border-color: rgba(243, 204, 125, 0.45); }
+  .rw-pill.done { background: rgba(96, 208, 136, 0.18); color: #9af2ba; border-color: rgba(96, 208, 136, 0.45); }
+  .rw-flow-meter {
+    display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--chalk-dim);
+  }
+  .rw-flow-track {
+    flex: 1; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.09); overflow: hidden;
+  }
+  .rw-flow-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #9db4c4 0%, #6ad492 55%, #f5cd70 100%);
+  }
+  .rival-tag.flow-sharp {
+    border-color: rgba(114, 218, 152, 0.65) !important; color: #a7f4c2 !important;
+    background: rgba(26, 74, 48, 0.55) !important;
+  }
+  .rival-tag.flow-zone {
+    border-color: rgba(250, 212, 114, 0.85) !important; color: #ffe79e !important;
+    background: rgba(124, 72, 18, 0.68) !important;
+    box-shadow: 0 0 10px rgba(245, 200, 92, 0.35);
+  }
+  .arcade-card.locked {
+    opacity: 0.72; border-style: dashed; border-color: rgba(212, 174, 102, 0.32);
+  }
+  .arcade-card.locked:hover { opacity: 0.92; }
+  .drawer-subtabs { grid-template-columns: repeat(4, 1fr); }
+  .dsub-btn { font-size: 11px; padding: 6px 4px; }

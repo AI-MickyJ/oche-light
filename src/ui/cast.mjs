@@ -1,9 +1,9 @@
-import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=19';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=19';
-import { mastery } from '../game/mastery.mjs?v=19';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=19';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=19';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=19';
+import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=21';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=21';
+import { mastery } from '../game/mastery.mjs?v=21';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=21';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=21';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=21';
 
 const _castDeps = {
   getState: () => ({}),
@@ -299,42 +299,16 @@ export class CoachTrev {
     }
     if (status === 'ready' && this.kokoroOn && !this.announcedKokoroReady) {
       this.announcedKokoroReady = true;
-      const vName = (KOKORO_VOICES[this.kokoroVoice] || KOKORO_VOICES.bm_george).label;
-      this.say(`Wahey! Kokoro neural voice (${vName}) is live, mate — proper pub atmosphere now!`, {
+      this.say("Wahey! Pub voice is live, mate — proper atmosphere now!", {
         mood: 'toast', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true,
       });
     } else if (status === 'error' && this.kokoroOn) {
-      _castDeps.setFeedback('Kokoro-82M could not reach CDN/model right now — using Cockney studio / browser voice instead.', 'warn');
+      _castDeps.setFeedback('Extra voice pack unavailable right now — using standard pub voices.', 'warn');
     }
   }
   updateHdButton() {
     if (!this.elHdBtn) return;
-    this.elHdBtn.classList.remove('loading', 'ready', 'err', 'on');
-    if (this.voiceMode === 'cockney') {
-      this.elHdBtn.textContent = 'UK ✓';
-      this.elHdBtn.classList.add('ready', 'on');
-      this.elHdBtn.title = 'Cockney Trev Studio Voice (Chatterbox MIT) active — click to switch to Browser or Kokoro-82M';
-    } else if (!this.kokoroOn) {
-      this.elHdBtn.textContent = 'UK';
-      this.elHdBtn.title = 'Click to switch back to Cockney Trev Studio Voice';
-    } else if (kokoro.status === 'loading') {
-      this.elHdBtn.textContent = `${kokoro.progressPct}%`;
-      this.elHdBtn.classList.add('loading');
-      this.elHdBtn.title = `Downloading Kokoro-82M neural voice (${kokoro.progressPct}%)…`;
-    } else if (kokoro.status === 'ready') {
-      this.elHdBtn.textContent = 'HD ✓';
-      this.elHdBtn.classList.add('ready', 'on');
-      const vName = (KOKORO_VOICES[this.kokoroVoice] || KOKORO_VOICES.bm_george).label;
-      this.elHdBtn.title = `Kokoro-82M Neural Voice active (${vName}) — click to switch back to Cockney Trev Studio`;
-    } else if (kokoro.status === 'error') {
-      this.elHdBtn.textContent = 'HD !';
-      this.elHdBtn.classList.add('err');
-      this.elHdBtn.title = 'Kokoro-82M unavailable — click to switch to Cockney Trev Studio';
-    } else {
-      this.elHdBtn.textContent = 'HD';
-      this.elHdBtn.classList.add('on');
-      this.elHdBtn.title = 'Kokoro-82M enabled — loads when sound is active';
-    }
+    this.elHdBtn.style.display = 'none';
   }
   setVoiceMode(mode, voiceId = this.kokoroVoice, audition = false) {
     this.voiceMode = mode;
@@ -374,7 +348,7 @@ export class CoachTrev {
       kokoro.status = 'idle';
       kokoro.load();
       this.updateHdButton();
-      this.say("Hang on mate — warming up Kokoro-82M neural voice (~86MB cached in your browser). Won't be a tick!", {
+      this.say("Hang on mate — warming up alternate pub voice. Won't be a tick!", {
         mood: 'toast', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true,
       });
     } else {

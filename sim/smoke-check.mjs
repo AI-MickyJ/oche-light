@@ -100,10 +100,12 @@ async function run() {
     exportSets.set(fp, exps);
   }
   let verifiedImportEdges = 0;
+  const importVersions = new Set();
   for (const fp of srcFiles) {
     const txt = srcContents.get(fp);
     for (const m of txt.matchAll(/import\s*\{([\s\S]*?)\}\s*from\s*['"](\.\.?\/[^'"]+)['"]\s*;/g)) {
-      const cleanRel = m[2].split('?')[0];
+      const [cleanRel, query = ''] = m[2].split('?');
+      importVersions.add(query || '(none)');
       const target = path.resolve(path.dirname(fp), cleanRel);
       assert(srcContents.has(target), `Broken local import "${m[2]}" in ${path.relative(ROOT, fp)}`);
       const targetExports = exportSets.get(target);
@@ -115,6 +117,7 @@ async function run() {
       }
     }
   }
+  assert(importVersions.size === 1 && !importVersions.has('(none)'), `All relative src/*.mjs imports must share one cache-busting ?v=N query tag (found: ${[...importVersions].join(', ')})`);
   const rawScript = [...srcContents.values()].join('\n');
   const allAppSource = idxHtml + '\n' + ocheCss + '\n' + rawScript;
   console.log(`PASS: All ${srcFiles.length} ES modules under src/ passed V8 --check & ${verifiedImportEdges} named local import checks`);
@@ -557,9 +560,27 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=16'), 'Audio cache-buster must be bumped to ?v=16 for Phase 18 voice updates');
+  assert(allAppSource.includes('?v=20'), 'Audio/module cache-buster must be bumped to ?v=20 for Stage 1 normalized voices');
   assert(allAppSource.includes('window.__OCHE_PERF__'), 'Missing lightweight window.__OCHE_PERF__ 60fps & draw-call telemetry');
-  console.log(`PASS: Phase 18 Touch vs. Desktop adaptive instructions, ?v=16 voice cache-buster & clean manifest subtitles verified`);
+  // Stage 1: Golden Rule (player-facing only), 301/301 DI/501, Visible Bot Flow & Unlockable Classic Challenges
+  assert(!idxHtml.includes('id="trev-hd-btn"'), 'Golden Rule: legacy #trev-hd-btn dev button must be removed from HTML');
+  const mainTxt = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+  assert(!mainTxt.includes('Qwen3-TTS') && !mainTxt.includes('Kokoro-82M'), 'Golden Rule: zero AI/TTS plumbing strings allowed in player-facing drawer UI');
+  const diMiss = engine.resolveMatchDart(301, engine.parseBedCode('T20'), { doubleIn: true, isIn: false });
+  assert(diMiss.ignoredNotIn && diMiss.newScore === 301 && !diMiss.doubledIn, '301 Double In must ignore non-double opener');
+  const diHit = engine.resolveMatchDart(301, engine.parseBedCode('D20'), { doubleIn: true, isIn: false });
+  assert(diHit.doubledIn && diHit.newScore === 261, '301 Double In D20 opens & subtracts 40 -> 261');
+  const b27 = engine.stepBobs27Dart(engine.createBobs27State(), engine.parseBedCode('D1'));
+  assert(b27.score === 29 && b27.hitsInVisit === 1 && b27.hit === true, 'Bobs 27 D1 hit adds 2 -> 29');
+  const c40 = engine.stepCatch40Dart(engine.createCatch40State({ sprintCount: 5, scores: [64] }), engine.parseBedCode('T16'));
+  assert(c40.rem === 16, 'Catch 40 64 -> T16 leaves 16');
+  const c121 = engine.stepClimb121Dart(engine.createClimb121State(), engine.parseBedCode('T20'));
+  assert(c121.rem === 61 && c121.dartsLeft === 8, '121 Climb T20 leaves 61 (8 darts left)');
+  const cfgTxt = fs.readFileSync(path.join(ROOT, 'src', 'game', 'config.mjs'), 'utf8');
+  assert(cfgTxt.includes("title: \"Bob's 27\"") && cfgTxt.includes("title: 'Catch 40'") && cfgTxt.includes("title: '121 Climb'"), 'EXTRA_CHALLENGES entries must define explicit titles');
+  const v301di = bots.simulateBotMatchVisit(bots.BOT_PROFILES.pub_shark, { startScore: 301, rivalScore: 301, doubleIn: true, isIn: false, botFlow: 50, rng: engine.createSeededRng(7) });
+  assert(typeof v301di.botFlowAfter === 'number' && typeof v301di.isInAfter === 'boolean', 'Bot Match Visit must track visible Bot Flow & Double-In status');
+  console.log(`PASS: Stage 1 Golden Rule, 301/301 DI/501, Visible Bot Flow, Bobs27/Catch40/121 & ?v=20 normalized audio verified`);
   console.log(`PASS: Phase 16 Kev Watch->Try It! (${demoIds.length} interactive 3D demos, D20/D16/D18 below-60 routing) & Phase 14 6-Step Trev Tutorial verified`);
   console.log(`PASS: East London Pub Family voice pack (${clipIds.length} MP3 clips: Trev, ${bevClips.length} Bev + ${kevClips.length} Kev clips, ${usedClipIds.length} wired refs)`);
   console.log('PASS: Curriculum, auditor, 3-beat physics, subtraction method, maths-flow, FDI outer-ring & Phase 6 mechanics assertions (all green)');

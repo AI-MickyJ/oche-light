@@ -2,28 +2,28 @@
    1. 10-LEVEL PUB CAREER & CURRICULUM STAGES (Geometry & Data live in src/engine.mjs)
    ============================================================================ */
 export const STAGES = [
-  { id: 'CALIBRATION', short: '60s Placement', title: 'Oche Warm-Up (60s Placement Check)', tag: 'Diagnostic',
+  { id: 'CALIBRATION', chapter: 'diagnostic', short: '60s Placement', title: 'Oche Warm-Up (60s Placement Check)', tag: 'Diagnostic',
     desc: '12 quick shots across Levels 0–8 to pinpoint your ideal starting level and queue slow beds for spaced review.' },
-  { id: 'LEVEL_0', short: 'Level 0 · Meet the Board', title: 'Level 0 · Meet the Board (Pure Beginner)', tag: 'Skippable',
+  { id: 'LEVEL_0', chapter: 'basics', short: 'Level 0 · Meet the Board', title: 'Level 0 · Meet the Board (Pure Beginner)', tag: 'Skippable',
     desc: 'Learn the 4 rings (Double/Treble/25/Bull), clock-face number map & wire neighbors, plus Odd→Even Double-Out basics!' },
-  { id: 'LEVEL_1', short: 'Level 1 · Doubles', title: 'Level 1 · Doubles by Heart', tag: '1.4× Weighted',
+  { id: 'LEVEL_1', chapter: 'basics', short: 'Level 1 · Doubles', title: 'Level 1 · Doubles by Heart', tag: '1.4× Weighted',
     desc: 'Two-way Doubles recall (Hit Double ↔ Call Value) + Halving Escapes. 20–15 & neighbors appear 1.4× more often!' },
-  { id: 'LEVEL_2', short: 'Level 2 · Trebles', title: 'Level 2 · Trebles by Heart', tag: '10 Essential + All',
+  { id: 'LEVEL_2', chapter: 'basics', short: 'Level 2 · Trebles', title: 'Level 2 · Trebles by Heart', tag: '10 Essential + All',
     desc: 'Two-way Trebles recall — 10 Essential Trebles (T10, T12–T20) first, then wire neighbors & full clock T1–T20!' },
-  { id: 'LEVEL_3', short: 'Level 3 · Croupier Adding', title: 'Level 3 · Croupier 3-Dart Adding & Shapes', tag: 'Croupier Chalk',
+  { id: 'LEVEL_3', chapter: 'method', short: 'Level 3 · Croupier Adding', title: 'Level 3 · Croupier 3-Dart Adding & Shapes', tag: 'Croupier Chalk',
     desc: '4×–9× Core Four shapes (19/18/17), the 4 Cross-Segment batches (54–57, 117/114/111, 97/95/93), stray misses & Bull/25!' },
-  { id: 'LEVEL_4', short: 'Level 4 · 301 Countdown', title: 'Level 4 · 301 / 260 Chalk & Subtract', tag: 'Round-Hop Flow',
+  { id: 'LEVEL_4', chapter: 'method', short: 'Level 4 · 301 Countdown', title: 'Level 4 · 301 / 260 Chalk & Subtract', tag: 'Round-Hop Flow',
     desc: 'Throw 3 darts, chalk the visit total, then subtract using −100 / −60 round hops to earn ⚡ IN FLOW wider aim sweet spots!' },
-  { id: 'LEVEL_5', short: 'Level 5 · Below-60 Setups', title: 'Level 5 · Below-60 Double Smiths', tag: 'Single → Double',
+  { id: 'LEVEL_5', chapter: 'method', short: 'Level 5 · Below-60 Setups', title: 'Level 5 · Below-60 Double Smiths', tag: 'Single → Double',
     desc: 'Last-digit formulas (D20, D16 −2, D18/D8 +4, D14/D4 +2, D12 +6), 50 Playbook (T10 D10), 46/48 safe wedges & Aim High!' },
-  { id: 'LEVEL_6', short: 'Level 6 · Golden 44 & FDIs', title: 'Level 6 · The Golden 44 & 25 / 30 / 35 FDIs', tag: '44 Outs · No-Peek',
+  { id: 'LEVEL_6', chapter: 'method', short: 'Level 6 · Golden 44 & FDIs', title: 'Level 6 · The Golden 44 & 25 / 30 / 35 FDIs', tag: '44 Outs · No-Peek',
     desc: '5 Red Outlaws first (73/81/83/86/93), Rule of 25 (60s), Rule of 30 / Complement-to-10 (70s), Rule of 35 (80s), 95 FDI & visual links!' },
-  { id: 'LEVEL_7', short: 'Level 7 · Miss Rule & 101–170', title: 'Level 7 · The Miss Rule & 101–170 Bridges', tag: '+40 / +43 / −14',
+  { id: 'LEVEL_7', chapter: 'method', short: 'Level 7 · Miss Rule & 101–170', title: 'Level 7 · The Miss Rule & 101–170 Bridges', tag: '+40 / +43 / −14',
     desc: 'Single-miss −20 add-back & 90–95 Bull/25 shortcuts, Rule of 40 (+40), Rule of 43 (+43), Two-T19 (114/−14) & T18 starts!' },
-  { id: 'LEVEL_8', short: 'Level 8 · Board Management', title: 'Level 8 · Board Management & Bogey Warfare', tag: 'Tactics · Boss Prep',
+  { id: 'LEVEL_8', chapter: 'method', short: 'Level 8 · Board Management', title: 'Level 8 · Board Management & Bogey Warfare', tag: 'Tactics · Boss Prep',
     desc: 'Sod\'s Law 1-dart switches (T10 hub, <70 rule, 76/64 bottom-wire), 5-Treble Splash Audits (101–129) & 7 Bogeys Teen Cover!' },
-  { id: 'LEVEL_9', short: 'Level 9 · 501 Match', title: 'Level 9 · Championship 501 (Match Night)', tag: '5 Bots · Bo3',
-    desc: 'Play Single Leg or Best-of-3 501 (Double Out) against 5 physics-driven pub bots — or watch Bot vs Bot live in 3D!' },
+  { id: 'LEVEL_9', chapter: 'match', short: 'Level 9 · Match Night', title: 'Level 9 · Championship Match Night (301 / 301 DI / 501)', tag: '5 Rivals · Bo3',
+    desc: 'Play 301, 301 Double In, or Championship 501 (Single Leg or Best of 3) against the 5-Rival Pub Ladder — or watch Bot vs Bot live in 3D!' },
 ];
 
 export const LEVEL_FLOW_ORDER = ['LEVEL_0', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'];
@@ -72,30 +72,96 @@ export const DIFFICULTY_PROFILES = {
 const DIFFICULTY_ORDER = ['adaptive', 'relaxed', 'league', 'pro'];
 
 export const DART_SETS = [
+  // 4 Career Star Unlocks (0★ / 3★ / 9★ / 18★)
   {
     id: 'pub_brass', name: 'Pub Brass Classics', starsNeeded: 0,
     desc: 'Oxblood flights, steel tungsten & knurled brass rings',
     barrelHex: 0x868c94, stemHex: 0x181412, flightHex: 0xa4261e, trimHex: 0xebca7e, pattern: null,
   },
   {
-    id: 'oxblood_gold', name: 'East End Gold', starsNeeded: 2,
+    id: 'oxblood_gold', name: 'East End Gold', starsNeeded: 3,
     desc: 'Gilded championship barrels with deep burgundy-gold vanes',
     barrelHex: 0xd4aa52, stemHex: 0x2a1412, flightHex: 0x6b141a, trimHex: 0xffe494, pattern: 'stripe',
   },
   {
-    id: 'black_tungsten', name: 'Alley-Cat Black Tungsten', starsNeeded: 5,
+    id: 'black_tungsten', name: 'Alley-Cat Black Tungsten', starsNeeded: 9,
     desc: 'Stealth matte-obsidian tungsten with emerald pub-felt flights',
     barrelHex: 0x26292e, stemHex: 0x101315, flightHex: 0x196b3d, trimHex: 0xa8f0c0, pattern: 'chevron',
   },
   {
-    id: 'bev_leopard', name: "Bev's Leopard-Print", starsNeeded: 8,
+    id: 'bev_leopard', name: "Bev's Leopard-Print", starsNeeded: 18,
     desc: "Nicked off Bev's best cardigan — rose-brass collar & leopard flights!",
     barrelHex: 0xb88664, stemHex: 0x281814, flightHex: 0xd8a24a, trimHex: 0x3b2212, pattern: 'leopard',
+  },
+  // 5 Match Night Rival Wall Unlocks
+  {
+    id: 'dave_bombers', name: "Dave's Brass Bombers", unlockRivalId: 'big_dave', unlockLabel: 'Beat Big Dave',
+    desc: 'Won off Big Dave — hefty pub-brass bombers with bitter-navy striped flights',
+    barrelHex: 0xc2984b, stemHex: 0x1d2633, flightHex: 0x265685, trimHex: 0xf2cf7e, pattern: 'stripe',
+  },
+  {
+    id: 'eddie_metro', name: "Eddie's Metro Steel", unlockRivalId: 'steady_eddie', unlockLabel: 'Beat Steady Eddie',
+    desc: 'Won off Steady Eddie — brushed chrome barrels with cobalt-steel metro chevrons',
+    barrelHex: 0xb6c2cf, stemHex: 0x162235, flightHex: 0x2b6cb0, trimHex: 0xdbeeff, pattern: 'chevron',
+  },
+  {
+    id: 'nigel_spark', name: "Nigel's Emerald Spark", unlockRivalId: 'nervy_nigel', unlockLabel: 'Beat Nervy Nigel',
+    desc: 'Won off Nervy Nigel — burnished copper grips with emerald & amber-gold chevrons',
+    barrelHex: 0xb8763c, stemHex: 0x1e1810, flightHex: 0x1c7a52, trimHex: 0xf5c04a, pattern: 'chevron',
+  },
+  {
+    id: 'guvnor_obsidian', name: "Guv'nor's Gilded Obsidian", unlockRivalId: 'treble_hunter', unlockLabel: "Beat The Guv'nor",
+    desc: "Won off The Guv'nor — smoked obsidian tungsten with racing-green & gold cover stripes",
+    barrelHex: 0x1f2428, stemHex: 0x121716, flightHex: 0x1b5e46, trimHex: 0xe6be5c, pattern: 'stripe',
+  },
+  {
+    id: 'rita_pearls', name: "Rita's Razor Pearls", unlockRivalId: 'pub_shark', unlockLabel: 'Beat "Razor" Rita',
+    desc: 'Championship Trophy set — silver-platinum barrels with royal plum & brass vanes',
+    barrelHex: 0xd9dce3, stemHex: 0x26142b, flightHex: 0x6b2e75, trimHex: 0xf7d788, pattern: 'chevron',
   },
 ];
 export function getDartSetSpec(id = 'pub_brass') {
   return DART_SETS.find(s => s.id === id) || DART_SETS[0];
 }
+
+export const EXTRA_CHALLENGES = [
+  {
+    id: 'bobs27',
+    title: "Bob's 27",
+    name: "Bob's 27",
+    icon: '🎯',
+    subtitle: 'Doubles Survival',
+    unlockStage: 'LEVEL_1',
+    unlockStars: 1,
+    unlockHint: 'Earn 1★ on Level 1 (Doubles) to unlock',
+    desc: 'Start on 27 pts; 3 darts each at D1 → D20 → Bull. Hits add the double value, 3 misses subtract it; bust at ≤ 0.',
+    unit: 'pts',
+  },
+  {
+    id: 'catch40',
+    title: 'Catch 40',
+    name: 'Catch 40',
+    icon: '🎯',
+    subtitle: '61–100 Checkouts',
+    unlockStage: 'LEVEL_6',
+    unlockStars: 1,
+    unlockHint: 'Earn 1★ on Level 6 (Golden 44) to unlock',
+    desc: 'Check out 61 → 100 (10-target Pub Sprint) in up to 6 darts each: 3 pts (2d), 2 pts (3d), 1 pt (4–6d).',
+    unit: 'pts',
+  },
+  {
+    id: 'climb121',
+    title: '121 Climb',
+    name: '121 Climb',
+    icon: '🔥',
+    subtitle: 'Ton-Plus 9-Darter',
+    unlockStage: 'LEVEL_7',
+    unlockStars: 1,
+    unlockHint: 'Earn 1★ on Level 7 (101–170 Bridges) to unlock',
+    desc: '9 darts to pin 121 Double-Out. Clear it to climb to 122, 123, 124…; fail to step back −1 (floor 121).',
+    unit: 'highest',
+  },
+];
 
 export const PUB_RANKS = [
   { xp: 0,    title: 'Oche Rookie' },

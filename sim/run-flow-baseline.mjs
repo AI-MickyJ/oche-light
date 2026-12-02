@@ -39,6 +39,16 @@ function simulateDrainRecovery() {
   const afterWrong1 = engine.updateFlowMeter(fb, { type: 'answer_miss', timedOut: false });
   const afterBust = engine.updateFlowMeter(fb, { type: 'wire_miss', severity: 'bust' });
   const afterRecovery = engine.updateFlowMeter(afterOutside1, { type: 'throw_hit', quality: 'clutch' });
+
+  // Verify 1-Dart Zone Grace (entering Zone arms zoneGrace, first inner miss at 86 stays >= 85)
+  const enteredZone = engine.updateFlowMeter({ ...engine.createDefaultFlowBank(), meter: 72 }, { type: 'answer_ok', ratio: 0.45, streak: 4 }); // 72 + 14 = 86, zoneGrace=true
+  const graceHit = engine.updateFlowMeter(enteredZone, { type: 'wire_miss', severity: 'inner' });
+  const postGraceInner = engine.updateFlowMeter(graceHit, { type: 'wire_miss', severity: 'inner' });
+
+  // Verify SAVED IT! Clutch Recovery (+14 boost after a slip)
+  const slipped = engine.updateFlowMeter({ ...engine.createDefaultFlowBank(), meter: 70 }, { type: 'answer_miss', timedOut: false });
+  const clutchOk = engine.updateFlowMeter(slipped, { type: 'answer_ok', ratio: 0.50, streak: 1 });
+
   return {
     inner1Meter: afterInner1.meter,
     outside1Meter: afterOutside1.meter,
@@ -46,6 +56,13 @@ function simulateDrainRecovery() {
     wrong1Meter: afterWrong1.meter,
     bustMeter: afterBust.meter,
     clutchRecoveryMeter: afterRecovery.meter,
+    zoneGraceArmed: enteredZone.zoneGrace,
+    zoneGraceMeter: graceHit.meter,
+    zoneGraceUsed: graceHit.zoneGraceUsed,
+    postGraceInnerMeter: postGraceInner.meter,
+    clutchSaved: clutchOk.clutchSaved,
+    clutchDelta: clutchOk.delta,
+    clutchResultMeter: clutchOk.meter,
   };
 }
 

@@ -570,6 +570,165 @@ export class PubAudio {
       o.stop(start + 0.50); o2.stop(start + 0.50);
     });
   }
+  playStreakChime(streak = 1) {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // Warm subtle brass/bell confirmation stepping up a C-major pentatonic scale (clamped 1..6)
+    const pentatonic = [0, 2, 4, 7, 9, 12];
+    const stepIdx = Math.max(1, Math.min(6, Math.floor(Number(streak) || 1))) - 1;
+    const freq = 523.25 * Math.pow(2, pentatonic[stepIdx] / 12);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2200, t);
+    lp.Q.value = 0.7;
+    lp.connect(ctx.destination);
+
+    // Warm bell fundamental
+    const body = ctx.createOscillator();
+    const bg = ctx.createGain();
+    body.type = 'sine';
+    body.frequency.setValueAtTime(freq, t);
+    bg.gain.setValueAtTime(0.0005, t);
+    bg.gain.linearRampToValueAtTime(0.044, t + 0.014);
+    bg.gain.exponentialRampToValueAtTime(0.0005, t + 0.27);
+    body.connect(bg).connect(lp);
+    body.start(t); body.stop(t + 0.29);
+
+    // Subtle brass harmonic overtone
+    const brass = ctx.createOscillator();
+    const brg = ctx.createGain();
+    brass.type = 'triangle';
+    brass.frequency.setValueAtTime(freq * 2, t);
+    brg.gain.setValueAtTime(0.0005, t);
+    brg.gain.linearRampToValueAtTime(0.014, t + 0.012);
+    brg.gain.exponentialRampToValueAtTime(0.0005, t + 0.15);
+    brass.connect(brg).connect(lp);
+    brass.start(t); brass.stop(t + 0.17);
+
+    // Faint pub-bell shimmer partial
+    const ping = ctx.createOscillator();
+    const pg = ctx.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(freq * 3, t);
+    pg.gain.setValueAtTime(0.0005, t);
+    pg.gain.linearRampToValueAtTime(0.0055, t + 0.008);
+    pg.gain.exponentialRampToValueAtTime(0.0004, t + 0.085);
+    ping.connect(pg).connect(lp);
+    ping.start(t); ping.stop(t + 0.095);
+  }
+  playFlowTierUp(tier = 'sharp') {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const isInFlow = tier === 'in_flow' || tier === 'flow';
+
+    const busLP = ctx.createBiquadFilter();
+    busLP.type = 'lowpass';
+    busLP.Q.value = 0.85;
+    busLP.connect(ctx.destination);
+
+    if (!isInFlow) {
+      // 55% DIALLED IN ('sharp'): warm harmonic brass swell (G4 -> C5 perfect fourth/fifth bloom)
+      busLP.frequency.setValueAtTime(620, t);
+      busLP.frequency.exponentialRampToValueAtTime(1650, t + 0.18);
+      busLP.frequency.exponentialRampToValueAtTime(860, t + 0.56);
+
+      [392.0, 523.25].forEach((freq, idx) => {
+        const st = t + idx * 0.045;
+        const o1 = ctx.createOscillator();
+        const o2 = ctx.createOscillator();
+        const g = ctx.createGain();
+        const g2 = ctx.createGain();
+        o1.type = 'triangle';
+        o1.frequency.setValueAtTime(freq, st);
+        o2.type = 'sawtooth';
+        o2.frequency.setValueAtTime(freq * 1.003, st); // warm brass chorus detune
+        g2.gain.value = 0.28;
+        g.gain.setValueAtTime(0.0005, st);
+        g.gain.linearRampToValueAtTime(0.046 - idx * 0.004, st + 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0005, st + 0.54);
+        o1.connect(g);
+        o2.connect(g2).connect(g);
+        g.connect(busLP);
+        o1.start(st); o2.start(st);
+        o1.stop(st + 0.57); o2.stop(st + 0.57);
+      });
+      return;
+    }
+
+    // 85% IN THE ZONE ('in_flow'): rich 3-note golden pub chord (C5 - E5 - G5) with warm brass + bell glow
+    busLP.frequency.setValueAtTime(900, t);
+    busLP.frequency.exponentialRampToValueAtTime(2400, t + 0.22);
+    busLP.frequency.exponentialRampToValueAtTime(1150, t + 0.82);
+
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const st = t + idx * 0.055;
+      const body = ctx.createOscillator();
+      const brass = ctx.createOscillator();
+      const bell = ctx.createOscillator();
+      const g = ctx.createGain();
+      const gBrass = ctx.createGain();
+      const gBell = ctx.createGain();
+
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(freq, st);
+      brass.type = 'sawtooth';
+      brass.frequency.setValueAtTime(freq * 0.5 * 1.002, st); // subtle warm octave-below brass foundation
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(freq * 2, st);
+
+      gBrass.gain.value = 0.22;
+      gBell.gain.value = 0.18;
+
+      g.gain.setValueAtTime(0.0005, st);
+      g.gain.linearRampToValueAtTime(0.048 - idx * 0.004, st + 0.07);
+      g.gain.exponentialRampToValueAtTime(0.0005, st + 0.72);
+
+      body.connect(g);
+      brass.connect(gBrass).connect(g);
+      bell.connect(gBell).connect(g);
+      g.connect(busLP);
+
+      body.start(st); brass.start(st); bell.start(st);
+      body.stop(st + 0.76); brass.stop(st + 0.76); bell.stop(st + 0.76);
+    });
+  }
+  playClutchSave() {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // Quick uplifting 2-note rescue chime (G5 -> C6) for Flow recovery
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2600, t);
+    lp.Q.value = 0.7;
+    lp.connect(ctx.destination);
+
+    [
+      { freq: 783.99, off: 0.0, peak: 0.048, dur: 0.20 },
+      { freq: 1046.5, off: 0.082, peak: 0.058, dur: 0.34 },
+    ].forEach((n) => {
+      const st = t + n.off;
+      const o = ctx.createOscillator();
+      const o2 = ctx.createOscillator();
+      const g = ctx.createGain();
+      const g2 = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(n.freq, st);
+      o2.type = 'triangle';
+      o2.frequency.setValueAtTime(n.freq * 2, st);
+      g2.gain.value = 0.18;
+
+      g.gain.setValueAtTime(0.0005, st);
+      g.gain.linearRampToValueAtTime(n.peak, st + 0.011);
+      g.gain.exponentialRampToValueAtTime(0.0005, st + n.dur);
+
+      o.connect(g);
+      o2.connect(g2).connect(g);
+      g.connect(lp);
+      o.start(st); o2.start(st);
+      o.stop(st + n.dur + 0.02); o2.stop(st + n.dur + 0.02);
+    });
+  }
   ensureVoiceBus() {
     if (!this.ctx) return null;
     if (this.voiceBus) return this.voiceBus;
