@@ -1657,7 +1657,17 @@
     font-family: var(--font-mono); font-weight: 800;
     font-size: 8.4px; letter-spacing: 0.3px; text-transform: uppercase; color: #7c241b;
   }
-  .trev-head-btns { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .trev-head-btns { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .trev-muted-chip {
+    display: none; align-items: center; gap: 2px;
+    padding: 1px 5px; border-radius: 99px; cursor: pointer;
+    border: 1px solid rgba(176, 86, 36, 0.58);
+    background: rgba(176, 86, 36, 0.14); color: #7a2e16;
+    font-family: var(--font-mono); font-size: 8.5px; font-weight: 800;
+    letter-spacing: 0.2px; white-space: nowrap;
+  }
+  .trev-muted-chip.visible { display: inline-flex; }
+  .trev-muted-chip:hover { background: rgba(176, 86, 36, 0.26); }
   .trev-mini-btn {
     background: rgba(42, 26, 14, 0.08); border: 1px solid rgba(112, 70, 32, 0.45);
     color: #3d2614; border-radius: 3px; padding: 1px 4px;

@@ -1,9 +1,9 @@
-import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=29';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=29';
-import { mastery } from '../game/mastery.mjs?v=29';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=29';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=29';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=29';
+import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=30';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=30';
+import { mastery } from '../game/mastery.mjs?v=30';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=30';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=30';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=30';
 
 const _castDeps = {
   getState: () => ({}),
@@ -230,6 +230,7 @@ export class CoachTrev {
     this.elActs = document.getElementById('trev-acts');
     this.elHdBtn = document.getElementById('trev-hd-btn');
     this.elVoiceBtn = document.getElementById('trev-voice-btn');
+    this.elMutedChip = document.getElementById('trev-muted-chip');
     this.elHideBtn = document.getElementById('trev-hide-btn');
     this.elImg = document.getElementById('trev-img');
     this.elBriefImg = document.getElementById('briefing-trev-img');
@@ -298,6 +299,9 @@ export class CoachTrev {
     if (this.elVoiceBtn) {
       this.elVoiceBtn.textContent = this.voiceOn ? '🔊' : '🔇';
       this.elVoiceBtn.classList.toggle('on', this.voiceOn);
+    }
+    if (this.elMutedChip) {
+      this.elMutedChip.classList.toggle('visible', !this.voiceOn);
     }
     const elVP = document.getElementById('voice-pill');
     if (elVP) {
@@ -525,6 +529,13 @@ export class CoachTrev {
     if (this.elVoiceBtn) {
       this.elVoiceBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        this.toggleVoice(true);
+      });
+    }
+    if (this.elMutedChip) {
+      this.elMutedChip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!audio.ctx || !audio.enabled) { audio.unlock(); _castDeps.syncSoundPillUI(); }
         this.toggleVoice(true);
       });
     }

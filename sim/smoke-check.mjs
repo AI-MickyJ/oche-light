@@ -566,7 +566,18 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=29'), 'Audio/module cache-buster must be bumped to ?v=29');
+  assert(allAppSource.includes('?v=30'), 'Audio/module cache-buster must be bumped to ?v=30');
+  // Strict outer double-wire physics regression: HI on Tops (D20) MUST score MISS (0), never fake D20 checkout!
+  assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015) === null, 'xyToBed must score r > R_DOUBLE_OUT strictly as null (MISS)');
+  assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.03, 0.05)?.code === 'D20', 'xyToBed clickPad=0.05 preserves generous click picking on D20');
+  {
+    const d20 = engine.parseBedCode('D20');
+    const xy20 = engine.bedToXY('D20');
+    const cfgRelaxed = engine.applyMathFlowToConfig(engine.multiAxisConfigForDifficulty('relaxed'), engine.flowStateFromMeter(100), { bevActive: true });
+    const fG = { zone: 'green', speedMult: 0.9, zoneMult: 1.2, jitter: 0.015 };
+    const hiMiss = engine.computeMultiAxisDrop(d20, xy20, fG, 0, 0.34, cfgRelaxed, true, { x: 0, y: -0.04 });
+    assert(hiMiss.bed.code === 'MISS' && hiMiss.bed.value === 0, `Amber-HI on Tops D20 must MISS (0) even with downward jitter (got ${hiMiss.bed.code} at y=${hiMiss.y.toFixed(3)})`);
+  }
   assert(fs.existsSync(path.join(ROOT, 'manifest.webmanifest')) && fs.existsSync(path.join(ROOT, 'assets', 'favicon.svg')) && fs.existsSync(path.join(ROOT, 'assets', 'icon-192.png')), 'Stage 2.5 Launch Kit (manifest.webmanifest, favicon.svg, icon-192.png) must exist');
   assert(allAppSource.includes('mergeStaticGeometries') && allAppSource.includes('createPubLightingRig') && allAppSource.includes('VENUE_MOODS'), 'Stage 2 geometry merging, PubPMREM & 4 Venue Moods must be wired');
   assert(fs.existsSync(path.join(ROOT, 'main-ref', 'OCHE_HERO.png')), 'Stage 2 locked Master Art Anchor main-ref/OCHE_HERO.png must exist');
