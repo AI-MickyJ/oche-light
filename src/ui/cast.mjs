@@ -1,13 +1,14 @@
-import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=24';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=24';
-import { mastery } from '../game/mastery.mjs?v=24';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=24';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=24';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=24';
+import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=25';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=25';
+import { mastery } from '../game/mastery.mjs?v=25';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=25';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=25';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=25';
 
 const _castDeps = {
   getState: () => ({}),
   getElSoundPill: () => document.getElementById('sound-pill'),
+  syncSoundPillUI: () => {},
   getElDrawerBg: () => document.getElementById('drawer-backdrop'),
   renderDrawer: null,
   setFeedback: () => {},
@@ -274,9 +275,14 @@ export class CoachTrev {
       elVP.textContent = this.voiceOn ? 'Voices: On' : 'Voices: Off';
       elVP.classList.toggle('on', this.voiceOn);
     }
+    const elDVP = document.getElementById('drawer-voice-btn');
+    if (elDVP) {
+      elDVP.textContent = this.voiceOn ? '🔊 Voices: On' : '🔇 Voices: Off';
+      elDVP.classList.toggle('on', this.voiceOn);
+    }
   }
   toggleVoice(announce = true) {
-    if (!audio.ctx) { audio.unlock(); const _sp = _castDeps.getElSoundPill(); if (_sp) { _sp.textContent = 'Sound: On'; _sp.classList.add('on'); } }
+    if (!audio.ctx) { audio.unlock(); _castDeps.syncSoundPillUI(); }
     this.voiceOn = !this.voiceOn;
     try { localStorage.setItem('oche_trev_voice_on', this.voiceOn ? '1' : '0'); } catch (_) {}
     this.syncVoiceToggleUI();
@@ -326,11 +332,10 @@ export class CoachTrev {
       this.updateHdButton();
       return;
     }
-    if (!audio.ctx) { audio.unlock(); const _sp = _castDeps.getElSoundPill(); if (_sp) { _sp.textContent = 'Sound: On'; _sp.classList.add('on'); } }
-    if (!audio.enabled) { audio.toggle(); const _sp = _castDeps.getElSoundPill(); if (_sp) { _sp.textContent = 'Sound: On'; _sp.classList.add('on'); } }
+    if (!audio.ctx) { audio.unlock(); _castDeps.syncSoundPillUI(); }
+    if (!audio.enabled) { audio.toggle(); _castDeps.syncSoundPillUI(); }
     this.voiceOn = true;
-    this.elVoiceBtn.textContent = '🔊';
-    this.elVoiceBtn.classList.add('on');
+    this.syncVoiceToggleUI();
 
     if (mode === 'cockney') {
       this.updateHdButton();
@@ -488,17 +493,25 @@ export class CoachTrev {
         }
       });
     }
-    this.elVoiceBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.toggleVoice(true);
-    });
+    if (this.elVoiceBtn) {
+      this.elVoiceBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleVoice(true);
+      });
+    }
     this.elHideBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (this.bubbleAutoTimer) { clearTimeout(this.bubbleAutoTimer); this.bubbleAutoTimer = null; }
       this.bubbleHidden = true;
       this.elBubble.classList.add('hidden');
     });
+    this.bubbleHovered = false;
+    if (this.elBubble) {
+      this.elBubble.addEventListener('mouseenter', () => { this.bubbleHovered = true; });
+      this.elBubble.addEventListener('mouseleave', () => { this.bubbleHovered = false; });
+    }
     this.elStage.addEventListener('click', () => {
-      if (!audio.ctx) { audio.unlock(); const _sp = _castDeps.getElSoundPill(); if (_sp) { _sp.textContent = 'Sound: On'; _sp.classList.add('on'); } }
+      if (!audio.ctx) { audio.unlock(); _castDeps.syncSoundPillUI(); }
       this.bubbleHidden = false;
       this.elBubble.classList.remove('hidden');
       this.onTapped();
@@ -506,7 +519,7 @@ export class CoachTrev {
     this.famTabBtns.forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!audio.ctx) { audio.unlock(); const _sp = _castDeps.getElSoundPill(); if (_sp) { _sp.textContent = 'Sound: On'; _sp.classList.add('on'); } }
+        if (!audio.ctx) { audio.unlock(); _castDeps.syncSoundPillUI(); }
         this.bubbleHidden = false;
         this.elBubble.classList.remove('hidden');
         const who = btn.dataset.char || 'trev';
@@ -858,6 +871,26 @@ export class CoachTrev {
     }
     if (mood) this.setMood(mood, holdMs);
     this.pulseTalk(Math.min(3400, Math.max(1100, text.length * 32)));
+
+    if (this.bubbleAutoTimer) { clearTimeout(this.bubbleAutoTimer); this.bubbleAutoTimer = null; }
+    const scheduleAutoTuck = (waitMs) => {
+      if (this.bubbleAutoTimer) clearTimeout(this.bubbleAutoTimer);
+      this.bubbleAutoTimer = setTimeout(() => {
+        const st = _state();
+        if (st.tutorialActive || st.kevDemoActive || st.theaterOpen || this.bubbleHovered) {
+          scheduleAutoTuck(2500);
+          return;
+        }
+        this.elBubble.classList.add('hidden');
+        this.bubbleAutoTimer = null;
+      }, waitMs);
+    };
+    if (!this.bubbleHidden && !_state().tutorialActive && !_state().kevDemoActive) {
+      const autoMs = allActions.length > 0
+        ? Math.max(11000, (holdMs || 4000) + 6000)
+        : Math.max(6800, (holdMs || 3200) + 3400);
+      scheduleAutoTuck(autoMs);
+    }
 
     if (speak && (!_state().ghostMode || allowInGhost)) {
       this.speakNow(text, clipId, onClipEnded, onAudioMeta);

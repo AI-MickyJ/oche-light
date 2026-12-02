@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/oche.css?v=24" />
+  <link rel="stylesheet" href="./assets/oche.css?v=25" />
 </head>
 <body>
 <canvas id="stage-canvas"></canvas>
@@ -17,34 +17,16 @@
     <div id="brand-plate" class="plate brand-plate">
       <div class="brand-row">
         <div class="brand-title">Oche Light</div>
-        <span id="ghost-pill" class="ghost-pill">Your Throw</span>
+        <span id="ghost-pill" class="ghost-pill">Demo</span>
       </div>
-      <button id="open-stages-btn" class="stage-btn" title="Choose level or view Mastery Ledger">
+      <button id="open-stages-btn" class="stage-btn" title="Choose level, Match Night, Challenges or Options">
         <span id="stage-label">Level 1 · Doubles Mastery</span>
         <span class="caret">▼</span>
       </button>
-      <div id="pip-row" class="pip-row" title="Progress Pips: each clean shot lights 1 of the 8 brass dots — fill all 8 to unlock this level's timed Pub Trial &amp; Brass Stars!">
+      <div id="pip-row" class="pip-row" title="Progress Pips: fill all 8 brass dots to unlock this level's timed Pub Trial &amp; Brass Stars!">
         <div id="pip-dots" class="pip-dots"></div>
         <span id="pip-label">0/8 to Trial</span>
         <button id="trial-btn" class="trial-cta" style="display:none">Take Trial &rarr;</button>
-      </div>
-      <div id="sector-combo-bar" class="sector-combo-bar" title="Level 3 Target-Sector Combos: pick 20–15 (or Random) to practice adding combos with wire strays (±1/±2), Doubles, Miss (0) &amp; Bull/25!">
-        <div class="sc-pill-row">
-          <span class="sc-pill-lbl">Combos:</span>
-          <button class="sc-pill active" data-sct="off" type="button" title="Standard Level 3 Croupier progression">Mix</button>
-          <button class="sc-pill" data-sct="random" type="button" title="Randomly highlight 20–15 each visit">Rnd</button>
-          <button class="sc-pill" data-sct="switch" type="button" title="High-to-Low Cover-Shot Switch: 20 → 19 → 18 (with sneaky 17s!)">20→18</button>
-          <button class="sc-pill" data-sct="20" type="button">20</button>
-          <button class="sc-pill" data-sct="19" type="button">19</button>
-          <button class="sc-pill" data-sct="18" type="button">18</button>
-          <button class="sc-pill" data-sct="17" type="button">17</button>
-          <button class="sc-pill" data-sct="16" type="button">16</button>
-          <button class="sc-pill" data-sct="15" type="button">15</button>
-        </div>
-        <div id="sc-throw-row" class="sc-throw-row">
-          <button class="sc-mode-btn active" data-scm="machine" type="button" title="Machine throws 3 realistic darts — you add them fast!">🤖 Machine</button>
-          <button class="sc-mode-btn" data-scm="throw" type="button" title="You aim &amp; throw 3 darts — then add your own combo!">🎯 You Throw</button>
-        </div>
       </div>
     </div>
 
@@ -56,7 +38,7 @@
         </span>
         <span id="bridge-tag" class="bridge-tag">Rule of 30</span>
         <span id="rival-tag" class="rival-tag" style="display:none">Rival on D16</span>
-        <button id="mfinish-pill" class="mfinish-pill" type="button" title="Toggle live 3-Beat throw on final winning Double/Bull!">🎯 Throw Finish: Off</button>
+        <button id="combo-exit-btn" class="intro-skip-btn" type="button" title="Exit custom combo drill and return to standard Level 3">Exit Drill &times;</button>
         <button id="intro-skip-btn" class="intro-skip-btn" type="button" title="Skip this 1-shot interactive warm-up">Skip Intro &rarr;</button>
       </div>
       <div class="prompt-main">
@@ -104,16 +86,11 @@
 
     <div class="right-stack">
       <div id="controls-row" class="controls-row">
-        <button id="pace-btn" class="hud-btn" title="Cycle countdown difficulty (Relaxed / Pub League / Pro Oche)">Pace: League</button>
-        <button id="rules-btn" class="hud-btn" title="View current stage rules & cheat sheet (R)">Rules<span class="kb-hint"> [R]</span></button>
-        <button id="hint-btn" class="hud-btn" title="Show formula or visual link on board (H)">Cue<span class="kb-hint"> [H]</span></button>
-        <button id="skip-btn" class="hud-btn" title="Next throw (N)">Next<span class="kb-hint"> [N]</span></button>
-        <button id="ledger-btn" class="hud-btn" title="Stages & Mastery Ledger (L)">Ledger<span class="kb-hint"> [L]</span></button>
-        <button id="help-btn" class="hud-btn" title="How to Play (?)" style="flex:0 0 auto">?</button>
+        <button id="hint-btn" class="hud-btn" title="Show formula or visual link on board (H)">💡 Cue<span class="kb-hint"> [H]</span></button>
+        <button id="menu-btn" class="hud-btn menu-btn" title="Pub Menu — Career, Match Night, Challenges, Rules, Ledger &amp; Options">☰ Menu</button>
       </div>
       <div id="flow-plate" class="plate flow-plate">
-        <span id="rank-pill" class="rank-pill">Oche Rookie</span>
-        <span class="flow-meter-wrap" title="Oche Flow Power-Up Bar: right answers in a row (and fast streaks!) charge Flow to slow & widen your aim bars. Hit 100% to bank a Bev for Match Night!">
+        <span class="flow-meter-wrap" title="Oche Flow Power-Up Bar: right answers in a row (and fast streaks!) charge Flow to slow &amp; widen your aim bars. Hit 100% to bank a Bev for Match Night &amp; Pub Trials!">
           <span>FLOW</span>
           <span class="flow-bar-track"><span id="flow-bar-fill" class="flow-bar-fill steady"></span></span>
           <span id="flow-pct" class="flow-pct">30%</span>
@@ -121,16 +98,13 @@
         </span>
         <span id="mult-pill" class="mult-pill">×2</span>
         <span id="bev-bank-pill" class="bev-bank-pill" title="Bev in the Bank: Hit 100% Oche Flow to earn a Bev (max 3), then call Bev during Match Night or Pub Trials to steady your hand on tough doubles!">🍸 0</span>
-        <span class="hide-sm">AVG <span id="avg-ms" class="flow-val">—</span></span>
-        <span id="tier-badge" class="tier-badge t1">Guided</span>
       </div>
     </div>
   </div>
 
   <div class="hud-bottom">
     <div class="audio-pills">
-      <button id="sound-pill" class="sound-pill" type="button" title="Toggle all pub audio &amp; SFX">Click for Sound</button>
-      <button id="voice-pill" class="sound-pill on" type="button" title="Toggle spoken Trev, Kev &amp; Bev commentary independently of dartboard SFX">Voices: On</button>
+      <button id="sound-pill" class="sound-pill icon-only" type="button" aria-label="Toggle pub sound" title="Click to turn pub sound on/off (granular audio controls in Menu → Settings)">🔇</button>
     </div>
     <div id="feedback-strip" class="plate feedback-strip cue">
       Welcome to Oche Light — click or tap any bed on the 3D dartboard when you're ready to throw!
@@ -153,7 +127,6 @@
         <button class="fam-tab locked" data-char="bev" type="button" title="Bev (Finishing & Composure Coach)">B</button>
       </div>
       <div class="trev-head-btns">
-        <button id="trev-voice-btn" class="trev-mini-btn on" title="Toggle spoken pub voices">🔊</button>
         <button id="trev-hide-btn" class="trev-mini-btn" title="Tuck speech bubble (click character to bring back)">×</button>
       </div>
     </div>
@@ -404,10 +377,16 @@
       </div>
       <button id="drawer-close" class="drawer-close" aria-label="Close">×</button>
     </div>
+    <div class="drawer-quick-actions">
+      <button id="drawer-rules-btn" class="dqa-btn" type="button" title="Review current stage formulas &amp; worked rules (R)">📖 Stage Rules</button>
+      <button id="drawer-next-btn" class="dqa-btn" type="button" title="Skip to next throw (N)">⏭ Next Shot</button>
+      <button id="drawer-pace-btn" class="dqa-btn" type="button" title="Cycle countdown speed (Auto / Relaxed / League / Pro)">⏱ Pace: Auto</button>
+      <button id="drawer-voice-btn" class="dqa-btn on" type="button" title="Toggle spoken pub voices (Trev, Bev &amp; Kev)">🔊 Voices: On</button>
+    </div>
     <div id="drawer-body" class="drawer-body"></div>
   </div>
 </div>
 
-<script type="module" src="./src/main.mjs?v=24"></script>
+<script type="module" src="./src/main.mjs?v=25"></script>
 </body>
 </html>
