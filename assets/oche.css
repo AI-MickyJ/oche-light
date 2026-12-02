@@ -186,6 +186,55 @@
     font-size: 13.5px; color: var(--brass-bright); letter-spacing: 0.2px;
     max-width: 340px;
   }
+  .visit-dart-pills {
+    display: none; align-items: center; justify-content: center; flex-wrap: wrap;
+    gap: 5px; margin-top: 2px;
+  }
+  .visit-dart-pills.visible { display: flex; }
+  .vdp-lbl {
+    font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+    letter-spacing: 0.55px; text-transform: uppercase; color: rgba(226, 212, 184, 0.72);
+    margin-right: 2px;
+  }
+  .vdp-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 99px;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 800;
+    letter-spacing: 0.4px; color: #fff6dc;
+    background: rgba(24, 17, 11, 0.88);
+    border: 1px solid rgba(218, 174, 96, 0.52);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+  }
+  .vdp-chip .vdp-num {
+    font-size: 9.5px; opacity: 0.78; color: #f2cf7e;
+  }
+  .vdp-chip.anchor {
+    border-color: rgba(255, 215, 106, 0.88);
+    background: linear-gradient(180deg, rgba(146, 102, 28, 0.58), rgba(66, 44, 14, 0.78));
+    color: #fff9e6;
+  }
+  .vdp-chip.odd {
+    border-color: rgba(134, 198, 240, 0.82);
+    background: linear-gradient(180deg, rgba(36, 78, 112, 0.58), rgba(18, 40, 62, 0.78));
+    color: #e2f4ff;
+  }
+  .vdp-chip.twin {
+    border-color: rgba(255, 215, 106, 0.92);
+    box-shadow: 0 0 8px rgba(245, 200, 92, 0.34);
+  }
+  .vdp-chip.miss {
+    border-color: rgba(224, 102, 92, 0.65);
+    background: rgba(88, 24, 20, 0.62);
+    color: #ffc5be;
+  }
+  .vdp-mult {
+    display: inline-flex; align-items: center;
+    padding: 2px 7px; border-radius: 4px;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+    letter-spacing: 0.5px; color: #1b1208;
+    background: linear-gradient(180deg, #ffe291, #dfad47);
+    box-shadow: 0 2px 8px rgba(242, 198, 92, 0.45);
+  }
   .timer-row {
     display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 3px;
   }

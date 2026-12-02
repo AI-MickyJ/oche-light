@@ -376,3 +376,15 @@
   - Upgraded `buildSubtractionChunk` so any non-tens visit `51–99` (from `>= 100`) teaches the exact 3-part method (e.g., `217 − 63`: **① Carry-over to 100:** `100 − 63 = 37` → **② Drop 100:** `217 − 100 = 117` → **③ Add carry-over back:** `117 + 37 = 154`).
   - Built framed hand-chalked step cards directly onto the 3D Left Welsh Slate (`renderLeftSlate` `chalkSteps`), wired Level 4 Intro Demo (`217 − 63`) and Act 1 to test **each of the 3 parts live** with green chalk checkmarks and chalk audio before fading to 1-call hops in Acts 2–3.
   - Built a brand-new dedicated `KEV_BOARD_DEMOS.kev_tip_roundhop` chalkboard walkthrough + 3-part interactive test (`224 − 63` → `37` → `124` → `161`) and re-recorded `kev_tip_roundhop.mp3` & `kev_lesson_l4.mp3` with crisp British `"treble"` phonics.
+
+## Stage 1.2 Playtest Polish — Stacked-Dart Readability (`2×`/`3×`) & Level 3 Step-Up Announcements (`exp/v2-stage1-2-dart-readability`, `?v=23`)
+- **3-Layer Stacked-Dart Readability (`src/engine.mjs`, `src/render/dart-rig.mjs`, `src/main.mjs`, `index.html`, `assets/oche.css`):**
+  1. **Physical V-Cluster Fanning:** `layoutVisitDartCoords` detects 2 or 3 darts landing in the same bed (`T`, `D`, `S`, `25`, `BULL`), spreads their impact points cleanly inside the spider wires (`±0.072 rad` for 2 darts, `-0.088 / 0 / +0.088 rad` for 3 darts), and tilts their barrels/flights apart via opposing `yawBias` (`±0.15` / `±0.19`) in `src/render/dart-rig.mjs`.
+  2. **Persistent 3D Board Cluster Badges (`dartBadgeGroup`):** Automatically floats a brass-framed **`2× T19`** / **`3× T20`** sprite beside stacked clusters on the dartboard (persists independently of `[Tab]`/`Cue` overlays).
+  3. **Zero-Spoiler Landed Dart Pill Strip (`#visit-dart-pills`):** Displays exact landed bed codes inside the top prompt plate — e.g. `3 DARTS: ① T19 · ② T19 · ③ D19 [2× T19]` with gold anchor chips, sky-blue odd-dart chips, and crimson `MISS (0)` chips, showing bed labels only (zero point spoilers) across Level 3, Level 4, and Level 9.
+- **Level 3 Explicit Sub-Stage Step-Ups & Spoken Kev Announcements (`src/main.mjs`, `assets/trev_voice/kev_l3_step_*.mp3`):**
+  - **Part 1A (Pips 0–1):** Strictly **Treble + Single** pairs (`T20+S20`, `T19+S19`, `T18+S18`, `T17+S17`, `T16+S16`, `T15+S15`).
+  - **Part 1B (Pip 2):** Kev announces *"Nice one on Treble + Single pairs! Now let's try Two-Treble combos..."* (`kev_l3_step_2t.mp3` + gold banner) before introducing **Two-Treble** combos (`2× T20`, `2× T19`, `T20+T19`, etc.).
+  - **Part 2 (Pips 3–5):** Kev announces *"Anchors locked! Now let's step up to all 3 darts..."* (`kev_l3_step_3d.mp3` + gold banner) for 3-dart 2-step counting (Anchor Pair → +3rd dart).
+  - **Part 3 (Pips 6–7):** Kev announces *"Proper Croupier now! Time for full 3-dart pub visits in one clean call..."* (`kev_l3_step_full.mp3` + gold banner).
+- **Verification:** `node sim/smoke-check.mjs` PASS (`201` named local imports, unified `?v=23`), `node tools/audiocheck.mjs --strict` **243/243 PASS** (`-16.44 LUFS`, `1.4 dB` spread, `-1.6 dBTP` max), live Desktop QA (`1440×900`) **PASS** (`75.2 FPS`, `p95: 14.3ms`, `0` errors).

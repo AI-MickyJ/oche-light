@@ -1,7 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import { getDartSetSpec } from '../game/config.mjs?v=22';
-import { getFlightPatternTexture } from './textures.mjs?v=22';
-import { audio } from '../audio/mix.mjs?v=22';
+import { getDartSetSpec } from '../game/config.mjs?v=23';
+import { getFlightPatternTexture } from './textures.mjs?v=23';
+import { audio } from '../audio/mix.mjs?v=23';
 
 export function createDartRig({
   scene,
@@ -162,6 +162,7 @@ function throwDartTo(
     ringScale = 2.4,
     stability = 0.75,
     clutch = false,
+    yawBias = 0,
   } = {}
 ) {
   // Wrong/trap throws automatically pull back out shortly after impact so the board never fills past 3 real darts!
@@ -189,9 +190,9 @@ function throwDartTo(
   mesh.visible = delay <= 0;
   dartPoolGroup.add(mesh);
 
-  // Realistic tail-up entry angle; snatched throws show slightly wider entry yaw scatter
+  // Realistic tail-up entry angle; yawBias fans stacked same-bed darts cleanly apart like a real V-cluster!
   const entryPitch = -0.105 - Math.random() * (0.045 + instab * 0.045);
-  const entryYaw = (Math.random() - 0.5) * (0.045 + instab * 0.085);
+  const entryYaw = (Number.isFinite(yawBias) ? yawBias : 0) + (Math.random() - 0.5) * (0.038 + instab * 0.065);
   const entryRoll = Math.random() * Math.PI;
 
   // High-speed tip-pivot tail-whip amplitude scaled from Beat-1 stability & bed type (0.048..0.115)
