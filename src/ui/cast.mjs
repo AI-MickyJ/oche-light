@@ -1,9 +1,9 @@
-import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=33';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=33';
-import { mastery } from '../game/mastery.mjs?v=33';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=33';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=33';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=33';
+import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=34';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=34';
+import { mastery } from '../game/mastery.mjs?v=34';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=34';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=34';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=34';
 
 const _castDeps = {
   getState: () => ({}),

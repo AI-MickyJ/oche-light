@@ -566,7 +566,30 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=33'), 'Audio/module cache-buster must be bumped to ?v=33');
+  assert(allAppSource.includes('?v=34'), 'Audio/module cache-buster must be bumped to ?v=34');
+  // Part 2: Deterministic Daily Pub Challenge + Shareable Scorecard + Offline PWA Service Worker (sw.js) assertions
+  {
+    const d1a = engine.buildDailyPubChallenge('2026-12-03');
+    const d1b = engine.buildDailyPubChallenge('2026-12-03');
+    const d2  = engine.buildDailyPubChallenge('2026-12-04');
+    assert(d1a.shots.length === 8 && d1a.dayNumber === engine.getDailyChallengeNumber('2026-12-03'), 'Daily Pub Challenge must build 8 shots with valid dayNumber');
+    assert(JSON.stringify(d1a) === JSON.stringify(d1b), 'Daily Pub Challenge must be 100% deterministic for identical dateKey');
+    assert(JSON.stringify(d1a.shots) !== JSON.stringify(d2.shots), 'Different dates must produce different Daily Pub Challenge boards');
+    const s1 = engine.updateDailyStreak(null, { dateKey: '2026-12-02', score: 7, total: 8, tiles: ['green','green','green','amber','green','green','red','green'], avgMs: 2400 });
+    assert(s1.streak === 1 && s1.bestStreak === 1 && !s1.isPracticeReplay, 'First daily completion starts 1-day streak');
+    const s2 = engine.updateDailyStreak(s1, { dateKey: '2026-12-03', score: 8, total: 8, tiles: Array(8).fill('green'), avgMs: 2100 });
+    assert(s2.streak === 2 && s2.bestStreak === 2 && !s2.isPracticeReplay, 'Consecutive day increments streak to 2');
+    const sReplay = engine.updateDailyStreak(s2, { dateKey: '2026-12-03', score: 3, total: 8, tiles: Array(8).fill('red'), avgMs: 5000 });
+    assert(sReplay.isPracticeReplay && sReplay.streak === 2 && sReplay.history['2026-12-03'].score === 8, 'Same-day replay must not overwrite official Daily score or inflate streak');
+    const share = engine.formatDailyShareText({ dateKey: '2026-12-03', dayNumber: d1a.dayNumber, tiles: ['green','amber','red','green','green','green','green','green'], score: 7, total: 8, avgMs: 2350, streak: 2 });
+    assert(share.includes('OCHE LIGHT') && share.includes('🟩🟨🟥🟩🟩🟩🟩🟩') && share.includes('7/8') && share.includes('2-Day Streak'), 'Shareable scorecard text format check');
+    const swPath = path.join(ROOT, 'sw.js');
+    assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
+    execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
+    const swTxt = fs.readFileSync(swPath, 'utf8');
+    assert(swTxt.includes("CACHE_TAG = 'v=34'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=34');
+    assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
+  }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
   for (const rid of ['big_dave', 'steady_eddie', 'nervy_nigel', 'treble_hunter', 'pub_shark']) {
     const rp = path.join(ROOT, 'assets', 'rivals', `${rid}.webp`);

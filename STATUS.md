@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v2-part3-rivals-and-companion` (branched cleanly off `main` `e310ba8`; `main` untouched at `origin/main`)
-- **Current Stage:** **Part 3 — Match Night Rival Pub-Coaster Portraits & "At the Real Board" Oche Companion (`?v=33`) COMPLETE & VERIFIED** → Ready to Merge!
-- **Zero-Build Sync:** `index.html === oche_light.html` (`430` lines) + `assets/oche.css` + `14` native ES modules under `src/` (`?v=33` unified, `0` build step)
+- **Active Branch:** `exp/v2-part2-daily-and-pwa` (branched cleanly off `main` `559f392`; `main` untouched at `origin/main`)
+- **Current Stage:** **Part 2 — Daily Pub Challenge, 1-Tap Shareable Scorecard & Offline PWA Service Worker (`?v=34`) COMPLETE & VERIFIED** → Ready to Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`443` lines) + `assets/oche.css` + `15` native ES modules under `src/` + `sw.js` (`?v=34` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture
@@ -16,7 +16,15 @@
   - **Procedural `PubPMREM` IBL, PBR Surface Maps & 4 Venue Moods (`src/render/lighting.mjs`, `src/render/textures.mjs`):** Consolidated `9` real-time lights → `4` purposeful lights + per-mood cached procedural `PubPMREM` cubemaps, upgraded `postRT` to `HalfFloatType`, added waxed mahogany, soot-brick mortar, brushed-brass, and Welsh slate PBR bump/roughness maps + glowing Victorian diamond leaded-glass windows, and wired **4 Venue Moods** (`Auto`, `East End Boozer`, `Sunday Local` with golden sunbeams, `County League Night`, `Ally Pally Finals`) in **☰ Menu → Settings**.
   - **12-Expression Harmonized Cast (`assets/cast/*.webp`, `src/ui/cast.mjs`, `src/ui/trev-portrait.mjs`):** Preserved the beloved chunky East End pub-cartoon style across **Coach Trev**, **Auntie Bev**, and **Cousin Kev** with **4 live expressions each** (`neutral`, `proud`, `tease`, `hype`, `38–66KB` transparent `512×512` WebPs), retired the `55KB` inline base64 Trev blob and duplicate floating SVG pint overlays, and synced Welcome Modal & 6-Step Tutorial Step 2 copy to match the Stage 1.4/1.5 HUD.
 
-## Verified Latest Metrics (`?v=33`)
+## Verified Latest Metrics (`?v=34`)
+- **Part 2 — Daily Pub Challenge + 1-Tap Shareable Scorecard + Offline PWA Service Worker (`exp/v2-part2-daily-and-pwa`, `?v=34`):**
+  - **Deterministic Daily Pub Challenge (`buildDailyPubChallenge`, `updateDailyStreak`, `formatDailyShareText` in `src/engine.mjs`, `src/game/mastery.mjs`):** Date-seeded 8-shot escalating run (Warm-Up Snap, 3-Dart Croupier Chalk, Below-60 Setup, Rule of 25/30/35 FDI, Miss-Rule Calc, High Golden 44, Pub IQ Trap Audit/Bogey, Ton+ Finale) identical worldwide with zero backend, live 8-pip HUD progress, consecutive-day streak persistence, and safe practice replays that never overwrite official daily scores.
+  - **1-Tap Shareable Scorecard Modal (`src/ui/daily.mjs`, `index.html`, `assets/oche.css`):** Displays the 8-tile Wordle-style emoji grid (`🟩`/`🟨`/`🟥`), Pub Grade (`🏆 PUB LEGEND` / `⚡ COUNTY SHARP` / `🎯 LOCAL REGULAR` / `🍺 WARMING UP`), avg pace, streak, per-shot breakdown, and `📋 Copy Scorecard` clipboard share.
+  - **Offline PWA Service Worker (`sw.js`, registered in `src/main.mjs`):** Network-first HTML navigation + cache-first/runtime caching for all 15 ES modules (`?v=34`), WebP cast & rival cutouts, CSS, voice `.mp3` clips, and Three.js `r160`, with automatic stale-cache cleanup and an **Offline App & Home Screen (PWA)** install/status row in **☰ Menu → Settings**.
+- `node sim/smoke-check.mjs`: **PASS** (`index.html === oche_light.html` `443` lines, `15` ES modules, `233` named imports, `sw.js` syntax + `?v=34` precache check, Daily determinism/streak/replay/share assertions all green)
+- Live Chrome QA (`1280×700`): **`0` console/page/HTTP errors**, `50/50` HTTP `200`, **`75.2 FPS`**, **`18–20` draw calls**, `Offline Ready ✓` active, full 8-shot Daily #337 played end-to-end with `📋 Copy Scorecard` → `✓ Copied to Clipboard!` verified (`final_step_949.png`).
+
+### Previous Part 3 Metrics (`?v=33`)
 - **Part 3 — Rival Pub-Coaster Portraits & Real-Board Oche Companion (`exp/v2-part3-rivals-and-companion`, `?v=33`):**
   - **Part 3A — 5 Cohesive East End Rival Portraits (`assets/rivals/{big_dave,steady_eddie,nervy_nigel,treble_hunter,pub_shark}.webp`):** Generated & cleanly extracted 5 matching chunky sepia-inked pub-cartoon portraits (`384×384`, `32–38 KB` transparent WebPs) anchored to Trev/Bev, wired as vintage beer-mat coasters on the **East End 5-Rival Pub Wall**, **Step Up to Match Night** card, live **`#rival-tag`** mini avatars (single & Bot-vs-Bot Spectator), and **Match Night victory/defeat banners** (`#levelup-rival-img`).
   - **Part 3B — "At the Real Board" Live Oche Companion (`src/ui/real-oche.mjs`, `getRealOcheAdvice` in `src/engine.mjs`):** Zero-HUD-clutter physical dartboard companion launched from **☰ Menu → Challenges** or **Match Night** featuring:
