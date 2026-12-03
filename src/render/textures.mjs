@@ -2,7 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import {
   SECTORS,
   R_INNER_BULL, R_OUTER_BULL, R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT, R_NUM_RING, R_BOARD_EDGE,
-} from '../engine.mjs?v=32';
+} from '../engine.mjs?v=33';
 
 export function makeSisalBoardTextures(maxAnisotropy = 8) {
   const size = 2048;

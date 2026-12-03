@@ -2801,6 +2801,433 @@ export function build170GauntletStep(score) {
   };
 }
 
+// Part 3B: Real-World Physical Dartboard Companion ("At the Real Board" Mode)
+// Returns live @yourdarts route, miss-rule recovery, FDI rule & trap warnings for ANY score (2..501) & dartsLeft (1..3)!
+export function getRealOcheAdvice(rawScore, rawDartsLeft = 3, favDouble = 'D20') {
+  const score = Math.max(0, Math.round(Number(rawScore) || 0));
+  const dartsLeft = Math.max(1, Math.min(3, Math.round(Number(rawDartsLeft) || 3)));
+  const fav = FAV_DOUBLES.includes(favDouble) ? favDouble : 'D20';
+
+  if (score <= 1) {
+    return {
+      score, dartsLeft, favDouble: fav,
+      category: 'done',
+      badge: score === 0 ? 'GAME SHOT!' : 'INVALID SCORE',
+      route: [], alts: [],
+      headline: score === 0 ? 'LEG COMPLETE' : 'Cannot finish on 1',
+      cue: score === 0 ? 'Chalk it up and step back to the oche for the next leg!' : 'Scores must end on a Double (minimum 2).',
+      fdiRule: null, missRecovery: null, trapWarning: null,
+    };
+  }
+
+  const bestOneDartSetup = (rem) => {
+    const prefOrder = fav === 'D16' ? [32, 40, 36, 16, 24, 20, 8]
+      : fav === 'D18' ? [36, 32, 40, 16, 24, 20, 8]
+      : [40, 32, 36, 16, 20, 24, 8];
+    if (rem >= 62 && rem <= 70) {
+      const s = rem - 40;
+      const singleBed = s >= 1 && s <= 20 ? `S${s}` : null;
+      const primary = (rem === 68 || !singleBed) ? 'T10' : singleBed;
+      const primaryLeave = rem - bedValue(primary);
+      return {
+        route: [primary],
+        alts: primary === 'T10' ? (singleBed ? [[singleBed]] : [['S20']]) : [['T10']],
+        headline: `${primary} → leave ${primaryLeave}${primaryLeave <= 40 && primaryLeave % 2 === 0 ? ` (D${primaryLeave / 2})` : ''}`,
+        cue: `1 dart left on ${rem}: bin the 2-dart FDI habit — ${primary} leaves ${primaryLeave} cleanly for your return!`,
+        missRecovery: primary.startsWith('T') ? `Single S${primary.slice(1)} leaves ${rem - Number(primary.slice(1))}` : null,
+      };
+    }
+    for (const dbl of prefOrder) {
+      const diff = rem - dbl;
+      if (diff >= 1 && diff <= 20) {
+        return {
+          route: [`S${diff}`],
+          alts: [],
+          headline: `S${diff} → leave D${dbl / 2} (${dbl})`,
+          cue: `1 dart left on ${rem}: fat single S${diff} leaves D${dbl / 2} (${dbl}) when you return!`,
+          missRecovery: null,
+        };
+      }
+    }
+    for (const dbl of prefOrder) {
+      const diff = rem - dbl;
+      if (diff >= 3 && diff <= 60 && diff % 3 === 0) {
+        const sec = diff / 3;
+        return {
+          route: [`T${sec}`],
+          alts: [['S20']],
+          headline: `T${sec} → leave D${dbl / 2} (${dbl})`,
+          cue: `1 dart left on ${rem}: T${sec} leaves D${dbl / 2} (${dbl}) (single S${sec} leaves ${rem - sec}).`,
+          missRecovery: `If S${sec} hits → ${rem - sec} left next visit`,
+        };
+      }
+    }
+    for (const tryBed of ['T20', 'T19', 'T18', 'S20', 'S19']) {
+      const left = rem - bedValue(tryBed);
+      if (left >= 2 && !BOGEY_NUMBERS.has(left)) {
+        return {
+          route: [tryBed],
+          alts: [],
+          headline: `${tryBed} → leave ${left}`,
+          cue: `1 dart left on ${rem}: ${tryBed} drops cleanly to ${left} (no bogey!).`,
+          missRecovery: tryBed.startsWith('T') ? `Single S${tryBed.slice(1)} leaves ${rem - Number(tryBed.slice(1))}` : null,
+        };
+      }
+    }
+    return { route: ['S20'], alts: [], headline: `S20 → leave ${rem - 20}`, cue: `Score down safely to ${rem - 20}.`, missRecovery: null };
+  };
+
+  // 1. Direct 1-Dart Double-Out (2..40 even)
+  if (score >= 2 && score <= 40 && score % 2 === 0) {
+    const d = score / 2;
+    const dbl = `D${d}`;
+    const insideRem = score - d;
+    let missRecovery;
+    if (d === 1) {
+      missRecovery = 'Inside S1 busts (leaves 1) — outside wire keeps D1 (2)!';
+    } else if (insideRem % 2 === 0) {
+      missRecovery = `Inside S${d} → halves cleanly to D${insideRem / 2} (${insideRem})!`;
+    } else {
+      const rec = preferredDoubleSetup(insideRem, fav);
+      missRecovery = `Inside S${d} → leaves odd ${insideRem}${rec ? ` (${rec.single} → ${rec.targetD})` : ''}`;
+    }
+    return {
+      score, dartsLeft, favDouble: fav,
+      category: 'checkout_1d',
+      badge: '1-DART DOUBLE OUT',
+      route: [dbl], alts: [],
+      headline: `${dbl} (${score})`,
+      cue: `Pin ${dbl} for Game Shot! ${d % 2 === 0 ? `Halves cleanly to D${d / 2} if you drop inside.` : `Stay on/outside wire — inside S${d} leaves odd ${insideRem}.`}`,
+      fdiRule: null,
+      missRecovery,
+      trapWarning: d === 1 ? 'Madhouse D1: inside S1 is an instant BUST!' : null,
+    };
+  }
+
+  // 2. Bullseye 50
+  if (score === 50) {
+    if (dartsLeft === 1) {
+      return {
+        score, dartsLeft, favDouble: fav,
+        category: 'checkout_1d',
+        badge: '1-DART BULL OUT',
+        route: ['BULL'], alts: [],
+        headline: 'BULL (50)',
+        cue: '1 dart in hand on 50 — fire straight at the Bullseye!',
+        fdiRule: null,
+        missRecovery: 'Outer 25 leaves 25 (S9 → D8 next visit).',
+        trapWarning: null,
+      };
+    }
+    const mainSetup = fav === 'D20' ? ['S10', 'D20'] : fav === 'D18' ? ['S14', 'D18'] : ['S18', 'D16'];
+    return {
+      score, dartsLeft, favDouble: fav,
+      category: 'checkout_2d',
+      badge: `50 SETUP · ${fav}`,
+      route: mainSetup,
+      alts: [['BULL'], fav === 'D16' ? ['S10', 'D20'] : ['S18', 'D16']],
+      headline: `${mainSetup[0]} → ${mainSetup[1]} (or BULL)`,
+      cue: `2+ darts on 50: safe single ${mainSetup[0]} leaves ${mainSetup[1]} — or go BULL if opponent sits on a double!`,
+      fdiRule: null,
+      missRecovery: mainSetup[0] === 'S18' ? 'Give S18 respect — aim HIGH above T18 (T18 busts!).' : 'Outer Bull (25) leaves 25 (S9 → D8).',
+      trapWarning: mainSetup[0] === 'S18' ? 'Aim HIGH on S18 — hitting T18 (54) BUSTS 50!' : null,
+    };
+  }
+
+  // 3. Odd 3..39 & Below-60 (41..60, excl. 50)
+  if (score <= 60) {
+    if (score === 60) {
+      return {
+        score, dartsLeft, favDouble: fav,
+        category: dartsLeft >= 2 ? 'checkout_2d' : 'setup',
+        badge: dartsLeft >= 2 ? '2-DART OUT · D20' : '1-DART SETUP',
+        route: dartsLeft >= 2 ? ['S20', 'D20'] : ['S20'],
+        alts: [],
+        headline: dartsLeft >= 2 ? 'S20 → D20' : 'S20 → leave D20 (40)',
+        cue: 'Fat Single 20 leaves Tops (D20) — aim HIGH in the fat bed above T20!',
+        fdiRule: null,
+        missRecovery: 'Stray S5 leaves 55 (S15 → D20); stray S1 leaves 59 (S19 → D20).',
+        trapWarning: 'Give S20 respect — hitting T20 (60) is a BUST!',
+      };
+    }
+    const pref = preferredDoubleSetup(score, fav);
+    const b60 = BELOW_60_ITEMS.find(x => x.score === score) || null;
+    if (dartsLeft === 1) {
+      const sBed = pref ? pref.single : `S${Math.max(1, score - 32)}`;
+      const tgtD = pref ? pref.targetD : 'D16';
+      return {
+        score, dartsLeft, favDouble: fav,
+        category: 'setup',
+        badge: `1-DART SETUP · ${tgtD}`,
+        route: [sBed], alts: [],
+        headline: `${sBed} → leave ${tgtD} (${score - bedValue(sBed)})`,
+        cue: pref ? pref.cue : `1 dart left: ${sBed} leaves ${tgtD} for your return!`,
+        fdiRule: null,
+        missRecovery: null,
+        trapWarning: b60?.no25Trap ? `NO-25 BUST TRAP! Never aim 25 on ${score} — hitting BULL (50) busts!` : (pref?.aimHigh ? `Aim HIGH in ${sBed} above the treble wire!` : null),
+      };
+    }
+    const route = pref ? [pref.single, pref.targetD] : (b60 ? [b60.setup[0], `D${(score - bedValue(b60.setup[0])) / 2}`] : ['S1', `D${(score - 1) / 2}`]);
+    const alts = [];
+    if (b60) {
+      for (const altS of b60.setup) {
+        if (altS !== route[0]) {
+          const left = score - bedValue(altS);
+          if (left >= 2 && left <= 40 && left % 2 === 0) alts.push([altS, `D${left / 2}`]);
+        }
+      }
+    }
+    return {
+      score, dartsLeft, favDouble: fav,
+      category: 'checkout_2d',
+      badge: pref ? `BELOW 60 · ${pref.formulaTag}` : 'BELOW 60 SETUP',
+      route, alts,
+      headline: `${route[0]} → ${route[1]}`,
+      cue: pref ? pref.cue : (b60 ? b60.cue : `${route[0]} leaves ${route[1]}!`),
+      fdiRule: null,
+      missRecovery: b60?.wedge ? 'Safe wire wedge! Both sides of the wire leave clean doubles.' : `After ${route[0]}, pin ${route[1]} (${score - bedValue(route[0])}).`,
+      trapWarning: b60?.no25Trap ? `NO-25 BUST TRAP! Never aim 25 on ${score} — hitting BULL (50) busts!` : (pref?.aimHigh || b60?.aimHigh ? `Aim HIGH in ${route[0]} — hitting the treble busts!` : null),
+    };
+  }
+
+  // 4. Golden 44 & 61..100
+  if (score >= 61 && score <= 100) {
+    if (dartsLeft === 1) {
+      const setup = bestOneDartSetup(score);
+      return {
+        score, dartsLeft, favDouble: fav,
+        category: 'setup',
+        badge: '1-DART SETUP',
+        route: setup.route, alts: setup.alts,
+        headline: setup.headline,
+        cue: setup.cue,
+        fdiRule: null,
+        missRecovery: setup.missRecovery,
+        trapWarning: (score >= 62 && score <= 70 && getFdiRule(score)) ? `Don't throw ${getFdiRule(score).treble} on 1 dart — bin the FDI and leave a clean double!` : null,
+      };
+    }
+    if (score === 99) {
+      return {
+        score, dartsLeft, favDouble: fav,
+        category: dartsLeft === 3 ? 'checkout_3d' : 'setup',
+        badge: dartsLeft === 3 ? '99 · 3-DART OUT' : '2-DART BOGEY (99)',
+        route: dartsLeft === 3 ? ['T19', 'S10', 'D16'] : ['T19', 'S10'],
+        alts: dartsLeft === 3 ? [['T20', 'S7', 'D16'], ['T19', 'S6', 'D18']] : [['T20', 'S7']],
+        headline: dartsLeft === 3 ? 'T19 → S10 → D16' : 'T19 → S10 (leave D16)',
+        cue: '99 is the ONLY 2-digit 3-dart score (no 2-dart out!). Open T19 → 42 (S10 D16) or S19 → 80!',
+        fdiRule: null,
+        missRecovery: 'If S19 hits → 80 left (T20 → D10 or D20 → D20)!',
+        trapWarning: dartsLeft === 2 ? 'No 2-dart checkout on 99 — set up D16/D20 cleanly!' : null,
+      };
+    }
+    const g = G44_BY_SCORE[score];
+    const fdi = getFdiRule(score);
+    const vis = GOLDEN_44_VISUAL_LINKS[score] || null;
+    const isRedOutlaw = RED_OUTLAW_SCORES.includes(score);
+    const route = g ? g.route.slice() : ['T20', `D${(score - 60) / 2}`];
+    const alts = g ? g.alts.map(a => a.slice()) : [];
+    const openParsed = parseBedCode(route[0]);
+    const missBed = route[0] === 'BULL' ? parseBedCode('25') : parseBedCode('S' + (openParsed.sector || 20));
+    const missRem = score - missBed.value;
+    const missInfo = slipRecoveryInfo(score, openParsed, missBed, Math.max(1, dartsLeft - 1));
+    let missText = `If ${missBed.code} hits → ${missRem} left`;
+    if (missInfo && missInfo.followUp) {
+      missText = `If ${missBed.code} hits → ${missRem} left (${missInfo.followUp})`;
+    } else if (isCheckoutable1Dart(missRem)) {
+      missText = `If ${missBed.code} hits → ${missRem} left (${missRem === 50 ? 'BULL' : 'D' + (missRem / 2)})!`;
+    } else if (missRem <= 60 && dartsLeft >= 3) {
+      const rec = preferredDoubleSetup(missRem, fav);
+      if (rec) missText = `If ${missBed.code} hits → ${missRem} left (${rec.single} → ${rec.targetD})`;
+    }
+    return {
+      score, dartsLeft, favDouble: fav,
+      category: 'checkout_2d',
+      badge: fdi ? `${fdi.decade} · RULE OF ${fdi.sum}` : isRedOutlaw ? 'RED OUTLAW' : 'GOLDEN 44 · 2-DART',
+      route, alts,
+      headline: route.join(' → '),
+      cue: `${g ? g.cue : `${route[0]} leaves ${route[1]}`}${vis ? ` · ${vis}` : ''}`,
+      fdiRule: fdi || null,
+      missRecovery: missText,
+      trapWarning: null,
+    };
+  }
+
+  // 5. Ton-Plus (101..170)
+  if (score >= 101 && score <= 170) {
+    if (BOGEY_NUMBERS.has(score)) {
+      return {
+        score, dartsLeft, favDouble: fav,
+        category: 'bogey',
+        badge: 'BOGEY NUMBER · NO OUT',
+        route: ['T20', 'T19', 'S20'].slice(0, dartsLeft),
+        alts: [['T19']],
+        headline: `Bogey ${score} — score down cleanly`,
+        cue: `${score} is one of the 7 Bogey Numbers (no 3-dart finish). Hit T20 (→ ${score - 60}) or T19 (→ ${score - 57}) to leave a clean finish!`,
+        fdiRule: null,
+        missRecovery: `Single S20 leaves ${score - 20}; S19 leaves ${score - 19}.`,
+        trapWarning: `Impossible to check out ${score} in 3 darts — focus on leaving ${fav} or a Golden 44!`,
+      };
+    }
+    if (dartsLeft === 2 && isCheckoutable2Dart(score) && G44_BY_SCORE[score]) {
+      const g = G44_BY_SCORE[score];
+      const openSec = parseBedCode(g.route[0]).sector;
+      return {
+        score, dartsLeft, favDouble: fav,
+        category: 'checkout_2d',
+        badge: '2-DART TON+ OUT',
+        route: g.route.slice(),
+        alts: g.alts.map(a => a.slice()),
+        headline: g.route.join(' → '),
+        cue: `2 darts left on ${score}: ${g.cue}`,
+        fdiRule: null,
+        missRecovery: `If S${openSec} hits → ${score - openSec} left (set up ${fav} on final dart).`,
+        trapWarning: null,
+      };
+    }
+    if (dartsLeft < 3) {
+      const setup = bestOneDartSetup(score);
+      return {
+        score, dartsLeft, favDouble: fav,
+        category: 'setup',
+        badge: `${dartsLeft}-DART SETUP`,
+        route: setup.route, alts: setup.alts,
+        headline: `No ${dartsLeft}-dart out — ${setup.headline}`,
+        cue: `Cannot finish ${score} in ${dartsLeft} dart${dartsLeft > 1 ? 's' : ''}. ${setup.cue}`,
+        fdiRule: null,
+        missRecovery: setup.missRecovery,
+        trapWarning: null,
+      };
+    }
+    const tp = TON_PLUS_BY_SCORE[score] || null;
+    const audit = BOARD_AUDIT_101_109.find(x => x.score === score) || null;
+    let openBed = tp ? tp.open[0] : audit ? audit.best : null;
+    if (!openBed) {
+      for (const cand of ['T20', 'T19', 'T18', 'T17', 'BULL']) {
+        const rem1 = score - bedValue(cand);
+        if (rem1 >= 2 && rem1 <= 110 && !TWO_DART_BOGEYS.has(rem1)) {
+          openBed = cand;
+          break;
+        }
+      }
+      openBed = openBed || 'T20';
+    }
+    const rem1 = score - bedValue(openBed);
+    let next2;
+    if (tp && tp.open[0] === openBed && tp.next && tp.next.length === 2) {
+      next2 = tp.next.slice();
+    } else if (isCheckoutable1Dart(rem1)) {
+      next2 = [rem1 === 50 ? 'BULL' : `D${rem1 / 2}`];
+    } else if (G44_BY_SCORE[rem1]) {
+      next2 = G44_BY_SCORE[rem1].route.slice();
+    } else if (rem1 <= 60) {
+      const p = preferredDoubleSetup(rem1, fav);
+      next2 = p ? [p.single, p.targetD] : ['S' + (rem1 - 32), 'D16'];
+    } else {
+      next2 = ['T20', 'D20'];
+    }
+    const route = [openBed, ...next2];
+    const fdi = getFdiRule(rem1);
+    const alts = [];
+    if (tp && tp.open.length > 1) {
+      for (const altOp of tp.open.slice(1)) {
+        const aRem = score - bedValue(altOp);
+        const ag = G44_BY_SCORE[aRem];
+        if (ag) alts.push([altOp, ...ag.route]);
+        else if (aRem <= 60 && aRem > 40) {
+          const ap = preferredDoubleSetup(aRem, fav);
+          if (ap) alts.push([altOp, ap.single, ap.targetD]);
+        }
+      }
+    }
+    const openSec = openBed === 'BULL' ? 25 : parseBedCode(openBed).sector;
+    const missRem = score - openSec;
+    const missG = G44_BY_SCORE[missRem];
+    let missRecovery = `If ${openBed === 'BULL' ? '25' : 'S' + openSec} hits → ${missRem} left`;
+    if (missG) missRecovery += ` (still 2-dart out: ${missG.route.join(' → ')}!)`;
+    else if (missRem <= 60) {
+      const mp = preferredDoubleSetup(missRem, fav);
+      if (mp) missRecovery += ` (${mp.single} → ${mp.targetD})`;
+    }
+    let trapWarning = null;
+    if (tp && tp.traps) {
+      const firstTrap = Object.values(tp.traps)[0];
+      if (firstTrap) trapWarning = firstTrap.why;
+    } else if (audit && audit.traps) {
+      const firstTrap = Object.values(audit.traps)[0];
+      if (firstTrap) trapWarning = firstTrap.why;
+    }
+    const addRule = openBed === 'T20' ? 'Rule of 40 (+40)' : openBed === 'T19' ? 'Rule of 43 (+43)' : openBed === 'T18' ? 'Rule of 46 (+46)' : 'Ton+ Finish';
+    return {
+      score, dartsLeft, favDouble: fav,
+      category: 'checkout_3d',
+      badge: fdi ? `${addRule} → RULE OF ${fdi.sum}` : `${addRule.toUpperCase()} · 3-DART`,
+      route, alts,
+      headline: route.join(' → '),
+      cue: tp ? tp.cue : audit ? audit.cue : `${openBed} leaves ${rem1} (${next2.join(' → ')})${fdi ? ` · ${fdi.decade} Rule of ${fdi.sum}` : ''}!`,
+      fdiRule: fdi || null,
+      missRecovery,
+      trapWarning,
+    };
+  }
+
+  // 6. Bogey Danger Band (179..189)
+  if (score >= 179 && score <= 189) {
+    const teenNum = score === 179 ? 19 : (score - 170);
+    const targetLeave = score === 179 ? 160 : 170;
+    if (dartsLeft === 1) {
+      return {
+        score, dartsLeft, favDouble: fav,
+        category: 'bogey_watch',
+        badge: 'BOGEY WATCH · TEEN COVER',
+        route: [`S${teenNum}`], alts: [],
+        headline: `Teen Cover S${teenNum} → leave ${targetLeave}`,
+        cue: `1 dart left on ${score}: S20 leaves a bogey (${score - 20})! Throw S${teenNum} to leave checkoutable ${targetLeave}!`,
+        fdiRule: null,
+        missRecovery: `Hitting T${teenNum} leaves ${score - teenNum * 3} (clean finish!).`,
+        trapWarning: score === 188 ? 'CENTER TRAP! NEVER throw 25 on 188 — leaves bogey 163!' : `Avoid S20 — leaves bogey ${score - 20}!`,
+      };
+    }
+    return {
+      score, dartsLeft, favDouble: fav,
+      category: 'bogey_watch',
+      badge: 'BOGEY WATCH ZONE',
+      route: ['T20'], alts: [['T19']],
+      headline: 'T20 / T19 — watch final-dart bogey leave',
+      cue: `In Bogey Watch (${score}): score heavy on T20/T19, and if down to 1 dart in 179–189 use Teen Cover S${teenNum}!`,
+      fdiRule: null,
+      missRecovery: `Single S20 leaves ${score - 20}; if 1 dart left on ${score}, switch to S${teenNum}.`,
+      trapWarning: score === 188 ? 'On 188 with 1 dart: NEVER throw 25 (leaves bogey 163) — use S18!' : null,
+    };
+  }
+
+  // 7. 171..178 Approach Band & >189 Scoring Phase
+  if (score >= 171 && score <= 178) {
+    return {
+      score, dartsLeft, favDouble: fav,
+      category: 'setup',
+      badge: 'APPROACH 170',
+      route: ['T20'], alts: [['T19'], ['S20']],
+      headline: `T20 → ${score - 60} (or T19 → ${score - 57})`,
+      cue: `Drop cleanly into checkout range! T20 leaves ${score - 60}; S20 leaves ${score - 20} (no bogey!).`,
+      fdiRule: null,
+      missRecovery: `S20 leaves ${score - 20}; S19 leaves ${score - 19}.`,
+      trapWarning: null,
+    };
+  }
+
+  return {
+    score, dartsLeft, favDouble: fav,
+    category: 'scoring',
+    badge: 'SCORING PHASE',
+    route: ['T20'], alts: [['T19']],
+    headline: 'T20 Heavy Scoring (switch T19 if blocked)',
+    cue: score <= 240 ? `Approaching finish zone (${score} left) — watch the 179–189 Bogey Watch band!` : 'Build rhythm on T20 — drop to T19 cover if Dart 1 blocks the top wire.',
+    fdiRule: null,
+    missRecovery: 'T20+S20 = 80 · T19+S19 = 76 · T18+S18 = 72',
+    trapWarning: null,
+  };
+}
+
 /* ============================================================================
    INTERACTIVE CHALK-TALK INTROS, 3-ACT 8-PIP STAIRCASE & ADAPTIVE PAR ENGINE
    ============================================================================ */
