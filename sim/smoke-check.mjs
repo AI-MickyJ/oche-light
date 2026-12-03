@@ -566,7 +566,36 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=32'), 'Audio/module cache-buster must be bumped to ?v=32');
+  assert(allAppSource.includes('?v=33'), 'Audio/module cache-buster must be bumped to ?v=33');
+  // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
+  for (const rid of ['big_dave', 'steady_eddie', 'nervy_nigel', 'treble_hunter', 'pub_shark']) {
+    const rp = path.join(ROOT, 'assets', 'rivals', `${rid}.webp`);
+    assert(fs.existsSync(rp) && fs.statSync(rp).size > 10000, `Part 3A rival portrait assets/rivals/${rid}.webp missing or too small`);
+    assert(bots.BOT_PROFILES[rid] && bots.BOT_PROFILES[rid].portrait && bots.BOT_PROFILES[rid].portrait.includes(`rivals/${rid}.webp`), `BOT_PROFILES[${rid}] must declare portrait path`);
+  }
+  assert(idxHtml.includes('id="real-oche-backdrop"') && idxHtml.includes('id="levelup-rival-img"') && allAppSource.includes('openRealOcheCompanion'), 'Part 3 Real-Board Oche Companion & rival coaster hooks missing');
+  // Exhaustive 2..189 x 1..3 darts x D20/D16/D18 verification (1,692 combinations!)
+  for (let sc = 2; sc <= 189; sc++) {
+    for (const dl of [1, 2, 3]) {
+      for (const fav of ['D20', 'D16', 'D18']) {
+        const adv = engine.getRealOcheAdvice(sc, dl, fav);
+        assert(adv && adv.score === sc && adv.dartsLeft === dl && adv.badge && adv.headline && adv.cue && Array.isArray(adv.route) && adv.route.length >= 1, `getRealOcheAdvice(${sc}, ${dl}, ${fav}) invalid`);
+        for (const bedCode of adv.route) {
+          assert(engine.parseBedCode(bedCode), `getRealOcheAdvice(${sc}, ${dl}, ${fav}) emitted invalid bed "${bedCode}"`);
+        }
+        if (adv.category === 'checkout_1d' || adv.category === 'checkout_2d' || adv.category === 'checkout_3d') {
+          const sum = adv.route.reduce((s, c) => s + engine.bedValue(c), 0);
+          assert(sum === sc, `getRealOcheAdvice(${sc}, ${dl}, ${fav}) checkout route ${adv.route.join('+')} sums to ${sum} != ${sc}`);
+        }
+      }
+    }
+  }
+  assert(engine.getRealOcheAdvice(188, 1, 'D20').route[0] === 'S18' && /25/.test(engine.getRealOcheAdvice(188, 1, 'D20').trapWarning || ''), 'Real Oche 188 1d -> S18 + 25 trap');
+  assert(engine.getRealOcheAdvice(129, 3, 'D20').route[0] === 'T19', 'Real Oche 129 3d -> T19');
+  assert(engine.getRealOcheAdvice(107, 3, 'D20').route[0] === 'T19' && engine.getRealOcheAdvice(107, 3, 'D20').trapWarning, 'Real Oche 107 3d -> T19 + splash trap');
+  assert(engine.getRealOcheAdvice(68, 1, 'D20').route[0] === 'T10', 'Real Oche 68 1d -> T10 FDI abandonment');
+  assert(engine.getRealOcheAdvice(49, 2, 'D16').route.join(',') === 'S17,D16' && engine.getRealOcheAdvice(49, 2, 'D20').route.join(',') === 'S9,D20', 'Real Oche 49 adapts to favDouble');
+  assert(engine.getRealOcheAdvice(50, 1, 'D20').route[0] === 'BULL', 'Real Oche 50 1d -> BULL');
   // Strict outer double-wire physics regression: HI on Tops (D20) MUST score MISS (0), never fake D20 checkout!
   assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015) === null, 'xyToBed must score r > R_DOUBLE_OUT strictly as null (MISS)');
   assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.03, 0.05)?.code === 'D20', 'xyToBed clickPad=0.05 preserves generous click picking on D20');

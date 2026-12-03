@@ -25,27 +25,28 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=32';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=32';
+} from './engine.mjs?v=33';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=33';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=32';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=32';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=32';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=32';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=32';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=32';
+} from './game/config.mjs?v=33';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=33';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=33';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=33';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=33';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=33';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=33';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=32';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=32';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=32';
-import { createDartRig } from './render/dart-rig.mjs?v=32';
+} from './render/textures.mjs?v=33';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=33';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=33';
+import { createDartRig } from './render/dart-rig.mjs?v=33';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2003,8 +2004,9 @@ function resetLeg301(startScore = null) {
     const tier = m.rivalFlowTier || (f >= 85 ? 'in_flow' : f >= 55 ? 'sharp' : 'steady');
     const icon = tier === 'in_flow' ? '⚡ ZONE' : tier === 'sharp' ? '✦ SHARP' : 'FLOW';
     const inTag = (m.doubleIn && !m.rivalIsIn) ? ' · NEED DBL IN' : '';
-    elRivalTag.style.display = 'inline-block';
-    elRivalTag.textContent = `${rv.short}: ${m.rivalScore}${inTag} · ${icon} ${f}%`;
+    elRivalTag.style.display = 'inline-flex';
+    const imgHtml = rv.portrait ? `<img class="rival-mini-avatar" src="${rv.portrait}" alt="${rv.name}" />` : '';
+    elRivalTag.innerHTML = `${imgHtml}<span>${rv.short}: ${m.rivalScore}${inTag} · ${icon} ${f}%</span>`;
     elRivalTag.className = 'rival-tag' + (tier === 'in_flow' ? ' flow-zone' : tier === 'sharp' ? ' flow-sharp' : '');
   }
 
@@ -2212,6 +2214,7 @@ const elDrawerBody  = document.getElementById('drawer-body');
 const elTouchAim    = document.getElementById('touch-aim-pill');
 const elWelcome     = document.getElementById('welcome-banner');
 const elLevelUp     = document.getElementById('levelup-banner');
+const elLevelUpRivalImg = document.getElementById('levelup-rival-img');
 const elLevelUpTitle = document.getElementById('levelup-title');
 const elLevelUpMsg   = document.getElementById('levelup-msg');
 const elLevelUpActs  = document.getElementById('levelup-actions');
@@ -2687,7 +2690,7 @@ function syncAimRowClasses() {
 
 function updateRelockPill() {
   const ch = state.challenge;
-  const blocked = state.briefingOpen || state.theaterOpen || state.kevDemoActive || state.tutorialActive || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show') || elNumpad.classList.contains('visible');
+  const blocked = state.briefingOpen || state.theaterOpen || state.kevDemoActive || state.tutorialActive || isRealOcheOpen() || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show') || elNumpad.classList.contains('visible');
   const canRepeat = !state.ghostMode && state.useAimGauge && !aimGauge.active && !state.busy && !blocked
     && ch && (ch.kind === 'countdown301' || ch.kind === 'match501' || ch.kind === 'sector_combo') && ch.phase === 'throw'
     && ch.darts && ch.darts.length > 0 && ch.darts.length < 3 && (state.lastAimBed || (ch.isSwitch && ch.route));
@@ -4653,9 +4656,20 @@ function dismissWelcome() {
   if (!mastery.data.welcomed) { mastery.data.welcomed = true; mastery.save(); }
 }
 
-function showLevelUpBanner(title, msg, actions = []) {
+function showLevelUpBanner(title, msg, actions = [], opts = {}) {
   elLevelUpTitle.textContent = title;
   elLevelUpMsg.textContent = msg;
+  if (elLevelUpRivalImg) {
+    const rv = opts && opts.rival;
+    if (rv && rv.portrait) {
+      elLevelUpRivalImg.src = rv.portrait;
+      elLevelUpRivalImg.alt = rv.name || '';
+      elLevelUpRivalImg.className = 'rival-coaster lu-coaster' + (opts.won ? ' won' : '');
+      elLevelUpRivalImg.style.display = 'block';
+    } else {
+      elLevelUpRivalImg.style.display = 'none';
+    }
+  }
   elLevelUpActs.innerHTML = '';
   for (const act of actions) {
     const b = document.createElement('button');
@@ -7276,8 +7290,10 @@ function startSpectatorMatch(botAId = null, botBId = null) {
 
   const bA = BOT_PROFILES[chosenA];
   const bB = BOT_PROFILES[chosenB];
-  elRivalTag.style.display = 'inline-block';
-  elRivalTag.textContent = `${bA.short} vs ${bB.short}`;
+  elRivalTag.style.display = 'inline-flex';
+  const imgA = bA.portrait ? `<img class="rival-mini-avatar" src="${bA.portrait}" alt="${bA.name}" />` : '';
+  const imgB = bB.portrait ? `<img class="rival-mini-avatar" src="${bB.portrait}" alt="${bB.name}" />` : '';
+  elRivalTag.innerHTML = `${imgA}<span>${bA.short} vs ${bB.short}</span>${imgB}`;
   elRivalTag.className = 'rival-tag';
   setBridgeBadge(null);
   elPromptSub.textContent = 'LIVE 3D PUB SPECTATOR · 501';
@@ -7678,7 +7694,8 @@ function finish501Leg(playerWon) {
       showLevelUpBanner(
         playerWon ? `Leg ${m.legNum} Won! (Best of 3: ${m.legsYou}–${m.legsRival})` : `${rv.name} Wins Leg ${m.legNum} (Best of 3: ${m.legsYou}–${m.legsRival})`,
         `Pint Report · Avg ${avg3} · Doubles ${dblTxt} · Board IQ ${iqGrade} (${iqPct}%) · Chalk ${chalkPct}%. ${pintTakeaway}`,
-        bo3Acts
+        bo3Acts,
+        { rival: rv, won: playerWon }
       );
       updateHudStats();
       return;
@@ -7728,7 +7745,8 @@ function finish501Leg(playerWon) {
     showLevelUpBanner(
       `${state.matchFormat === 'bo3' ? `${gm.label} MATCH WON ${m.legsYou}–${m.legsRival}!` : `${gm.label} GAME SHOT!`} (Board IQ: ${iqGrade}) ${formatStars(stars)}`,
       `Pint Report: ${m.dartsThrown}d (${avg3} avg) · Doubles ${dblTxt} · Chalk ${chalkPct}% · Board IQ ${iqPct}% (+${100 + bo3Bonus} XP)${rivalRewardNote}. ${pintTakeaway}`,
-      acts
+      acts,
+      { rival: rv, won: true }
     );
   } else {
     mastery.recordMatchResult(rv.id, false, m.dartsThrown, state.matchGame || '501');
@@ -7752,7 +7770,8 @@ function finish501Leg(playerWon) {
     showLevelUpBanner(
       `${rv.name} Takes the ${state.matchFormat === 'bo3' ? `Match (${m.legsRival}–${m.legsYou})` : 'Leg'} (Board IQ: ${iqGrade})`,
       `Pint Report: Left ${m.playerScore} (${avg3} avg) · Doubles ${dblTxt} · Chalk ${chalkPct}% · Board IQ ${iqPct}%. ${pintTakeaway}`,
-      lossActs
+      lossActs,
+      { rival: rv, won: false }
     );
   }
   updateHudStats();
@@ -10360,6 +10379,7 @@ canvas.addEventListener('pointercancel', () => {
 
 // Keyboard support (Digits, Enter, Backspace, H=Cue, N=Next, L=Ledger, S=Deep Breath)
 window.addEventListener('keydown', (e) => {
+  if (isRealOcheOpen()) return;
   if (e.key === 'Escape') {
     if (elDrawerBg.classList.contains('open')) { closeDrawer(); return; }
     if (state.tutorialActive) { stopTrevTutorial(state.tutorialReturnStage || 'LEVEL_0'); return; }
@@ -11133,6 +11153,17 @@ function renderDrawer() {
     } else if (sub === 'arcade') {
       subBody = `
         <div class="chapter-head" style="margin-top:2px">
+          <span>Physical Dartboard Tool</span>
+          <span class="ch-sub">Live scorer &amp; @yourdarts route coach</span>
+        </div>
+        <button class="arcade-card" data-realoche="live">
+          <div class="sc-top">
+            <div class="sc-title">📋 At the Real Board · Live Oche Companion</div>
+            <span class="sc-tag">Open Anytime ✓</span>
+          </div>
+          <div class="sc-desc">Throwing at a real dartboard? Chalk 501/301 visits or tap individual darts for instant @yourdarts checkouts, miss-rule recovery &amp; mental subtraction drills.</div>
+        </button>
+        <div class="chapter-head">
           <span>Classic Darts Challenges</span>
           <span class="ch-sub">Unlock by earning Brass Stars in Career</span>
         </div>
@@ -11226,13 +11257,19 @@ function renderDrawer() {
       `;
     } else if (sub === 'match') {
       // Match Night (301 / 301 Double In / 501) + Visible 5-Rival Pub Ladder Wall + 9-Set Dart Armory!
+      const selRv = currentRival();
       subBody = `
         <button class="arcade-card ${state.stage === 'LEVEL_9' && !state.spectator.active && !state.extraChallenge ? 'active' : ''}" data-stage="LEVEL_9">
-          <div class="sc-top">
-            <div class="sc-title">🏆 Step Up to Match Night (${gm.fullLabel})</div>
-            <span class="sc-tag">${currentRival().short} · ${state.matchFormat === 'bo3' ? 'Bo3' : '1 Leg'}</span>
+          <div class="stepup-rival-row">
+            ${selRv.portrait ? `<img class="rival-coaster" src="${selRv.portrait}" alt="${selRv.name}" />` : ''}
+            <div class="rw-main">
+              <div class="sc-top">
+                <div class="sc-title">🏆 Step Up to Match Night (${gm.fullLabel})</div>
+                <span class="sc-tag">${selRv.short} · ${state.matchFormat === 'bo3' ? 'Bo3' : '1 Leg'}</span>
+              </div>
+              <div class="sc-desc">Chalk your own throws, mark ${selRv.name} on the Welsh slate, watch their live Flow State, and earn a Board IQ grade!</div>
+            </div>
           </div>
-          <div class="sc-desc">Chalk your own throws, mark ${currentRival().name} on the Welsh slate, watch their live Flow State, and earn a Board IQ grade!</div>
         </button>
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
@@ -11254,6 +11291,7 @@ function renderDrawer() {
             <button class="seg-btn ${state.matchFormat === 'single' ? 'active' : ''}" data-mformat="single">Single Leg</button>
             <button class="seg-btn ${state.matchFormat === 'bo3' ? 'active' : ''}" data-mformat="bo3">Best of 3</button>
             <button class="seg-btn ${state.spectator.active ? 'active' : ''}" data-spectate="1">${state.spectator.active ? 'Exit Watch' : 'Watch Bots →'}</button>
+            <button class="seg-btn" data-realoche="live" type="button">📋 Real Board</button>
           </div>
         </div>
         <div class="chapter-head">
@@ -11270,21 +11308,29 @@ function renderDrawer() {
             const cap = b.flowCap || 70;
             return `
               <button class="rival-wall-card ${sel ? 'selected' : ''} ${beaten ? 'beaten' : ''}" data-rivalid="${rid}">
-                <div class="rw-top">
-                  <span class="rw-name"><span class="rw-rank">${idx + 1}</span>${b.name}</span>
-                  <span class="rw-record ${beaten ? 'won' : ''}">${rs.wins}W–${rs.losses}L${rs.bestLegDarts < 999 ? ` · Best ${rs.bestLegDarts}d` : ''}</span>
-                </div>
-                <div class="rw-meta">
-                  <span class="rw-pill">${b.accuracyLabel || b.avgLabel}</span>
-                  <span class="rw-pill ${cap >= 85 ? 'flow-high' : ''}">⚡ ${b.flowLabel || `Flow Cap ${cap}%`}</span>
-                  ${rs.cleared301 ? '<span class="rw-pill done">301 ✓</span>' : ''}
-                  ${rs.cleared301DI ? '<span class="rw-pill done">301 DI ✓</span>' : ''}
-                  ${rs.cleared501 ? '<span class="rw-pill done">501 ✓</span>' : ''}
-                </div>
-                <div class="rw-flow-meter">
-                  <span>Flow Cap ${cap}%</span>
-                  <span class="rw-flow-track"><span class="rw-flow-fill" style="width:${cap}%"></span></span>
-                  <span>${dartSpec ? (beaten ? `🎯 ${dartSpec.name} ✓` : `Win: ${dartSpec.name}`) : ''}</span>
+                <div class="rw-layout">
+                  <div class="rival-coaster-wrap">
+                    ${b.portrait ? `<img class="rival-coaster" src="${b.portrait}" alt="${b.name}" loading="lazy" />` : ''}
+                    ${beaten ? '<span class="rival-beaten-stamp" title="Rival beaten!">★</span>' : ''}
+                  </div>
+                  <div class="rw-main">
+                    <div class="rw-top">
+                      <span class="rw-name"><span class="rw-rank">${idx + 1}</span>${b.name}</span>
+                      <span class="rw-record ${beaten ? 'won' : ''}">${rs.wins}W–${rs.losses}L${rs.bestLegDarts < 999 ? ` · Best ${rs.bestLegDarts}d` : ''}</span>
+                    </div>
+                    <div class="rw-meta">
+                      <span class="rw-pill">${b.accuracyLabel || b.avgLabel}</span>
+                      <span class="rw-pill ${cap >= 85 ? 'flow-high' : ''}">⚡ ${b.flowLabel || `Flow Cap ${cap}%`}</span>
+                      ${rs.cleared301 ? '<span class="rw-pill done">301 ✓</span>' : ''}
+                      ${rs.cleared301DI ? '<span class="rw-pill done">301 DI ✓</span>' : ''}
+                      ${rs.cleared501 ? '<span class="rw-pill done">501 ✓</span>' : ''}
+                    </div>
+                    <div class="rw-flow-meter">
+                      <span>Flow Cap ${cap}%</span>
+                      <span class="rw-flow-track"><span class="rw-flow-fill" style="width:${cap}%"></span></span>
+                      <span>${dartSpec ? (beaten ? `🎯 ${dartSpec.name} ✓` : `Win: ${dartSpec.name}`) : ''}</span>
+                    </div>
+                  </div>
                 </div>
               </button>
             `;
@@ -11611,6 +11657,22 @@ function renderDrawer() {
         closeDrawer();
         selectStage('CALIBRATION', true, false);
       }
+    }));
+    elDrawerBody.querySelectorAll('[data-realoche]').forEach(b => b.addEventListener('click', () => {
+      const tab = b.dataset.realoche === 'lookup' ? 'lookup' : 'live';
+      closeDrawer();
+      cancelAimGauge();
+      openRealOcheCompanion({
+        favDouble: state.favDouble,
+        tab,
+        onFavDoubleChange: (nextFav) => {
+          state.favDouble = nextFav;
+          mastery.data.favDouble = nextFav;
+          mastery.save();
+          if (state.stage === 'LEVEL_5') loadChallenge(nextChallengeForStage('LEVEL_5'));
+        },
+        onClose: () => updateRelockPill(),
+      });
     }));
     elDrawerBody.querySelectorAll('[data-favd]').forEach(b => b.addEventListener('click', () => {
       state.favDouble = b.dataset.favd;

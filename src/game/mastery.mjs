@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage } from '../engine.mjs?v=32';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=32';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage } from '../engine.mjs?v=33';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=33';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {

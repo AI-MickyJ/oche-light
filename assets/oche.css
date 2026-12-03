@@ -2235,3 +2235,241 @@
   .arcade-card.locked:hover { opacity: 0.92; }
   .drawer-subtabs { grid-template-columns: repeat(4, 1fr); }
   .dsub-btn { font-size: 11px; padding: 6px 4px; }
+
+  /* ---------- Part 3A: Match Night Rival Pub Coasters & Avatars ---------- */
+  .rival-tag {
+    display: inline-flex; align-items: center; gap: 5px; vertical-align: middle;
+  }
+  .rival-mini-avatar {
+    width: 20px; height: 20px; border-radius: 50%; object-fit: cover; object-position: top center;
+    background: radial-gradient(circle at 50% 42%, #f4e3be 0%, #c8a26a 72%, #7d592d 100%);
+    border: 1.5px solid rgba(242, 210, 139, 0.82);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.55); flex-shrink: 0;
+  }
+  .rival-coaster {
+    width: 58px; height: 58px; border-radius: 50%; object-fit: contain; object-position: center bottom;
+    padding: 3px 3px 0;
+    background:
+      radial-gradient(circle at 50% 44%, #f4e4c1 0%, #d9bc86 68%, #9b7340 100%);
+    border: 2.5px solid #d4ae66;
+    box-shadow:
+      inset 0 0 0 2px rgba(72, 42, 16, 0.42),
+      0 3px 10px rgba(0, 0, 0, 0.55);
+    flex-shrink: 0;
+    transition: transform .15s, border-color .15s, box-shadow .15s;
+  }
+  .rival-wall-card:hover .rival-coaster,
+  .rival-wall-card.selected .rival-coaster {
+    transform: scale(1.05);
+    border-color: #f6d583;
+    box-shadow: inset 0 0 0 2px rgba(72, 42, 16, 0.35), 0 0 14px rgba(245, 200, 92, 0.4);
+  }
+  .rival-coaster-wrap { position: relative; flex-shrink: 0; display: flex; align-items: center; }
+  .rival-beaten-stamp {
+    position: absolute; right: -3px; bottom: -2px;
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #f3cd72, #b88028); color: #1b1209;
+    font-size: 11px; font-weight: 900; border: 1.5px solid #fff3cf;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+  .rw-layout { display: flex; align-items: center; gap: 11px; width: 100%; }
+  .rw-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .stepup-rival-row { display: flex; align-items: center; gap: 11px; }
+  .stepup-rival-row .rival-coaster { width: 52px; height: 52px; }
+  .lu-head-row { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .lu-coaster { width: 52px; height: 52px; }
+  .lu-coaster.won { border-color: #7ae09f; box-shadow: inset 0 0 0 2px rgba(24,78,44,0.35), 0 0 14px rgba(122,224,159,0.45); }
+
+  /* ---------- Part 3B: "At the Real Board" Oche Companion Modal ---------- */
+  .real-oche-backdrop {
+    position: fixed; inset: 0; z-index: 90;
+    display: flex; align-items: center; justify-content: center;
+    padding: 14px;
+    background: rgba(8, 5, 3, 0.78);
+    backdrop-filter: blur(5px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+  .real-oche-backdrop.open { opacity: 1; pointer-events: auto; }
+  .real-oche-modal {
+    width: min(560px, 100%); max-height: min(92vh, 780px);
+    display: flex; flex-direction: column;
+    border-radius: 14px; overflow: hidden;
+    background: linear-gradient(180deg, #1d140e 0%, #120d0a 100%);
+    border: 1.5px solid rgba(212, 174, 102, 0.55);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 224, 150, 0.14);
+    color: var(--chalk);
+  }
+  .roc-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 14px;
+    background: linear-gradient(180deg, rgba(44, 30, 20, 0.96), rgba(26, 18, 12, 0.96));
+    border-bottom: 1px solid rgba(212, 174, 102, 0.28);
+  }
+  .roc-head-title {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-family: var(--serif, Georgia, serif); font-size: 13px; font-weight: 700;
+    letter-spacing: 0.9px; color: var(--brass-bright);
+  }
+  .roc-body {
+    padding: 10px 13px 12px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px;
+    scrollbar-width: thin; scrollbar-color: rgba(212, 174, 102, 0.42) transparent;
+  }
+  .roc-body::-webkit-scrollbar { width: 6px; }
+  .roc-body::-webkit-scrollbar-track { background: transparent; }
+  .roc-body::-webkit-scrollbar-thumb { background: rgba(212, 174, 102, 0.38); border-radius: 999px; }
+  .roc-controls-bar, .roc-mode-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .roc-slate-hero, .roc-lookup-score-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 12px 14px; border-radius: 10px;
+    background: radial-gradient(circle at 22% 30%, #202624 0%, #111514 100%);
+    border: 1.5px solid rgba(212, 174, 102, 0.36);
+    box-shadow: inset 0 2px 12px rgba(0,0,0,0.55);
+  }
+  .roc-kicker {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase;
+    color: var(--brass-bright); opacity: 0.88;
+  }
+  .roc-big-score {
+    font-family: var(--serif, Georgia, serif); font-size: 42px; font-weight: 800; line-height: 1.05;
+    color: #fff6df; text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  }
+  .roc-slate-stats {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .roc-slate-stats > div:not(.roc-slate-btns) {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+    font-size: 11px; color: var(--chalk-dim);
+  }
+  .roc-slate-stats strong { font-size: 16px; color: #fff4d8; font-family: var(--mono, monospace); }
+  .roc-slate-btns { display: flex; gap: 6px; }
+  .roc-advice-card {
+    padding: 11px 13px; border-radius: 10px;
+    background: linear-gradient(180deg, rgba(35, 25, 17, 0.94), rgba(22, 16, 11, 0.96));
+    border: 1px solid rgba(242, 210, 139, 0.42);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .roc-advice-card.cat-checkout_1d { border-color: rgba(122, 224, 159, 0.72); box-shadow: 0 0 14px rgba(122, 224, 159, 0.14); }
+  .roc-advice-card.cat-bogey_watch,
+  .roc-advice-card.cat-bogey { border-color: rgba(240, 161, 82, 0.72); }
+  .roc-adv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .roc-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 10px; font-weight: 800; letter-spacing: 0.6px;
+    background: rgba(212, 174, 102, 0.2); border: 1px solid rgba(242, 210, 139, 0.52);
+    color: #ffe7a8;
+  }
+  .roc-darts-tag { font-size: 11px; color: var(--chalk-dim); }
+  .roc-route-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 2px 0; }
+  .roc-arrow { color: var(--brass-bright); font-weight: 700; font-size: 15px; }
+  .roc-bed-pill {
+    padding: 4px 11px; border-radius: 7px; font-family: var(--mono, monospace);
+    font-size: 17px; font-weight: 800; letter-spacing: 0.4px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+  }
+  .roc-bed-pill.trp { background: rgba(154, 42, 34, 0.65); border-color: #f08a7e; color: #fff2e8; }
+  .roc-bed-pill.dbl { background: rgba(34, 106, 66, 0.72); border-color: #7ae09f; color: #e8fff0; }
+  .roc-bed-pill.sng { background: rgba(68, 56, 44, 0.75); border-color: #d8c29d; color: #fff5df; }
+  .roc-adv-headline { font-size: 18px; font-weight: 800; color: #fff5db; }
+  .roc-alts { font-size: 11.5px; color: #e2cfa8; }
+  .roc-adv-cue { font-size: 12.5px; line-height: 1.4; color: var(--chalk); }
+  .roc-fdi-strip {
+    padding: 5px 8px; border-radius: 6px; font-size: 11.5px;
+    background: rgba(182, 132, 34, 0.18); border: 1px solid rgba(242, 210, 139, 0.45); color: #ffecb8;
+  }
+  .roc-miss-strip {
+    padding: 5px 8px; border-radius: 6px; font-size: 11.5px;
+    background: rgba(46, 92, 68, 0.22); border: 1px solid rgba(118, 214, 154, 0.32); color: #c7f3d6;
+  }
+  .roc-trap-strip {
+    padding: 5px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
+    background: rgba(154, 38, 30, 0.32); border: 1px solid rgba(240, 104, 94, 0.58); color: #ffd0ca;
+  }
+  .roc-entry-bar { display: flex; align-items: stretch; gap: 8px; }
+  .roc-entry-val {
+    flex: 1; display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; border-radius: 9px;
+    background: rgba(10, 8, 7, 0.85); border: 1.5px solid rgba(212, 174, 102, 0.38);
+  }
+  .roc-entry-val.quiz { border-color: #f3cc7d; background: rgba(68, 48, 18, 0.42); }
+  .roc-entry-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; color: var(--chalk-dim); }
+  .roc-entry-val strong { font-family: var(--mono, monospace); font-size: 24px; color: #fff6df; }
+  .roc-submit-btn {
+    padding: 0 18px; border-radius: 9px; cursor: pointer; font-weight: 800; font-size: 14px;
+    background: linear-gradient(180deg, #3c8f5c, #245f3b); color: #f4fff7;
+    border: 1.5px solid #7ae09f; box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+  }
+  .roc-submit-btn:hover { filter: brightness(1.08); }
+  .roc-presets, .roc-quick-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .roc-chip {
+    padding: 5px 9px; border-radius: 7px; cursor: pointer;
+    font-family: var(--mono, monospace); font-size: 12px; font-weight: 700;
+    background: rgba(42, 30, 20, 0.9); color: #f2dfb8;
+    border: 1px solid rgba(212, 174, 102, 0.34);
+  }
+  .roc-chip:hover, .roc-chip.active {
+    background: rgba(188, 138, 46, 0.35); border-color: #f5cd70; color: #fff7e0;
+  }
+  .roc-numpad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .roc-np-key {
+    padding: 11px 6px; border-radius: 8px; cursor: pointer;
+    font-family: var(--mono, monospace); font-size: 17px; font-weight: 800;
+    background: linear-gradient(180deg, rgba(44, 32, 22, 0.95), rgba(26, 19, 13, 0.98));
+    border: 1px solid rgba(212, 174, 102, 0.32); color: #fff4da;
+  }
+  .roc-np-key:hover { border-color: #f3cc7d; background: rgba(74, 52, 30, 0.92); }
+  .roc-np-key.util { font-size: 13px; color: #e2c593; }
+  .roc-dart-visit-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .roc-cur-darts { display: flex; gap: 5px; }
+  .roc-dart-slot {
+    padding: 3px 8px; border-radius: 6px; font-size: 11px; font-family: var(--mono, monospace);
+    background: rgba(255,255,255,0.06); border: 1px dashed rgba(212,174,102,0.3); color: var(--chalk-dim);
+  }
+  .roc-dart-slot.filled {
+    border-style: solid; border-color: #7ae09f; color: #d8ffe5; background: rgba(34, 96, 60, 0.38); font-weight: 700;
+  }
+  .roc-dart-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+  }
+  .roc-bull-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .roc-dart-btn {
+    padding: 9px 4px; border-radius: 7px; cursor: pointer;
+    font-family: var(--mono, monospace); font-size: 13px; font-weight: 800;
+    border: 1px solid rgba(212, 174, 102, 0.34); color: #fff4dc;
+    background: rgba(38, 28, 20, 0.95);
+  }
+  .roc-dart-btn:hover { border-color: #f5cd70; filter: brightness(1.12); }
+  .roc-dart-btn.mod-t { background: rgba(124, 34, 28, 0.65); border-color: rgba(240, 128, 114, 0.5); }
+  .roc-dart-btn.mod-d { background: rgba(28, 86, 54, 0.68); border-color: rgba(112, 214, 148, 0.52); }
+  .roc-dart-btn.bull-25 { background: rgba(34, 92, 58, 0.72); border-color: #7ae09f; }
+  .roc-dart-btn.bull-50 { background: rgba(144, 34, 28, 0.76); border-color: #f48678; }
+  .roc-dart-btn.miss-0  { background: rgba(58, 52, 48, 0.65); color: #d6ccc0; }
+  .roc-status {
+    padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; text-align: center;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(212,174,102,0.25); color: #f6e7c6;
+  }
+  .roc-status.tone-ok { border-color: rgba(122, 224, 159, 0.48); color: #c7f7d8; background: rgba(28, 82, 50, 0.28); }
+  .roc-status.tone-warn { border-color: rgba(240, 114, 98, 0.55); color: #ffd4ce; background: rgba(132, 32, 26, 0.3); }
+  .roc-history { display: flex; gap: 6px; flex-wrap: wrap; }
+  .roc-hist-pill {
+    font-size: 11px; padding: 3px 7px; border-radius: 6px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--chalk-dim);
+  }
+  .roc-hist-pill em { font-style: normal; color: var(--brass-bright); }
+  .roc-hist-pill.bust { border-color: rgba(240,104,94,0.45); color: #f7b6b0; }
+  @media (max-width: 540px) {
+    .real-oche-backdrop { padding: 6px; }
+    .roc-big-score { font-size: 34px; }
+    .roc-np-key { padding: 12px 4px; }
+    .roc-dart-btn { padding: 10px 2px; font-size: 12px; }
+  }
