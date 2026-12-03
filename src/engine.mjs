@@ -6410,6 +6410,202 @@ export function stepClimb121Dart(st, landedBed) {
   };
 }
 
+/* ============================================================================
+   PART 2: DETERMINISTIC DAILY PUB CHALLENGE & 1-TAP SHAREABLE SCORECARD
+   Zero-backend date-seeded 8-shot escalating pub run — identical worldwide!
+   ============================================================================ */
+
+export function getDailyDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getDailyChallengeNumber(dateKey = getDailyDateKey()) {
+  const parts = String(dateKey || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return 1;
+  const epoch = Date.UTC(2026, 0, 1);
+  const target = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  const diffDays = Math.floor((target - epoch) / 86400000);
+  return Math.max(1, diffDays + 1);
+}
+
+export function getPreviousDateKey(dateKey) {
+  const parts = String(dateKey || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return '';
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] - 1));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
+function hashDailyDateKey(dateKey) {
+  const str = 'OCHE_LIGHT_DAILY_' + String(dateKey || '2026-01-01');
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h || 20260101;
+}
+
+export function buildDailyPubChallenge(dateKey = getDailyDateKey()) {
+  const key = String(dateKey || getDailyDateKey());
+  const dayNumber = getDailyChallengeNumber(key);
+  const rng = createSeededRng(hashDailyDateKey(key));
+  const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+
+  // Shot 1: Warm-Up Double/Treble Snap
+  const warmupDoubles = [20, 18, 16, 12, 10, 8, 14, 6];
+  const warmupTrebles = ESSENTIAL_TREBLES;
+  const useTreble = rng() < 0.5;
+  const wSec = useTreble ? pick(warmupTrebles) : pick(warmupDoubles);
+  const shot1 = useTreble
+    ? {
+        kind: 'treble_find', id: `T${wSec}`, target: `T${wSec}`, val: wSec * 3,
+        speedMs: 3200, cue: `T${wSec} = 3 × ${wSec} = ${wSec * 3}`,
+        dailySlot: 1, dailyTag: 'Warm-Up Snap', dailyLabel: `Find T${wSec} (${wSec * 3})`,
+      }
+    : {
+        kind: 'double_find', id: `D${wSec}`, target: `D${wSec}`, val: wSec * 2,
+        speedMs: 3200, cue: `D${wSec} = 2 × ${wSec} = ${wSec * 2}`,
+        dailySlot: 1, dailyTag: 'Warm-Up Snap', dailyLabel: `Find D${wSec} (${wSec * 2})`,
+      };
+
+  // Shot 2: 3-Dart Croupier Chalk Count
+  const markPool = MARKING_ITEMS.filter(m => m.darts.length === 3);
+  const mkItem = pick(markPool);
+  const shot2 = {
+    kind: 'marking', item: mkItem, speedMs: 9500,
+    dailySlot: 2, dailyTag: 'Croupier Chalk', dailyLabel: `Count ${mkItem.darts.join('+')}`,
+  };
+
+  // Shot 3: Below-60 Setup & Finish
+  const b60Item = pick(BELOW_60_ITEMS);
+  const shot3 = {
+    kind: 'below60', item: b60Item, speedMs: 4200,
+    dailySlot: 3, dailyTag: 'Below-60 Setup', dailyLabel: `Finish ${b60Item.score}`,
+  };
+
+  // Shot 4: Rule of 25 / 30 / 35 FDI Golden 44
+  const fdiItems = GOLDEN_44.filter(g => FDI_SCORES.includes(g.score));
+  const fdiItem = pick(fdiItems);
+  const fdiRule = getFdiRule(fdiItem.score);
+  const shot4 = {
+    kind: 'g44', item: fdiItem, speedMs: 4400,
+    dailySlot: 4, dailyTag: fdiRule ? `Rule of ${fdiRule.sum}` : 'Golden 44', dailyLabel: `Checkout ${fdiItem.score}`,
+  };
+
+  // Shot 5: Sod's Law Miss-Rule Subtraction
+  const mrItem = pick(MISS_RULE_ITEMS);
+  const shot5 = {
+    kind: 'miss_rule', item: mrItem, speedMs: 7200,
+    dailySlot: 5, dailyTag: 'Miss-Rule Calc', dailyLabel: `${mrItem.score} − ${mrItem.landed}`,
+  };
+
+  // Shot 6: High Golden 44 Clutch (81..100, distinct from Shot 4)
+  const highG44Pool = GOLDEN_44.filter(g => g.score >= 81 && g.score !== fdiItem.score);
+  const highG44 = pick(highG44Pool);
+  const shot6 = {
+    kind: 'g44', item: highG44, speedMs: 4600,
+    dailySlot: 6, dailyTag: 'High Golden 44', dailyLabel: `Checkout ${highG44.score}`,
+  };
+
+  // Shot 7: Tactical Pub IQ (alternates 5-Treble Trap Audit & Bogey Dodger)
+  const useAudit = rng() < 0.55;
+  const shot7 = useAudit
+    ? (() => {
+        const ba = pick(BOARD_AUDIT_101_109);
+        return {
+          kind: 'board_audit', item: ba, speedMs: 5800,
+          dailySlot: 7, dailyTag: '5-Treble Audit', dailyLabel: `Audit ${ba.score}`,
+        };
+      })()
+    : (() => {
+        const bg = pick(BOGEY_ITEMS);
+        return {
+          kind: 'bogey', item: bg, speedMs: 4400,
+          dailySlot: 7, dailyTag: 'Bogey Dodger', dailyLabel: `Cover ${bg.rem}`,
+        };
+      })();
+
+  // Shot 8: Championship Ton+ Checkout Finale
+  const tpItem = pick(TON_PLUS_ITEMS);
+  const shot8 = {
+    kind: 'tonplus', item: tpItem, speedMs: 5200,
+    dailySlot: 8, dailyTag: 'Ton+ Finale', dailyLabel: `Finish ${tpItem.score}`,
+  };
+
+  return {
+    dateKey: key,
+    dayNumber,
+    total: 8,
+    shots: [shot1, shot2, shot3, shot4, shot5, shot6, shot7, shot8],
+  };
+}
+
+export function getDailyGrade(score, total = 8) {
+  const ratio = total > 0 ? score / total : 0;
+  if (score >= total && total > 0) return { label: 'PUB LEGEND', emoji: '🏆', tier: 'legend' };
+  if (ratio >= 0.75) return { label: 'COUNTY SHARP', emoji: '⚡', tier: 'sharp' };
+  if (ratio >= 0.50) return { label: 'LOCAL REGULAR', emoji: '🎯', tier: 'regular' };
+  return { label: 'WARMING UP', emoji: '🍺', tier: 'warmup' };
+}
+
+export function updateDailyStreak(prevDaily, { dateKey, score, total = 8, tiles = [], avgMs = 0, shotLogs = [] }) {
+  const base = prevDaily && typeof prevDaily === 'object' ? prevDaily : {};
+  const history = { ...(base.history || {}) };
+  const alreadyDoneToday = Boolean(history[dateKey]);
+
+  let streak = Number.isFinite(base.streak) ? base.streak : 0;
+  let bestStreak = Number.isFinite(base.bestStreak) ? base.bestStreak : 0;
+  let lastCompletedDate = base.lastCompletedDate || null;
+
+  if (!alreadyDoneToday) {
+    const yesterday = getPreviousDateKey(dateKey);
+    streak = (lastCompletedDate === yesterday) ? (streak + 1) : 1;
+    bestStreak = Math.max(bestStreak, streak);
+    lastCompletedDate = dateKey;
+    history[dateKey] = {
+      dateKey,
+      dayNumber: getDailyChallengeNumber(dateKey),
+      score,
+      total,
+      tiles: tiles.slice(),
+      avgMs: Math.round(avgMs || 0),
+      shotLogs: shotLogs.slice(),
+      completedAt: Date.now(),
+    };
+    // Keep most recent 30 days so localStorage stays compact
+    const keys = Object.keys(history).sort();
+    while (keys.length > 30) {
+      delete history[keys.shift()];
+    }
+  }
+
+  return {
+    streak,
+    bestStreak,
+    lastCompletedDate,
+    history,
+    isPracticeReplay: alreadyDoneToday,
+  };
+}
+
+export function formatDailyShareText({ dateKey, dayNumber, tiles = [], score = 0, total = 8, avgMs = 0, streak = 1, isPracticeReplay = false }) {
+  const num = dayNumber || getDailyChallengeNumber(dateKey);
+  const grade = getDailyGrade(score, total);
+  const emojiRow = tiles.map(t => (t === 'green' ? '🟩' : t === 'amber' ? '🟨' : '🟥')).join('');
+  const avgSec = avgMs > 0 ? `${(avgMs / 1000).toFixed(1)}s` : '—';
+  const streakPart = streak > 0 ? ` · 🔥 ${streak}-Day Streak` : '';
+  const replayTag = isPracticeReplay ? ' (Replay)' : '';
+  return [
+    `🎯 OCHE LIGHT · Daily #${num} (${dateKey})${replayTag}`,
+    `${emojiRow} · ${score}/${total} ${grade.emoji}`,
+    `⚡ ${avgSec} avg${streakPart}`,
+    `https://ai-mickyj.github.io/oche-light/`,
+  ].join('\n');
+}
+
 
 
 

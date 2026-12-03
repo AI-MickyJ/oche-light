@@ -25,28 +25,30 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=33';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=33';
+  getDailyDateKey, getDailyChallengeNumber, buildDailyPubChallenge, getDailyGrade,
+} from './engine.mjs?v=34';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=34';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=33';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=33';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=33';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=33';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=33';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=33';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=33';
+} from './game/config.mjs?v=34';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=34';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=34';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=34';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=34';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=34';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=34';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=34';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=33';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=33';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=33';
-import { createDartRig } from './render/dart-rig.mjs?v=33';
+} from './render/textures.mjs?v=34';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=34';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=34';
+import { createDartRig } from './render/dart-rig.mjs?v=34';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -512,9 +514,11 @@ function renderProgressSlate() {
     ? STAGES.find(s => s.id === state.stage)
     : null;
   const isTrial = typeof state !== 'undefined' && state.inTrial;
+  const isDaily = typeof state !== 'undefined' && Boolean(state.dailyRun);
   const isCal = typeof state !== 'undefined' && state.stage === 'CALIBRATION';
   const isG170 = typeof state !== 'undefined' && state.stage === 'LEVEL_7' && state.gauntlet170Mode;
-  const hdr = isTrial ? 'PUB TRIAL SCORE'
+  const hdr = isDaily ? `DAILY #${state.dailyRun.dayNumber}`
+    : isTrial ? 'PUB TRIAL SCORE'
     : isCal ? 'PLACEMENT CHECK'
     : isG170 ? '170 DOWN GAUNTLET'
     : (st ? st.short.toUpperCase() : 'YOUR SCOREBOARD');
@@ -1837,6 +1841,9 @@ const state = {
   gauntlet170Mode: false,
   gauntlet170Idx: 0,
   gauntlet170Streak: 0,
+  dailyRun: null,
+  pwaInstallPrompt: null,
+  pwaSwReady: false,
   sessionOk: 0,
   sessionTotal: 0,
   sessionLog: [],
@@ -1955,7 +1962,7 @@ function effectiveTimerMult(stageId = state.stage) {
 function isLearningRep(ch = state.challenge) {
   if (!ch) return false;
   if (ch.isIntroDemo) return true;
-  if (state.ghostMode || state.inTrial || state.stage === 'LEVEL_9' || state.stage === 'CALIBRATION' || state.weakSpotMode) return false;
+  if (state.ghostMode || state.inTrial || state.dailyRun || state.stage === 'LEVEL_9' || state.stage === 'CALIBRATION' || state.weakSpotMode) return false;
   const st = mastery.get(challengeItemId(ch));
   if (st.ok === 0 && state.hintMode !== 'blind') return true;
   if (mastery.getPips(state.stage) < 2 && state.hintMode !== 'blind') return true;
@@ -2690,7 +2697,7 @@ function syncAimRowClasses() {
 
 function updateRelockPill() {
   const ch = state.challenge;
-  const blocked = state.briefingOpen || state.theaterOpen || state.kevDemoActive || state.tutorialActive || isRealOcheOpen() || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show') || elNumpad.classList.contains('visible');
+  const blocked = state.briefingOpen || state.theaterOpen || state.kevDemoActive || state.tutorialActive || isRealOcheOpen() || isDailyScorecardOpen() || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show') || elNumpad.classList.contains('visible');
   const canRepeat = !state.ghostMode && state.useAimGauge && !aimGauge.active && !state.busy && !blocked
     && ch && (ch.kind === 'countdown301' || ch.kind === 'match501' || ch.kind === 'sector_combo') && ch.phase === 'throw'
     && ch.darts && ch.darts.length > 0 && ch.darts.length < 3 && (state.lastAimBed || (ch.isSwitch && ch.route));
@@ -4803,6 +4810,7 @@ function clearArcadeSubmodes() {
   state.gauntlet170Mode = false;
   state.sectorComboTarget = 'off';
   state.extraChallenge = null;
+  state.dailyRun = null;
 }
 
 function startLevelTrial(levelId = state.stage) {
@@ -5059,9 +5067,11 @@ function updateHudStats() {
   const starTxt = stars > 0 ? ` ${formatStars(stars)}` : '';
   document.body.classList.toggle('stage-basics-0', state.stage === 'LEVEL_0' && !state.extraChallenge);
   const gm = matchGameMeta();
-  const extraLbl = state.extraChallenge
-    ? (state.extraChallenge.id === 'bobs27' ? "🎯 Bob's 27" : state.extraChallenge.id === 'catch40' ? '🎯 Catch 40' : '🔥 121 Climb')
-    : null;
+  const extraLbl = state.dailyRun
+    ? `🗓️ Daily #${state.dailyRun.dayNumber}`
+    : state.extraChallenge
+      ? (state.extraChallenge.id === 'bobs27' ? "🎯 Bob's 27" : state.extraChallenge.id === 'catch40' ? '🎯 Catch 40' : '🔥 121 Climb')
+      : null;
   elStageLabel.textContent = extraLbl
     ? extraLbl
     : state.weakSpotMode
@@ -5108,6 +5118,17 @@ function updateHudStats() {
     const bB = BOT_PROFILES[state.spectator.botB];
     elPipDots.innerHTML = '';
     elPipLabel.textContent = `${bA.short} ${state.spectator.scores[0]} vs ${bB.short} ${state.spectator.scores[1]}`;
+  } else if (state.dailyRun) {
+    elPipRow.style.display = 'flex';
+    elPipRow.classList.add('force-show');
+    elTrialBtn.style.display = 'none';
+    const dr = state.dailyRun;
+    elPipDots.innerHTML = Array.from({ length: dr.total }, (_, i) => {
+      const t = dr.tiles[i];
+      const cls = t ? `daily-${t}` : '';
+      return `<span class="pip-dot ${cls}"></span>`;
+    }).join('');
+    elPipLabel.textContent = `DAILY #${dr.dayNumber} · ${Math.min(dr.total, dr.index + 1)}/${dr.total}`;
   } else if (state.extraChallenge) {
     elPipRow.style.display = 'flex';
     elPipRow.classList.add('force-show');
@@ -6236,12 +6257,14 @@ function loadChallenge(ch) {
   state.ghostTimer = 0;
 
   const id = state.lastItemId;
-  const tier = state.inTrial ? 3 : state.hintMode === 'always' ? 1 : state.hintMode === 'blind' ? 3 : mastery.tier(id, ch.speedMs || 3000);
+  const tier = (state.inTrial || state.dailyRun) ? 3 : state.hintMode === 'always' ? 1 : state.hintMode === 'blind' ? 3 : mastery.tier(id, ch.speedMs || 3000);
   updateTierBadge(tier);
   elRivalTag.style.display = 'none';
   setBridgeBadge(null);
   const V = actionVerb();
-  const modeTag = state.stage === 'CALIBRATION' ? 'Placement' : state.inTrial ? 'Pub Trial' : null;
+  const modeTag = state.dailyRun
+    ? `Daily #${state.dailyRun.dayNumber} · ${state.dailyRun.index + 1}/${state.dailyRun.total}`
+    : state.stage === 'CALIBRATION' ? 'Placement' : state.inTrial ? 'Pub Trial' : null;
   announceSubStageStepUp(ch);
 
   // Configure per challenge type
@@ -6615,7 +6638,7 @@ function loadChallenge(ch) {
       ],
       footer: ch.foundT ? `Click partner number on outer ring!` : `Click BOTH outer-ring numbers!`,
     });
-    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && fdi && !state.seenFdiRules[fdi.sum]) {
+    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && !state.dailyRun && fdi && !state.seenFdiRules[fdi.sum]) {
       state.seenFdiRules[fdi.sum] = true;
       trev.explainFdiRule(fdi, { withProudDad: !state.introducedKevLive });
       state.introducedKevLive = true;
@@ -6630,7 +6653,7 @@ function loadChallenge(ch) {
     const it = ch.item;
     ch.recoveryMode = null;
     state.remainingScore = it.score;
-    const use3Darts = state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo;
+    const use3Darts = state.matchFinishThrow && !state.ghostMode && !state.inTrial && !state.dailyRun && !ch.isIntroDemo;
     state.dartsLeft = use3Darts ? 3 : (it.darts || 2);
     const modeLbl = state.weakSideMode ? `Weak-Side (Off ${state.favDouble})` : `Fav: ${state.favDouble}`;
     const b60PartLbl = ch.stageSubStage === '5_1_core' ? 'Level 5 · Part 1'
@@ -6666,7 +6689,7 @@ function loadChallenge(ch) {
     const it = ch.item;
     ch.recoveryMode = null;
     state.remainingScore = it.score;
-    const use3Darts = state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo;
+    const use3Darts = state.matchFinishThrow && !state.ghostMode && !state.inTrial && !state.dailyRun && !ch.isIntroDemo;
     state.dartsLeft = use3Darts ? 3 : 2;
     const fdi = getFdiRule(it.score);
     if (fdi) setBridgeBadge(fdi);
@@ -6722,7 +6745,7 @@ function loadChallenge(ch) {
       chalkSteps: g44Steps,
       footer: `${V} Dart 1 to start the checkout!`,
     });
-    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && fdi && !state.seenFdiRules[fdi.sum]) {
+    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && !state.dailyRun && fdi && !state.seenFdiRules[fdi.sum]) {
       state.seenFdiRules[fdi.sum] = true;
       trev.explainFdiRule(fdi, { withProudDad: !state.introducedKevLive });
       state.introducedKevLive = true;
@@ -7199,6 +7222,15 @@ function advanceAfter(delayMs = 1150) {
   state.busy = true;
   state.advanceTimerId = setTimeout(() => {
     state.advanceTimerId = null;
+    if (state.dailyRun) {
+      if (state.dailyRun.index >= state.dailyRun.shots.length) {
+        finishDailyPubChallenge();
+        return;
+      }
+      loadChallenge(state.dailyRun.shots[state.dailyRun.index]);
+      updateHudStats();
+      return;
+    }
     if (state.stage === 'CALIBRATION') {
       state.calibIndex++;
       if (state.calibIndex >= state.calibQueue.length) {
@@ -7208,6 +7240,96 @@ function advanceAfter(delayMs = 1150) {
     }
     loadChallenge(nextChallengeForStage(state.stage));
   }, delayMs);
+}
+
+function startDailyPubChallenge({ replay = false } = {}) {
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.busy = false;
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  cancelAimGauge();
+  closeStageBriefing();
+  closeDailyScorecard();
+  closeRealOcheCompanion();
+  claimPlayerControl();
+  dismissWelcome();
+  elLevelUp.classList.remove('show');
+  state.inTrial = false;
+  state.trialQueue = [];
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  clearArcadeSubmodes();
+  closeDrawer();
+
+  const dateKey = getDailyDateKey();
+  const daily = buildDailyPubChallenge(dateKey);
+  const existing = mastery.getDailyEntry(dateKey);
+  const returnStage = (state.stage && state.stage !== 'CALIBRATION') ? state.stage : 'LEVEL_0';
+  state.dailyRun = {
+    dateKey: daily.dateKey,
+    dayNumber: daily.dayNumber,
+    total: daily.total,
+    shots: daily.shots,
+    index: 0,
+    tiles: [],
+    timesMs: [],
+    shotLogs: [],
+    score: 0,
+    isPracticeReplay: Boolean(replay || existing),
+    returnStage,
+  };
+  loadChallenge(state.dailyRun.shots[0]);
+  updateHudStats();
+  setFeedback(`🗓️ Daily Pub Challenge #${daily.dayNumber} live! Same 8 shots worldwide — Shot 1/8: ${daily.shots[0].dailyTag}!`, 'cue');
+}
+
+function finishDailyPubChallenge() {
+  const dr = state.dailyRun;
+  if (!dr) return;
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.busy = false;
+  const avgMs = dr.timesMs.length
+    ? Math.round(dr.timesMs.reduce((a, b) => a + b, 0) / dr.timesMs.length)
+    : 0;
+  const saved = mastery.recordDailyRun({
+    dateKey: dr.dateKey,
+    score: dr.score,
+    total: dr.total,
+    tiles: dr.tiles,
+    avgMs,
+    shotLogs: dr.shotLogs,
+  });
+  const returnStage = dr.returnStage || 'LEVEL_0';
+  const modalPayload = {
+    dateKey: dr.dateKey,
+    dayNumber: dr.dayNumber,
+    score: dr.score,
+    total: dr.total,
+    tiles: dr.tiles.slice(),
+    avgMs,
+    shotLogs: dr.shotLogs.slice(),
+    streak: saved.streak,
+    bestStreak: saved.bestStreak,
+    xpBonus: saved.xpBonus,
+    isPracticeReplay: dr.isPracticeReplay,
+  };
+  state.dailyRun = null;
+  updateHudStats();
+  if (dr.score >= 6) {
+    audio.playCrowdRoar(dr.score === dr.total ? 1.3 : 0.95);
+    spawnBurst(0, 0.22, 'gold');
+  } else {
+    audio.playBell('ok');
+  }
+  const grade = getDailyGrade(dr.score, dr.total);
+  setFeedback(`🗓️ Daily #${dr.dayNumber} Complete: ${dr.score}/${dr.total} ${grade.emoji} (${grade.label})!`, 'ok');
+  openDailyScorecard(modalPayload, {
+    onReplay: () => startDailyPubChallenge({ replay: true }),
+    onClose: () => {
+      if (!state.dailyRun) loadChallenge(nextChallengeForStage(returnStage));
+    },
+  });
 }
 
 function finishCalibration() {
@@ -7877,6 +7999,22 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
       renderChalkboard({ header: 'CHECKED OUT', big: '✓', sub: `${(ms / 1000).toFixed(2)}s`, lines: customCueLines });
     }
 
+    if (!state.ghostMode && state.dailyRun) {
+      const dr = state.dailyRun;
+      const sharpGate = (ch.speedMs || 4500) * 1.45;
+      const tile = (!state.usedHint && ms <= sharpGate) ? 'green' : 'amber';
+      dr.score += 1;
+      dr.tiles.push(tile);
+      dr.timesMs.push(ms);
+      dr.shotLogs.push({ tag: ch.dailyTag || 'Shot', label: ch.dailyLabel || formatShotLogEntry(ch), ms, correct: true });
+      dr.index += 1;
+      updateHudStats();
+      setFeedback(`Daily #${dr.dayNumber} · Shot ${dr.index}/${dr.total} ${tile === 'green' ? '🟩 SHARP!' : '🟨 CLEAN!'} ${customMsg || ''}`, 'ok');
+      trev.onCorrect(ms, ch, { rankedUp: rec.rankedUp, stageCleared: false });
+      advanceAfter(dr.index >= dr.total ? 760 : 880);
+      return;
+    }
+
     if (!state.ghostMode && state.inTrial) {
       state.trialStep++;
       updateHudStats();
@@ -7949,6 +8087,19 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
       || (ch.kind === 'match501' && ch.phase !== 'throw');
     if (isNumeric) audio.playWireTink(false);
     if (!state.ghostMode) spawnCallout(isNumeric ? 'CHECK CHALK!' : 'CLINK! WIRE!', { x: 0, y: 0.25, style: 'warn' });
+
+    if (!state.ghostMode && state.dailyRun) {
+      const dr = state.dailyRun;
+      dr.tiles.push('red');
+      dr.timesMs.push(ms);
+      dr.shotLogs.push({ tag: ch.dailyTag || 'Shot', label: ch.dailyLabel || formatShotLogEntry(ch), ms, correct: false });
+      dr.index += 1;
+      updateHudStats();
+      setFeedback(`Daily #${dr.dayNumber} · Shot ${dr.index}/${dr.total} 🟥 — ${customMsg || 'Next shot up!'}`, 'warn');
+      trev.onMistake(customMsg, ch);
+      advanceAfter(dr.index >= dr.total ? 980 : 1250);
+      return;
+    }
 
     if (!state.ghostMode && state.inTrial) {
       state.trialFails++;
@@ -8995,7 +9146,7 @@ function handleBoardClick(bed, rawXY) {
       }
       const targetD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
       if (bed.code === targetD) {
-        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo) {
+        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !state.dailyRun && !ch.isIntroDemo) {
           startAimGauge('finish', bed, { x, y }, {
             onDone: (res, usedBreath, dropXY) => processFinishThrowOutcome(ch, res, usedBreath, dropXY, {
               routeLabel: `${it.score} Setup`,
@@ -9087,7 +9238,7 @@ function handleBoardClick(bed, rawXY) {
           const verifyLine = ch.usedFdi && fdi ? `${fdi.treble} + ${fdi.dbl} = ${fdi.sum} ✓` : `${it.score}: ${ch.chosenFirst} + ${pinnedCode || targetOut}`;
           const throwNote = pinnedCode ? ` · 🎯 Pinned ${pinnedCode}!` : '';
           const firstIsTreble = ch.chosenFirst === it.route[0] && it.route[0][0] === 'T';
-          if (!state.ghostMode && !state.inTrial && firstIsTreble && state.stage === 'LEVEL_6' && Math.random() < 0.35) {
+          if (!state.ghostMode && !state.inTrial && !state.dailyRun && firstIsTreble && state.stage === 'LEVEL_6' && Math.random() < 0.35) {
             ch.missPrompt = true;
             ch.missAns = it.miss;
             ch.chalkSpeedMs = 9500;
@@ -9105,7 +9256,7 @@ function handleBoardClick(bed, rawXY) {
               [{ text: verifyLine, kind: 'ok' }, `Miss Rule -> ${it.miss}`, it.cue]);
           }
         };
-        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo) {
+        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !state.dailyRun && !ch.isIntroDemo) {
           startAimGauge('finish', bed, { x, y }, {
             onDone: (res, usedBreath, dropXY) => processFinishThrowOutcome(ch, res, usedBreath, dropXY, {
               routeLabel: `Golden 44 (${it.score})`,
@@ -9461,7 +9612,7 @@ function handleBoardClick(bed, rawXY) {
             completeChallenge(true, `TON-PLUS ${it.score} CHECKOUT!${throwNote} ${it.cue}`, [{ text: `${it.score} OUT!`, kind: 'ok' }, it.cue]);
           }
         };
-        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !ch.isIntroDemo) {
+        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !state.dailyRun && !ch.isIntroDemo) {
           startAimGauge('finish', bed, { x, y }, {
             onDone: (res, usedBreath, dropXY) => processFinishThrowOutcome(ch, res, usedBreath, dropXY, {
               routeLabel: `Ton-Plus ${it.score}`,
@@ -10379,7 +10530,7 @@ canvas.addEventListener('pointercancel', () => {
 
 // Keyboard support (Digits, Enter, Backspace, H=Cue, N=Next, L=Ledger, S=Deep Breath)
 window.addEventListener('keydown', (e) => {
-  if (isRealOcheOpen()) return;
+  if (isRealOcheOpen() || isDailyScorecardOpen()) return;
   if (e.key === 'Escape') {
     if (elDrawerBg.classList.contains('open')) { closeDrawer(); return; }
     if (state.tutorialActive) { stopTrevTutorial(state.tutorialReturnStage || 'LEVEL_0'); return; }
@@ -11128,11 +11279,16 @@ function renderDrawer() {
       const basicsStages = STAGES.filter(s => s.chapter === 'basics');
       const methodStages = STAGES.filter(s => s.chapter === 'method');
       const matchStage = STAGES.find(s => s.id === 'LEVEL_9');
+      const todayKey = getDailyDateKey();
+      const todayNum = getDailyChallengeNumber(todayKey);
+      const todayEntry = mastery.getDailyEntry(todayKey);
+      const dailyBtnLbl = todayEntry ? `🗓️ Daily #${todayNum} (${todayEntry.score}/8)` : `🗓️ Daily #${todayNum}`;
       subBody = `
         <div class="career-quick-strip">
-          <button class="seg-btn active" id="drawer-tutorial-btn">🎯 60s Tutorial</button>
-          <button class="seg-btn" id="drawer-calib-btn">⚡ Placement Check</button>
-          <button class="seg-btn" id="drawer-stumpers-btn">🔥 ${weakCount > 0 ? `Warm Up (${Math.min(5, weakCount)})` : 'Pub Stumpers'}</button>
+          <button class="seg-btn active" id="drawer-daily-btn">${dailyBtnLbl}</button>
+          <button class="seg-btn" id="drawer-tutorial-btn">🎯 60s Tutorial</button>
+          <button class="seg-btn" id="drawer-calib-btn">⚡ Placement</button>
+          <button class="seg-btn" id="drawer-stumpers-btn">🔥 ${weakCount > 0 ? `Warm Up (${Math.min(5, weakCount)})` : 'Stumpers'}</button>
         </div>
         <div class="chapter-head">
           <span>1 · Basics Training</span>
@@ -11151,8 +11307,30 @@ function renderDrawer() {
         ${matchStage ? renderStageCard(matchStage) : ''}
       `;
     } else if (sub === 'arcade') {
+      const todayKey = getDailyDateKey();
+      const todayNum = getDailyChallengeNumber(todayKey);
+      const dailyMeta = mastery.ensureDaily();
+      const todayEntry = mastery.getDailyEntry(todayKey);
+      const dailyTilesHtml = todayEntry && Array.isArray(todayEntry.tiles)
+        ? `<div class="daily-hero-tiles">${todayEntry.tiles.map(t => `<span class="daily-mini-tile ${t}">${t === 'green' ? '✓' : t === 'amber' ? '✦' : '✕'}</span>`).join('')}<span style="font-size:11px;color:#ffe7a8;margin-left:4px">${todayEntry.score}/${todayEntry.total || 8} · Tap to share scorecard</span></div>`
+        : '';
+      const dailyTag = todayEntry
+        ? `✓ ${todayEntry.score}/8 · 🔥 ${dailyMeta.streak}d Streak`
+        : (dailyMeta.streak > 0 ? `🔥 ${dailyMeta.streak}d Streak · Play →` : '8 Shots · Worldwide →');
       subBody = `
         <div class="chapter-head" style="margin-top:2px">
+          <span>Today's Pub Challenge</span>
+          <span class="ch-sub">Same 8-shot board worldwide · 1-tap share</span>
+        </div>
+        <button class="arcade-card daily-hero-card ${state.dailyRun ? 'active' : ''}" data-dailyaction="${todayEntry ? 'scorecard' : 'play'}">
+          <div class="sc-top">
+            <div class="sc-title">🗓️ Daily Pub Challenge #${todayNum} (${todayKey})</div>
+            <span class="sc-tag">${dailyTag}</span>
+          </div>
+          <div class="sc-desc">${todayEntry ? 'Completed today! Open your shareable emoji scorecard or replay today\'s 8-shot board for practice.' : '8 escalating shots: Warm-Up, Croupier Chalk, Below-60, Rule of 25/30/35, Miss-Rule, Golden 44, Pub IQ Trap &amp; Ton+ Finale.'}</div>
+          ${dailyTilesHtml}
+        </button>
+        <div class="chapter-head">
           <span>Physical Dartboard Tool</span>
           <span class="ch-sub">Live scorer &amp; @yourdarts route coach</span>
         </div>
@@ -11508,6 +11686,24 @@ function renderDrawer() {
             <button class="seg-btn ${state.autoGhostEnabled ? 'active' : ''}" data-autoghost="1">On</button>
           </div>
         </div>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Offline App &amp; Home Screen (PWA)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
+              state.pwaInstallPrompt
+                ? 'Ready to install straight to your device for offline pub play!'
+                : state.pwaSwReady
+                  ? 'Offline cache active ✓ — on iOS Safari tap Share → Add to Home Screen; on Chrome tap Install App.'
+                  : 'Open on HTTPS or localhost to enable offline Home Screen caching.'
+            }</div>
+          </div>
+          <div class="seg-group">
+            ${state.pwaInstallPrompt
+              ? '<button class="seg-btn active" data-pwainstall="1">📲 Install App →</button>'
+              : `<span class="sc-tag">${state.pwaSwReady ? 'Offline Ready ✓' : 'Web App'}</span>`
+            }
+          </div>
+        </div>
       `;
     }
 
@@ -11527,6 +11723,41 @@ function renderDrawer() {
     }));
     elDrawerBody.querySelectorAll('[data-extra]').forEach(card => card.addEventListener('click', () => {
       startExtraChallenge(card.dataset.extra);
+    }));
+    const openDailyOrScorecard = (mode = 'auto') => {
+      const todayKey = getDailyDateKey();
+      const existing = mastery.getDailyEntry(todayKey);
+      if (mode === 'scorecard' || (mode === 'auto' && existing)) {
+        const dm = mastery.ensureDaily();
+        closeDrawer();
+        openDailyScorecard({
+          ...existing,
+          streak: dm.streak,
+          bestStreak: dm.bestStreak,
+          xpBonus: 0,
+          isPracticeReplay: false,
+        }, {
+          onReplay: () => startDailyPubChallenge({ replay: true }),
+          onClose: () => updateRelockPill(),
+        });
+      } else {
+        startDailyPubChallenge({ replay: false });
+      }
+    };
+    const dailyQuickBtn = document.getElementById('drawer-daily-btn');
+    if (dailyQuickBtn) dailyQuickBtn.addEventListener('click', () => openDailyOrScorecard('auto'));
+    elDrawerBody.querySelectorAll('[data-dailyaction]').forEach(card => card.addEventListener('click', () => {
+      openDailyOrScorecard(card.dataset.dailyaction);
+    }));
+    elDrawerBody.querySelectorAll('[data-pwainstall]').forEach(btn => btn.addEventListener('click', async () => {
+      const promptEv = state.pwaInstallPrompt;
+      if (!promptEv) return;
+      state.pwaInstallPrompt = null;
+      try {
+        await promptEv.prompt();
+        await promptEv.userChoice;
+      } catch (_) {}
+      renderDrawer();
     }));
     elDrawerBody.querySelectorAll('[data-mgame]').forEach(b => b.addEventListener('click', () => {
       state.matchGame = b.dataset.mgame;
@@ -12230,3 +12461,27 @@ function animate(now) {
 }
 
 requestAnimationFrame(animate);
+
+// Part 2B: Offline PWA Service Worker registration & native Install prompt hook
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  state.pwaInstallPrompt = e;
+  if (elDrawerBg && elDrawerBg.classList.contains('open')) renderDrawer();
+});
+window.addEventListener('appinstalled', () => {
+  state.pwaInstallPrompt = null;
+  setFeedback('📲 OCHE LIGHT installed to Home Screen — offline pub play ready!', 'ok');
+  if (elDrawerBg && elDrawerBg.classList.contains('open')) renderDrawer();
+});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  const registerOcheSw = () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .then(() => {
+        state.pwaSwReady = true;
+        if (elDrawerBg && elDrawerBg.classList.contains('open')) renderDrawer();
+      })
+      .catch(() => {});
+  };
+  if (document.readyState === 'complete') registerOcheSw();
+  else window.addEventListener('load', registerOcheSw);
+}

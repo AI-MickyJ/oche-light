@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage } from '../engine.mjs?v=33';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=33';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak } from '../engine.mjs?v=34';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=34';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -12,6 +12,15 @@ export function getPubPaceGrade(avgMs) {
   if (avgMs <= 2900) return { id: 'league', grade: 'PUB LEAGUE PACE', short: 'Pub League', icon: '✦', color: '#a5f0be' };
   if (avgMs <= 4500) return { id: 'regular', grade: 'LOCAL REGULAR', short: 'Local Regular', icon: '🎯', color: '#f3d28b' };
   return { id: 'building', grade: 'BUILDING RHYTHM', short: 'Building', icon: '🧱', color: '#d7c9ae' };
+}
+
+function createDefaultDaily() {
+  return {
+    streak: 0,
+    bestStreak: 0,
+    lastCompletedDate: null,
+    history: {},
+  };
 }
 
 function createDefaultRecords() {
@@ -55,6 +64,7 @@ export class MasteryEngine {
       autoCall: true, dartSet: 'pub_brass', matchFinishThrow: true, venueMood: 'auto',
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       records: createDefaultRecords(),
+      daily: createDefaultDaily(),
     };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -79,6 +89,11 @@ export class MasteryEngine {
             ...parsedRec,
             rivalStats: { ...(parsedRec.rivalStats || {}) },
             challengeBests: { ...base.records.challengeBests, ...(parsedRec.challengeBests || {}) },
+          },
+          daily: {
+            ...createDefaultDaily(),
+            ...(parsed.daily || {}),
+            history: { ...((parsed.daily && parsed.daily.history) || {}) },
           },
         };
         const hasActivity = (ids) => ids.some(id =>
@@ -109,6 +124,7 @@ export class MasteryEngine {
       autoCall: this.data.autoCall !== false, dartSet: 'pub_brass', matchFinishThrow: true,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       records: createDefaultRecords(),
+      daily: createDefaultDaily(),
     };
     this.recentRt = [];
     this.save();
@@ -363,6 +379,37 @@ export class MasteryEngine {
   avgMs() {
     if (!this.recentRt.length) return null;
     return Math.round(this.recentRt.reduce((a, b) => a + b, 0) / this.recentRt.length);
+  }
+  ensureDaily() {
+    const cur = this.data.daily || {};
+    this.data.daily = {
+      ...createDefaultDaily(),
+      ...cur,
+      history: { ...(cur.history || {}) },
+    };
+    return this.data.daily;
+  }
+  getDailyEntry(dateKey) {
+    const d = this.ensureDaily();
+    return (d.history && d.history[dateKey]) || null;
+  }
+  recordDailyRun(payload) {
+    const cur = this.ensureDaily();
+    const next = updateDailyStreak(cur, payload);
+    this.data.daily = {
+      streak: next.streak,
+      bestStreak: next.bestStreak,
+      lastCompletedDate: next.lastCompletedDate,
+      history: next.history,
+    };
+    if (!next.isPracticeReplay) {
+      const xpBonus = 30 + (payload.score || 0) * 5 + (payload.score === (payload.total || 8) ? 25 : 0);
+      this.data.xp = (this.data.xp || 0) + xpBonus;
+      this.save();
+      return { ...next, xpBonus };
+    }
+    this.save();
+    return { ...next, xpBonus: 0 };
   }
 }
 
