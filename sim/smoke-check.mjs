@@ -566,7 +566,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=30'), 'Audio/module cache-buster must be bumped to ?v=30');
+  assert(allAppSource.includes('?v=31'), 'Audio/module cache-buster must be bumped to ?v=31');
   // Strict outer double-wire physics regression: HI on Tops (D20) MUST score MISS (0), never fake D20 checkout!
   assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015) === null, 'xyToBed must score r > R_DOUBLE_OUT strictly as null (MISS)');
   assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.03, 0.05)?.code === 'D20', 'xyToBed clickPad=0.05 preserves generous click picking on D20');

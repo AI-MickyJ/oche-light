@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v2-fix-double-wire-and-voice-cue` (branched cleanly off `main` `c200c98`; `main` untouched at `origin/main`)
-- **Current Stage:** **Playtest Fix (Strict Outer Double-Wire Physics + Conditional Muted-Voice Chip & AudioContext Resume Guard) COMPLETE & VERIFIED** → Ready to Merge!
-- **Zero-Build Sync:** `index.html === oche_light.html` (`410` lines) + `assets/oche.css` + `13` native ES modules under `src/` (`?v=30` unified, `0` build step)
+- **Active Branch:** `exp/v2-cast-poses-and-pint-hat` (branched cleanly off `main` `5a02e9d`; `main` untouched at `origin/main`)
+- **Current Stage:** **Cast Art & Pose Polish (Strict `pint_classic` Pint-on-Head, Realistic Trev Dart Scale, Natural Kev Pencil Grip & Full 4-Pose Bev/Kev Wiring) COMPLETE & VERIFIED** → Ready to Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`410` lines) + `assets/oche.css` + `13` native ES modules under `src/` (`?v=31` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture
