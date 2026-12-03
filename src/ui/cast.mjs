@@ -1,9 +1,9 @@
-import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=34';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=34';
-import { mastery } from '../game/mastery.mjs?v=34';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=34';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=34';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=34';
+import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=36';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=36';
+import { mastery } from '../game/mastery.mjs?v=36';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=36';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=36';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=36';
 
 const _castDeps = {
   getState: () => ({}),
@@ -44,10 +44,10 @@ const TREV_STAGE_CLIPS = {
   LEVEL_8: 'stage_8', LEVEL_9: 'stage_9',
 };
 
-const TREV_PINT_LINE = "Blimey, mate, you are so accurate I'd let you have a go at knocking this off — except I don't want to part with a perfectly good pint!";
-const TREV_PINT_ALT  = "Five on the spin! I'd balance my pint on my head for ya — if it weren't over seven quid a pop in London! Tidy throwing, mate!";
-const TREV_SUB_TRICK_LINE = "Quick chalker's trick, mate: don't wrestle with big numbers in your head! Knock a clean hundred off first, then chuck the spare back on — hit Tab if you want me to hop the slate for ya.";
-const TREV_BEV_DARTS_LINE = "Wahey! You've unlocked Bev's leopard-print flights, mate — love her to bits, don't tell her I nicked the pattern off her favorite cardigan!";
+export const TREV_PINT_LINE = "Blimey, mate, you are so accurate I'd let you have a go at knocking this off — except I don't want to part with a perfectly good pint!";
+export const TREV_PINT_ALT  = "Five on the spin! I'd balance my pint on my head for ya — if it weren't over seven quid a pop in London! Tidy throwing, mate!";
+export const TREV_SUB_TRICK_LINE = "Quick chalker's trick, mate: don't wrestle with big numbers in your head! Knock a clean hundred off first, then chuck the spare back on — hit Tab if you want me to hop the slate for ya.";
+export const TREV_BEV_DARTS_LINE = "Wahey! You've unlocked Bev's leopard-print flights, mate — love her to bits, don't tell her I nicked the pattern off her favorite cardigan!";
 
 // No-repeat Cockney banter decks (each entry maps 1-to-1 to a Chatterbox MP3 in assets/trev_voice/)
 export const TREV_DECKS = {

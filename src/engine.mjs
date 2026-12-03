@@ -213,23 +213,29 @@ export function xyToSectorNumber(x, y) {
   return SECTORS[idx] || null;
 }
 
-export function xyToBed(x, y, clickPad = 0) {
+export function xyToBed(x, y, clickPad = 0, touchAssist = false) {
   const r = Math.hypot(x, y);
-  const outerLimit = R_DOUBLE_OUT + (clickPad > 0 ? clickPad : 0);
+  const outerPad = touchAssist ? Math.max(clickPad, 0.12) : (clickPad > 0 ? clickPad : 0);
+  const outerLimit = R_DOUBLE_OUT + outerPad;
   if (r > outerLimit) return null;
-  if (r <= R_INNER_BULL) return { code: 'BULL', ring: 'BULL', sector: 25, value: 50, sub: 'BULL' };
-  if (r <= R_OUTER_BULL) return { code: '25', ring: '25', sector: 25, value: 25, sub: '25' };
+  const innerBullLim = touchAssist ? (R_INNER_BULL + 0.045) : R_INNER_BULL;
+  const outerBullLim = touchAssist ? (R_OUTER_BULL + 0.05)  : R_OUTER_BULL;
+  if (r <= innerBullLim) return { code: 'BULL', ring: 'BULL', sector: 25, value: 50, sub: 'BULL' };
+  if (r <= outerBullLim) return { code: '25', ring: '25', sector: 25, value: 25, sub: '25' };
   let cw = Math.atan2(x, y);
   if (cw < 0) cw += Math.PI * 2;
   const idx = Math.floor(((cw + Math.PI / 20) % (Math.PI * 2)) / (Math.PI / 10));
   const sector = SECTORS[idx];
-  if (r >= R_DOUBLE_IN && r <= outerLimit) {
+  const dblIn  = touchAssist ? (R_DOUBLE_IN - 0.09) : R_DOUBLE_IN;
+  const trpIn  = touchAssist ? (R_TREBLE_IN - 0.07) : R_TREBLE_IN;
+  const trpOut = touchAssist ? (R_TREBLE_OUT + 0.07) : R_TREBLE_OUT;
+  if (r >= dblIn && r <= outerLimit) {
     return { code: 'D' + sector, ring: 'D', sector, value: sector * 2, sub: 'D' };
   }
-  if (r >= R_TREBLE_IN && r <= R_TREBLE_OUT) {
+  if (r >= trpIn && r <= trpOut) {
     return { code: 'T' + sector, ring: 'T', sector, value: sector * 3, sub: 'T' };
   }
-  return { code: 'S' + sector, ring: 'S', sector, value: sector, sub: r > R_TREBLE_OUT ? 'OS' : 'IS' };
+  return { code: 'S' + sector, ring: 'S', sector, value: sector, sub: r > trpOut ? 'OS' : 'IS' };
 }
 
 // Complete Golden 44 (60-100 excl. 99 + 101, 104, 107, 110) — Latest 2025-2026 @yourdarts routes
@@ -418,8 +424,8 @@ export const BELOW_60_ITEMS = [
   { id: 'B60_57_D20', score: 57, targetD: 'D20', setup: ['S17'], tier: 'core', cue: 'Read off 40 -> S17 D20 (never throw 25: Bull leaves 7)' },
   { id: 'B60_53_D20', score: 53, targetD: 'D20', setup: ['S13'], tier: 'core', cue: 'Read off 40 -> S13 D20 (exceeds D16 cap 52!)' },
   { id: 'B60_31_D10', score: 31, targetD: 'D10', setup: ['S11'], tier: 'core', cue: 'Read off 20 -> S11 D10' },
-  { id: 'B60_50_2D',  score: 50, targetD: 'ANY', setup: ['T10','S18','S14'], darts: 2, aimHigh: true, tier: 'core',
-    cue: '50 Playbook (2-3 darts): T10 D10 (miss S10->40!), S18 D16 (aim high!), or S14 D18' },
+  { id: 'B60_50_2D',  score: 50, targetD: 'ANY', setup: ['T10','S18','S14','S10'], darts: 2, aimHigh: true, tier: 'core',
+    cue: '50 Playbook (2-3 darts): T10 D10 (miss S10->40!), S10 D20, S18 D16 (aim high!), or S14 D18' },
   { id: 'B60_46_WDG', score: 46, targetD: 'ANY', setup: ['S10','S6'], wedge: ['S10','S6'], tier: 'core',
     cue: '46 "10/6 Slice of Pizza": S10->D18, S6->D20, T10->D8, T6->D14!' },
   { id: 'B60_48_WDG', score: 48, targetD: 'ANY', setup: ['S8','S16'], wedge: ['S8','S16'], tier: 'core',

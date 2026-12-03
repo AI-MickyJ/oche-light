@@ -566,7 +566,22 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=34'), 'Audio/module cache-buster must be bumped to ?v=34');
+  assert(allAppSource.includes('?v=36'), 'Audio/module cache-buster must be bumped to ?v=36');
+  // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=36) assertions
+  {
+    assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
+    assert(engine.xyToBed(0, engine.R_DOUBLE_IN - 0.05, 0.12, true)?.code === 'D20', 'Touch ring magnet must catch inward D20 rim cleanly');
+    assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.10, 0.12, true)?.code === 'D20', 'Touch ring magnet must catch outer D20 rim cleanly');
+    assert(engine.xyToBed(0, engine.R_TREBLE_IN - 0.04, 0.12, true)?.code === 'T20', 'Touch ring magnet must widen T20 hit band');
+    assert(engine.xyToBed(0, engine.R_INNER_BULL + 0.03, 0.12, true)?.code === 'BULL', 'Touch ring magnet must widen Bull hit band');
+    const b50 = engine.BELOW_60_ITEMS.find(x => x.id === 'B60_50_2D');
+    assert(b50 && b50.setup.includes('S10'), 'B60_50_2D must include S10 (D20) as a valid optimal setup');
+    assert(idxHtml.includes('id="aim-beat-btn"'), '3-Beat <-> 2-Beat quick toggle button must exist in index.html');
+    assert(allAppSource.includes('function skipRivalTurnWait(') && allAppSource.includes('function resolveTouchReleaseHit(') && allAppSource.includes('function computeTouchDragOffsetPx('), 'Touch lift-off lock & rival fast-forward helpers must be wired in src/main.mjs');
+    assert(allAppSource.includes('isValidAlt') && allAppSource.includes('isValidAltOpen') && allAppSource.includes('instantTwoDartOut'), 'Smart non-trap route acceptance & 2-dart ton-plus finish must be wired in src/main.mjs');
+    assert(allAppSource.includes('export const TREV_SUB_TRICK_LINE') && allAppSource.includes('export const TREV_PINT_LINE') && allAppSource.includes('TREV_PINT_LINE, TREV_SUB_TRICK_LINE'), 'TREV_PINT_LINE & TREV_SUB_TRICK_LINE must be exported from cast.mjs and imported in main.mjs');
+    assert(allAppSource.includes('state.matchFinishThrow = !!mastery.data.matchFinishThrow;'), 'onReset hook must sync state.matchFinishThrow immediately');
+  }
   // Part 2: Deterministic Daily Pub Challenge + Shareable Scorecard + Offline PWA Service Worker (sw.js) assertions
   {
     const d1a = engine.buildDailyPubChallenge('2026-12-03');
@@ -587,7 +602,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=34'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=34');
+    assert(swTxt.includes("CACHE_TAG = 'v=36'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=36');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions

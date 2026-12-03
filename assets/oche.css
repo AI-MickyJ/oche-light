@@ -2551,3 +2551,19 @@
   .dsc-copy-btn { flex: 1 1 180px; padding: 10px 14px; }
   .dsc-copy-btn.copied { background: linear-gradient(180deg, #c89632, #8d6316); border-color: #ffe299; color: #191108; }
   .dsc-legend { font-size: 10.5px; color: var(--chalk-dim); text-align: center; }
+
+  /* ---------- Touch Precision Pill Accents & On-Gauge 2/3-Beat Toggle ---------- */
+  .touch-aim-pill.ring-d { border-color: #7ae09f; box-shadow: 0 8px 24px rgba(0,0,0,0.68), 0 0 14px rgba(122,224,159,0.42); }
+  .touch-aim-pill.ring-t { border-color: #f39b8e; box-shadow: 0 8px 24px rgba(0,0,0,0.68), 0 0 14px rgba(240,120,104,0.42); }
+  .touch-aim-pill.ring-b { border-color: #ffe082; box-shadow: 0 8px 24px rgba(0,0,0,0.68), 0 0 14px rgba(245,205,112,0.45); }
+  .aim-beat-btn {
+    padding: 8px 9px; border-radius: 7px; cursor: pointer;
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.4px; white-space: nowrap;
+    background: rgba(44, 32, 22, 0.92); color: #f4d898;
+    border: 1px solid rgba(212, 174, 102, 0.45);
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .aim-beat-btn:hover { border-color: #f7d98b; background: rgba(74, 52, 30, 0.92); }
+  .aim-beat-btn.is-2beat {
+    background: rgba(28, 76, 48, 0.85); border-color: #7ae09f; color: #d8ffe6;
+  }
