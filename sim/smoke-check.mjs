@@ -566,17 +566,70 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=31'), 'Audio/module cache-buster must be bumped to ?v=31');
+  assert(allAppSource.includes('?v=32'), 'Audio/module cache-buster must be bumped to ?v=32');
   // Strict outer double-wire physics regression: HI on Tops (D20) MUST score MISS (0), never fake D20 checkout!
   assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015) === null, 'xyToBed must score r > R_DOUBLE_OUT strictly as null (MISS)');
   assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.03, 0.05)?.code === 'D20', 'xyToBed clickPad=0.05 preserves generous click picking on D20');
   {
     const d20 = engine.parseBedCode('D20');
     const xy20 = engine.bedToXY('D20');
-    const cfgRelaxed = engine.applyMathFlowToConfig(engine.multiAxisConfigForDifficulty('relaxed'), engine.flowStateFromMeter(100), { bevActive: true });
+    const cfgRelaxed = engine.applyBedAimProfile(
+      engine.applyMathFlowToConfig(engine.multiAxisConfigForDifficulty('relaxed'), engine.flowStateFromMeter(100), { bevActive: true }),
+      d20, xy20
+    );
     const fG = { zone: 'green', speedMult: 0.9, zoneMult: 1.2, jitter: 0.015 };
     const hiMiss = engine.computeMultiAxisDrop(d20, xy20, fG, 0, 0.34, cfgRelaxed, true, { x: 0, y: -0.04 });
     assert(hiMiss.bed.code === 'MISS' && hiMiss.bed.value === 0, `Amber-HI on Tops D20 must MISS (0) even with downward jitter (got ${hiMiss.bed.code} at y=${hiMiss.y.toFixed(3)})`);
+  }
+  // Aim consistency regression: 25 dead-center/corners NEVER false-BULL, Singles safe & calmer, 360-deg D/T fairness, unified allowMiss & corridor bounds
+  {
+    const b25 = engine.parseBedCode('25');
+    const bBull = engine.parseBedCode('BULL');
+    const t20 = engine.parseBedCode('T20');
+    const s20 = engine.parseBedCode('S20');
+    const baseLeague = engine.multiAxisConfigForDifficulty('league', 'match');
+    const cfgS20 = engine.applyBedAimProfile(baseLeague, s20, { x: 0, y: 1.325 });
+    const cfgT20 = engine.applyBedAimProfile(baseLeague, t20, engine.bedToXY('T20'));
+    const cfg25  = engine.applyBedAimProfile(baseLeague, b25, { x: 0, y: 0.15 });
+    const cfgBull = engine.applyBedAimProfile(baseLeague, bBull, { x: 0, y: 0 });
+    assert(cfgS20.horizSpeed < cfgT20.horizSpeed && cfgS20.horizSweet > cfgT20.horizSweet * 1.25, 'Fat single must be calmer & visibly wider than T20');
+    assert(cfg25.horizSpeed < cfgBull.horizSpeed && cfg25.horizSweet > cfgBull.horizSweet, 'Outer Bull 25 must be calmer & wider than Inner Bull 50');
+    const fG = engine.evaluateFocusBeat(0.05, baseLeague);
+    // 25 annulus: every angle 0..360 deg at center and all 4 Green+Green corners MUST score 25 (never accidental BULL!)
+    for (let deg = 0; deg < 360; deg += 30) {
+      const rad = (deg * Math.PI) / 180;
+      const click25 = { x: Math.sin(rad) * 0.15, y: Math.cos(rad) * 0.15 };
+      const cDrop = engine.computeMultiAxisDrop(b25, click25, fG, 0, 0, cfg25, true);
+      assert(cDrop.bed.code === '25', `25 dead-center at ${deg}deg must score 25 (got ${cDrop.bed.code})`);
+      for (const sx of [-0.92, 0.92]) {
+        for (const sy of [-0.92, 0.92]) {
+          const cr = engine.computeMultiAxisDrop(b25, click25, fG, sx * cfg25.horizSweet, sy * cfg25.vertSweet, cfg25, true);
+          assert(cr.bed.code === '25', `25 Green+Green corner at ${deg}deg must score 25 (got ${cr.bed.code})`);
+        }
+      }
+    }
+    // BULL dead-center and diagonal Green+Green corner MUST score BULL
+    assert(engine.computeMultiAxisDrop(bBull, { x: 0, y: 0 }, fG, 0, 0, cfgBull, true).bed.code === 'BULL', 'BULL center must score BULL');
+    assert(engine.computeMultiAxisDrop(bBull, { x: 0, y: 0 }, fG, cfgBull.horizSweet * 0.92, cfgBull.vertSweet * 0.92, cfgBull, true).bed.code === 'BULL', 'BULL Green+Green corner must score BULL');
+    // Singles: Outer (near treble wire r=1.14) and Inner (r=0.55) ALL 4 Green+Green corners MUST stay strictly in S{sec}
+    for (const sec of engine.SECTORS) {
+      const idx = engine.SECTOR_INDEX[sec];
+      const th = idx * (Math.PI / 10);
+      const bS = engine.parseBedCode('S' + sec);
+      const osNear = { x: Math.sin(th) * 1.14, y: Math.cos(th) * 1.14 };
+      const isMid  = { x: Math.sin(th) * 0.55, y: Math.cos(th) * 0.55 };
+      const cOS = engine.applyBedAimProfile(baseLeague, { ...bS, sub: 'OS' }, osNear);
+      const cIS = engine.applyBedAimProfile(baseLeague, { ...bS, sub: 'IS' }, isMid);
+      for (const sx of [-0.9, 0.9]) {
+        for (const sy of [-0.9, 0.9]) {
+          const dOS = engine.computeMultiAxisDrop({ ...bS, sub: 'OS' }, osNear, fG, sx * cOS.horizSweet, sy * cOS.vertSweet, cOS, true);
+          const dIS = engine.computeMultiAxisDrop({ ...bS, sub: 'IS' }, isMid,  fG, sx * cIS.horizSweet, sy * cIS.vertSweet, cIS, true);
+          assert(dOS.bed.code === 'S' + sec, `Outer single near treble wire Green+Green (${sx},${sy}) failed on S${sec} (got ${dOS.bed.code})`);
+          assert(dIS.bed.code === 'S' + sec, `Inner single Green+Green (${sx},${sy}) failed on S${sec} (got ${dIS.bed.code})`);
+        }
+      }
+    }
+    assert(allAppSource.includes('function aimModeAllowsOutsideMiss(') && allAppSource.includes('getEffectiveCorridorBounds('), 'UI must share aimModeAllowsOutsideMiss & getEffectiveCorridorBounds with engine');
   }
   assert(fs.existsSync(path.join(ROOT, 'manifest.webmanifest')) && fs.existsSync(path.join(ROOT, 'assets', 'favicon.svg')) && fs.existsSync(path.join(ROOT, 'assets', 'icon-192.png')), 'Stage 2.5 Launch Kit (manifest.webmanifest, favicon.svg, icon-192.png) must exist');
   assert(allAppSource.includes('mergeStaticGeometries') && allAppSource.includes('createPubLightingRig') && allAppSource.includes('VENUE_MOODS'), 'Stage 2 geometry merging, PubPMREM & 4 Venue Moods must be wired');

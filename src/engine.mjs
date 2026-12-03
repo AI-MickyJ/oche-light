@@ -1609,51 +1609,154 @@ export function applyMathFlowToConfig(cfg, flow = DEFAULT_MATH_FLOW, { nerves = 
   };
 }
 
+// Shared single-source-of-truth corridor clamps for BOTH visual gauge bars and drop physics
+export function getEffectiveCorridorBounds(cfg, focusRes = null) {
+  const mult = focusRes ? focusRes.zoneMult : 1.0;
+  return {
+    hSweet: Math.min(0.45, cfg.horizSweet * mult),
+    hAmber: Math.min(0.72, cfg.horizAmber * mult),
+    vSweet: Math.min(0.45, cfg.vertSweet  * mult),
+    vAmber: Math.min(0.72, cfg.vertAmber  * mult),
+  };
+}
+
+// Bed-Aware Aiming Profile:
+// - Fat Outer Singles feel genuinely wide & calm; Inner Singles feel safer than Trebles/Doubles
+// - All 20 Doubles & all 20 Trebles share consistent 360-degree hit fairness (eliminating diagonal D16/D18/T18 penalties)
+// - Outer Bull (25) & Inner Bull (BULL 50) scale cleanly to their true board geometry
+export function applyBedAimProfile(cfg, aimBed, aimXY = null) {
+  if (!cfg || !aimBed) return cfg;
+  const out = { ...cfg };
+  let sp = 1.0, fSw = 1.0, hSw = 1.0, vSw = 1.0, am = 1.0, jm = 1.0;
+
+  if (aimBed.ring === 'S') {
+    const r = aimXY ? Math.hypot(aimXY.x, aimXY.y) : 1.325;
+    const isInner = aimBed.sub === 'IS' || r < R_TREBLE_IN;
+    sp  = isInner ? 0.90 : 0.84;
+    fSw = isInner ? 1.18 : 1.28;
+    hSw = isInner ? 1.35 : 1.56;
+    vSw = isInner ? 1.35 : 1.56;
+    am  = isInner ? 1.18 : 1.26;
+    jm  = 0.76;
+  } else if (aimBed.code === 'BULL') {
+    sp  = 1.01;
+    fSw = 0.94;
+    hSw = 0.98;
+    vSw = 0.98;
+    am  = 0.98;
+    jm  = 0.82;
+  } else if (aimBed.code === '25') {
+    sp  = 0.96;
+    fSw = 1.06;
+    hSw = 1.10;
+    vSw = 1.10;
+    am  = 1.04;
+    jm  = 0.84;
+  } else if (aimBed.ring === 'T' || aimBed.ring === 'D') {
+    const idx = SECTOR_INDEX[aimBed.sector] ?? 0;
+    const theta = idx * (Math.PI / 10);
+    const absSin = Math.abs(Math.sin(theta));
+    const absCos = Math.abs(Math.cos(theta));
+    const diag = Math.abs(Math.sin(2 * theta)); // 0 at cardinal, ~0.59 at 18/72 deg, ~0.95 at 36/54 deg
+    const isDiagBand = diag > 0.75;
+    const isNearCard = diag > 0.20 && diag <= 0.75;
+    let diagBoost = 1.0;
+    if (aimBed.ring === 'D') {
+      diagBoost = isDiagBand ? 1.17 : isNearCard ? 1.12 : 1.0;
+    } else {
+      diagBoost = isDiagBand ? 1.20 : 1.0;
+    }
+    if (absCos >= absSin) {
+      // Top/bottom bed: horizontal is wider arc, vertical is thin radial ring
+      hSw = (1 + (1 - diag) * 0.14) * diagBoost;
+      vSw = diagBoost;
+    } else {
+      // Side bed: vertical is wider arc, horizontal is thin radial ring
+      hSw = diagBoost;
+      vSw = (1 + (1 - diag) * 0.14) * diagBoost;
+    }
+    am = 1 + (isDiagBand ? 0.06 : (isNearCard && aimBed.ring === 'D') ? 0.06 : 0);
+  }
+
+  const clampPair = (sw, amb) => {
+    const nSw = Math.max(0.065, Math.min(0.42, sw));
+    const nAm = Math.max(nSw + 0.11, Math.min(0.72, amb));
+    return [+nSw.toFixed(4), +nAm.toFixed(4)];
+  };
+  const [focusSweet, focusAmber] = clampPair(cfg.focusSweet * fSw, cfg.focusAmber * am);
+  const [horizSweet, horizAmber] = clampPair(cfg.horizSweet * hSw, cfg.horizAmber * am);
+  const [vertSweet,  vertAmber]  = clampPair(cfg.vertSweet  * vSw, cfg.vertAmber  * am);
+  out.focusSpeed = +(cfg.focusSpeed * sp).toFixed(3);
+  out.horizSpeed = +(cfg.horizSpeed * sp).toFixed(3);
+  out.vertSpeed  = +(cfg.vertSpeed  * sp).toFixed(3);
+  out.focusSweet = focusSweet;
+  out.focusAmber = focusAmber;
+  out.horizSweet = horizSweet;
+  out.horizAmber = horizAmber;
+  out.vertSweet  = vertSweet;
+  out.vertAmber  = vertAmber;
+  out.jitterMult = +((cfg.jitterMult ?? 1.0) * jm).toFixed(3);
+  return out;
+}
+
 // Pure 2D True Screen-Space Multi-Axis Drop:
 // Beat 2 (horizU in [-1, 1]) ALWAYS moves Screen Left (-X) <-> Right (+X),
 // Beat 3 (vertV in [-1, 1]) ALWAYS moves Screen Down (-Y, LOW) <-> Up (+Y, HI) at EVERY sector 1..20 & Bull!
 export function computeMultiAxisDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg, allowOutsideMiss = false, jitterXY = null) {
   const f = focusRes || { zone: 'amber', speedMult: 1.0, zoneMult: 1.0, jitter: 0.04 };
-  const hSweet = Math.min(0.45, cfg.horizSweet * f.zoneMult);
-  const hAmber = Math.min(0.70, cfg.horizAmber * f.zoneMult);
-  const vSweet = Math.min(0.45, cfg.vertSweet * f.zoneMult);
-  const vAmber = Math.min(0.72, cfg.vertAmber * f.zoneMult);
+  const { hSweet, hAmber, vSweet, vAmber } = getEffectiveCorridorBounds(cfg, f);
 
   const au = Math.abs(horizU);
   const av = Math.abs(vertV);
   let x, y;
 
-  if (aimBed.code === 'BULL' || aimBed.code === '25') {
-    const mapBullAxis = (u, sw, am) => {
+  if (aimBed.code === 'BULL') {
+    const mapBull = (u, sw, am) => {
       const a = Math.abs(u), s = u < 0 ? -1 : 1;
-      const inR = aimBed.code === 'BULL' ? R_INNER_BULL * 0.62 : (R_INNER_BULL + R_OUTER_BULL) * 0.48;
-      if (a <= sw) return (u / Math.max(0.01, sw)) * inR;
+      // Diagonal Green+Green corner stays strictly inside R_INNER_BULL (0.054 * sqrt(2) = 0.0764 < 0.09)
+      if (a <= sw) return (u / Math.max(0.01, sw)) * (R_INNER_BULL * 0.60);
       if (a <= am) {
         const t = (a - sw) / Math.max(0.01, am - sw);
-        return s * (R_INNER_BULL + 0.02 + t * (R_OUTER_BULL - R_INNER_BULL + 0.07));
+        return s * (R_INNER_BULL + 0.015 + t * (R_OUTER_BULL - R_INNER_BULL - 0.025));
       }
       const t = (a - am) / Math.max(0.01, 1 - am);
-      return s * (R_OUTER_BULL + 0.09 + t * 0.48);
+      return s * (R_OUTER_BULL + 0.06 + t * 0.45);
     };
-    const bx = aimBed.code === '25' && aimXY ? aimXY.x * 0.55 : 0;
-    const by = aimBed.code === '25' && aimXY ? aimXY.y * 0.55 : 0;
-    x = bx + mapBullAxis(horizU, hSweet, hAmber);
-    y = by + mapBullAxis(vertV, vSweet, vAmber);
+    x = mapBull(horizU, hSweet, hAmber);
+    y = mapBull(vertV, vSweet, vAmber);
+  } else if (aimBed.code === '25') {
+    // Anchor strictly on the midpoint of the Outer Bull annulus (r = 0.15) along the aimed angle:
+    // Green+Green corner offset <= 0.036*sqrt(2) = 0.0509 < 0.06 half-width -> 100% guaranteed 25 (never accidental BULL)!
+    const ang = (aimXY && Math.hypot(aimXY.x, aimXY.y) > 0.01) ? Math.atan2(aimXY.x, aimXY.y) : 0;
+    const rMid = (R_INNER_BULL + R_OUTER_BULL) * 0.5;
+    const bx = Math.sin(ang) * rMid;
+    const by = Math.cos(ang) * rMid;
+    const map25 = (u, sw, am) => {
+      const a = Math.abs(u), s = u < 0 ? -1 : 1;
+      if (a <= sw) return (u / Math.max(0.01, sw)) * 0.036;
+      if (a <= am) {
+        const t = (a - sw) / Math.max(0.01, am - sw);
+        return s * (0.056 + t * 0.115);
+      }
+      const t = (a - am) / Math.max(0.01, 1 - am);
+      return s * (0.19 + t * 0.44);
+    };
+    x = bx + map25(horizU, hSweet, hAmber);
+    y = by + map25(vertV, vSweet, vAmber);
   } else {
     const idx = SECTOR_INDEX[aimBed.sector];
     const theta = idx * (Math.PI / 10);
-    const rawR = aimXY ? Math.hypot(aimXY.x, aimXY.y) : 1.01;
-    const baseR = aimBed.ring === 'T' ? (R_TREBLE_IN + R_TREBLE_OUT) * 0.5
-      : aimBed.ring === 'D' ? (R_DOUBLE_IN + R_DOUBLE_OUT) * 0.5
-      : Math.max(0.42, Math.min(1.42, rawR));
-    // Anchor on the exact radial/angular center of T/D beds (or clicked spot on Singles)
-    const baseX = aimBed.ring === 'S' && aimXY ? aimXY.x : Math.sin(theta) * baseR;
-    const baseY = aimBed.ring === 'S' && aimXY ? aimXY.y : Math.cos(theta) * baseR;
-
     const absSin = Math.abs(Math.sin(theta));
     const absCos = Math.abs(Math.cos(theta));
-    let edgeX, edgeY, hitsRingX = false, hitsRingY = false;
+    let baseX, baseY, edgeX, edgeY;
+    let hitsRingX = false, hitsRingY = false;
+    let primaryRingX = false, primaryRingY = false;
+    let diagAmt = 0;
+
     if (aimBed.ring === 'T' || aimBed.ring === 'D') {
+      const baseR = aimBed.ring === 'T' ? (R_TREBLE_IN + R_TREBLE_OUT) * 0.5 : (R_DOUBLE_IN + R_DOUBLE_OUT) * 0.5;
+      baseX = Math.sin(theta) * baseR;
+      baseY = Math.cos(theta) * baseR;
       const hR = 0.078; // half thickness of T (0.16) and D (0.16) rings
       const hT = baseR * (Math.PI / 20); // half angular arc width to spider wire
       const dRingX = hR / Math.max(0.08, absSin);
@@ -1662,39 +1765,72 @@ export function computeMultiAxisDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg
       const dSecY  = hT / Math.max(0.08, absSin);
       hitsRingX = dRingX <= dSecX;
       hitsRingY = dRingY <= dSecY;
+      primaryRingX = absSin > absCos;
+      primaryRingY = absCos >= absSin;
+      diagAmt = Math.abs(Math.sin(2 * theta));
       edgeX = Math.min(dRingX, dSecX);
       edgeY = Math.min(dRingY, dSecY);
     } else {
-      edgeX = 0.21;
-      edgeY = 0.21;
+      // Singles: compute real distance to nearest radial wire & spider wire so Green/Amber never falsely clip T/D or neighbor!
+      const rawR = aimXY ? Math.hypot(aimXY.x, aimXY.y) : 1.325;
+      const isInner = aimBed.sub === 'IS' || rawR < R_TREBLE_IN;
+      const minR = isInner ? R_OUTER_BULL + 0.09 : R_TREBLE_OUT + 0.09;
+      const maxR = isInner ? R_TREBLE_IN - 0.09  : R_DOUBLE_IN - 0.09;
+      const safeR = Math.max(minR, Math.min(maxR, rawR));
+      let finalAng = theta;
+      if (aimXY) {
+        const clickAng = Math.atan2(aimXY.x, aimXY.y);
+        let da = clickAng - theta;
+        while (da > Math.PI) da -= 2 * Math.PI;
+        while (da < -Math.PI) da += 2 * Math.PI;
+        finalAng = theta + Math.max(-Math.PI / 36, Math.min(Math.PI / 36, da));
+      }
+      baseX = Math.sin(finalAng) * safeR;
+      baseY = Math.cos(finalAng) * safeR;
+      const hR = isInner
+        ? Math.min(safeR - R_OUTER_BULL, R_TREBLE_IN - safeR) * 0.84
+        : Math.min(safeR - R_TREBLE_OUT, R_DOUBLE_IN - safeR) * 0.84;
+      const wedgeR = Math.max(R_OUTER_BULL + 0.04, safeR - (isInner ? 0.12 : 0.06));
+      const hT = wedgeR * (Math.PI / 20) * 0.76;
+      const dRingX = hR / Math.max(0.08, absSin);
+      const dSecX  = hT / Math.max(0.08, absCos);
+      const dRingY = hR / Math.max(0.08, absCos);
+      const dSecY  = hT / Math.max(0.08, absSin);
+      edgeX = Math.min(dRingX, dSecX);
+      edgeY = Math.min(dRingY, dSecY);
     }
 
-    const mapScreenAxis = (val, sw, am, edge, hitsRing) => {
+    const mapScreenAxis = (val, sw, am, edge, hitsRing, isPrimaryRing) => {
       const a = Math.abs(val);
       const s = val < 0 ? -1 : 1;
       if (a <= sw) {
         // Safely inside bed even at diagonal Green+Green corners (0.58 * sqrt(2) = 0.82 < 1.0)!
         return (val / Math.max(0.01, sw)) * (edge * 0.58);
       }
-      const amberEnd = hitsRing ? (edge * 1.18 + 0.17) : (edge * 0.97);
+      const secAmberTop = hitsRing ? (edge * (0.96 + diagAmt * 0.42) + diagAmt * 0.05) : (edge * 0.95);
       if (a <= am) {
         const t = (a - sw) / Math.max(0.01, am - sw);
-        if (hitsRing) {
-          // Ring-wire axis (Vertical on T20/D20, Horizontal on D6/D11, both on D16): amber slips across ring wire into single/outside!
+        if (isPrimaryRing) {
+          // Primary radial wire axis (Vertical on T20/D20, Horizontal on D6/D11/D16): amber slips cleanly across wire!
           return s * (edge * 1.18 + t * 0.17);
         }
-        // Sector-wire axis (Horizontal on T20, Vertical on D6/D11): amber hugs the inside of the spider wire
-        return s * (edge * (0.58 + t * 0.39));
+        if (hitsRing) {
+          // Diagonal secondary axis (e.g. Vertical on D16, Horizontal on D18): smooth ramp — early amber stays tight inside, late amber crosses wire!
+          return s * (edge * 0.58 + t * (secAmberTop - edge * 0.58));
+        }
+        // Sector-wire or Single axis: amber hugs comfortably inside the wire
+        return s * (edge * (0.58 + t * 0.37));
       }
       // Red zone: strictly monotonic continuation across spider wire into neighboring sector or outside wire!
+      const amberEnd = isPrimaryRing ? (edge * 1.18 + 0.17) : secAmberTop;
       const t = (a - am) / Math.max(0.01, 1 - am);
       const redStart = Math.max(amberEnd + 0.02, edge * 1.16, 0.16);
       const redSpan = (!hitsRing && aimBed.ring === 'D') ? 0.20 : 0.32;
       return s * (redStart + t * redSpan);
     };
 
-    const dx = mapScreenAxis(horizU, hSweet, hAmber, edgeX, hitsRingX);
-    const dy = mapScreenAxis(vertV, vSweet, vAmber, edgeY, hitsRingY);
+    const dx = mapScreenAxis(horizU, hSweet, hAmber, edgeX, hitsRingX, primaryRingX);
+    const dy = mapScreenAxis(vertV, vSweet, vAmber, edgeY, hitsRingY, primaryRingY);
     x = baseX + dx;
     y = baseY + dy;
 

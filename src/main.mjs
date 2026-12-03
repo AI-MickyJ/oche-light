@@ -9,7 +9,7 @@ import {
   HALVING_CHAINS, BELOW_60_ITEMS, SODS_LAW_ITEMS, TON_PLUS_ITEMS, TON_PLUS_BY_SCORE, BOGEY_ITEMS, MARKING_ITEMS, getMarkingPairInfo,
   subtractionShortcut, subtractionMethodInfo, buildSubtractionChunk, buildCroupierSnap, buildVisitCue, slipRecoveryInfo, generatePub3DartVisit, generateBridge100Visit, applyPubScatter,
   aimConfigForDifficulty as engineAimConfigForDifficulty, getScreenSideNeighbors, getScreenAxisLabels, computeAimDrop,
-  multiAxisConfigForDifficulty, evaluateFocusBeat, computeMultiAxisDrop,
+  multiAxisConfigForDifficulty, evaluateFocusBeat, getEffectiveCorridorBounds, applyBedAimProfile, computeMultiAxisDrop,
   DEFAULT_MATH_FLOW, computeMathFlowModifier, applyMathFlowToConfig,
   DEFAULT_FLOW_METER, MAX_BEV_BANK, BEV_STEADY_HAND_BUFF, createDefaultFlowBank, flowStateFromMeter, updateFlowMeter,
   resolve501Dart, resolveMatchDart, clamp301Dart, audit501Decision, isCheckoutable1Dart,
@@ -25,27 +25,27 @@ import {
   SWITCH_COMBO_ROUTES, pickSwitchComboRoute, generateSwitchComboVisit,
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
-} from './engine.mjs?v=31';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=31';
+} from './engine.mjs?v=32';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=32';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=31';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=31';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=31';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=31';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=31';
-import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=31';
+} from './game/config.mjs?v=32';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=32';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=32';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=32';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=32';
+import { TREV_DECKS, FAMILY_CAST, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=32';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=31';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=31';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=31';
-import { createDartRig } from './render/dart-rig.mjs?v=31';
+} from './render/textures.mjs?v=32';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=32';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=32';
+import { createDartRig } from './render/dart-rig.mjs?v=32';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2422,8 +2422,15 @@ function applyFlowEvent(event, { silent = false } = {}) {
   return res.flow;
 }
 
-function computeEffectiveAimCfg(rawBaseCfg, bedLie, flow, { nerves = null, bevActive = false } = {}) {
-  const cfg = applyMathFlowToConfig(rawBaseCfg, flow, { nerves, bevActive });
+function aimModeAllowsOutsideMiss(mode) {
+  return mode !== 'tutorial';
+}
+
+function computeEffectiveAimCfg(rawBaseCfg, bedLie, flow, { nerves = null, bevActive = false, aimBed = null, aimXY = null } = {}) {
+  let cfg = applyMathFlowToConfig(rawBaseCfg, flow, { nerves, bevActive });
+  if (aimBed) {
+    cfg = applyBedAimProfile(cfg, aimBed, aimXY);
+  }
   if (bedLie) {
     cfg.focusSweet = Math.min(0.44, cfg.focusSweet * bedLie.focusMult);
     cfg.horizSweet = Math.min(0.42, cfg.horizSweet * bedLie.horizMult);
@@ -2499,7 +2506,7 @@ function takeDeepBreath() {
   aimGauge.breathUsed = true;
   aimGauge.nerves = computeMatchDartNerves({ ...(aimGauge.nerveParams || {}), calmed: true });
   if (aimGauge.rawBaseCfg) {
-    aimGauge.cfg = computeEffectiveAimCfg(aimGauge.rawBaseCfg, aimGauge.bedLie, state.mathFlow, { nerves: aimGauge.nerves, bevActive: false });
+    aimGauge.cfg = computeEffectiveAimCfg(aimGauge.rawBaseCfg, aimGauge.bedLie, state.mathFlow, { nerves: aimGauge.nerves, bevActive: false, aimBed: aimGauge.aimedBed, aimXY: aimGauge.aimXY });
   }
   audio.playDeepBreath();
   state.calmFlash = 1.0;
@@ -2528,7 +2535,7 @@ function callBevInMatch() {
     speedMult: 1.0, zoneMult: 1.0, label: BEV_STEADY_HAND_BUFF.label, calmed: true,
   };
   if (aimGauge.rawBaseCfg) {
-    aimGauge.cfg = computeEffectiveAimCfg(aimGauge.rawBaseCfg, aimGauge.bedLie, state.mathFlow, { nerves: null, bevActive: true });
+    aimGauge.cfg = computeEffectiveAimCfg(aimGauge.rawBaseCfg, aimGauge.bedLie, state.mathFlow, { nerves: null, bevActive: true, aimBed: aimGauge.aimedBed, aimXY: aimGauge.aimXY });
   }
   audio.playDeepBreath();
   audio.playSweetSpot();
@@ -2627,11 +2634,7 @@ function setAimLineGuide3D(drop) {
 
 function applyAimCorridorBars() {
   const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty);
-  const mult = aimGauge.focusRes ? aimGauge.focusRes.zoneMult : 1.0;
-  const hSweet = Math.min(0.45, cfg.horizSweet * mult);
-  const hAmber = Math.min(0.68, cfg.horizAmber * mult);
-  const vSweet = Math.min(0.42, cfg.vertSweet * mult);
-  const vAmber = Math.min(0.70, cfg.vertAmber * mult);
+  const { hSweet, hAmber, vSweet, vAmber } = getEffectiveCorridorBounds(cfg, aimGauge.focusRes);
 
   elAimFAmber.style.left = `${50 - cfg.focusAmber * 50}%`;
   elAimFAmber.style.width = `${cfg.focusAmber * 100}%`;
@@ -2771,7 +2774,7 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   aimGauge.nerves = nerves;
   aimGauge.breathUsed = bevActive;
   state.nerveBeatAcc = 0;
-  aimGauge.cfg = computeEffectiveAimCfg(rawBaseCfg, bedLie, mf, { nerves: bevActive ? null : nerves, bevActive });
+  aimGauge.cfg = computeEffectiveAimCfg(rawBaseCfg, bedLie, mf, { nerves: bevActive ? null : nerves, bevActive, aimBed: bed, aimXY: pt });
   aimGauge.baseCfg = { ...aimGauge.cfg };
   aimGauge.wireBias = wireBias;
   aimGauge.biasActive = false;
@@ -2901,7 +2904,7 @@ function cancelAimGauge() {
 function updateAimGauge(dt) {
   if (!aimGauge.active) return;
   const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty);
-  const allowMiss = aimGauge.mode === '501' || aimGauge.mode === 'finish';
+  const allowMiss = aimModeAllowsOutsideMiss(aimGauge.mode);
   const biasU = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftU || 0) : 0;
   const biasV = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftV || 0) : 0;
 
@@ -2980,7 +2983,7 @@ function releaseAimGauge() {
   if (now - aimGauge.lastLockAt < 115) return;
   aimGauge.lastLockAt = now;
   const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty);
-  const allowMiss = aimGauge.mode === '501' || aimGauge.mode === 'sector_combo';
+  const allowMiss = aimModeAllowsOutsideMiss(aimGauge.mode);
   const biasU = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftU || 0) : 0;
   const biasV = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftV || 0) : 0;
 
@@ -3034,7 +3037,7 @@ function releaseAimGauge() {
   const effV = Math.max(-1, Math.min(1, aimGauge.vertV + biasV));
   const drop = mode === 'sector_combo'
     ? computeSectorComboThrowDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, jitterXY)
-    : computeMultiAxisDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, allowMiss || mode === 'finish' || mode === 'extra_challenge', jitterXY);
+    : computeMultiAxisDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, allowMiss, jitterXY);
   audio.playBeatLock(drop.zone, 3);
   cancelAimGauge();
   state.lastPlayerInputAt = now;
@@ -5091,6 +5094,17 @@ function updateHudStats() {
     const bB = BOT_PROFILES[state.spectator.botB];
     elPipDots.innerHTML = '';
     elPipLabel.textContent = `${bA.short} ${state.spectator.scores[0]} vs ${bB.short} ${state.spectator.scores[1]}`;
+  } else if (state.extraChallenge) {
+    elPipRow.style.display = 'flex';
+    elPipRow.classList.add('force-show');
+    elTrialBtn.style.display = 'none';
+    elPipDots.innerHTML = '';
+    const ec = state.extraChallenge;
+    elPipLabel.textContent = ec.id === 'bobs27'
+      ? `BOB'S 27 · ${ec.st.score}pt`
+      : ec.id === 'catch40'
+        ? `CATCH 40 · ${ec.st.points}pt`
+        : `121 CLIMB · TARGET ${ec.st.targetScore}`;
   } else if (state.stage === 'CALIBRATION') {
     elPipRow.style.display = 'flex';
     elPipRow.classList.add('force-show');
@@ -8183,11 +8197,13 @@ function commit301Dart(aimedBed, landedBed, pt, zone = null) {
   const ringHex = sweetHit ? 0x7ae09f : (zone === 'red' && pulled) ? 0xf0685e : null;
   const ringScale = sweetHit ? 3.5 : 2.3;
   throwDartTo(dartPt.x, dartPt.y, {
-    kind: landed.ring, accent: 0x8f231e, ringHex, ringScale,
+    kind: landed.ring, accent: 0x8f231e, wireTink: landed.code === 'MISS', ringHex, ringScale,
     onLand: !state.ghostMode ? () => {
       if (sweetHit) {
         audio.playSweetSpot();
         spawnCallout(landed.code === 'BULL' ? 'BULLSEYE! +50' : `DEAD ON! +${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'gold' });
+      } else if (landed.code === 'MISS') {
+        spawnCallout('OUTSIDE WIRE! (0)', { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
       } else if (zone === 'red' && pulled) {
         spawnCallout(`WIRE PULL! ${landed.code}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
       } else {
@@ -10767,14 +10783,18 @@ function countWeakSpotItems() {
 }
 
 function startWeakSpotWarmUp() {
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.busy = false;
   if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   stopSpectatorMode();
   cancelAimGauge();
+  closeStageBriefing();
   claimPlayerControl();
   dismissWelcome();
   elLevelUp.classList.remove('show');
   state.inTrial = false;
+  state.trialQueue = [];
   state.inIntroDemo = false;
   state.introDemo = null;
   state.lastL3SubStage = null;
@@ -10800,14 +10820,18 @@ function startExtraChallenge(challengeId) {
     setFeedback(`${label} unlocks once you earn 1 Brass Star on ${reqName}!`, 'warn');
     return;
   }
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.busy = false;
   if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   stopSpectatorMode();
   cancelAimGauge();
+  closeStageBriefing();
   claimPlayerControl();
   dismissWelcome();
   elLevelUp.classList.remove('show');
   state.inTrial = false;
+  state.trialQueue = [];
   state.inIntroDemo = false;
   state.introDemo = null;
   state.lastL3SubStage = null;

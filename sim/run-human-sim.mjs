@@ -26,6 +26,7 @@ import {
   resolve501Dart,
   multiAxisConfigForDifficulty,
   evaluateFocusBeat,
+  applyBedAimProfile,
   computeMultiAxisDrop,
   DEFAULT_MATH_FLOW,
   computeMathFlowModifier,
@@ -122,7 +123,7 @@ function throwHumanDart({ aimedCode, difficulty, aimMode, mathFlow, profile, rng
   const aimedBed = parseBedCode(aimedCode);
   const aimXY = bedToXY(aimedCode);
   const baseCfg = multiAxisConfigForDifficulty(difficulty);
-  const cfg = applyMathFlowToConfig(baseCfg, mathFlow);
+  const cfg = applyBedAimProfile(applyMathFlowToConfig(baseCfg, mathFlow), aimedBed, aimXY);
 
   let focusRes;
   let presses = 0;
@@ -370,7 +371,7 @@ function runNervesComparison({ trialsPerCell = 1200, seed = 20261127 } = {}) {
     return c;
   };
   const simDouble = (prof, diff, nv) => {
-    const cfg = scaleCfg(multiAxisConfigForDifficulty(diff), nv);
+    const cfg = applyBedAimProfile(scaleCfg(multiAxisConfigForDifficulty(diff), nv), d16, d16xy);
     let hits = 0, outsideWire = 0;
     for (let i = 0; i < trialsPerCell; i++) {
       const trF = (rng() * 2 - 1) * nv.tremorAmp;
