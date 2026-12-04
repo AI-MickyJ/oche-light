@@ -1536,6 +1536,24 @@
       "speaker": "kev",
       "bytes": 73580,
       "text": "Final pub masterclass \u2014 Bogey Warfare! Spot 179 to 308 and hit the Teen Cover so you always step up on 170 or 160!"
+    },
+    "bev_voice_big_fish": {
+      "file": "bev_voice_big_fish.mp3",
+      "speaker": "bev",
+      "bytes": 10412,
+      "text": "Here fishy, fishy!"
+    },
+    "trev_weymouth_1": {
+      "file": "trev_weymouth_1.mp3",
+      "speaker": "trev",
+      "bytes": 19628,
+      "text": "I went to a lovely little bed and breakfast down in Weymouth!"
+    },
+    "trev_weymouth_2": {
+      "file": "trev_weymouth_2.mp3",
+      "speaker": "trev",
+      "bytes": 15020,
+      "text": "Bloody hell, he loves it down in Weymouth!"
     }
   },
   "cast": {
