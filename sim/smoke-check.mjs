@@ -566,8 +566,8 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=44'), 'Audio/module cache-buster must be bumped to ?v=44');
-  // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=44) assertions
+  assert(allAppSource.includes('?v=46'), 'Audio/module cache-buster must be bumped to ?v=46');
+  // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
     assert(engine.xyToBed(0, engine.R_DOUBLE_IN - 0.05, 0.12, true)?.code === 'D20', 'Touch ring magnet must catch inward D20 rim cleanly');
@@ -581,7 +581,7 @@ async function run() {
     assert(allAppSource.includes('isValidAlt') && allAppSource.includes('isValidAltOpen') && allAppSource.includes('instantTwoDartOut'), 'Smart non-trap route acceptance & 2-dart ton-plus finish must be wired in src/main.mjs');
     assert(allAppSource.includes('export const TREV_SUB_TRICK_LINE') && allAppSource.includes('export const TREV_PINT_LINE') && allAppSource.includes('TREV_PINT_LINE, TREV_SUB_TRICK_LINE'), 'TREV_PINT_LINE & TREV_SUB_TRICK_LINE must be exported from cast.mjs and imported in main.mjs');
     assert(allAppSource.includes('state.matchFinishThrow = !!mastery.data.matchFinishThrow;'), 'onReset hook must sync state.matchFinishThrow immediately');
-    // Dialogue audit & context-aware Streak vs Throw-Flow (?v=44) assertions
+    // Dialogue audit & context-aware Streak vs Throw-Flow (?v=45) assertions
     const castSrc = fs.readFileSync(path.join(ROOT, 'src/ui/cast.mjs'), 'utf8');
     for (const longDemoClip of ['kev_tip_croupier', 'kev_tip_roundhop', 'kev_rule_25', 'kev_rule_30', 'kev_rule_35', 'kev_bogey_stat', 'kev_rule40_43']) {
       assert(!castSrc.includes(`clipId: '${longDemoClip}'`) && !castSrc.includes(`cid: '${longDemoClip}'`), `Long 15-31s demo clip ${longDemoClip} must NOT fire as live bubble clipId in src/ui/cast.mjs`);
@@ -589,7 +589,7 @@ async function run() {
     assert(castSrc.includes("clipId: 'streak_3b'") && !castSrc.includes("mood: 'tease',   clipId: 'kev_roast_dad_1'"), 'Streak 3 Kev roast must always follow Trev setup, never standalone');
     assert(castSrc.includes("clipId: 'trev_stick_bev_1'"), 'bev_voice_scold_1 ("Too right he will!") must pair with trev_stick_bev_1 setup');
     assert(idxHtml.includes('id="streak-mode-wrap"') && allAppSource.includes('function isThrowFlowActive('), 'Context-aware Streak vs Throw-Flow HUD slot must be wired');
-    // "On the Chalks" (Pub Chalker Mode ?v=44) exhaustive assertions
+    // "On the Chalks" (Pub Chalker Mode ?v=45) exhaustive assertions
     {
       const fmtIds = engine.CHALKER_FORMATS.map(f => f.id);
       assert(JSON.stringify(fmtIds) === JSON.stringify(['single', 'bo3', 'ft3', 'bo6', 'ft6']), 'All 5 Chalker match formats must exist');
@@ -660,10 +660,32 @@ async function run() {
       // Bev 170 Big Fish ("Here fishy, fishy!") & Trev 26 Weymouth Bed & Breakfast Easter eggs
       assert(castSrc.includes('onBigFish170(') && castSrc.includes("clipId: 'bev_voice_big_fish'") && castSrc.includes('Here fishy, fishy!'), 'Bev 170 Big Fish voice hook must exist');
       assert(castSrc.includes('onBedAndBreakfast26(') && castSrc.includes("clipId: 'trev_weymouth_1'") && castSrc.includes("clipId: 'trev_weymouth_2'") && castSrc.includes('Way-muth'), 'Trev 26 Weymouth voice hooks & phonetic rule must exist');
-      for (const cid of ['bev_voice_big_fish', 'trev_weymouth_1', 'trev_weymouth_2']) {
+      for (const cid of ['bev_voice_big_fish', 'trev_weymouth_1', 'trev_weymouth_2', 'trev_alt_handover', 'kev_alt_odd_double', 'kev_alt_bull_risk', 'kev_alt_single_miss', 'kev_alt_fdi_speed', 'kev_alt_wedge_setup']) {
         const mp3 = path.join(ROOT, 'assets', 'trev_voice', `${cid}.mp3`);
         assert(fs.existsSync(mp3) && fs.statSync(mp3).size > 5000, `Voice clip assets/trev_voice/${cid}.mp3 missing or empty`);
       }
+      // Alt-route tradeoff analyzer & Trev->Kev handover verification across all 5 categories
+      const tOdd = engine.explainAltRouteTradeoff({ score: 90, chosenBed: 'T20', proRoute: ['T18', 'D18'], mode: 'g44' });
+      assert(tOdd.reasonKey === 'odd_double' && tOdd.clipId === 'kev_alt_odd_double' && tOdd.kevLine.includes('D15'), '90 via T20->D15 must classify as odd_double');
+      const tBull = engine.explainAltRouteTradeoff({ score: 98, chosenBed: 'T16', proRoute: ['T20', 'D19'], mode: 'g44' });
+      assert(tBull.reasonKey === 'bull_risk' && tBull.clipId === 'kev_alt_bull_risk' && tBull.kevLine.includes('BULL'), '98 via T16->BULL must classify as bull_risk');
+      const tFdi = engine.explainAltRouteTradeoff({ score: 74, chosenBed: 'T18', proRoute: ['T14', 'D16'], mode: 'g44' });
+      assert(tFdi.reasonKey === 'fdi_speed' && tFdi.clipId === 'kev_alt_fdi_speed' && tFdi.kevLine.includes('Rule of 30'), '74 via T18->D10 must classify as fdi_speed (Rule of 30)');
+      const tWedge = engine.explainAltRouteTradeoff({ score: 48, chosenBed: 'S12', proRoute: ['S16', 'D16'], mode: 'below60' });
+      assert(tWedge.reasonKey === 'wedge_setup' && tWedge.clipId === 'kev_alt_wedge_setup', '48 via S12->D18 must classify as wedge_setup');
+      const tMiss = engine.explainAltRouteTradeoff({ score: 130, chosenBed: 'T18', proRoute: ['T20'], mode: 'tonplus' });
+      assert(tMiss.reasonKey === 'single_miss' && tMiss.clipId === 'kev_alt_single_miss', '130 via T18 alt opener must classify as single_miss');
+      const aAlt = engine.audit501Decision(84, 3, engine.parseBedCode('T18'), 140, 'Big Dave', 'D20');
+      assert(aAlt && aAlt.grade === 'alt' && aAlt.tradeoff && aAlt.tradeoff.reasonKey === 'odd_double', 'Match Night 501 audit must grade legal non-pro 84->T18 (D15) as non-penalizing alt with odd_double tradeoff');
+      const aAlt77 = engine.audit501Decision(77, 3, engine.parseBedCode('T17'), 140, 'Big Dave', 'D20');
+      assert(aAlt77 && aAlt77.grade === 'alt' && aAlt77.tradeoff && aAlt77.tradeoff.reasonKey === 'odd_double', 'Match Night 501 audit must grade legal non-pro 77->T17 (D13) as non-penalizing alt with odd_double tradeoff');
+      const aAlt76 = engine.audit501Decision(76, 3, engine.parseBedCode('T20'), 131, 'Big Dave', 'D20');
+      assert(aAlt76 && aAlt76.grade === 'alt' && aAlt76.tradeoff && aAlt76.tradeoff.reasonKey === 'fdi_speed' && aAlt76.tradeoff.kevLine.includes('T16'), 'Match Night 76->T20 (D8) must grade as non-penalizing alt (fdi_speed explaining T16->D14 Rule of 30)');
+      const aPro76 = engine.audit501Decision(76, 3, engine.parseBedCode('T16'), 131, 'Big Dave', 'D20');
+      assert(aPro76 && aPro76.grade === 'great' && aPro76.tag === 'RULE OF 30', 'Match Night 76->T16 must grade as great RULE OF 30');
+      const aAlt82 = engine.audit501Decision(82, 3, engine.parseBedCode('BULL'), 140, 'Big Dave', 'D20');
+      assert(aAlt82 && aAlt82.grade === 'alt' && aAlt82.tradeoff && aAlt82.tradeoff.reasonKey === 'bull_risk', 'Match Night 82->BULL (D16) must grade as non-penalizing alt with bull_risk tradeoff');
+      assert(castSrc.includes('onAltRouteHandover(') && castSrc.includes('isAltHandoverActive(') && castSrc.includes("clipId: 'trev_alt_handover'"), 'Trev->Kev alt-route handover & active-guard must be wired in cast.mjs');
       // Chalk Pad handwriting recognizer verification (digits 0-9 + multi-digit pub scores)
       const chalkpad = await import(pathToFileURL(path.join(ROOT, 'src/ui/chalkpad.mjs')).href);
       const mkStroke = (pts, ox = 0, oy = 0, sx = 52, sy = 74) => pts.map(([x, y]) => ({ x: ox + x * sx, y: oy + y * sy }));
@@ -705,7 +727,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=44'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=44');
+    assert(swTxt.includes("CACHE_TAG = 'v=46'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=46');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions

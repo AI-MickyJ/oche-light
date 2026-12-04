@@ -1554,6 +1554,42 @@
       "speaker": "trev",
       "bytes": 15020,
       "text": "Bloody hell, he loves it down in Weymouth!"
+    },
+    "trev_alt_handover": {
+      "file": "trev_alt_handover.mp3",
+      "speaker": "trev",
+      "bytes": 30572,
+      "text": "Fair play mate, still gets the job done \u2014 Kev, tell 'em why the pros prefer the other route!"
+    },
+    "kev_alt_odd_double": {
+      "file": "kev_alt_odd_double.mp3",
+      "speaker": "kev",
+      "bytes": 68588,
+      "text": "Good finish, yeah \u2014 pros just avoid odd doubles! Miss inside and you're stuck on an odd number instead of halving straight down to another double."
+    },
+    "kev_alt_bull_risk": {
+      "file": "kev_alt_bull_risk.mp3",
+      "speaker": "kev",
+      "bytes": 62828,
+      "text": "Class if you pin the Bull, obviously \u2014 but the outer double ring is way bigger than the fifty, so pros take the bigger target whenever they can!"
+    },
+    "kev_alt_single_miss": {
+      "file": "kev_alt_single_miss.mp3",
+      "speaker": "kev",
+      "bytes": 60140,
+      "text": "Still checks out fine \u2014 pros just pick the treble where a single slip still leaves a fat setup, instead of dragging you into an awkward number!"
+    },
+    "kev_alt_fdi_speed": {
+      "file": "kev_alt_fdi_speed.mp3",
+      "speaker": "kev",
+      "bytes": 69740,
+      "text": "That still goes out fine, but the pro route locks straight into a First-Dart Indicator rule \u2014 zero dividing mid-visit, so your arm never hesitates!"
+    },
+    "kev_alt_wedge_setup": {
+      "file": "kev_alt_wedge_setup.mp3",
+      "speaker": "kev",
+      "bytes": 65900,
+      "text": "Tidy finish! The pro single just sits on a safer fat-double chain \u2014 D16 drops straight to D8 and D4 if you miss inside!"
     }
   },
   "cast": {

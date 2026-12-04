@@ -2273,6 +2273,17 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
     }
     const twoDartOk = leaves >= 2 && leaves <= 110 && !TWO_DART_BOGEYS.has(leaves);
     if (twoDartOk && (aimedBed.ring === 'T' || aimedBed.code === 'BULL')) {
+      if (tp && tp.open && tp.open.length) {
+        const tradeoff = explainAltRouteTradeoff({
+          score: rem,
+          chosenBed: aimedBed.code,
+          proRoute: [tp.open[0]],
+          proCue: tp.cue || '',
+          favDouble,
+          mode: 'tonplus',
+        });
+        return { grade: 'alt', tag: 'ALT OPENER', tradeoff, msg: tradeoff.kevLine };
+      }
       return { grade: 'great', tag: 'SOLID ROUTE', msg: `Clean opener — ${aimedBed.code} leaves ${leaves} (2-dart out)!` };
     }
     if (tp) {
@@ -2300,17 +2311,30 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
     return null;
   }
 
-  // 4. Golden 44 2-Dart Check (61..100, excl. 99)
-  if (dartsLeft === 2 && rem >= 61 && rem <= 100 && rem !== 99) {
+  // 4. Golden 44 Checkout Check (61..100, excl. 99, with 2 or 3 darts in hand)
+  if (dartsLeft >= 2 && rem >= 61 && rem <= 100 && rem !== 99) {
     const g = G44_BY_SCORE[rem];
     if (g) {
-      const valids = [g.route[0], ...g.alts.map(a => a[0])];
-      if (valids.includes(aimedBed.code)) {
+      if (aimedBed.code === g.route[0]) {
         const fdi = getFdiRule(rem);
-        return { grade: 'great', tag: fdi ? `RULE OF ${fdi.sum}` : 'GOLDEN 44',
-          msg: fdi ? `Textbook ${fdi.decade} Rule of ${fdi.sum}! ${fdi.treble} -> ${fdi.dbl}!` : `Smart Golden 44 play (${aimedBed.code} on ${rem})!` };
+        const isFdiMatch = !!(fdi && aimedBed.code === fdi.treble);
+        return { grade: 'great', tag: isFdiMatch ? `RULE OF ${fdi.sum}` : 'GOLDEN 44',
+          msg: isFdiMatch
+            ? `Textbook ${fdi.decade} Rule of ${fdi.sum}! ${fdi.treble} -> ${fdi.dbl}!`
+            : `Smart Golden 44 play (${aimedBed.code} -> ${g.route[1]} on ${rem})!` };
       }
       const oneDartOut = isCheckoutable1Dart(leaves);
+      if (oneDartOut) {
+        const tradeoff = explainAltRouteTradeoff({
+          score: rem,
+          chosenBed: aimedBed.code,
+          proRoute: g.route,
+          proCue: g.cue || '',
+          favDouble,
+          mode: 'g44',
+        });
+        return { grade: 'alt', tag: 'ALT FINISH', tradeoff, msg: tradeoff.kevLine };
+      }
       if (!oneDartOut) {
         return { grade: 'bad', tag: 'MISSED ROUTE',
           msg: `2 darts on ${rem}: ${aimedBed.code} leaves ${leaves} (no double!). Play ${g.route[0]} -> ${g.route[1]}!` };
@@ -2341,6 +2365,19 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
     if (aimedBed.ring === 'S' && cleanDoubles.has(leaves)) {
       return { grade: 'great', tag: 'CLEAN SETUP',
         msg: `Crisp Below-60 setup! ${aimedBed.code} leaves D${leaves / 2} (${leaves})!` };
+    }
+    if (leaves >= 2 && leaves <= 40 && leaves % 2 === 0 && (aimedBed.ring !== 'S' || !cleanDoubles.has(leaves))) {
+      const pref = preferredDoubleSetup(rem, favDouble);
+      const proRoute = pref ? [pref.single, pref.targetD] : ['S' + (rem - 32), 'D16'];
+      const tradeoff = explainAltRouteTradeoff({
+        score: rem,
+        chosenBed: aimedBed.code,
+        proRoute,
+        proCue: pref ? pref.cue : '',
+        favDouble,
+        mode: 'below60',
+      });
+      return { grade: 'alt', tag: 'ALT SETUP', tradeoff, msg: tradeoff.kevLine };
     }
     if (leaves % 2 === 1 || leaves < 2) {
       const pref = preferredDoubleSetup(rem, favDouble);
@@ -2802,8 +2839,133 @@ export function build170GauntletStep(score) {
     total: GAUNTLET_170_SCORES.length,
     validOpeners,
     primary,
+    traps: (tp && tp.traps) ? tp.traps : null,
     cue: tp ? tp.cue : `Rule of 40: ${score} -> T20 leaves ${score - 60}!`,
     resolveAfterOpener,
+  };
+}
+
+const ALT_ODD_DOUBLES = new Set([19, 17, 15, 13, 11, 9, 7, 5, 3, 1]);
+const ALT_FAT_DOUBLES = new Set([20, 16, 18, 12, 10, 8, 4]);
+
+// Explains WHY the @yourdarts pro finish route beats a valid alternative route (powers Coach Trev -> Cousin Kev handovers!)
+export function explainAltRouteTradeoff({
+  score,
+  chosenBed,
+  proRoute = [],
+  proCue = '',
+  favDouble = 'D20',
+  mode = 'g44',
+} = {}) {
+  const chosen = typeof chosenBed === 'string' ? parseBedCode(chosenBed) : chosenBed;
+  const cCode = chosen && chosen.code ? chosen.code : String(chosenBed || '');
+  const cVal = chosen ? chosen.value : bedValue(cCode);
+  const remAfter = score - cVal;
+  const chosenOut = remAfter === 50
+    ? 'BULL'
+    : (remAfter >= 2 && remAfter <= 40 && remAfter % 2 === 0 ? `D${remAfter / 2}` : null);
+  const chosenDNum = chosenOut && chosenOut.startsWith('D') ? Number(chosenOut.slice(1)) : null;
+
+  let route = Array.isArray(proRoute) && proRoute.length ? proRoute.slice() : [];
+  if (!route.length) {
+    if (score >= 41 && score <= 59 && score !== 50) {
+      const pref = preferredDoubleSetup(score, favDouble);
+      if (pref) route = [pref.single, pref.targetD];
+    } else if (G44_BY_SCORE[score]) {
+      route = G44_BY_SCORE[score].route.slice();
+    } else if (TON_PLUS_BY_SCORE[score]) {
+      const open0 = TON_PLUS_BY_SCORE[score].open[0];
+      const r1 = score - bedValue(open0);
+      const g1 = G44_BY_SCORE[r1];
+      route = g1 ? [open0, ...g1.route] : [open0];
+    }
+  }
+  const proOpener = route[0] || '';
+  const proParsed = proOpener ? parseBedCode(proOpener) : null;
+  const proDouble = route.length >= 2 ? route[route.length - 1] : null;
+  const proDNum = proDouble && proDouble.startsWith('D') ? Number(proDouble.slice(1)) : null;
+  const proLabel = route.length >= 2 ? route.join(' → ') : (proOpener || 'the pro route');
+  const chosenLabel = chosenOut ? `${cCode} → ${chosenOut}` : cCode;
+
+  const fdiScore = getFdiRule(score);
+  const proRem1 = proOpener ? score - bedValue(proOpener) : null;
+  const fdiProRem = proRem1 ? getFdiRule(proRem1) : null;
+  const fdiChosenRem = remAfter > 0 ? getFdiRule(remAfter) : null;
+
+  // 1. Unneeded BULL finish or BULL opener when pro leaves a larger outer double / treble target
+  if ((chosenOut === 'BULL' && proDouble !== 'BULL') || (cCode === 'BULL' && proOpener !== 'BULL' && score <= 100)) {
+    const bullKevLine = (chosenOut === 'BULL' && proDouble !== 'BULL')
+      ? `On ${score}, ${chosenLabel} still goes out — but the outer double ring is way bigger than the 50, so pros prefer ${proLabel} for a full outer double!`
+      : `On ${score}, opening on ${cCode} still goes out (${chosenLabel}) — pros prefer ${proLabel} for a bigger treble target than the tiny 50!`;
+    return {
+      reasonKey: 'bull_risk',
+      clipId: 'kev_alt_bull_risk',
+      shortTag: 'BIGGER TARGET',
+      proLabel,
+      chosenLabel,
+      kevLine: bullKevLine,
+    };
+  }
+
+  // 2. Odd / non-halving double left (e.g. D15, D13, D11, D9, D7, D5, D3) when pro leaves a clean even double
+  if (chosenDNum && ALT_ODD_DOUBLES.has(chosenDNum) && (!proDNum || ALT_FAT_DOUBLES.has(proDNum))) {
+    const halvingNote = proDNum && proDNum % 2 === 0
+      ? ` (${proDouble} halves cleanly straight to D${proDNum / 2})`
+      : '';
+    return {
+      reasonKey: 'odd_double',
+      clipId: 'kev_alt_odd_double',
+      shortTag: 'CLEAN HALVING',
+      proLabel,
+      chosenLabel,
+      kevLine: `${chosenLabel} works on ${score}, yeah — pros prefer ${proLabel} because ${chosenOut} breaks into odd ${chosenDNum} if you miss inside, whereas ${proDouble || 'an even double'}${halvingNote} keeps you on doubles!`,
+    };
+  }
+
+  // 3. Skipped a First-Dart Indicator (Rule of 25/30/35) or +40/+43 Ton-Plus FDI Bridge
+  if ((fdiScore && cCode !== fdiScore.treble && proOpener === fdiScore.treble) ||
+      (mode === 'tonplus' && fdiProRem && !fdiChosenRem)) {
+    const fdi = (fdiScore && proOpener === fdiScore.treble) ? fdiScore : fdiProRem;
+    const ruleTxt = `Rule of ${fdi.sum} (${fdi.treble} + ${fdi.dbl} = ${fdi.sum})`;
+    return {
+      reasonKey: 'fdi_speed',
+      clipId: 'kev_alt_fdi_speed',
+      shortTag: `RULE OF ${fdi.sum}`,
+      proLabel,
+      chosenLabel,
+      kevLine: `${chosenLabel} still checks out on ${score} — pros use ${proLabel} because it locks straight into ${ruleTxt}, zero dividing mid-visit!`,
+    };
+  }
+
+  // 4. Below-60 wedge / fat-double progression
+  if (mode === 'below60' || score <= 59) {
+    const cleanCue = proCue ? ` (${proCue})` : '';
+    return {
+      reasonKey: 'wedge_setup',
+      clipId: 'kev_alt_wedge_setup',
+      shortTag: 'SAFER CHAIN',
+      proLabel,
+      chosenLabel,
+      kevLine: `${chosenLabel} works fine on ${score}! Pros like ${proLabel} because it sits on a safer fat-double chain${cleanCue} so an inside miss never wastes a dart.`,
+    };
+  }
+
+  // 5. Single-miss insurance (comparing S-slip leaves on 2-dart & 3-dart treble routes!)
+  const cMissBed = chosen && chosen.ring === 'T' ? `S${chosen.sector}` : null;
+  const pMissBed = proParsed && proParsed.ring === 'T' ? `S${proParsed.sector}` : null;
+  const cMissRem = cMissBed ? score - chosen.sector : null;
+  const pMissRem = pMissBed ? score - proParsed.sector : null;
+  const missDetail = (pMissBed && cMissBed && pMissRem !== cMissRem)
+    ? ` slipping into ${pMissBed} leaves ${pMissRem} instead of ${cMissRem} off ${cMissBed}!`
+    : ` a single slip still leaves a cleaner setup for your next dart!`;
+
+  return {
+    reasonKey: 'single_miss',
+    clipId: 'kev_alt_single_miss',
+    shortTag: 'MISS INSURANCE',
+    proLabel,
+    chosenLabel,
+    kevLine: `On ${score}, ${chosenLabel} still checks out — pros prefer ${proLabel} because${missDetail}`,
   };
 }
 

@@ -18,6 +18,7 @@ import {
   createClimb121State, stepClimb121Dart,
   FAV_DOUBLES, preferredDoubleSetup, evaluateBedLie, getWireBiasInfo,
   buildOchePrepPrompt, BOARD_AUDIT_101_109, GAUNTLET_170_SCORES, build170GauntletStep,
+  explainAltRouteTradeoff,
   getLevelIntroDemo, getPipBandForStage, computeComplexityParMs, DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, computeAdaptiveMultiplier,
   computeMatchDartNerves, resolveFinishMissStep, TREV_THEATER_LESSONS,
   BOARD_BASICS_ITEMS, MISS_RULE_ITEMS, RED_OUTLAW_SCORES, GOLDEN_44_VISUAL_LINKS,
@@ -28,31 +29,31 @@ import {
   getDailyDateKey, getDailyChallengeNumber, buildDailyPubChallenge, getDailyGrade,
   CHALKER_MAX_PATIENCE, CHALKER_FORMATS, getChalkerFormat, createChalkerMatchState,
   isChalkerMatchComplete, evalChalkerFinishCall, getChalkerGrade, getRivalChalkerBanter,
-} from './engine.mjs?v=44';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=44';
+} from './engine.mjs?v=46';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=46';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=44';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=44';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=44';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=44';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=44';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=44';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=44';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=44';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=44';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=44';
+} from './game/config.mjs?v=46';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=46';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=46';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=46';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=46';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=46';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=46';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=46';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=46';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=46';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=44';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=44';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=44';
-import { createDartRig } from './render/dart-rig.mjs?v=44';
+} from './render/textures.mjs?v=46';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=46';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=46';
+import { createDartRig } from './render/dart-rig.mjs?v=46';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2203,7 +2204,7 @@ function resetLeg301(startScore = null) {
     rivalFlowTier: startFlowTier,
     rivalFlowLabel: startFlowTier === 'in_flow' ? 'ZONE' : startFlowTier === 'sharp' ? 'SHARP' : 'STEADY',
     playerScore: gm.startScore, rivalScore: gm.startScore, dartsThrown: 0, totalScored: 0,
-    doubleAttempts: 0, doubleHits: 0, worstSlip: null,
+    doubleAttempts: 0, doubleHits: 0, worstSlip: null, lastAltTradeoff: null,
     chalkOk: 0, chalkAttempts: 0, auditGood: 0, auditTotal: 0, auditNotes: [],
     visitNum: 1, lastDaveNote: `${rv.name} (${rv.avgLabel}): ${gm.startScore}`, finished: false,
     legsYou, legsRival, legNum, rivalD1Darts: 0,
@@ -5103,7 +5104,7 @@ function finishLevelTrial(passed) {
     const unlockedBevDarts = prevTotalStars < 8 && newTotalStars >= 8;
     if (unlockedBevDarts) {
       trev.triggerBevCardiganUnlock();
-    } else {
+    } else if (!trev.isAltHandoverActive()) {
       trev.sayDeck('pint', { mood: 'pint', holdMs: 9500, forceOpen: true, speak: true });
     }
     const acts = [];
@@ -8783,9 +8784,14 @@ function finish501Leg(playerWon) {
     ? slip.demoId
     : pickPintReportDemoId(m.playerScore > 0 ? m.playerScore : 68, '');
   const pintDemoMeta = KEV_BOARD_DEMOS[pintDemoId];
+  const altNote = m.lastAltTradeoff || null;
   const pintTakeaway = slip
     ? `Kev's Pint Note (${slip.score}): ${slip.msg}`
-    : (m.auditTotal > 0 ? "Kev's Pint Note: Spotless board management all leg!" : "Kev's Pint Note: Clean scoring — keep drilling 25/30/35 FDIs!");
+    : altNote
+      ? `Kev's Pint Note (${altNote.score} alt): ${altNote.kevLine}`
+      : (m.auditTotal > 0 ? "Kev's Pint Note: Spotless board management all leg!" : "Kev's Pint Note: Clean scoring — keep drilling 25/30/35 FDIs!");
+  const chWin = state.challenge;
+  const keepAltHandover = !!(playerWon && chWin && chWin.altTradeoff && trev.isAltHandoverActive());
 
   // Best-of-3 Pub Night series handling
   if (state.matchFormat === 'bo3') {
@@ -8799,9 +8805,11 @@ function finish501Leg(playerWon) {
         triggerHaptic([20, 40, 35]);
         spawnBurst(0, 0.2, 'gold');
         spawnCallout(`LEG ${m.legNum} TO YOU! (${m.legsYou}-${m.legsRival})`, { center: true, style: 'big' });
-        trev.say(`Lovely jubbly! That's Leg ${m.legNum} in the bag — ${m.legsYou} to ${m.legsRival} up in this Best-of-3! One more leg for the Pub Night Cup!`, {
-          mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_match_leg_win',
-        });
+        if (!keepAltHandover) {
+          trev.say(`Lovely jubbly! That's Leg ${m.legNum} in the bag — ${m.legsYou} to ${m.legsRival} up in this Best-of-3! One more leg for the Pub Night Cup!`, {
+            mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_match_leg_win',
+          });
+        }
       } else {
         audio.playPubGroan();
         spawnCallout(`${rv.short} TAKES LEG ${m.legNum} (${m.legsYou}-${m.legsRival})`, { center: true, style: 'warn' });
@@ -8854,7 +8862,7 @@ function finish501Leg(playerWon) {
     spawnCallout(cupTxt, { center: true, style: 'big' });
     if (unlockedBevDarts) {
       trev.triggerBevCardiganUnlock();
-    } else {
+    } else if (!keepAltHandover) {
       trev.sayDeck('pint', { mood: 'pint', holdMs: 9500, forceOpen: true, speak: true });
     }
     draw501Slate({
@@ -9021,8 +9029,9 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
       dr.index += 1;
       updateHudStats();
       setFeedback(`Daily #${dr.dayNumber} · Shot ${dr.index}/${dr.total} ${tile === 'green' ? '🟩 SHARP!' : '🟨 CLEAN!'} ${customMsg || ''}`, 'ok');
-      trev.onCorrect(ms, ch, { rankedUp: rec.rankedUp, stageCleared: false });
-      advanceAfter(dr.index >= dr.total ? 760 : 880);
+      if (ch.altTradeoff) trev.onAltRouteHandover(ch.altTradeoff);
+      else trev.onCorrect(ms, ch, { rankedUp: rec.rankedUp, stageCleared: false });
+      advanceAfter(dr.index >= dr.total ? 760 : (ch.altTradeoff ? 1350 : 880));
       return;
     }
 
@@ -9082,6 +9091,8 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
       trev.say("Eight out of eight pips in the bag, mate! Hit Take Trial up top whenever you're ready to go for your Brass Stars!", {
         mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'eight_pips',
       });
+    } else if (ch.altTradeoff && !state.ghostMode) {
+      trev.onAltRouteHandover(ch.altTradeoff);
     } else if (justEarnedFirstPip) {
       trev.say("Nice one! That's your first brass pip lit up top-left (1/8). Seven more clean shots unlocks the Pub Trial — keep those arrows flying!", {
         mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'first_pip',
@@ -9089,7 +9100,7 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
     } else {
       trev.onCorrect(ms, ch, { rankedUp: rec.rankedUp, stageCleared });
     }
-    advanceAfter(state.ghostMode ? 1200 : 840);
+    advanceAfter(state.ghostMode ? 1200 : (ch.altTradeoff ? 1450 : 840));
   } else {
     updateHudStats();
     const isNumeric = ch.kind === 'double_val' || ch.kind === 'treble_val' || ch.kind === 'marking' || ch.kind === 'miss_rule'
@@ -9499,8 +9510,13 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
 
   if (audit) {
     m.auditTotal++;
-    if (audit.grade === 'great') m.auditGood++;
-    else {
+    if (audit.grade === 'great' || audit.grade === 'alt') {
+      m.auditGood++;
+      if (audit.grade === 'alt' && audit.tradeoff) {
+        ch.altTradeoff = audit.tradeoff;
+        m.lastAltTradeoff = { score: remBefore, ...audit.tradeoff };
+      }
+    } else {
       m.auditNotes.push(audit.msg);
       if (!m.worstSlip || audit.grade === 'bad') {
         m.worstSlip = {
@@ -9696,9 +9712,12 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
 
   if (audit) {
     const landTag = pulled ? ` (landed ${landed.code})` : '';
-    setFeedback(`[${audit.tag}] ${audit.msg}${landTag}`, audit.grade === 'great' ? 'ok' : 'warn');
+    setFeedback(`[${audit.tag}] ${audit.msg}${landTag}`, audit.grade === 'great' ? 'ok' : audit.grade === 'alt' ? 'cue' : 'warn');
     if (audit.grade === 'bad') {
       trev.say(`Oi, Board Management check! ${audit.msg}`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'trev_audit_warn' });
+    } else if (audit.grade === 'alt' && audit.tradeoff && !state.ghostMode && !wasMatchDoubleAttempt) {
+      spawnCallout(`ALT ROUTE · ${audit.tradeoff.shortTag}`, { x: 0, y: 0.42, style: 'gold' });
+      trev.onAltRouteHandover(audit.tradeoff);
     } else if (audit.grade === 'great' && !state.ghostMode) {
       if (audit.tag === 'BOGEY COVER' || audit.tag === '1-DART SWITCH' || audit.tag === 'FDI BRIDGE' || audit.tag === 'RIVAL PRESSURE' || audit.tag === 'SPLASH DODGE') {
         mastery.data.xp = (mastery.data.xp || 0) + 15;
@@ -10130,6 +10149,17 @@ function handleBoardClick(bed, rawXY) {
         clearGroup(overlayGroup);
         elScoreBig.textContent = String(state.remainingScore);
         const nextD = 'D' + (state.remainingScore / 2);
+        if (isValidAnyPlaybook) {
+          const proD = 'D' + ((it.score - bedValue(it.setup[0])) / 2);
+          ch.altTradeoff = explainAltRouteTradeoff({
+            score: it.score,
+            chosenBed: bed,
+            proRoute: [it.setup[0], proD],
+            proCue: it.cue,
+            favDouble: state.favDouble,
+            mode: 'below60',
+          });
+        }
         elPromptTask.textContent = `Leaves ${state.remainingScore} — finish on ${nextD}!`;
         updateHudStats();
         const extra = isValidAnyPlaybook
@@ -10199,10 +10229,9 @@ function handleBoardClick(bed, rawXY) {
     const it = ch.item;
     const fdi = getFdiRule(it.score);
     const tier = state.inTrial ? 3 : state.hintMode === 'always' ? 1 : state.hintMode === 'blind' ? 3 : mastery.tier('G44_' + it.score, ch.speedMs || 3200);
-    const validFirsts = [it.route[0], ...it.alts.map(a => a[0])];
     if (state.stepIndex === 0) {
       const remAfter = it.score - bed.value;
-      const isOptimal = validFirsts.includes(bed.code);
+      const isOptimal = bed.code === it.route[0];
       const isValidAlt = !isOptimal && remAfter > 0 && isCheckoutable1Dart(remAfter);
       if (isOptimal || isValidAlt) {
         throwDartTo(x, y, { kind: bed.ring });
@@ -10233,6 +10262,16 @@ function handleBoardClick(bed, rawXY) {
             : `${bed.code} hits! Snap the double using Rule of ${fdi.sum} — no chalkboard peek!`, 'cue');
         } else {
           const nextOut = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+          if (isValidAlt) {
+            ch.altTradeoff = explainAltRouteTradeoff({
+              score: it.score,
+              chosenBed: bed,
+              proRoute: it.route,
+              proCue: it.cue,
+              favDouble: state.favDouble,
+              mode: 'g44',
+            });
+          }
           elScoreBig.textContent = String(state.remainingScore);
           elPromptTask.textContent = `${bed.code} hits! Finish ${state.remainingScore} on ${nextOut}`;
           renderChalkboard({
@@ -10415,28 +10454,58 @@ function handleBoardClick(bed, rawXY) {
   if (ch.kind === 'gauntlet170') {
     const stp = ch.step;
     if (ch.phase === 'open') {
-      if (stp.validOpeners.includes(bed.code)) {
+      if (stp.traps && stp.traps[bed.code]) {
+        const tr = stp.traps[bed.code];
+        const dp = bedToXY(tr.drift);
+        throwDartTo(dp.x, dp.y, { kind: tr.drift[0], wireTink: true });
+        state.gauntlet170Streak = 0;
+        if (!state.inTrial) applyChallengeHint(false);
+        renderChalkboard({
+          header: 'SPLASH TRAP!', big: ch.score - bedValue(tr.drift),
+          sub: `${bed.code} drifted -> ${tr.drift}`,
+          lines: [{ text: tr.why, kind: 'warn' }],
+        });
+        completeChallenge(false, tr.why);
+        return;
+      }
+      const remAfter = ch.score - bed.value;
+      const isOptimalOpen = stp.validOpeners.includes(bed.code);
+      const isValidAltOpen = !isOptimalOpen
+        && (bed.ring === 'T' || bed.ring === 'BULL' || bed.ring === '25' || bed.ring === 'D')
+        && remAfter >= 2 && isCheckoutable2Dart(remAfter);
+      if (isOptimalOpen || isValidAltOpen) {
         throwDartTo(x, y, { kind: bed.ring });
         const after = stp.resolveAfterOpener(bed.code);
         ch.afterOpen = after;
         ch.phase = 'dart2';
         state.remainingScore = after.rem1;
         state.dartsLeft = 2;
+        if (isValidAltOpen) {
+          ch.altTradeoff = explainAltRouteTradeoff({
+            score: ch.score,
+            chosenBed: bed,
+            proRoute: [stp.primary],
+            proCue: stp.cue,
+            favDouble: state.favDouble,
+            mode: 'tonplus',
+          });
+        }
         clearGroup(overlayGroup);
         elScoreBig.textContent = String(after.rem1);
         setBridgeBadge(after.fdi || null);
         const fNote = bed.code === 'T20' ? `+40 -> ${after.rem1}` : bed.code === 'T19' ? `+43 -> ${after.rem1}` : `${bed.code} -> ${after.rem1}`;
+        const altNote = isValidAltOpen ? ` (Valid alt · pro opener: ${stp.primary})` : '';
         elPromptTask.textContent = `${fNote} — ${actionVerb().toLowerCase()} Dart 2 on ${after.rem1}!`;
         renderChalkboard({
           header: `170 DOWN · #${stp.index + 1}/34`,
           big: after.rem1,
           sub: `${ch.score} -> ${bed.code} = ${after.rem1}`,
           lines: [
-            after.fdi ? `${after.fdi.decade} FDI · Rule of ${after.fdi.sum}` : `2-Dart Finish on ${after.rem1}`,
+            isValidAltOpen ? `Alt opener accepted (pro: ${stp.primary})` : (after.fdi ? `${after.fdi.decade} FDI · Rule of ${after.fdi.sum}` : `2-Dart Finish on ${after.rem1}`),
             `Route: ${after.route2.join(' -> ')} (or any clean 2-dart finish)`,
           ],
         });
-        setFeedback(`${bed.code} hits! ${fNote} — finish ${after.rem1} in 2 darts!`, 'ok');
+        setFeedback(`${bed.code} hits! ${fNote}${altNote} — finish ${after.rem1} in 2 darts!`, 'ok');
         updateHudStats();
       } else {
         throwDartTo(x, y, { kind: bed.ring, wireTink: true });
@@ -10453,7 +10522,17 @@ function handleBoardClick(bed, rawXY) {
       if (validSecond) {
         throwDartTo(x, y, { kind: bed.ring });
         // Keep Miss Rule aligned with whichever valid 2nd dart the player actually picked
-        if (bed.code !== ch.afterOpen.route2[0]) {
+        const origRoute2 = ch.afterOpen.route2.slice();
+        if (bed.code !== origRoute2[0]) {
+          if (!ch.altTradeoff) {
+            ch.altTradeoff = explainAltRouteTradeoff({
+              score: rem,
+              chosenBed: bed,
+              proRoute: origRoute2,
+              favDouble: state.favDouble,
+              mode: 'g44',
+            });
+          }
           const mLabel = bed.code === 'BULL' ? '25' : bed.code[0] === 'T' ? ('S' + bed.code.slice(1)) : bed.code;
           const mVal = bedValue(mLabel);
           ch.afterOpen = {
@@ -10549,6 +10628,16 @@ function handleBoardClick(bed, rawXY) {
         state.stepIndex = 1;
         ch.openedWith = bed.code;
         ch.afterDart1Score = state.remainingScore;
+        if (isValidAltOpen) {
+          ch.altTradeoff = explainAltRouteTradeoff({
+            score: it.score,
+            chosenBed: bed,
+            proRoute: [it.open[0]],
+            proCue: it.cue,
+            favDouble: state.favDouble,
+            mode: 'tonplus',
+          });
+        }
         clearGroup(overlayGroup);
 
         const fdi = getFdiRule(state.remainingScore);
@@ -10633,6 +10722,20 @@ function handleBoardClick(bed, rawXY) {
         const fdi = ch.activeFdi;
         const usedFdiTreble = !!(fdi && bed.code === fdi.treble);
         ch.usedFdiTreble = usedFdiTreble;
+        if (!ch.altTradeoff) {
+          const gRem = G44_BY_SCORE[rem];
+          const primary2 = gRem ? gRem.route[0] : (fdi ? fdi.treble : null);
+          if (primary2 && bed.code !== primary2) {
+            ch.altTradeoff = explainAltRouteTradeoff({
+              score: rem,
+              chosenBed: bed,
+              proRoute: gRem ? gRem.route : [fdi.treble, fdi.dbl],
+              proCue: gRem ? gRem.cue : '',
+              favDouble: state.favDouble,
+              mode: 'g44',
+            });
+          }
+        }
 
         if (usedFdiTreble) {
           elScoreBig.textContent = String(ch.afterDart1Score);

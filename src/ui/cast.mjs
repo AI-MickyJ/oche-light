@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=44';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=44';
-import { mastery } from '../game/mastery.mjs?v=44';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=44';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=44';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=44';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=46';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=46';
+import { mastery } from '../game/mastery.mjs?v=46';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=46';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=46';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=46';
 
 const _castDeps = {
   getState: () => ({}),
@@ -631,16 +631,27 @@ export class CoachTrev {
   }
   cancelExchange() {
     this.exchangeSeq++;
+    this._activeExchangeTag = null;
+    this._altHandoverUntil = 0;
     if (this.exchangeTimer) { clearTimeout(this.exchangeTimer); this.exchangeTimer = null; }
   }
-  sayExchange(steps = [], { allowInGhost = false } = {}) {
+  isAltHandoverActive() {
+    return this._activeExchangeTag === 'alt_handover' && Date.now() < (this._altHandoverUntil || 0);
+  }
+  sayExchange(steps = [], { allowInGhost = false, tag = null } = {}) {
     if (!steps || !steps.length) return;
     this.cancelExchange();
     const mySeq = this.exchangeSeq;
+    this._activeExchangeTag = tag;
     const runStep = (idx) => {
       if (mySeq !== this.exchangeSeq || idx >= steps.length) return;
       const st = steps[idx];
       const hasNext = idx + 1 < steps.length;
+      const finishExchange = () => {
+        if (mySeq !== this.exchangeSeq) return;
+        this._activeExchangeTag = null;
+        this._altHandoverUntil = 0;
+      };
       const advance = () => {
         if (mySeq !== this.exchangeSeq || !hasNext) return;
         this.exchangeTimer = setTimeout(() => {
@@ -658,13 +669,15 @@ export class CoachTrev {
         allowInGhost,
         clipId: st.clipId || null,
         fromExchange: true,
-        onClipEnded: willSpeak && hasNext ? advance : null,
+        onClipEnded: willSpeak ? (hasNext ? advance : finishExchange) : null,
       });
-      if (!willSpeak && hasNext) {
+      if (!willSpeak) {
+        const waitMs = Math.max(2400, Math.min(4800, st.txt.length * 42));
         this.exchangeTimer = setTimeout(() => {
           this.exchangeTimer = null;
-          runStep(idx + 1);
-        }, Math.max(2400, Math.min(4800, st.txt.length * 42)));
+          if (hasNext) runStep(idx + 1);
+          else finishExchange();
+        }, waitMs);
       }
     };
     runStep(0);
@@ -1124,6 +1137,35 @@ export class CoachTrev {
       speak: true,
       allowInGhost,
     });
+    return true;
+  }
+
+  onAltRouteHandover(tradeoff, { force = false } = {}) {
+    if (!tradeoff || _state().ghostMode) return false;
+    const now = Date.now();
+    const key = `${tradeoff.reasonKey}:${tradeoff.chosenLabel}:${tradeoff.proLabel}`;
+    if (!force && this._lastAltKey === key && now - (this._lastAltAt || 0) < 8000) return false;
+    if (!force && now - (this._lastAltAt || 0) < 2800) return false;
+    this._lastAltKey = key;
+    this._lastAltAt = now;
+    this.unlockCast('kev');
+    this.sayExchange([
+      {
+        who: 'trev',
+        mood: 'toast',
+        holdMs: 3600,
+        clipId: 'trev_alt_handover',
+        txt: "Fair play mate, still gets the job done — Kev, tell 'em why the pros prefer the other route!",
+      },
+      {
+        who: 'kev',
+        mood: 'cheer',
+        holdMs: 5600,
+        clipId: tradeoff.clipId || 'kev_alt_single_miss',
+        txt: tradeoff.kevLine,
+      },
+    ], { tag: 'alt_handover' });
+    this._altHandoverUntil = Date.now() + 14000;
     return true;
   }
 
