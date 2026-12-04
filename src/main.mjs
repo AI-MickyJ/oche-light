@@ -26,29 +26,29 @@ import {
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
   getDailyDateKey, getDailyChallengeNumber, buildDailyPubChallenge, getDailyGrade,
-} from './engine.mjs?v=36';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=36';
+} from './engine.mjs?v=37';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=37';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=36';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=36';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=36';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=36';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=36';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=36';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=36';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=36';
+} from './game/config.mjs?v=37';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=37';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=37';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=37';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=37';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=37';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=37';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=37';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=36';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=36';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=36';
-import { createDartRig } from './render/dart-rig.mjs?v=36';
+} from './render/textures.mjs?v=37';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=37';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=37';
+import { createDartRig } from './render/dart-rig.mjs?v=37';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2071,6 +2071,8 @@ const elFlowPlate   = document.getElementById('flow-plate');
 const elFlowBarFill = document.getElementById('flow-bar-fill');
 const elFlowPct     = document.getElementById('flow-pct');
 const elFlowVal     = document.getElementById('flow-val');
+const elStreakWrap  = document.getElementById('streak-mode-wrap');
+const elStreakNum   = document.getElementById('streak-num');
 const elBevBankPill = document.getElementById('bev-bank-pill');
 const elMultPill    = document.getElementById('mult-pill');
 const elAvgMs       = document.getElementById('avg-ms');
@@ -2335,11 +2337,25 @@ const aimGauge = {
   breathUsed: false,
 };
 
+function isThrowFlowActive() {
+  if (aimGauge.active) return true;
+  if (state.dailyRun) return false;
+  if (state.stage === 'LEVEL_9' || state.extraChallenge || state.inTrial) return true;
+  const ch = state.challenge;
+  if (!ch) return false;
+  if (ch.kind === 'countdown301' || ch.kind === 'match501') return true;
+  if (ch.kind === 'sector_combo' && ch.subMode === 'throw') return true;
+  if (state.matchFinishThrow && (ch.kind === 'below60' || ch.kind === 'g44' || ch.kind === 'tonplus')) return true;
+  return false;
+}
+
 function renderFlowBarUI(delta = 0, bankedBevEarned = false) {
   const fb = state.flowBank || createDefaultFlowBank();
   const mf = flowStateFromMeter(fb.meter);
   state.mathFlow = mf;
   const tierKey = mf.tier === 'in_flow' ? 'zone' : mf.tier;
+  const throwFlow = isThrowFlowActive();
+  const curStreak = (mastery && mastery.data && mastery.data.streak) || 0;
 
   if (elFlowBarFill) {
     elFlowBarFill.style.width = `${mf.meter}%`;
@@ -2349,11 +2365,15 @@ function renderFlowBarUI(delta = 0, bankedBevEarned = false) {
     elFlowPct.textContent = `${mf.meter}%`;
     elFlowPct.className = 'flow-pct' + (tierKey === 'zone' ? ' zone' : '');
   }
+  if (elStreakNum) {
+    elStreakNum.textContent = curStreak >= 3 ? `🔥 ${curStreak}` : String(curStreak);
+  }
   if (elFlowPlate) {
-    elFlowPlate.classList.toggle('zone', tierKey === 'zone');
+    elFlowPlate.classList.toggle('mode-streak', !throwFlow);
+    elFlowPlate.classList.toggle('zone', throwFlow && tierKey === 'zone');
   }
   if (typeof document !== 'undefined' && document.body) {
-    document.body.classList.toggle('in-zone', tierKey === 'zone' && !state.ghostMode);
+    document.body.classList.toggle('in-zone', throwFlow && tierKey === 'zone' && !state.ghostMode);
   }
   if (elBevBankPill) {
     const n = fb.bevTokens || 0;
@@ -6556,14 +6576,14 @@ function loadChallenge(ch) {
     if (isSw && !state.ghostMode && !state.theaterOpen && !state.seenSwitchComboTip) {
       state.seenSwitchComboTip = true;
       trev.unlockCast('kev');
-      trev.say("Cover-Shot Switches! 20 down to 19, then 18 or 17! Follow the gold circle around the clock — snap the two biggest darts together first (like T20+T19 = 117), and use +20 minus 2 or 3 for sneaky 18s and 17s!", {
-        speaker: 'kev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'kev_switch_combos',
+      trev.say(`Cover-Shot Switch (${ch.routeLabel})! Snap the 2 biggest darts together first, then add the 3rd.`, {
+        speaker: 'kev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, clipId: 'kev_l3_step_full', demoId: 'kev_switch_combos',
       });
     } else if (!isSw && !state.ghostMode && !state.theaterOpen && !state.seenSectorComboTip && ch.stageSubStage !== '3_3_throw') {
       state.seenSectorComboTip = true;
       trev.unlockCast('kev');
-      trev.say("Target-Sector Combos! Watch the gold circle around 20 down to 15 — darts can nail the treble, slip into wire neighbours, fly wild two slices out, go high for double or off the board, or drop low into 25 and Bull! Add all three fast using Croupier Snap!", {
-        speaker: 'kev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'kev_sector_combos',
+      trev.say(`Target ${sec}s Combo! Group 2 familiar darts first, then add the 3rd — watch for doubles, 25/Bull & misses (0)!`, {
+        speaker: 'kev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, clipId: 'kev_l3_step_full', demoId: 'kev_sector_combos',
       });
     }
   } else if (ch.kind === 'countdown301') {
@@ -12666,9 +12686,10 @@ window.addEventListener('appinstalled', () => {
 });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   const registerOcheSw = () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' })
-      .then(() => {
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+      .then((reg) => {
         state.pwaSwReady = true;
+        if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
         if (elDrawerBg && elDrawerBg.classList.contains('open')) renderDrawer();
       })
       .catch(() => {});

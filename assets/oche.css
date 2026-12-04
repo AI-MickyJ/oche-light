@@ -2567,3 +2567,16 @@
   .aim-beat-btn.is-2beat {
     background: rgba(28, 76, 48, 0.85); border-color: #7ae09f; color: #d8ffe6;
   }
+  .streak-mode-wrap {
+    display: none; align-items: center; gap: 6px;
+  }
+  .streak-lbl {
+    font-size: 9.5px; letter-spacing: 0.75px; color: var(--brass-dim); font-weight: 700;
+  }
+  .streak-num {
+    font-size: 12.5px; font-weight: 800; color: var(--brass-bright); font-variant-numeric: tabular-nums;
+  }
+  .flow-plate.mode-streak .flow-meter-wrap,
+  .flow-plate.mode-streak .bev-bank-pill { display: none !important; }
+  .flow-plate.mode-streak .streak-mode-wrap { display: inline-flex; }
+  .flow-plate.mode-streak.hot .streak-num { color: #ffe7a4; text-shadow: 0 0 8px rgba(243, 204, 125, 0.55); }

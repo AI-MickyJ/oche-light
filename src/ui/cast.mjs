@@ -1,9 +1,9 @@
-import { getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=36';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=36';
-import { mastery } from '../game/mastery.mjs?v=36';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=36';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=36';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=36';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=37';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=37';
+import { mastery } from '../game/mastery.mjs?v=37';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=37';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=37';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=37';
 
 const _castDeps = {
   getState: () => ({}),
@@ -194,8 +194,8 @@ export const TREV_DECKS = {
   ],
   kev_g44: [
     { cid: 'kev_g44_glint', who: 'kev', txt: "Ooh, that's one of the Golden 44! Memorise those 44 two-dart routes and your checkout percentage shoots right up — zero hesitation, zero wasted darts!" },
-    { cid: 'kev_fdi_explain', who: 'kev', txt: "See how the FDI works? In the 60s, treble + double = 25 (like T18 + D7 for 68)! Statistically, even if you hit S18, you still leave 50 for the Bull — proper board management!" },
-    { cid: 'kev_rule40_43', who: 'kev', txt: "Classic bridge! Drop the leading 1 — add +40 after T20, or +43 after T19, and you land straight inside the Golden 44! Way better odds than winging it!" },
+    { cid: 'kev_praise_1', who: 'kev', txt: "Textbook maths! Cleanest route on the board — I'm putting that one straight in my notebook!" },
+    { cid: 'kev_praise_2', who: 'kev', txt: "Bang on! Fast recall keeps your throw rhythm locked in — Dad, take notes!" },
   ],
 };
 
@@ -673,107 +673,197 @@ export class CoachTrev {
     if (fdi.sum === 25) {
       return {
         who: 'kev',
-        clipId: 'kev_rule_25',
-        txt: "Rule of 25 (61–69 + Zero-Ending 70): On 61–69 put a 1 in front of the last digit for your Treble (68 → T18), then add to 25 for your Double (18 + 7 = 25 → D7)! On Zero-Ending 70 (any 0-ending except 60), start on T20 → D5 (20 + 5 = 25)! Single miss ALWAYS leaves 50 (Bull)!",
+        clipId: 'kev_try_nudge',
+        demoId: 'kev_rule_25',
+        txt: "Rule of 25 (61–69 & 70): stick a 1 in front for your treble, then add to 25 for the double!",
       };
     }
     if (fdi.sum === 30) {
       return {
         who: 'kev',
-        clipId: 'kev_rule_30',
-        txt: "Rule of 30 / Complement to 10 (72, 74, 75, 76, 78, 79 — NEVER 71, 73, or 77!): Put a 1 in front of the last digit for your Treble (74 → T14), then ask what it needs to make 10 & stick a 1 in front (4→6 → D16; 75 = All the 15s T15 D15)! Single slip ALWAYS leaves 60!",
+        clipId: 'kev_try_nudge',
+        demoId: 'kev_rule_30',
+        txt: "Rule of 30 (72, 74–76, 78–79): stick a 1 in front for your treble, then add to 30 for the double!",
       };
     }
     return {
       who: 'kev',
-      clipId: 'kev_rule_35',
-      txt: "Rule of 35 (85, 87, 89 + Zero-Ending 90): Put a 1 in front on 85/87/89 (87 → T17), then add to 35 for your Double (17 + 18 = 35 → D18)! On Zero-Ending 90, start on T20 → D15 (20 + 15 = 35)! Single slip ALWAYS leaves 70 — still a live 2-dart finish!",
+      clipId: 'kev_try_nudge',
+      demoId: 'kev_rule_35',
+      txt: "Rule of 35 (85, 87, 89 & 90): stick a 1 in front for your treble, then add to 35 for the double!",
     };
   }
   getKevMethodTipForChallenge(ch) {
     if (!ch) return null;
+    // Every live in-round reminder is short (1 sentence), board-accurate to the EXACT darts/score on screen,
+    // and plays only a short (~4s) voice clip — keeping 15–31s narrations strictly inside Watch & Try With Kev demos!
     if (ch.kind === 'board_basics') {
-      return { who: 'kev', clipId: 'kev_tip_board0', txt: "Quick board check! Outer thin ring is Double (×2), inner thin ring is Treble (×3), green center is 25, red bull is 50! Remember: on an odd score, hit an odd single first to leave an even double!" };
+      const cue = ch.item && ch.item.cue ? ch.item.cue : "Outer thin ring is Double (×2), inner thin ring is Treble (×3), green is 25, red is 50!";
+      return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_board0', txt: cue };
     }
     if (ch.kind === 'miss_rule') {
-      return { who: 'kev', clipId: 'kev_tip_miss20', txt: "Miss Rule shortcut! To subtract a big single fast, drop 20 & add back (−19 = −20,+1; −18 = −20,+2; −17 = −20,+3)! And on 90–95: Bull leaves 40–45 same last digit, 25 adds +5 for an instant 60s FDI!" };
+      const it = ch.item;
+      const txt = it && it.landed && (it.landed === 'BULL' || it.landed === '25')
+        ? `${it.score} − ${it.landed}: ${it.cue}`
+        : it
+          ? `${it.score} − ${it.landed}: drop 20 first, then add back (e.g. −19 = −20, +1)!`
+          : "Drop 20 first, then add the difference back!";
+      return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_miss20', txt };
     }
-    if (ch.kind === 'fdi_pair') return this.getFdiRuleTip(ch.fdi || getFdiRule(ch.score));
+    if (ch.kind === 'fdi_pair') {
+      const fdi = ch.fdi || getFdiRule(ch.score);
+      if (!fdi) return null;
+      const demoId = fdi.sum === 25 ? 'kev_rule_25' : fdi.sum === 30 ? 'kev_rule_30' : 'kev_rule_35';
+      const txt = ch.foundT
+        ? `${ch.score} (Rule of ${fdi.sum}): ${fdi.tNum} + ? = ${fdi.sum} — circle its partner on the ring!`
+        : `${ch.score} (Rule of ${fdi.sum}): start with ${fdi.tNum} (T${fdi.tNum}), then add to ${fdi.sum}!`;
+      return { who: 'kev', clipId: 'kev_try_nudge', demoId, txt };
+    }
     if (ch.kind === 'g44') {
-      const sc = ch.item && ch.item.score;
-      const vlink = sc && GOLDEN_44_VISUAL_LINKS[sc] ? ` Visual link: ${GOLDEN_44_VISUAL_LINKS[sc]}` : '';
+      const it = ch.item;
+      const sc = it && it.score;
       if (RED_OUTLAW_SCORES.includes(sc)) {
-        return { who: 'kev', clipId: 'kev_tip_red5', txt: `Watch out, ${sc} is one of the 5 Red Outlaws (no formula): 73=T19 D8, 81=T19 D12, 83=T17 D16, 86=T18 D16, 93=T19 D18! Knock these 5 out first!${vlink}` };
+        return {
+          who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_red5',
+          txt: `${sc} is a Red Outlaw (no formula) — lock ${it.route.join(' ')} by sight!`,
+        };
       }
       const fdi = getFdiRule(sc);
       if (fdi) {
-        const base = this.getFdiRuleTip(fdi);
-        return vlink ? { ...base, txt: `${base.txt}${vlink}` } : base;
+        const demoId = fdi.sum === 25 ? 'kev_rule_25' : fdi.sum === 30 ? 'kev_rule_30' : 'kev_rule_35';
+        return {
+          who: 'kev', clipId: 'kev_try_nudge', demoId,
+          txt: `${sc} (Rule of ${fdi.sum}): open ${fdi.treble}, then ${fdi.tNum} + ? = ${fdi.sum} for the double!`,
+        };
       }
-      return { who: 'kev', clipId: 'kev_g44_glint', txt: `Ooh, that's one of the Golden 44! Memorise those 44 two-dart routes and your checkout % shoots right up!${vlink}` };
+      return {
+        who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_rule_25',
+        txt: it && it.cue ? `${sc}: ${it.cue}` : `${sc} is one of the Golden 44 — open on the key treble!`,
+      };
     }
     if (ch.kind === 'below60') {
-      const sc = ch.item && ch.item.score;
-      if (sc === 46 || sc === 48 || sc === 50) {
-        return { who: 'kev', clipId: 'kev_tip_safe_wedge', txt: "Aim between two neighbours! On 46 aim the 10/6 slice (S10→D18, S6→D20); on 48 aim 16/8; on 50 with 2–3 darts go T10 D10 (S10 leaves Tops!) or Aim High S18 above T18!" };
+      const it = ch.item;
+      const sc = it && it.score;
+      const td = it && it.targetD;
+      if (td === 'ANY' || sc === 46 || sc === 48 || sc === 50) {
+        const txt = sc === 46 ? "46 Safe Wedge: aim the 10/6 wire — S10 leaves D18, S6 leaves D20!"
+          : sc === 48 ? "48 Safe Wedge: aim the 16/8 wire — S16 leaves D16, S8 leaves D20!"
+          : "50 Playbook (2+ darts): T10 leaves D10 (miss S10 → D20), or aim high on S18/S14/S10!";
+        return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_safe_wedge', txt };
       }
-      if (_state().favDouble === 'D20') {
-        return { who: 'kev', clipId: 'kev_below60_d20', txt: "Tops (D20 = 40) is the easiest below-60 rule! Just read how far you are above 40: 47 → S7, 54 → S14, 59 → S19! Even below 40? Just halve it!" };
-      }
-      if (_state().favDouble === 'D18') {
-        return { who: 'kev', clipId: 'kev_below60_d18', txt: "D18 (36) shortcut: add +4 to the last digit! 43 → 3+4 = S7 (leaves 36), 49 → 9+4 = S13 (leaves 36)! Only watch 42: hit S6 → D18, not S16!" };
-      }
-      return { who: 'kev', clipId: 'kev_tip_below60', txt: "D16 (32) shortcut: subtract 2 from the last digit! Under 42 pick 1–9 (38 → S6); 42–51 pick 10–19 (49 → S17)! Hard cap 52 (S20 → D16)." };
+      if (td === 'D20') return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_below60_d20', txt: `${sc} → D20 (40): just read how far above 40 you are!` };
+      if (td === 'D18' || td === 'D8') return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_below60_d18', txt: `${sc} → ${td}: add +4 to the last digit (watch 42 → S6)!` };
+      if (td === 'D14' || td === 'D4') return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_below60', txt: `${sc} → ${td}: add +2 to the last digit!` };
+      if (td === 'D12') return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_below60', txt: `${sc} → D12 (24): add +6 to the last digit!` };
+      return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_below60', txt: `${sc} → D16 (32): subtract 2 from the last digit (cap 52)!` };
     }
     if (ch.kind === 'sods') {
-      return { who: 'kev', clipId: 'kev_tip_sods', txt: "Sod's Law check! Always count darts left in hand — down to 1 dart in the 60s? Bin the FDI and go T10 Hub to leave D16, D18 or D20 next visit!" };
+      return {
+        who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_sods',
+        txt: (ch.item && ch.item.cue) || "Check darts in hand — down to 1 dart in the 60s? Use T10 Hub!",
+      };
     }
     if (ch.kind === 'sector_combo') {
-      return ch.isSwitch
-        ? { who: 'kev', clipId: 'kev_switch_combos', txt: "Cover-Shot Switches (20 → 19 → 18 / 17)! Follow the gold circle around the clock — snap the two biggest darts together first (like T20+T19 = 117), and use +20 minus 2 or 3 for sneaky 18s and 17s!" }
-        : { who: 'kev', clipId: 'kev_sector_combos', txt: "Target-Sector Combos! Watch the gold circle around 20 down to 15 — add Trebles, ±1/±2 wire strays, Doubles, 25/Bull & Miss (0) fast by snapping 2 familiar darts together first ([Tab])!" };
+      const demoId = ch.isSwitch ? 'kev_switch_combos' : 'kev_sector_combos';
+      if (ch.phase === 'chalk' && Array.isArray(ch.darts) && ch.darts.length >= 2) {
+        const snap = buildCroupierSnap(ch.darts);
+        return { who: 'kev', clipId: 'kev_try_nudge', demoId, txt: `Snap two darts first: ${snap.snapPrompt}!` };
+      }
+      const txt = ch.isSwitch
+        ? `Follow the gold ring (${ch.routeLabel || '20 → 19 → 18'}) — snap the 2 biggest darts first!`
+        : `Watch the gold ${ch.targetSector}s ring — group 2 easy darts first, then add the 3rd!`;
+      return { who: 'kev', clipId: 'kev_try_nudge', demoId, txt };
     }
     if (ch.kind === 'marking') {
-      return { who: 'kev', clipId: 'kev_tip_croupier', txt: "Don't add three darts one by one! Part 1: lock the 2-dart Treble + Single anchors (T20+S20 = 80, T19+S19 = 76, T18+S18 = 72, T17+S17 = 68). Part 2: start counting from that anchor and add the 3rd dart on top!" };
+      const it = ch.item;
+      const darts = (it && Array.isArray(it.darts)) ? it.darts : [];
+      const hasTS = darts.some((d, i) => d && d[0] === 'T' && darts.some((d2, j) => i !== j && d2 && d2[0] === 'S' && d2.slice(1) === d.slice(1)));
+      const demoId = (hasTS || ch.l3SubStage === '1a_ts' || ch.l3SubStage === '2_anchor3') ? 'kev_tip_croupier' : null;
+      if (darts.length === 2) {
+        const d0 = darts[0], d1 = darts[1];
+        const v0 = bedValue(d0), v1 = bedValue(d1);
+        const txt = hasTS
+          ? `${d0} + ${d1} is a 4× anchor pair (${v0} + ${v1}) — lock it cold!`
+          : `Snap ${d0} (${v0}) + ${d1} (${v1}) straight together!`;
+        return { who: 'kev', clipId: 'kev_try_nudge', demoId, txt };
+      }
+      if (darts.length === 3) {
+        const snap = buildCroupierSnap(darts);
+        const g0 = Array.isArray(it.groupIdx) ? it.groupIdx[0] : snap.groupIdx[0];
+        const g1 = Array.isArray(it.groupIdx) ? it.groupIdx[1] : snap.groupIdx[1];
+        const oddIdx = (typeof it.oddIdx === 'number' && it.oddIdx >= 0) ? it.oddIdx : snap.oddIdx;
+        const dA = darts[g0], dB = darts[g1], dOdd = darts[oddIdx];
+        const pairSum = bedValue(dA) + bedValue(dB);
+        const txt = (ch.twoStep && ch.markingStep === 'pair')
+          ? `Call the gold pair first: ${dA} (${bedValue(dA)}) + ${dB} (${bedValue(dB)})!`
+          : dOdd === 'MISS'
+            ? `Pair ${dA} + ${dB} = ${pairSum} (+ Miss 0)!`
+            : `Pair ${dA} + ${dB} = ${pairSum} first, then add ${dOdd} (${bedValue(dOdd)})!`;
+        return { who: 'kev', clipId: 'kev_try_nudge', demoId, txt };
+      }
+      return { who: 'kev', clipId: 'kev_try_nudge', demoId, txt: "Snap two familiar darts into one pair first, then add the 3rd!" };
     }
-    if (ch.kind === 'countdown301' || (ch.kind === 'match501' && ch.phase === 'chalk_rem')) {
-      return { who: 'kev', clipId: 'kev_tip_roundhop', txt: "3-Part Bridge-to-100 Subtraction! Say you're on 217 and score 63: ① work out what's left to make 100 (37 carry-over), ② drop 100 off 217 (117), ③ add the +37 carry-over onto 117 = 154! Hit Watch Kev to see it drawn on the chalkboard!" };
+    if (ch.kind === 'countdown301' || (ch.kind === 'match501' && (ch.phase === 'chalk_rem' || ch.phase === 'chalk_visit'))) {
+      if (ch.phase === 'chalk_visit' && Array.isArray(ch.darts) && ch.darts.length >= 2) {
+        const snap = buildCroupierSnap(ch.darts);
+        return { who: 'kev', clipId: 'kev_try_nudge', demoId: null, txt: `Snap two darts first: ${snap.snapPrompt}!` };
+      }
+      if (ch.phase === 'chalk_rem' && Number.isFinite(ch.startScore) && Number.isFinite(ch.visitTotal)) {
+        const v = ch.visitTotal, s = ch.startScore;
+        const txt = (v >= 40 && v < 100 && s >= 100)
+          ? `${s} − ${v}: drop 100 (${s - 100}), then add +${100 - v} back!`
+          : `Take ${v} off ${s} cleanly — tap the Hop button if you want a step breakdown!`;
+        return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_roundhop', txt };
+      }
+      return { who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_roundhop', txt: "Drop 100 first, then add what's left to 100 back on!" };
     }
     if (ch.kind === 'bogey') {
-      return { who: 'kev', clipId: 'kev_bogey_stat', txt: "7 Bogeys (147 Snooker Trick): In the 160s only 161, 164, 167 (+160/170) finish! On 189 hit S19 → 170; on 179 hit S19 → 160; NEVER throw 25 on 228/268/308 (leaves bogey 163)!" };
+      const it = ch.item;
+      return {
+        who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_bogey_stat',
+        txt: it && it.rem ? `On ${it.rem}: aim a safe single to dodge the dead bogeys (169, 168, 166, 165, 163, 162, 159)!` : "Dodge the 7 dead bogeys — leave 170, 167, 164, 161 or 160!",
+      };
     }
     if (ch.kind === 'board_audit') {
-      return { who: 'kev', clipId: 'kev_tip_board_audit', txt: "5-Treble Trap check (104 with 3 darts): T18 risks stray S1 leaving dead 103! Switch to T19 — S3 leaves 101 and S7 leaves 97, zero dead wires on either side!" };
+      const it = ch.item;
+      return {
+        who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_board_audit',
+        txt: it && it.score ? `On ${it.score}, check the neighbouring singles on both sides so a stray wire never leaves a bogey!` : "Check both neighbour singles before throwing — zero dead wires!",
+      };
     }
     if (ch.kind === 'tonplus' || ch.kind === 'gauntlet170') {
+      const sc = ch.score || (ch.item && ch.item.score);
       if (ch.item && ch.item.twoT19) {
-        return { who: 'kev', clipId: 'kev_tip_two_t19', txt: "Two treble 19s = 114! On 130, 134, 138, 142, 146, 150, 154 & 164, subtract 14 from the last two digits for your Double (like 146 − 14 = 32 → D16)!" };
+        return {
+          who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_tip_two_t19',
+          txt: `On ${sc}: two T19s = 114, then subtract 14 from ${sc % 100} for your double!`,
+        };
       }
-      return { who: 'kev', clipId: 'kev_rule40_43', txt: "Drop the leading 1: after T20 add +40 (147 → 87 → T17 D18)! After T19 add +43 (split as +40 then +3: 126 → 69 → T19 D6) — straight into the Golden 44!" };
+      return {
+        who: 'kev', clipId: 'kev_try_nudge', demoId: 'kev_rule40_43',
+        txt: sc ? `On ${sc}: drop the 1 — add +40 after T20 (or +43 after T19) into a 2-dart out!` : "Drop the leading 1: +40 after T20, +43 after T19!",
+      };
     }
     if (ch.kind === 'double_find' || ch.kind === 'double_val' || ch.kind === 'halving') {
-      return { who: 'kev', clipId: 'kev_memorise_doubles_heart', txt: "Listen, you have to learn the value of every single double off by heart — not working it out, actually memorised cold! Once D18 = 36 and D14 = 28 in half a second, you never hesitate at the oche!" };
+      const txt = ch.target && ch.kind === 'halving'
+        ? `Missed ${ch.start} inside? Just halve the remaining number to find the next double!`
+        : "Lock every double off by heart so you never hesitate at the oche!";
+      return { who: 'kev', clipId: 'kev_miss_tip', demoId: 'kev_memorise_doubles_heart', txt };
     }
     if (ch.kind === 'treble_find' || ch.kind === 'treble_val') {
-      return { who: 'kev', clipId: 'kev_memorise_trebles_heart', txt: "Start with the 10 Essential Trebles (T10, T12–T20) BOTH ways in under 2 seconds! Hearing T17 should snap 51, and hearing 42 should snap T14 (#1 tripwire)!" };
+      return { who: 'kev', clipId: 'kev_miss_tip', demoId: 'kev_memorise_trebles_heart', txt: "Lock the 10 essential trebles (T10, T12–T20) both ways — watch T14 = 42!" };
     }
     return null;
   }
   explainFdiRule(fdi, { allowInGhost = false, withProudDad = false } = {}) {
     const tip = this.getFdiRuleTip(fdi);
     if (!tip) return;
-    if (!_state().ghostMode && !_state().theaterOpen && !_state().inTrial && !_state().spectator.active && KEV_BOARD_DEMOS[tip.clipId]) {
-      _castDeps.startKevBoardDemo(tip.clipId);
+    const demoId = tip.demoId || tip.clipId;
+    if (!_state().ghostMode && !_state().theaterOpen && !_state().inTrial && !_state().spectator.active && KEV_BOARD_DEMOS[demoId]) {
+      _castDeps.startKevBoardDemo(demoId);
       return;
     }
-    if (withProudDad) {
-      this.sayExchange([
-        { who: 'trev', mood: 'toast', holdMs: 2800, clipId: 'trev_intro_kev_proud', txt: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!" },
-        { who: 'kev',  mood: 'cheer', holdMs: 4200, clipId: tip.clipId, txt: tip.txt },
-      ], { allowInGhost });
-    } else {
-      this.say(tip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, allowInGhost, clipId: tip.clipId });
-    }
+    this.say(tip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost, clipId: tip.clipId, demoId });
   }
   summonKevForStage() {
     const ch = _state().challenge;
@@ -786,55 +876,13 @@ export class CoachTrev {
       }
     }
     const activeTip = this.getKevMethodTipForChallenge(ch);
-    const introFirst = !_state().introducedKevLive;
-    if (introFirst) _state().introducedKevLive = true;
-
     if (activeTip) {
-      if (introFirst) {
-        this.sayExchange([
-          { who: 'trev', mood: 'toast', holdMs: 2600, clipId: 'trev_intro_kev_proud', txt: "Right mate, bring in our boy Kev! Eleven years old, proper little darts genius, proud as punch of 'im — and between you and me, I taught 'im every single trick he knows! Go on son, explain the method!" },
-          { who: 'kev',  mood: 'cheer', holdMs: 4000, clipId: activeTip.clipId, txt: activeTip.txt },
-        ], { allowInGhost: true });
-      } else {
-        this.say(activeTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: activeTip.clipId });
-      }
+      this.say(activeTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: activeTip.clipId, demoId: activeTip.demoId || null });
       return;
     }
-
-    const st = _state().stage || 'LEVEL_0';
-    if (st === 'LEVEL_0') {
-      this.say("Board geography first: outer thin ring is Double, inner thin ring is Treble, green is 25, red Bull is 50 — and remember 20 at the top, 19 bottom-left, 18 right, 16 left! And to finish on a double, turn any odd score even with one odd single first!", { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_board0' });
-    } else if (st === 'LEVEL_1') {
-      this.say("Listen, you have to learn the value of every single double off by heart — not working it out, actually memorised cold! Once D18 = 36 and D14 = 28 in half a second, you never hesitate at the oche!", { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_memorise_doubles_heart' });
-    } else if (st === 'LEVEL_2') {
-      this.say("Start with the 10 Essential Trebles (T10, T12–T20) BOTH ways in under 2 seconds! T17 ↔ 51 and watch the #1 tripwire: T14 ↔ 42!", { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_memorise_trebles_heart' });
-    } else if (st === 'LEVEL_3') {
-      this.say("Don't add three darts one by one! Part 1: lock the 2-dart Treble + Single anchors (T20+S20 = 80, T19+S19 = 76, T18+S18 = 72, T17+S17 = 68). Part 2: start counting from that anchor and add the 3rd dart on top!", { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_croupier' });
-    } else if (st === 'LEVEL_4') {
-      this.say("3-Part Bridge-to-100 Subtraction! Say you're on 217 and score 63: ① work out what's left to make 100 (37 carry-over), ② drop 100 off 217 (117), ③ add the +37 carry-over onto 117 = 154! Hit Watch Kev to see it drawn on the chalkboard!", { speaker: 'kev', mood: 'cheer', holdMs: 3800, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_roundhop' });
-    } else if (st === 'LEVEL_5') {
-      if (_state().favDouble === 'D20') {
-        this.say("Tops (D20 = 40) is the easiest below-60 rule! Just read how far you are above 40: 47 → S7, 54 → S14, 59 → S19!", { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_below60_d20' });
-      } else if (_state().favDouble === 'D18') {
-        this.say("D18 (36) shortcut: add +4 to the last digit! 43 → S7, 49 → S13! Only watch 42: hit S6 → D18, not S16!", { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_below60_d18' });
-      } else {
-        this.say("D16 (32) shortcut: subtract 2 from the last digit! Under 42 pick 1–9 (38 → S6); 42–51 pick 10–19 (49 → S17)! Hard cap 52 (S20 → D16).", { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_below60' });
-      }
-    } else if (st === 'LEVEL_6') {
-      this.sayExchange([
-        { who: 'kev', clipId: 'kev_rule_25', txt: "Rule of 25: On 61–69 put a 1 in front of the last digit for your Treble (68 → T18) and add to 25 for your Double (D7)! On Zero-Ending 70 start on T20 → D5 (20+5=25)! Single miss ALWAYS leaves 50!" },
-        { who: 'bev', clipId: 'bev_voice_g44', txt: "Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love — he's got more brains in his little finger than his dad's got in his whole head!" },
-      ], { allowInGhost: true });
-    } else if (st === 'LEVEL_7') {
-      this.sayExchange([
-        { who: 'kev', clipId: 'kev_rule40_43', txt: "Drop the leading 1: add +40 after T20 (147 → 87), or +43 (+40 then +3) after T19 (126 → 69), and you land straight inside the Golden 44!" },
-        { who: 'trev', clipId: 'trev_intro_kev_proud_2', txt: "Oi Kev, step up to the oche, son! Sharpest darts brain in East London — takes straight after his old man, taught 'im everything he knows!" },
-      ], { allowInGhost: true });
-    } else if (st === 'LEVEL_8') {
-      this.say("5-Treble Audit time! On 104 with 3 darts, T18 risks stray S1 leaving dead 103 — switch to T19 where S3 leaves 101 and S7 leaves 97!", { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_tip_board_audit' });
-    } else {
-      this.say("7 Bogeys (147 Snooker Trick): In the 160s only 161, 164, 167 (+160/170) finish! On 189 hit S19 → 170, on 179 hit S19 → 160, and NEVER throw 25 on 228/268/308!", { speaker: 'kev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_bogey_stat' });
-    }
+    this.say("Check the chalkboard cue and tap Watch Kev whenever you want a live board walkthrough!", {
+      speaker: 'kev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_try_nudge',
+    });
   }
   triggerBevFinishingHandover() {
     this.unlockCast('bev');
@@ -853,7 +901,8 @@ export class CoachTrev {
     this.unlockCast('bev');
     const routines = [
       [
-        { who: 'bev',  mood: 'tease', holdMs: 5000, clipId: 'bev_voice_marbella_gt', txt: "Finishing's all about keeping your head still and breathing out — same way I like me G&T: in a proper straight glass, not like that Marbella goldfish bowl! Trev says I can drink like a goldfish, mind, but he can talk!" },
+        { who: 'trev', mood: 'wince', holdMs: 2600, clipId: 'trev_handover_nervous', txt: "Right mate, you're on the finishing doubles now — whatever you do, don't twitch, don't drop your elbow, don't look at the wire!" },
+        { who: 'bev',  mood: 'tease', holdMs: 5000, clipId: 'bev_voice_marbella_gt', txt: "Oh, move over Trevor, you're giving the poor soul palpitations! Finishing's all about keeping your head still and breathing out — same way I like me G&T: in a proper straight glass, not like that Marbella goldfish bowl! Trev says I can drink like a goldfish, mind, but he can talk!" },
         { who: 'trev', mood: 'wince', holdMs: 2600, clipId: 'trev_reply_sangria', txt: "Oi! That sangria pitcher in Marbella was for the whole table, Bev, and you know it!" },
         { who: 'bev',  mood: 'proud', holdMs: 3200, clipId: 'bev_reply_straw', txt: "Was it, treacle? Funny, I didn't see anyone else holding a straw! Now come on love, breathe out, nice and steady — let's pin this double." },
       ],
@@ -872,7 +921,6 @@ export class CoachTrev {
       ],
       [
         { who: 'bev',  mood: 'neutral', holdMs: 3200, clipId: 'bev_voice_tap', txt: "Alright sweetheart? Bev's keeping an eye on Trevor for you — make sure you listen to Kev's maths tricks, he's cleverer than the pair of us!" },
-        { who: 'trev', mood: 'wince', holdMs: 2600, clipId: 'trev_reply_bev', txt: "Oi, watch it Bev! That 42 bust on our anniversary was a dodgy dart flight and you know it!" },
       ],
     ];
     const pick = routines[this.bevBanterIdx % routines.length];
@@ -922,7 +970,7 @@ export class CoachTrev {
       }, holdMs);
     }
   }
-  say(text, { speaker = null, mood = '', holdMs = 0, actions = [], speak = true, forceOpen = false, allowInGhost = false, clipId = null, fromExchange = false, onClipEnded = null, onAudioMeta = null } = {}) {
+  say(text, { speaker = null, mood = '', holdMs = 0, actions = [], speak = true, forceOpen = false, allowInGhost = false, clipId = null, demoId = null, fromExchange = false, onClipEnded = null, onAudioMeta = null } = {}) {
     if (!fromExchange) this.cancelExchange();
     const who = this.inferSpeaker(speaker, clipId);
     this.setSpeaker(who);
@@ -930,8 +978,9 @@ export class CoachTrev {
     if (!this.bubbleHidden) this.elBubble.classList.remove('hidden');
     this.elText.innerHTML = formatRichPubText(text, { playChime: !_state().ghostMode || allowInGhost });
     const allActions = Array.isArray(actions) ? actions.slice() : [];
+    const targetDemoId = (demoId && KEV_BOARD_DEMOS[demoId]) ? demoId : ((clipId && KEV_BOARD_DEMOS[clipId]) ? clipId : null);
     if (
-      clipId && KEV_BOARD_DEMOS[clipId]
+      targetDemoId
       && !_state().kevDemoActive && !_state().theaterOpen && !_state().spectator.active
       && _state().stage !== 'LEVEL_9'
       && !allActions.some(a => a && a._isKevDemo)
@@ -940,7 +989,7 @@ export class CoachTrev {
         label: '🎬 Watch & Try With Kev',
         ghost: true,
         _isKevDemo: true,
-        onClick: () => { _castDeps.claimPlayerControl(); _castDeps.startKevBoardDemo(clipId); },
+        onClick: () => { _castDeps.claimPlayerControl(); _castDeps.startKevBoardDemo(targetDemoId); },
       });
     }
     this.elActs.innerHTML = '';
@@ -1031,14 +1080,20 @@ export class CoachTrev {
       return;
     }
     if (this.speaker === 'kev') {
+      const chLive = _state().challenge;
+      const liveTip = chLive ? this.getKevMethodTipForChallenge(chLive) : null;
+      if (liveTip && this.clickCount % 2 === 1) {
+        this.say(liveTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: liveTip.clipId, demoId: liveTip.demoId || null });
+        return;
+      }
       const kevQuips = [
-        { mood: 'tease',   clipId: 'kev_roast_dad_1',  txt: "Actually Dad, you missed double 8 three times on Tuesday because you forgot 64 splits into T16 and D8!" },
-        { mood: 'hype',    clipId: 'kev_g44_glint',    txt: "Ooh, that's one of the Golden 44! Memorise those 44 two-dart routes and your checkout percentage shoots right up!" },
-        { mood: 'proud',   clipId: 'kev_praise_1',     txt: "Textbook maths! Cleanest route on the board — I'm putting that one straight in my notebook!" },
-        { mood: 'neutral', clipId: 'kev_tip_croupier', txt: "Don't add three darts one by one! Snap two easy anchor darts first, then add the third dart straight on top!" },
+        { mood: 'proud',   clipId: 'kev_praise_1',       txt: "Textbook maths! Cleanest route on the board — I'm putting that one straight in my notebook!" },
+        { mood: 'hype',    clipId: 'kev_praise_2',       txt: "Bang on! Fast recall keeps your throw rhythm locked in — Dad, take notes!" },
+        { mood: 'neutral', clipId: 'kev_stats_memorise', txt: "Fun stat for ya: players who memorise their doubles and trebles cold spend way less time calculating and hit way more winning doubles!" },
+        { mood: 'hype',    clipId: 'kev_g44_glint',      txt: "Ooh, memorise the Golden 44 two-dart routes and your checkout percentage shoots right up!" },
       ];
       const q = kevQuips[this.clickCount % kevQuips.length];
-      this.say(q.txt, { speaker: 'kev', mood: q.mood, holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: q.clipId });
+      this.say(q.txt, { speaker: 'kev', mood: q.mood, holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: q.clipId });
       return;
     }
     const ch = _state().challenge;
@@ -1048,10 +1103,10 @@ export class CoachTrev {
       return;
     }
     if (ch) {
-      // Kev always explains every @yourdarts source-material method with his authentic recorded voice!
+      // Short, board-accurate Kev reminder (with optional Watch & Try With Kev demo chip!)
       const kevTip = this.getKevMethodTipForChallenge(ch);
       if (kevTip) {
-        this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, allowInGhost: true, clipId: kevTip.clipId });
+        this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: kevTip.clipId, demoId: kevTip.demoId || null });
         return;
       }
       if (ch.kind === 'match501') {
@@ -1084,9 +1139,13 @@ export class CoachTrev {
       }
       const bevLine = this.pickFresh('bev_scold');
       if (bevLine) {
+        // Pair "Too right he will!" (bev_voice_scold_1) strictly with Trev's "sticking the missus on ya!" setup!
+        const trevSetup = bevLine.cid === 'bev_voice_scold_1'
+          ? { who: 'trev', mood: 'wince', holdMs: 2200, clipId: 'trev_stick_bev_1', txt: "Oi, that one's not sticking yet, mate — miss one more and I'm sticking the missus on ya!" }
+          : { who: 'trev', mood: 'wince', holdMs: 2100, clipId: 'trev_call_bev_calm', txt: "Oi Bev! Come 'ave a word, love — they've clipped the wire three times on the trot!" };
         this.sayExchange([
-          { who: 'trev', mood: 'wince', holdMs: 2100, clipId: 'trev_call_bev_calm', txt: "Oi Bev! Come 'ave a word, love — they've clipped the wire three times on the trot!" },
-          { who: 'bev',  mood: 'cheer', holdMs: 3600, clipId: bevLine.cid, txt: bevLine.txt },
+          trevSetup,
+          { who: 'bev', mood: 'cheer', holdMs: 3600, clipId: bevLine.cid, txt: bevLine.txt },
         ]);
         return;
       }
@@ -1106,14 +1165,14 @@ export class CoachTrev {
       return;
     }
 
-    // Whenever a player is struggling on ANY @yourdarts method (Rule of 25/30/35, Below-60, Sod's Law, Croupier Snap, Round-Hop, +40/+43, Trap Audit, Doubles/Trebles by heart), Kev jumps in and offers his live Watch → Try It! board demo!
+    // Short, board-accurate Kev reminder (never a 20–31s demo lecture!), with opt-in Watch/Try chips after 2 misses!
     const kevMethodTip = this.getKevMethodTipForChallenge(ch);
     if (kevMethodTip) {
-      const isCoreMethod = ch && ['board_basics', 'miss_rule', 'fdi_pair', 'g44', 'below60', 'sods', 'marking', 'countdown301', 'board_audit', 'tonplus', 'gauntlet170', 'bogey'].includes(ch.kind);
+      const isCoreMethod = ch && ['board_basics', 'miss_rule', 'fdi_pair', 'g44', 'below60', 'sods', 'marking', 'sector_combo', 'countdown301', 'board_audit', 'tonplus', 'gauntlet170', 'bogey'].includes(ch.kind);
       if (isCoreMethod || this.missStreak >= 1) {
-        const demoId = (kevMethodTip.clipId && KEV_BOARD_DEMOS[kevMethodTip.clipId])
-          ? kevMethodTip.clipId
-          : getKevDemoForContext(ch, _state().stage, _state().favDouble);
+        const demoId = (kevMethodTip.demoId && KEV_BOARD_DEMOS[kevMethodTip.demoId])
+          ? kevMethodTip.demoId
+          : null;
         const actions = [];
         if (this.missStreak >= 2 && demoId && KEV_BOARD_DEMOS[demoId] && !_state().inTrial && _state().stage !== 'LEVEL_9' && !_state().kevDemoActive) {
           if (KEV_BOARD_DEMOS[demoId].practice) {
@@ -1131,7 +1190,7 @@ export class CoachTrev {
             onClick: () => { _castDeps.claimPlayerControl(); _castDeps.startKevBoardDemo(demoId); },
           });
         }
-        this.say(kevMethodTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: kevMethodTip.clipId, actions });
+        this.say(kevMethodTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3000, forceOpen: true, speak: true, clipId: kevMethodTip.clipId, demoId, actions });
         return;
       }
     }
@@ -1148,12 +1207,12 @@ export class CoachTrev {
     if (this.recent.length > 6) this.recent.shift();
     if (this.maybeSuggestPace()) return;
     if (this.missStreak >= 3 && mastery.data.metBev) {
-      this.say("Leave 'em alone, Trevor, you're hovering over their shoulder like a seagull over a chip shop! You're doing lovely, darling — forget the last dart, drop your shoulders, and let your arm swing through.", { speaker: 'bev', mood: 'cheer', holdMs: 3400, speak: true, clipId: 'bev_voice_tilt_seagull' });
+      this.say("Honestly, if I can count a round of gins at closing time, you can nail this bed, sweetheart! Deep breath, look at the yellow cue, and go again!", { speaker: 'bev', mood: 'cheer', holdMs: 3200, speak: true, clipId: 'bev_voice_scold_3' });
       return;
     }
     const kevTip = mastery.data.metKev ? this.getKevMethodTipForChallenge(_state().challenge) : null;
     if (kevTip && Math.random() < 0.65) {
-      this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: kevTip.clipId });
+      this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3000, forceOpen: true, speak: true, clipId: kevTip.clipId, demoId: kevTip.demoId || null });
       return;
     }
     this.sayDeck('bell', { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true });
@@ -1189,12 +1248,13 @@ export class CoachTrev {
     // 3. Smart Pace Recommendation Check (Speed up when flying!)
     if (this.maybeSuggestPace()) return;
 
-    // 4. Streak 3 Cheeky Pub Toast / Family Banter (respects staggered Kev/Bev progression!)
+    // 4. Streak 3 Cheeky Pub Toast / Family Banter (Trev boasts FIRST -> Kev cuts in -> Bev chimes in!)
     if (streak === 3) {
       if (mastery.data.metBev && mastery.data.metKev && Math.random() < 0.45) {
         this.sayExchange([
-          { who: 'kev', clipId: 'kev_roast_dad_1', txt: "Actually Dad, you missed double 8 three times on Tuesday because you forgot 64 splits into T16 and D8!" },
-          { who: 'bev', clipId: 'bev_voice_roast_trev_2', txt: "Leave your dad alone, Kevin! Although the boy's not wrong, Trevor — you still owe me a gin and tonic from Tuesday night!" },
+          { who: 'trev', mood: 'toast', holdMs: 2800, clipId: 'streak_3b', txt: "Three in a row, mate! Starting to make me look like a proper darts coach now!" },
+          { who: 'kev',  mood: 'tease', holdMs: 3200, clipId: 'kev_roast_dad_1', txt: "Actually Dad, you missed double 8 three times on Tuesday because you forgot 64 splits into T16 and D8!" },
+          { who: 'bev',  mood: 'cheer', holdMs: 3200, clipId: 'bev_voice_roast_trev_2', txt: "Leave your dad alone, Kevin! Although the boy's not wrong, Trevor — you still owe me a gin and tonic from Tuesday night!" },
         ]);
       } else {
         this.sayDeck('streak3', { speaker: 'trev', mood: 'toast', holdMs: 4200, speak: true });
@@ -1202,11 +1262,13 @@ export class CoachTrev {
       return;
     }
 
-    // 5. Kev & Bev contextual Golden 44 / FDI / +40/+43 / Board Audit / Bogey praise!
+    // 5. Kev & Bev contextual Golden 44 / FDI / Board Audit / Bogey / Ton-Plus praise (always short, board-matched clips!)
     if (ch && (ch.kind === 'g44' || ch.kind === 'fdi_pair') && (streak % 2 === 1 || fast)) {
+      const sc = ch.score || (ch.item && ch.item.score);
+      const isRule25Score = sc >= 61 && sc <= 70;
       if (Math.random() < 0.65) {
-        this.sayDeck('kev_g44', { mood: 'cheer', holdMs: 3200, speak: true });
-      } else if (Math.random() < 0.5) {
+        this.sayDeck('kev_g44', { mood: 'cheer', holdMs: 2800, speak: true });
+      } else if (isRule25Score && Math.random() < 0.5) {
         this.say("Listen to me little boffin, love — sits at the kitchen table with his glasses slipping down his nose muttering 'Rule of 25' into his Frosties! Definitely gets his brains from my side of the family — Trevor still has to take his shoes off to count past ten!", { speaker: 'bev', mood: 'cheer', holdMs: 4200, speak: true, clipId: 'bev_voice_kev_frosties' });
       } else {
         this.say("Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love — he's got more brains in his little finger than his dad's got in his whole head!", { speaker: 'bev', mood: 'cheer', holdMs: 3200, speak: true, clipId: 'bev_voice_g44' });
@@ -1218,12 +1280,12 @@ export class CoachTrev {
       return;
     }
     if (ch && ch.kind === 'bogey') {
-      this.say("Smart bogey dodge! Leaving 170 instead of a dead bogey like 169 statistically keeps your leg alive for an extra dart at double!", { speaker: 'kev', mood: 'cheer', holdMs: 2800, speak: true, clipId: 'kev_bogey_stat' });
+      this.say("Textbook maths! Cleanest bogey dodge on the board — I'm putting that one straight in my notebook!", { speaker: 'kev', mood: 'proud', holdMs: 2600, speak: true, clipId: 'kev_praise_1' });
       return;
     }
     if (ch && (ch.kind === 'tonplus' || ch.kind === 'gauntlet170')) {
-      if (Math.random() < 0.55) {
-        this.say("Classic bridge! Drop the leading 1 — add +40 after T20, or +43 after T19, and you land straight inside the Golden 44! Way better odds than winging it!", { speaker: 'kev', mood: 'cheer', holdMs: 3000, speak: true, clipId: 'kev_rule40_43' });
+      if (Math.random() < 0.50) {
+        this.say("Bang on! Fast recall keeps your throw rhythm locked in — Dad, take notes!", { speaker: 'kev', mood: 'proud', holdMs: 2400, speak: true, clipId: 'kev_praise_2' });
       } else {
         this.sayDeck('tonplus', { speaker: 'trev', mood: 'cheer', holdMs: 2200, speak: true });
       }

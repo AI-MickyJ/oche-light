@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/oche.css?v=36" />
+  <link rel="stylesheet" href="./assets/oche.css?v=37" />
 </head>
 <body>
 <canvas id="stage-canvas"></canvas>
@@ -106,14 +106,18 @@
         <button id="menu-btn" class="hud-btn menu-btn" title="Pub Menu — Career, Match Night, Challenges, Rules, Ledger &amp; Options">☰ Menu</button>
       </div>
       <div id="flow-plate" class="plate flow-plate">
-        <span class="flow-meter-wrap" title="Oche Flow Power-Up Bar: right answers in a row (and fast streaks!) charge Flow to slow &amp; widen your aim bars. Hit 100% to bank a Bev for Match Night &amp; Pub Trials!">
+        <span class="flow-meter-wrap" title="Oche Flow Power-Up Bar: sharp throws &amp; fast chalking charge Flow to slow &amp; widen your aim bars. Hit 100% to bank a Bev for Match Night &amp; Pub Trials!">
           <span>FLOW</span>
           <span class="flow-bar-track"><span id="flow-bar-fill" class="flow-bar-fill steady"></span></span>
           <span id="flow-pct" class="flow-pct">30%</span>
           <span id="flow-val" class="flow-val" style="display:none">0</span>
         </span>
+        <span id="streak-mode-wrap" class="streak-mode-wrap" title="Clean-answer streak &amp; XP multiplier on this drill (3+ = ×2 XP, 6+ = ×3 XP, 10+ = ×4 XP). Also charges your Match Night Flow &amp; Bev Bank in the background!">
+          <span class="streak-lbl">STREAK</span>
+          <span id="streak-num" class="streak-num">0</span>
+        </span>
         <span id="mult-pill" class="mult-pill">×2</span>
-        <span id="bev-bank-pill" class="bev-bank-pill" title="Bev in the Bank: Hit 100% Oche Flow to earn a Bev (max 3), then call Bev during Match Night or Pub Trials to steady your hand on tough doubles!">🍸 0</span>
+        <span id="bev-bank-pill" class="bev-bank-pill" title="Bev in the Bank: Hit 100% Oche Flow to earn a Bev (max 2), then call Bev during Match Night or Pub Trials to steady your hand on tough doubles!">🍸 0</span>
       </div>
     </div>
   </div>
@@ -438,6 +442,6 @@
   </div>
 </div>
 
-<script type="module" src="./src/main.mjs?v=36"></script>
+<script type="module" src="./src/main.mjs?v=37"></script>
 </body>
 </html>

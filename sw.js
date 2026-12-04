@@ -5,8 +5,8 @@
    - Automatically purges stale oche-light-v* caches on release updates
    ============================================================================ */
 
-const CACHE_VERSION = 'v36';
-const CACHE_TAG = 'v=36';
+const CACHE_VERSION = 'v37';
+const CACHE_TAG = 'v=37';
 const CACHE_NAME = `oche-light-${CACHE_VERSION}`;
 
 const CORE_PRECACHE_URLS = [
@@ -96,7 +96,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
-        const fresh = await fetch(req);
+        const fresh = await fetch(req, { cache: 'no-cache' });
         if (fresh && fresh.ok) {
           cache.put(req, fresh.clone()).catch(() => {});
           cache.put('./index.html', fresh.clone()).catch(() => {});
