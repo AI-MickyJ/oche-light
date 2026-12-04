@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=43';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=43';
-import { mastery } from '../game/mastery.mjs?v=43';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=43';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=43';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=43';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=44';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=44';
+import { mastery } from '../game/mastery.mjs?v=44';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=44';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=44';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=44';
 
 const _castDeps = {
   getState: () => ({}),
@@ -442,6 +442,7 @@ export class CoachTrev {
       .replace(/\bD(\d+)\b/g, 'double $1')
       .replace(/\bS(\d+)\b/g, 'single $1')
       .replace(/\bFDI(s?)\b/g, 'first dart indicator$1')
+      .replace(/\bWeymouth\b/gi, 'Way-muth')
       .replace(/\ban'\b/gi, 'and')
       .replace(/\bav'\b/gi, 'have')
       .replace(/'em\b/gi, 'them')
@@ -1068,6 +1069,62 @@ export class CoachTrev {
     const item = this.pickFresh(deckKey);
     if (!item) return;
     this.say(textOverride || item.txt, { speaker: item.who || null, ...opts, clipId: item.cid });
+  }
+
+  onBigFish170(key = '') {
+    if (_state().ghostMode) return false;
+    const now = Date.now();
+    if (key && this._lastFishKey === key && now - (this._lastFishAt || 0) < 9000) return false;
+    if (now - (this._lastFishAt || 0) < 2500) return false;
+    this._lastFishKey = key || String(now);
+    this._lastFishAt = now;
+    this.unlockCast('bev');
+    this.say('Here fishy, fishy!', {
+      speaker: 'bev',
+      mood: 'tease',
+      holdMs: 3400,
+      forceOpen: true,
+      speak: true,
+      clipId: 'bev_voice_big_fish',
+    });
+    return true;
+  }
+
+  onBedAndBreakfast26({ isRival = false, allowInGhost = false } = {}) {
+    if (_state().ghostMode && !allowInGhost) return false;
+    this.count26 = (this.count26 || 0) + 1;
+    if (this.count26 === 1) {
+      this.say('I went to a lovely little bed and breakfast down in Weymouth!', {
+        speaker: 'trev',
+        mood: 'toast',
+        holdMs: 3200,
+        forceOpen: true,
+        speak: true,
+        allowInGhost,
+        clipId: 'trev_weymouth_1',
+      });
+      return true;
+    }
+    if (this.count26 >= 3 && this.count26 % 2 === 1) {
+      this.say('Bloody hell, he loves it down in Weymouth!', {
+        speaker: 'trev',
+        mood: 'wince',
+        holdMs: 2800,
+        forceOpen: true,
+        speak: true,
+        allowInGhost,
+        clipId: 'trev_weymouth_2',
+      });
+      return true;
+    }
+    this.sayDeck(isRival ? 'rival_26' : 'breakfast', {
+      speaker: 'trev',
+      mood: isRival ? 'cheer' : 'wince',
+      holdMs: 2500,
+      speak: true,
+      allowInGhost,
+    });
+    return true;
   }
 
   onStageBriefing(stageId) {

@@ -28,31 +28,31 @@ import {
   getDailyDateKey, getDailyChallengeNumber, buildDailyPubChallenge, getDailyGrade,
   CHALKER_MAX_PATIENCE, CHALKER_FORMATS, getChalkerFormat, createChalkerMatchState,
   isChalkerMatchComplete, evalChalkerFinishCall, getChalkerGrade, getRivalChalkerBanter,
-} from './engine.mjs?v=43';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=43';
+} from './engine.mjs?v=44';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=44';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=43';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=43';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=43';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=43';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=43';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=43';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=43';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=43';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=43';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=43';
+} from './game/config.mjs?v=44';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=44';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=44';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=44';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=44';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=44';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=44';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=44';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=44';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=44';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=43';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=43';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=43';
-import { createDartRig } from './render/dart-rig.mjs?v=43';
+} from './render/textures.mjs?v=44';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=44';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=44';
+import { createDartRig } from './render/dart-rig.mjs?v=44';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -7222,6 +7222,13 @@ function loadChallenge(ch) {
 
   audio.playChalk();
   updateHudStats();
+  const fish170 = ch.kind === 'tonplus' ? ch.item?.score
+    : ch.kind === 'gauntlet170' ? ch.step?.score
+    : (ch.kind === 'countdown301' || ch.kind === 'match501') ? ch.startScore
+    : null;
+  if (fish170 === 170) {
+    trev.onBigFish170(`load:${ch.kind}:${ch.id || ''}:${ch.startScore || ''}`);
+  }
 }
 
 function applyChallengeHint(auto = false) {
@@ -7807,7 +7814,9 @@ function stepSpectatorTurn() {
   } else if (visit.visitTotal === 26) {
     audio.playPubGroan();
     spawnCallout(`${bot.short}: 26 BREAKFAST!`, { center: true, style: 'warn' });
-    trev.say(`Haha! ${bot.name} just served up a 26 Breakfast — sausage, egg an' beans!`, { mood: 'wince', holdMs: 2200, speak: true, allowInGhost: true, clipId: 'trev_spec_26' });
+    trev.onBedAndBreakfast26({ isRival: true, allowInGhost: true });
+  } else if (sp.scores[turn] === 170) {
+    trev.onBigFish170(`spec:${turn}:${sp.scores[0]}:${sp.scores[1]}`);
   } else if (missedMatchDart && !visit.won) {
     audio.playPubGroan();
     trev.say(bot.missQuip || `Ooh! ${bot.name} missed a match dart at double — drama at the oche!`, { mood: 'wince', holdMs: 2400, speak: true, allowInGhost: true, clipId: 'trev_spec_miss' });
@@ -8091,6 +8100,7 @@ function runChalkerRivalVisit() {
   state.challenge = ch;
   syncChalkerHudStrip();
   updateHudStats();
+  if (startScore === 170) trev.onBigFish170(`chk:${st.legNum}:${st.activeSide}:170`);
 
   // Fly active rival's colored darts into the 3D board
   visit.throws.forEach((t, idx) => {
@@ -8293,6 +8303,10 @@ function handleChalkerNumericSubmit(val, { calledFinish = false } = {}) {
         audio.playCrowdRoar(0.95);
         spawnBurst(0, 0.28, 'gold');
         spawnCallout('🔥 ONE HUNDRED AND EIGHTY!!', { x: 0, y: 0.44, style: 'big' });
+      } else if (ch.visitTotal === 26) {
+        audio.playPubGroan();
+        spawnCallout('26 · BREAKFAST!', { x: 0, y: 0.44, style: 'warn' });
+        trev.onBedAndBreakfast26({ isRival: true });
       }
       handleChalkerCleanRecovery(ch);
 
@@ -8394,6 +8408,7 @@ function handleChalkerNumericSubmit(val, { calledFinish = false } = {}) {
         spawnCallout(`📣 "${ch.rivalShort.toUpperCase()}, YOU REQUIRE ${ch.expectedRem}!"`, { x: 0, y: 0.44, style: 'gold' });
         const cheer = getRivalChalkerBanter(ch.rivalId, 'called_finish', { rem: ch.expectedRem });
         setFeedback(`📣 "${ch.rivalShort}, you require ${ch.expectedRem}!" — ${ch.rivalShort}: "${cheer}"`, 'ok');
+        if (ch.expectedRem === 170) trev.onBigFish170(`chk:${st.legNum}:${ch.side}:170`);
         nextDelay = 1050;
       } else {
         const praise = (st.sharpStreak > 0 && st.sharpStreak % 4 === 0)
@@ -8714,7 +8729,9 @@ function runBigDaveTurn() {
     trev.say(`Blimey, ${rv.name} just banged in a 180! Hold your nerve and hit straight back, mate!`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'rival_180' });
   } else if (daveScored === 26) {
     audio.playPubGroan();
-    trev.sayDeck('rival_26', { mood: 'cheer', holdMs: 2200, speak: true });
+    trev.onBedAndBreakfast26({ isRival: true });
+  } else if (m.rivalScore === 170) {
+    trev.onBigFish170(`m501_rv:${m.visitNum}:170`);
   } else if (visit.busted) {
     audio.playPubGroan();
     trev.sayDeck('rival_bust', { mood: 'cheer', holdMs: 2400, speak: true });
@@ -9344,7 +9361,7 @@ function celebrate3DartVisit(visitTotal, darts) {
   } else if (visitTotal === 26) {
     audio.playPubGroan();
     spawnCallout('26 · BREAKFAST!', { center: true, style: 'warn' });
-    trev.sayDeck('breakfast', { mood: 'wince', holdMs: 2600, speak: true });
+    trev.onBedAndBreakfast26({ isRival: false });
   } else if (isNewPB) {
     spawnCallout(`NEW BEST: ${visitTotal}!`, { x: 0, y: 0.45, style: 'gold' });
   }
@@ -11073,6 +11090,7 @@ function submitNumericAnswer(rawStr, opts = {}) {
           ? `Checkout zone (${ch.expectedRem}) reached! (${chunk.reverseCheck})`
           : `Chalked! ${chunk.reverseCheck}`;
         completeChallenge(true, legNote, null);
+        if (ch.expectedRem === 170) trev.onBigFish170(`c301:${ch.startScore}:170`);
       } else {
         ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
         flashNumpadDelta(val, ch.expectedRem);
@@ -11114,7 +11132,9 @@ function submitNumericAnswer(rawStr, opts = {}) {
           trev.say(`Blimey, ${rv.name} just banged in a 180! Hold your nerve and hit straight back, mate!`, { mood: 'wince', holdMs: 2200, speak: true, clipId: 'rival_180' });
         } else if (ch.rivalExpected === 26) {
           audio.playPubGroan();
-          trev.sayDeck('rival_26', { mood: 'cheer', holdMs: 2200, speak: true });
+          trev.onBedAndBreakfast26({ isRival: true });
+        } else if (m.rivalScore === 170) {
+          trev.onBigFish170(`m501_rv:${m.visitNum}:170`);
         } else if (ch.rivalMissedMatchDart) {
           trev.sayDeck('rival_miss_dbl', { mood: 'toast', holdMs: 2200, speak: true });
         }
@@ -11287,6 +11307,7 @@ function submitNumericAnswer(rawStr, opts = {}) {
           footer: chunk.reverseCheck,
           footer2: mf && mf.pill && mf.cls !== 'neutral' ? mf.pill : `${rv.name}'s throw next...`,
         });
+        if (ch.expectedRem === 170) trev.onBigFish170(`m501_you:${m.visitNum}:170`);
         state.busy = true;
         state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; runBigDaveTurn(); }, 860);
       } else {
@@ -12413,6 +12434,9 @@ function renderExtraChallengeUI() {
     });
   }
   updateHudStats();
+  if ((id === 'catch40' || id === 'climb121') && st.rem === 170) {
+    trev.onBigFish170(`ec:${id}:${st.target || st.targetScore}:170`);
+  }
 }
 
 function commitExtraChallengeDart(aimedBed, landedBed, pt, zone = 'amber', stability = 0.75) {

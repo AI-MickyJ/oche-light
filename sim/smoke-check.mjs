@@ -566,8 +566,8 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=43'), 'Audio/module cache-buster must be bumped to ?v=43');
-  // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=43) assertions
+  assert(allAppSource.includes('?v=44'), 'Audio/module cache-buster must be bumped to ?v=44');
+  // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=44) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
     assert(engine.xyToBed(0, engine.R_DOUBLE_IN - 0.05, 0.12, true)?.code === 'D20', 'Touch ring magnet must catch inward D20 rim cleanly');
@@ -581,7 +581,7 @@ async function run() {
     assert(allAppSource.includes('isValidAlt') && allAppSource.includes('isValidAltOpen') && allAppSource.includes('instantTwoDartOut'), 'Smart non-trap route acceptance & 2-dart ton-plus finish must be wired in src/main.mjs');
     assert(allAppSource.includes('export const TREV_SUB_TRICK_LINE') && allAppSource.includes('export const TREV_PINT_LINE') && allAppSource.includes('TREV_PINT_LINE, TREV_SUB_TRICK_LINE'), 'TREV_PINT_LINE & TREV_SUB_TRICK_LINE must be exported from cast.mjs and imported in main.mjs');
     assert(allAppSource.includes('state.matchFinishThrow = !!mastery.data.matchFinishThrow;'), 'onReset hook must sync state.matchFinishThrow immediately');
-    // Dialogue audit & context-aware Streak vs Throw-Flow (?v=43) assertions
+    // Dialogue audit & context-aware Streak vs Throw-Flow (?v=44) assertions
     const castSrc = fs.readFileSync(path.join(ROOT, 'src/ui/cast.mjs'), 'utf8');
     for (const longDemoClip of ['kev_tip_croupier', 'kev_tip_roundhop', 'kev_rule_25', 'kev_rule_30', 'kev_rule_35', 'kev_bogey_stat', 'kev_rule40_43']) {
       assert(!castSrc.includes(`clipId: '${longDemoClip}'`) && !castSrc.includes(`cid: '${longDemoClip}'`), `Long 15-31s demo clip ${longDemoClip} must NOT fire as live bubble clipId in src/ui/cast.mjs`);
@@ -589,7 +589,7 @@ async function run() {
     assert(castSrc.includes("clipId: 'streak_3b'") && !castSrc.includes("mood: 'tease',   clipId: 'kev_roast_dad_1'"), 'Streak 3 Kev roast must always follow Trev setup, never standalone');
     assert(castSrc.includes("clipId: 'trev_stick_bev_1'"), 'bev_voice_scold_1 ("Too right he will!") must pair with trev_stick_bev_1 setup');
     assert(idxHtml.includes('id="streak-mode-wrap"') && allAppSource.includes('function isThrowFlowActive('), 'Context-aware Streak vs Throw-Flow HUD slot must be wired');
-    // "On the Chalks" (Pub Chalker Mode ?v=43) exhaustive assertions
+    // "On the Chalks" (Pub Chalker Mode ?v=44) exhaustive assertions
     {
       const fmtIds = engine.CHALKER_FORMATS.map(f => f.id);
       assert(JSON.stringify(fmtIds) === JSON.stringify(['single', 'bo3', 'ft3', 'bo6', 'ft6']), 'All 5 Chalker match formats must exist');
@@ -657,6 +657,13 @@ async function run() {
       assert(allAppSource.includes("No skipping on the chalks") && allAppSource.includes("Chalker Rules:"), 'N and R hotkeys must stay safely inside Chalker Mode');
       assert(allAppSource.includes('mergedWallWoodMesh') && fs.readFileSync(path.join(ROOT, 'src/render/lighting.mjs'), 'utf8').includes('normalBias'), 'Left-pan window flicker fix (wall wood castShadow=false & spotlight normalBias) must exist');
       assert(idxHtml.includes('id="chalkpad-canvas"') && fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes('./src/ui/chalkpad.mjs'), 'Chalk Pad DOM & sw.js precache must be wired');
+      // Bev 170 Big Fish ("Here fishy, fishy!") & Trev 26 Weymouth Bed & Breakfast Easter eggs
+      assert(castSrc.includes('onBigFish170(') && castSrc.includes("clipId: 'bev_voice_big_fish'") && castSrc.includes('Here fishy, fishy!'), 'Bev 170 Big Fish voice hook must exist');
+      assert(castSrc.includes('onBedAndBreakfast26(') && castSrc.includes("clipId: 'trev_weymouth_1'") && castSrc.includes("clipId: 'trev_weymouth_2'") && castSrc.includes('Way-muth'), 'Trev 26 Weymouth voice hooks & phonetic rule must exist');
+      for (const cid of ['bev_voice_big_fish', 'trev_weymouth_1', 'trev_weymouth_2']) {
+        const mp3 = path.join(ROOT, 'assets', 'trev_voice', `${cid}.mp3`);
+        assert(fs.existsSync(mp3) && fs.statSync(mp3).size > 5000, `Voice clip assets/trev_voice/${cid}.mp3 missing or empty`);
+      }
       // Chalk Pad handwriting recognizer verification (digits 0-9 + multi-digit pub scores)
       const chalkpad = await import(pathToFileURL(path.join(ROOT, 'src/ui/chalkpad.mjs')).href);
       const mkStroke = (pts, ox = 0, oy = 0, sx = 52, sy = 74) => pts.map(([x, y]) => ({ x: ox + x * sx, y: oy + y * sy }));
@@ -698,7 +705,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=43'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=43');
+    assert(swTxt.includes("CACHE_TAG = 'v=44'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=44');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
