@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak } from '../engine.mjs?v=39';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=39';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak } from '../engine.mjs?v=41';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=41';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -35,7 +35,7 @@ function createDefaultRecords() {
     legsWon301DI: 0,
     bestLegDarts: 999,
     rivalStats: {},
-    challengeBests: { bobs27: 0, catch40: 0, climb121: 0 },
+    challengeBests: { bobs27: 0, catch40: 0, climb121: 0, chalker: { shiftsWon: 0, bestAcc: 0, bestAvgMs: 0, pintsEarned: 0, bootedCount: 0, totalLegs: 0 } },
   };
 }
 
@@ -239,6 +239,34 @@ export class MasteryEngine {
       this.save();
     }
     return { best: r.challengeBests[challengeId] || 0, prev, isNewBest };
+  }
+  getChalkerStats() {
+    const r = this.ensureRecords();
+    const cur = (r.challengeBests && typeof r.challengeBests.chalker === 'object' && r.challengeBests.chalker) || {};
+    return {
+      shiftsWon: cur.shiftsWon || 0,
+      bestAcc: cur.bestAcc || 0,
+      bestAvgMs: cur.bestAvgMs || 0,
+      pintsEarned: cur.pintsEarned || 0,
+      bootedCount: cur.bootedCount || 0,
+      totalLegs: cur.totalLegs || 0,
+    };
+  }
+  recordChalkerShift({ accuracyPct = 0, avgMs = 0, booted = false, pintEarned = false, legsMarked = 0 } = {}) {
+    const r = this.ensureRecords();
+    const cur = this.getChalkerStats();
+    if (booted) {
+      cur.bootedCount += 1;
+    } else {
+      cur.shiftsWon += 1;
+      cur.totalLegs += Math.max(1, legsMarked || 1);
+      if (accuracyPct > cur.bestAcc) cur.bestAcc = Math.round(accuracyPct);
+      if (avgMs > 0 && (cur.bestAvgMs === 0 || avgMs < cur.bestAvgMs)) cur.bestAvgMs = Math.round(avgMs);
+      if (pintEarned) cur.pintsEarned += 1;
+    }
+    r.challengeBests.chalker = cur;
+    this.save();
+    return { ...cur };
   }
   getPips(lvlId) { return (this.data.levelPips && this.data.levelPips[lvlId]) || 0; }
   addPip(lvlId) {

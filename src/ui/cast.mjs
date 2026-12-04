@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=39';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=39';
-import { mastery } from '../game/mastery.mjs?v=39';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=39';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=39';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=39';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=41';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=41';
+import { mastery } from '../game/mastery.mjs?v=41';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=41';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=41';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=41';
 
 const _castDeps = {
   getState: () => ({}),
@@ -803,7 +803,7 @@ export class CoachTrev {
       }
       return { who: 'kev', clipId: 'kev_try_nudge', demoId, txt: "Snap two familiar darts into one pair first, then add the 3rd!" };
     }
-    if (ch.kind === 'countdown301' || (ch.kind === 'match501' && (ch.phase === 'chalk_rem' || ch.phase === 'chalk_visit'))) {
+    if (ch.kind === 'countdown301' || ch.kind === 'chalker' || (ch.kind === 'match501' && (ch.phase === 'chalk_rem' || ch.phase === 'chalk_visit'))) {
       if (ch.phase === 'chalk_visit' && Array.isArray(ch.darts) && ch.darts.length >= 2) {
         const snap = buildCroupierSnap(ch.darts);
         return { who: 'kev', clipId: 'kev_try_nudge', demoId: null, txt: `Snap two darts first: ${snap.snapPrompt}!` };
