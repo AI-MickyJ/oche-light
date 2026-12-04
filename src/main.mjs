@@ -26,29 +26,29 @@ import {
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
   getDailyDateKey, getDailyChallengeNumber, buildDailyPubChallenge, getDailyGrade,
-} from './engine.mjs?v=37';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=37';
+} from './engine.mjs?v=39';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=39';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=37';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=37';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=37';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=37';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=37';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=37';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=37';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=37';
+} from './game/config.mjs?v=39';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=39';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=39';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=39';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=39';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=39';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=39';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=39';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=37';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=37';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=37';
-import { createDartRig } from './render/dart-rig.mjs?v=37';
+} from './render/textures.mjs?v=39';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=39';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=39';
+import { createDartRig } from './render/dart-rig.mjs?v=39';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -1029,12 +1029,12 @@ scene.add(cabinetGroup);
 
 const _backGeo = new THREE.BoxGeometry(5.3, 5.4, 0.25);
 const _topRailGeo = new THREE.BoxGeometry(5.55, 0.34, 0.68);
-const _botRailGeo = new THREE.BoxGeometry(5.55, 0.34, 0.72);
+const _botRailGeo = new THREE.BoxGeometry(5.55, 0.44, 0.72);
 const _sideGeo = new THREE.BoxGeometry(0.26, 5.06, 0.62);
 const _brassTrimGeo = new THREE.BoxGeometry(5.26, 0.04, 0.036);
 pushStatic(woodStaticParts, _backGeo, [0, 0, -0.52]);
 pushStatic(woodStaticParts, _topRailGeo, [0, 2.7, -0.3]);
-pushStatic(woodStaticParts, _botRailGeo, [0, -2.72, -0.26]);
+pushStatic(woodStaticParts, _botRailGeo, [0, -2.77, -0.26]);
 pushStatic(woodStaticParts, _sideGeo, [-2.62, -0.01, -0.3]);
 pushStatic(woodStaticParts, _sideGeo, [2.62, -0.01, -0.3]);
 pushStatic(brassStaticParts, _brassTrimGeo, [0, 2.505, 0.022]);
@@ -1067,46 +1067,199 @@ leftSlateMesh.position.set(-1.32, 0.04, 0.095);
 leftSlateMesh.receiveShadow = true;
 leftDoorPivot.add(leftSlateMesh);
 
-// 3D Riveted Brushed-Brass "PUB RECORDS" Plaque mounted cleanly on the lower cabinet rail (1 draw call face + merged brass bezel!)
+// 3D Victorian Cast-Bronze & Antique-Brass "PUB RECORDS" Honour Plaque mounted flush on the lower cabinet rail (exact 11.5:1 aspect, 1 draw call!)
+const PLAQUE_W = 1840, PLAQUE_H = 160;
 const plaqueCanvas = document.createElement('canvas');
-plaqueCanvas.width = 768; plaqueCanvas.height = 128;
+plaqueCanvas.width = PLAQUE_W; plaqueCanvas.height = PLAQUE_H;
 const plaqueCtx = plaqueCanvas.getContext('2d');
 const plaqueTex = new THREE.CanvasTexture(plaqueCanvas);
 plaqueTex.colorSpace = THREE.SRGBColorSpace;
+plaqueTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+plaqueTex.minFilter = THREE.LinearMipmapLinearFilter;
+plaqueTex.magFilter = THREE.LinearFilter;
+
+const plaqueBumpCanvas = document.createElement('canvas');
+plaqueBumpCanvas.width = PLAQUE_W; plaqueBumpCanvas.height = PLAQUE_H;
+const plaqueBumpCtx = plaqueBumpCanvas.getContext('2d');
+const plaqueBumpTex = new THREE.CanvasTexture(plaqueBumpCanvas);
+plaqueBumpTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+function drawPlaqueNotchedPath(ctx, x, y, w, h, cut) {
+  ctx.beginPath();
+  ctx.moveTo(x + cut, y);
+  ctx.lineTo(x + w - cut, y);
+  ctx.lineTo(x + w, y + cut);
+  ctx.lineTo(x + w, y + h - cut);
+  ctx.lineTo(x + w - cut, y + h);
+  ctx.lineTo(x + cut, y + h);
+  ctx.lineTo(x, y + h - cut);
+  ctx.lineTo(x, y + cut);
+  ctx.closePath();
+}
+
 function renderRecordsPlaque() {
   const ctx = plaqueCtx;
-  const g = ctx.createLinearGradient(0, 0, 768, 128);
-  g.addColorStop(0, '#8d6424'); g.addColorStop(0.28, '#e3be6c');
-  g.addColorStop(0.55, '#b98834'); g.addColorStop(0.82, '#e6c578'); g.addColorStop(1, '#7d561c');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 768, 128);
-  ctx.strokeStyle = '#3b240b'; ctx.lineWidth = 6; ctx.strokeRect(8, 8, 752, 112);
-  ctx.strokeStyle = 'rgba(255, 245, 206, 0.55)'; ctx.lineWidth = 2; ctx.strokeRect(15, 15, 738, 98);
-  [[28, 28], [740, 28], [28, 100], [740, 100]].forEach(([rx, ry]) => {
-    ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2);
-    ctx.fillStyle = '#472c0e'; ctx.fill();
-    ctx.beginPath(); ctx.arc(rx - 1.5, ry - 1.5, 4, 0, Math.PI * 2);
-    ctx.fillStyle = '#f6dc9c'; ctx.fill();
+  const bctx = plaqueBumpCtx;
+  const W = PLAQUE_W, H = PLAQUE_H;
+
+  // 1. Muted Satin Antique-Brass Outer Stepped Bevel Frame (no neon orange glare!)
+  const rimGrad = ctx.createLinearGradient(0, 0, 0, H);
+  rimGrad.addColorStop(0.00, '#c8a55c');
+  rimGrad.addColorStop(0.16, '#967130');
+  rimGrad.addColorStop(0.50, '#745420');
+  rimGrad.addColorStop(0.84, '#9d7936');
+  rimGrad.addColorStop(1.00, '#5a3f16');
+  ctx.fillStyle = rimGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle top bevel catch-light & bottom edge shadow
+  ctx.fillStyle = 'rgba(255, 238, 190, 0.34)';
+  ctx.fillRect(0, 0, W, 4);
+  ctx.fillStyle = 'rgba(18, 10, 4, 0.58)';
+  ctx.fillRect(0, H - 5, W, 5);
+
+  // 2. Deep Recessed Blackened-Bronze / Victorian Enamel Inner Field
+  const padX = 14, padY = 12;
+  const innerW = W - padX * 2, innerH = H - padY * 2;
+  const fieldGrad = ctx.createRadialGradient(W * 0.5, H * 0.42, 40, W * 0.5, H * 0.5, W * 0.56);
+  fieldGrad.addColorStop(0.00, '#271c12');
+  fieldGrad.addColorStop(0.55, '#19120b');
+  fieldGrad.addColorStop(1.00, '#100b06');
+  ctx.save();
+  drawPlaqueNotchedPath(ctx, padX, padY, innerW, innerH, 14);
+  ctx.fillStyle = fieldGrad;
+  ctx.fill();
+  ctx.clip();
+
+  // Fine horizontal brushed-bronze metal grain across recessed field
+  for (let y = padY; y < padY + innerH; y += 3) {
+    ctx.fillStyle = (y % 6 === 0) ? 'rgba(245, 214, 145, 0.028)' : 'rgba(0, 0, 0, 0.06)';
+    ctx.fillRect(padX, y, innerW, 1.5);
+  }
+  // Recessed inner-bevel shadow along top & sides
+  const topShad = ctx.createLinearGradient(0, padY, 0, padY + 18);
+  topShad.addColorStop(0, 'rgba(0, 0, 0, 0.68)');
+  topShad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = topShad;
+  ctx.fillRect(padX, padY, innerW, 18);
+  ctx.restore();
+
+  // Outer brass lip outline + notched antique-gold filigree inner rule
+  drawPlaqueNotchedPath(ctx, padX, padY, innerW, innerH, 14);
+  ctx.strokeStyle = '#3a260d';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  drawPlaqueNotchedPath(ctx, padX + 9, padY + 8, innerW - 18, innerH - 16, 10);
+  ctx.strokeStyle = 'rgba(218, 178, 98, 0.68)';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // 3. Matching Sculpted Bump Map (raised brass rim, recessed field, raised corner rosettes & lettering)
+  bctx.fillStyle = '#d8d8d8';
+  bctx.fillRect(0, 0, W, H);
+  drawPlaqueNotchedPath(bctx, padX, padY, innerW, innerH, 14);
+  bctx.fillStyle = '#383838';
+  bctx.fill();
+  drawPlaqueNotchedPath(bctx, padX + 9, padY + 8, innerW - 18, innerH - 16, 10);
+  bctx.strokeStyle = '#c4c4c4';
+  bctx.lineWidth = 3;
+  bctx.stroke();
+
+  // 4. Two Authentic Slotted Domed Antique-Brass Mounting Screws (centered left & right, 1:1 true circles!)
+  [58, W - 58].forEach((sx, idx) => {
+    const sy = H * 0.5;
+    // Recessed brass grommet shadow
+    ctx.beginPath(); ctx.arc(sx, sy + 2, 18, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)'; ctx.fill();
+    // Domed brushed-brass screw head
+    const sg = ctx.createRadialGradient(sx - 5, sy - 6, 2, sx, sy, 16);
+    sg.addColorStop(0, '#f4dca0');
+    sg.addColorStop(0.55, '#b68c40');
+    sg.addColorStop(1, '#4c3210');
+    ctx.beginPath(); ctx.arc(sx, sy, 15.5, 0, Math.PI * 2);
+    ctx.fillStyle = sg; ctx.fill();
+    ctx.strokeStyle = '#2d1c08'; ctx.lineWidth = 2; ctx.stroke();
+    // Angled screwdriver slot (slightly different natural torque angle per screw!)
+    const ang = idx === 0 ? -0.42 : 0.36;
+    ctx.save();
+    ctx.translate(sx, sy); ctx.rotate(ang);
+    ctx.fillStyle = '#241506'; ctx.fillRect(-11, -2.1, 22, 4.2);
+    ctx.fillStyle = 'rgba(255, 240, 198, 0.42)'; ctx.fillRect(-10, 2.0, 20, 1.3);
+    ctx.restore();
+    // Bump dome
+    const bg = bctx.createRadialGradient(sx - 3, sy - 3, 2, sx, sy, 16);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#555555');
+    bctx.beginPath(); bctx.arc(sx, sy, 15.5, 0, Math.PI * 2);
+    bctx.fillStyle = bg; bctx.fill();
   });
+
+  // 5. Crisp Single-Row Embossed Champagne-Gold Serif Engraving (high-legibility even on phones!)
   const rec = (typeof mastery !== 'undefined' && mastery.data && mastery.data.records) ? mastery.data.records : { bestVisit: 0, count180: 0, legsWon501: 0 };
   const stars = (typeof mastery !== 'undefined' && typeof mastery.totalStars === 'function') ? mastery.totalStars() : 0;
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#241407';
-  ctx.font = '800 24px Georgia, serif';
-  ctx.fillText('THE OCHE LIGHT · PUB RECORDS · EST. 1894', 384, 52);
-  ctx.font = '700 24px monospace';
-  ctx.fillText(`BEST VISIT: ${rec.bestVisit || '—'}   ·   180s: ${rec.count180 || 0}   ·   STARS: ${stars}/30 ★`, 384, 92);
+  const segments = [
+    { txt: 'PUB RECORDS', font: '700 50px Georgia, "Times New Roman", serif', color: '#ebd08a' },
+    { txt: '   ◆   ', font: '700 34px Georgia, serif', color: '#ba944c' },
+    { txt: 'BEST ', font: '700 46px Georgia, "Times New Roman", serif', color: '#dfc07c' },
+    { txt: `${rec.bestVisit || '—'}`, font: '700 60px Georgia, "Times New Roman", serif', color: '#fff1c8' },
+    { txt: '   ·   ', font: '700 42px Georgia, serif', color: '#ba944c' },
+    { txt: '180s ', font: '700 46px Georgia, "Times New Roman", serif', color: '#dfc07c' },
+    { txt: `${rec.count180 || 0}`, font: '700 60px Georgia, "Times New Roman", serif', color: '#fff1c8' },
+    { txt: '   ·   ', font: '700 42px Georgia, serif', color: '#ba944c' },
+    { txt: 'STARS ', font: '700 46px Georgia, "Times New Roman", serif', color: '#dfc07c' },
+    { txt: `${stars}/30 ★`, font: '700 58px Georgia, "Times New Roman", serif', color: '#fff1c8' },
+  ];
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  bctx.textBaseline = 'middle';
+  bctx.textAlign = 'left';
+
+  let totalW = 0;
+  const widths = segments.map(s => {
+    ctx.font = s.font;
+    const w = ctx.measureText(s.txt).width;
+    totalW += w;
+    return w;
+  });
+
+  let cx = (W - totalW) * 0.5;
+  const cy = H * 0.52;
+  segments.forEach((s, i) => {
+    ctx.font = s.font;
+    // Recessed dark chiseled drop shadow beneath each letter
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
+    ctx.fillText(s.txt, cx + 1.5, cy + 3.2);
+    // Warm embossed gold fill
+    ctx.fillStyle = s.color;
+    ctx.fillText(s.txt, cx, cy);
+    // Matching raised bump lettering
+    bctx.font = s.font;
+    bctx.fillStyle = '#c8c8c8';
+    bctx.fillText(s.txt, cx, cy);
+    cx += widths[i];
+  });
+
   plaqueTex.needsUpdate = true;
+  plaqueBumpTex.needsUpdate = true;
 }
 renderRecordsPlaque();
-const _plaqueBackGeo = new THREE.BoxGeometry(2.68, 0.32, 0.042);
-pushStatic(brassStaticParts, _plaqueBackGeo, [0, -2.72, 0.140]);
+const _plaqueBackGeo = new THREE.BoxGeometry(3.76, 0.36, 0.036);
+pushStatic(brassStaticParts, _plaqueBackGeo, [0, -2.77, 0.118]);
 _plaqueBackGeo.dispose();
 const recordsPlaqueMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(2.64, 0.29),
-  new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.42, metalness: 0.36, envMapIntensity: 0.95 })
+  new THREE.PlaneGeometry(3.68, 0.32),
+  new THREE.MeshStandardMaterial({
+    map: plaqueTex,
+    bumpMap: plaqueBumpTex,
+    bumpScale: 0.012,
+    roughnessMap: brassRoughMap,
+    roughness: 0.56,
+    metalness: 0.34,
+    envMapIntensity: 0.72,
+  })
 );
-recordsPlaqueMesh.position.set(0, -2.72, 0.165);
+recordsPlaqueMesh.position.set(0, -2.77, 0.138);
 cabinetGroup.add(recordsPlaqueMesh);
 
 

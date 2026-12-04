@@ -566,8 +566,8 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=37'), 'Audio/module cache-buster must be bumped to ?v=37');
-  // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=37) assertions
+  assert(allAppSource.includes('?v=39'), 'Audio/module cache-buster must be bumped to ?v=39');
+  // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=39) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
     assert(engine.xyToBed(0, engine.R_DOUBLE_IN - 0.05, 0.12, true)?.code === 'D20', 'Touch ring magnet must catch inward D20 rim cleanly');
@@ -581,7 +581,7 @@ async function run() {
     assert(allAppSource.includes('isValidAlt') && allAppSource.includes('isValidAltOpen') && allAppSource.includes('instantTwoDartOut'), 'Smart non-trap route acceptance & 2-dart ton-plus finish must be wired in src/main.mjs');
     assert(allAppSource.includes('export const TREV_SUB_TRICK_LINE') && allAppSource.includes('export const TREV_PINT_LINE') && allAppSource.includes('TREV_PINT_LINE, TREV_SUB_TRICK_LINE'), 'TREV_PINT_LINE & TREV_SUB_TRICK_LINE must be exported from cast.mjs and imported in main.mjs');
     assert(allAppSource.includes('state.matchFinishThrow = !!mastery.data.matchFinishThrow;'), 'onReset hook must sync state.matchFinishThrow immediately');
-    // Dialogue audit & context-aware Streak vs Throw-Flow (?v=37) assertions
+    // Dialogue audit & context-aware Streak vs Throw-Flow (?v=39) assertions
     const castSrc = fs.readFileSync(path.join(ROOT, 'src/ui/cast.mjs'), 'utf8');
     for (const longDemoClip of ['kev_tip_croupier', 'kev_tip_roundhop', 'kev_rule_25', 'kev_rule_30', 'kev_rule_35', 'kev_bogey_stat', 'kev_rule40_43']) {
       assert(!castSrc.includes(`clipId: '${longDemoClip}'`) && !castSrc.includes(`cid: '${longDemoClip}'`), `Long 15-31s demo clip ${longDemoClip} must NOT fire as live bubble clipId in src/ui/cast.mjs`);
@@ -610,7 +610,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=37'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=37');
+    assert(swTxt.includes("CACHE_TAG = 'v=39'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=39');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
