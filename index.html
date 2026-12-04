@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/oche.css?v=39" />
+  <link rel="stylesheet" href="./assets/oche.css?v=41" />
 </head>
 <body>
 <canvas id="stage-canvas"></canvas>
@@ -60,6 +60,22 @@
       <div class="prompt-main">
         <div id="score-big" class="score-big">148</div>
         <div id="prompt-task" class="prompt-task">Click opening treble on the board</div>
+      </div>
+      <div id="chalker-hud-strip" class="chalker-hud-strip" aria-live="polite">
+        <div id="chk-side-a" class="chk-side active">
+          <img id="chk-img-a" class="rival-coaster chk-mini-coaster" alt="" />
+          <span id="chk-name-a" class="chk-name">DAVE</span>
+          <span id="chk-legs-a" class="chk-legs">0</span>
+        </div>
+        <div class="chk-center">
+          <span id="chk-fmt-tag" class="chk-fmt-tag">301 · Bo3</span>
+          <div id="chk-patience" class="chk-patience" title="Players' Oche Patience — slip up or forget to call a finish and they lose patience! 3 fast clean calls recover +1."></div>
+        </div>
+        <div id="chk-side-b" class="chk-side">
+          <span id="chk-legs-b" class="chk-legs">0</span>
+          <span id="chk-name-b" class="chk-name">RITA</span>
+          <img id="chk-img-b" class="rival-coaster chk-mini-coaster" alt="" />
+        </div>
       </div>
       <div id="visit-dart-pills" class="visit-dart-pills" aria-live="polite"></div>
       <div class="timer-row">
@@ -365,6 +381,10 @@
     <button class="np-key" data-k="1">1</button><button class="np-key" data-k="2">2</button><button class="np-key" data-k="3">3</button>
     <button class="np-key del" data-k="BACK">⌫</button><button class="np-key" data-k="0">0</button><button class="np-key enter" data-k="ENTER">CALL</button>
   </div>
+  <div id="np-chalker-row" class="np-chalker-row">
+    <button id="np-bust-btn" class="np-chalk-act bust" type="button" title="Call BUST (No Score) when a player goes below 2 or hits 0 without a double [B]">💥 BUST! (No Score)<span class="kb-hint"> [B]</span></button>
+    <button id="np-finish-btn" class="np-chalk-act finish" type="button" title="Chalk remaining score AND call 'You require…' when the player is on a real 3-dart checkout [F]">📣 CALL + FINISH!<span class="kb-hint"> [F]</span></button>
+  </div>
 </div>
 
 <!-- Pre-Stage Briefing Card (Timer paused while player reads stage rules!) -->
@@ -442,6 +462,19 @@
   </div>
 </div>
 
-<script type="module" src="./src/main.mjs?v=39"></script>
+<!-- On the Chalks (Pub Chalker Mode) Setup & Report Card Modal -->
+<div id="chalker-modal-backdrop" class="real-oche-backdrop" role="dialog" aria-modal="true" aria-label="On the Chalks Pub Marker Mode">
+  <div class="real-oche-modal chk-modal">
+    <div class="roc-head">
+      <div class="roc-head-title">
+        <span id="chalker-modal-title">📝 ON THE CHALKS · PUB MARKER DUTY</span>
+      </div>
+      <button id="chalker-modal-close" class="drawer-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div id="chalker-modal-body" class="roc-body"></div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.mjs?v=41"></script>
 </body>
 </html>

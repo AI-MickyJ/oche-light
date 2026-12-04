@@ -6612,6 +6612,206 @@ export function formatDailyShareText({ dateKey, dayNumber, tiles = [], score = 0
   ].join('\n');
 }
 
+/* ============================================================================
+   19. "ON THE CHALKS" — PUB CHALKER / MARKER DUTY ENGINE
+   ============================================================================ */
+export const CHALKER_MAX_PATIENCE = 5;
+
+export const CHALKER_FORMATS = Object.freeze([
+  { id: 'single', label: 'Single Leg',  short: '1 Leg',  targetLegs: 1, maxLegs: 1,  allowDraw: false, desc: 'Snappy 1-leg pub shift' },
+  { id: 'bo3',    label: 'Best of 3',   short: 'Bo3',    targetLegs: 2, maxLegs: 3,  allowDraw: false, desc: 'First to 2 legs (max 3)' },
+  { id: 'ft3',    label: 'First to 3',  short: 'FT3',    targetLegs: 3, maxLegs: 5,  allowDraw: false, desc: 'First to 3 legs (best of 5)' },
+  { id: 'bo6',    label: 'Best of 6',   short: 'Bo6',    targetLegs: 4, maxLegs: 6,  allowDraw: true,  desc: 'Up to 6 legs (4 wins, or 3–3 draw!)' },
+  { id: 'ft6',    label: 'First to 6',  short: 'FT6',    targetLegs: 6, maxLegs: 11, allowDraw: false, desc: 'Full pub league marathon (first to 6)' },
+]);
+
+export function getChalkerFormat(formatId = 'bo3') {
+  return CHALKER_FORMATS.find(f => f.id === formatId) || CHALKER_FORMATS[1];
+}
+
+export function createChalkerMatchState({ game = 301, formatId = 'bo3', rivalAId = 'big_dave', rivalBId = 'pub_shark' } = {}) {
+  const startScore = game === 501 ? 501 : 301;
+  const fmt = getChalkerFormat(formatId);
+  const safeA = rivalAId || 'big_dave';
+  const safeB = (rivalBId && rivalBId !== safeA) ? rivalBId : (safeA === 'pub_shark' ? 'big_dave' : 'pub_shark');
+  return {
+    game: startScore,
+    formatId: fmt.id,
+    format: fmt,
+    rivalAId: safeA,
+    rivalBId: safeB,
+    legsA: 0,
+    legsB: 0,
+    legNum: 1,
+    starterSide: 'A',
+    activeSide: 'A',
+    scoreA: startScore,
+    scoreB: startScore,
+    rowsA: [{ scored: null, rem: startScore }],
+    rowsB: [{ scored: null, rem: startScore }],
+    flowA: 35,
+    flowB: 35,
+    d1DartsA: 0,
+    d1DartsB: 0,
+    patience: CHALKER_MAX_PATIENCE,
+    maxPatience: CHALKER_MAX_PATIENCE,
+    cleanRecoveryStreak: 0,
+    sharpStreak: 0,
+    bestSharpStreak: 0,
+    totalCalls: 0,
+    cleanCalls: 0,
+    mistakes: 0,
+    finishesCalled: 0,
+    finishesMissed: 0,
+    falseFinishCalls: 0,
+    bustsCaught: 0,
+    bustsMissed: 0,
+    timesMs: [],
+    mistakeLogs: [],
+    booted: false,
+    bootedByName: '',
+  };
+}
+
+export function isChalkerMatchComplete(st) {
+  if (!st) return { done: false, winnerSide: null };
+  const fmt = st.format || getChalkerFormat(st.formatId);
+  const played = (st.legsA || 0) + (st.legsB || 0);
+  if (st.legsA >= fmt.targetLegs) return { done: true, winnerSide: 'A' };
+  if (st.legsB >= fmt.targetLegs) return { done: true, winnerSide: 'B' };
+  if (fmt.allowDraw && played >= fmt.maxLegs) {
+    if (st.legsA > st.legsB) return { done: true, winnerSide: 'A' };
+    if (st.legsB > st.legsA) return { done: true, winnerSide: 'B' };
+    return { done: true, winnerSide: 'DRAW' };
+  }
+  return { done: false, winnerSide: null };
+}
+
+const CHALKER_BOGEY_SET = new Set([169, 168, 166, 165, 163, 162, 159]);
+
+export function evalChalkerFinishCall(newRem, calledFinish = false) {
+  const onFinish = Number.isFinite(newRem) && newRem >= 2 && newRem <= 170 && isCheckoutable3Dart(newRem);
+  if (onFinish && calledFinish) return { ok: true, kind: 'ok_finish', onFinish: true };
+  if (onFinish && !calledFinish) return { ok: false, kind: 'missed_finish', onFinish: true };
+  if (!onFinish && calledFinish) {
+    if (CHALKER_BOGEY_SET.has(newRem)) return { ok: false, kind: 'false_bogey', onFinish: false };
+    return { ok: false, kind: 'false_high', onFinish: false };
+  }
+  return { ok: true, kind: 'ok_normal', onFinish: false };
+}
+
+export function getChalkerGrade({ accuracyPct = 0, avgMs = 0, booted = false, finishesMissed = 0, totalCalls = 0 } = {}) {
+  if (booted) {
+    return { grade: 'F', label: 'BANNED FROM THE CHALKS!', emoji: '🚫', tier: 'booted', pintEarned: false };
+  }
+  if (totalCalls >= 4 && accuracyPct >= 95 && finishesMissed === 0 && (avgMs <= 4200 || avgMs === 0)) {
+    return { grade: 'S', label: 'MASTER PUB MARKER', emoji: '🏆', tier: 'master', pintEarned: true };
+  }
+  if (accuracyPct >= 88) {
+    return { grade: 'A', label: 'HEAD CHALKER', emoji: '⚡', tier: 'head', pintEarned: true };
+  }
+  if (accuracyPct >= 75) {
+    return { grade: 'B', label: 'TRUSTED REGULAR', emoji: '🍺', tier: 'regular', pintEarned: accuracyPct >= 82 };
+  }
+  return { grade: 'C', label: 'SHAKY CHALK', emoji: '😅', tier: 'shaky', pintEarned: false };
+}
+
+const RIVAL_CHALKER_VOICE = {
+  big_dave: {
+    praise:        ["Proper chalker, this one — pint's on me after the leg!", "Sharp as a razor on that slate, mate!"],
+    called_finish: ["Cheers chalker! Big Dave's on a finish — watch this!", "Lovely shout, pal — now let me pin it!"],
+    forgot_finish: ["Oi chalker! I'm on {rem} — you're supposed to shout 'You require {rem}!' Don't leave me hanging!", "Hello?! I'm on a checkout ({rem}) here — call the finish next time, mate!"],
+    false_bogey:   ["Oi! {rem} is a dead bogey, mate — I can't finish that with three darts! Don't wind me up!", "Haha, {rem} a finish?! Even I know that's a bogey, chalker!"],
+    false_high:    ["Bit eager, chalker — {rem} isn't a finish yet! Let me get under 170 first!", "Hold your horses, mate — can't take {rem} out in three!"],
+    mild_sum:      ["Oi chalker, {expected} not {got} — don't rob me!", "Hang on mate, check those darts again — that's {expected}, not {got}!"],
+    mild_sub:      ["Hold up — take {visit} off {start} leaves {expected}, not {got}! Don't stitch me up!", "Steady on with the chalk — I should be on {expected}, not {got}!"],
+    missed_bust:   ["Oi chalker, I busted! Don't wipe my score off the board — call BUST!", "No score, mate! That's a bust — put me back on {start}!"],
+    false_bust:    ["Oi! I didn't bust, mate — don't rob me of {expected} points!", "Steady on, chalker — that visit's completely legal!"],
+    angry:         ["Come on mate, I'm going cold at the oche here! Sort the sums out!", "Are you trying to stitch me up in front of the bar?!"],
+    furious:       ["That's nearly the last straw, chalker! My pint's going flat waiting on your maths!", "One more blunder and I'm calling Bev over to hold the chalk!"],
+    recovered:     ["Alright chalker, I take it back — nice and sharp now!", "That's more like it, pal! Back on form!"],
+    booted:        ["Right, hand the chalk over! Get Bev on the board before last orders!", "Enough's enough, mate — you're banned from the chalks for the night!"],
+    opp_laugh:     ["Haha, leave 'im alone — I quite like his maths when he's marking YOUR side!", "Chalker's rattling ya, mate — love to see it!"],
+  },
+  steady_eddie: {
+    praise:        ["Tidy marking, mate — keeps a nice smooth rhythm.", "Spot-on chalking! Easy to throw when the board's right."],
+    called_finish: ["Appreciate the call, chalker — {rem} in my sights.", "Good shout on {rem}, mate — nice and steady."],
+    forgot_finish: ["Excuse me chalker — I'm on {rem}, that's a finish! Gotta call 'You require {rem}!'", "Oi mate, you forgot to call my finish on {rem}! Keeps a bloke guessing!"],
+    false_bogey:   ["Easy now, chalker — {rem} is a bogey number, not a finish!", "No three-dart out on {rem}, pal — check the bogey list!"],
+    false_high:    ["Steady on — {rem} is still above 170, mate, not a finish yet!", "Can't check out {rem} in three darts, chalker!"],
+    mild_sum:      ["Hold on pal, those three add up to {expected}, not {got}.", "Quick recount, chalker — I've got {expected} in the board, not {got}."],
+    mild_sub:      ["Careful on the subtraction, mate — {start} minus {visit} is {expected}, not {got}.", "Check my column again, pal — leaves {expected}, not {got}."],
+    missed_bust:   ["That's a bust, chalker — no score! Hit BUST so my score stays on {start}.", "I busted that one, mate — don't take it off!"],
+    false_bust:    ["Hang on, that wasn't a bust! I've got {expected} scored cleanly!", "No bust there, chalker — add those darts up properly!"],
+    angry:         ["Look mate, you're breaking my rhythm up here — take a breath and count clean!", "Two slips on the trot, chalker — tighten it up, please!"],
+    furious:       ["I'm losing patience up here, pal — I can't keep checking your arithmetic!", "Honestly, mate, I'll have to mark my own column in a minute!"],
+    recovered:     ["Much better, chalker — smooth as silk again.", "That's the rhythm back — fair play, mate."],
+    booted:        ["Sorry mate, we've gotta swap chalkers — can't play a league leg like this!", "Hand the sponge over, pal — take a breather at the bar!"],
+    opp_laugh:     ["Don't let the chalker get in your head, mate!", "Haha, steady on — even the marker's making ya sweat!"],
+  },
+  nervy_nigel: {
+    praise:        ["Oh brilliant, fast chalker! Keeps my nerves calm!", "Cheers mate, lovely quick call — don't stop!"],
+    called_finish: ["Ooh, {rem} left — thanks for calling it, chalker! Deep breath…", "Cheers for the shout on {rem} — here goes nothing!"],
+    forgot_finish: ["Oi! Wait — am I on a finish?! I'm on {rem} and you didn't call it! My heart can't take this!", "You forgot to shout 'You require {rem}'! Don't make my knees knock worse!"],
+    false_bogey:   ["Wait — {rem} isn't even a finish! Don't panic me with a dead bogey!", "Blimey chalker, you nearly made me aim at a bogey ({rem})!"],
+    false_high:    ["Hang on, {rem} isn't a checkout yet! Don't rush me!", "I'm still on {rem}, mate — can't finish that in three!"],
+    mild_sum:      ["Wait, wait — isn't that {expected}, not {got}?! Don't confuse me!", "Ooh, check those arrows again — that's {expected}, not {got}!"],
+    mild_sub:      ["Hold on, am I on {expected} or {got}?! Please don't mess up my leave!", "Wait — {start} minus {visit} is {expected}! My maths is panicking!"],
+    missed_bust:   ["I busted, chalker! Call BUST — don't take points off when I already feel sick!", "No score, no score! Hit BUST, mate!"],
+    false_bust:    ["I DIDN'T bust! Don't scare me like that — that's {expected}!", "Oi, that was completely safe! Don't call bust on me!"],
+    angry:         ["Oh blimey, you're making me even more nervous up here — please count straight!", "Come on chalker, my palms are sweating waiting for the score!"],
+    furious:       ["I can't throw like this! One more wrong number and I'm walking off!", "Please, someone get Bev on the chalks before I faint!"],
+    recovered:     ["Phew, thank goodness — crisp and clean again!", "Lovely stuff, chalker — my pulse is finally dropping!"],
+    booted:        ["Sorry mate, my nerves are shot — hand the chalk over before I throw into the brick wall!", "That's it, Bev's taking the board — I need a sit-down!"],
+    opp_laugh:     ["Haha, the chalker's got Nigel shaking like a leaf!", "Steady on Nigel, blame your doubles, not the marker!"],
+  },
+  treble_hunter: {
+    praise:        ["Proper pub marker — sharp eye, fast chalk!", "Now THAT'S how you run a chalkboard in East London!"],
+    called_finish: ["Good call, chalker — {rem} left, time to shut the door!", "Loud and clear on {rem} — stand back!"],
+    forgot_finish: ["Oi! The Guv'nor's on {rem} — you ALWAYS call a finish in my pub! Wake up!", "Forgot to call my checkout on {rem}?! Amateur hour on the slate!"],
+    false_bogey:   ["{rem} is a bogey, son! Don't call a finish when there isn't one!", "Trying to stitch the Guv'nor up on bogey {rem}?! Check your chart!"],
+    false_high:    ["{rem} isn't a finish, chalker — wait till I'm under 170!", "Not in checkout range on {rem} yet, pal!"],
+    mild_sum:      ["Oi! Check the lipstick — that's {expected}, not {got}!", "Don't short-change the Guv'nor — {expected} in the board, not {got}!"],
+    mild_sub:      ["Wrong column maths! {start} minus {visit} leaves {expected}, not {got}!", "Rub that out — I'm on {expected}, not {got}!"],
+    missed_bust:   ["No score — that's a bust! Hit BUST before you ruin the slate!", "I busted, chalker — leave me on {start}!"],
+    false_bust:    ["Bust?! Are you blind, mate?! That's a clean {expected}!", "Oi, don't you dare call bust on a clean visit!"],
+    angry:         ["Who put this joker on the chalks?! I'm standing here with cold hands!", "Sort your head out, chalker — this is a pub match, not primary school!"],
+    furious:       ["One more cock-up and you're barred from holding chalk in this boozer!", "I've seen better adding from Big Dave after six pints!"],
+    recovered:     ["Fair play — sharpened right back up! Keep it there.", "Better! Now we've got a proper marker again."],
+    booted:        ["Right — drop the chalk! You're off the board, get Bev over here!", "Binned! Nobody messes up the Guv'nor's column five times and keeps the chalk!"],
+    opp_laugh:     ["Haha! Look at the Guv'nor steaming at the chalker!", "Careful chalker, he'll make you buy the next round!"],
+  },
+  pub_shark: {
+    praise:        ["Finally, a chalker who can actually keep up with me!", "Crisp call — I like a marker who doesn't blink."],
+    called_finish: ["Cheers, chalker — {rem} is mine. Watch the wire.", "Sharp call on {rem} — game's nearly over."],
+    forgot_finish: ["Hello?! I'm on {rem} — call the finish! Don't try to throw me off my checkout!", "You forgot to call 'You require {rem}'! Trying to ice me at the oche?"],
+    false_bogey:   ["{rem} is a dead bogey, darling — don't call a finish that doesn't exist!", "Really? Calling a finish on bogey {rem}? Brush up on your darts!"],
+    false_high:    ["{rem} isn't a checkout yet, chalker — don't jump the gun!", "Not on a finish on {rem}, love — focus!"],
+    mild_sum:      ["Excuse me? That's {expected}, not {got}. Don't short-change Razor Rita!", "Recount those arrows, chalker — {expected}, not {got}."],
+    mild_sub:      ["Wrong maths — {start} minus {visit} is {expected}, not {got}. Fix my column!", "Don't touch my score unless you get it right — that's {expected}!"],
+    missed_bust:   ["That's a bust — call BUST and put me back on {start}!", "No score, chalker! Hit BUST — don't butcher the slate!"],
+    false_bust:    ["A bust?! Not a chance — that's {expected} on the board!", "Don't you dare wipe a clean {expected} off my column!"],
+    angry:         ["Rub my score out one more time and I'm chalking this leg myself!", "Come on, chalker — I've got doubles to pin and you're holding up the pub!"],
+    furious:       ["Are you on their payroll or what?! One more mistake and you're off that board!", "Honestly, I'm losing the will to throw here — sort it out!"],
+    recovered:     ["Now THAT'S better — keep those numbers crisp.", "Alright, forgiven — sharp chalking."],
+    booted:        ["Give me that chalk — you're fired! Bev, take over the slate!", "Off the board, darling — come back when you can count past twenty-six!"],
+    opp_laugh:     ["Haha, never seen Razor Rita rattled by a chalker before!", "Careful mate, she's sharper with her tongue than her darts!"],
+  },
+};
+
+export function getRivalChalkerBanter(rivalId, kind, ctx = {}) {
+  const bank = RIVAL_CHALKER_VOICE[rivalId] || RIVAL_CHALKER_VOICE.big_dave;
+  const list = bank[kind] || bank.angry;
+  const raw = list[Math.floor(Math.random() * list.length)];
+  return raw
+    .replace(/\{rem\}/g, String(ctx.rem ?? ''))
+    .replace(/\{expected\}/g, String(ctx.expected ?? ''))
+    .replace(/\{got\}/g, String(ctx.got ?? ''))
+    .replace(/\{start\}/g, String(ctx.start ?? ''))
+    .replace(/\{visit\}/g, String(ctx.visit ?? ''));
+}
+
+
 
 
 

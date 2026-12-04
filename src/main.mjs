@@ -26,29 +26,32 @@ import {
   KEV_BOARD_DEMOS, KEV_DEMO_GROUPS, getKevDemoForContext,
   TREV_TUTORIAL_STEPS,
   getDailyDateKey, getDailyChallengeNumber, buildDailyPubChallenge, getDailyGrade,
-} from './engine.mjs?v=39';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=39';
+  CHALKER_MAX_PATIENCE, CHALKER_FORMATS, getChalkerFormat, createChalkerMatchState,
+  isChalkerMatchComplete, evalChalkerFinishCall, getChalkerGrade, getRivalChalkerBanter,
+} from './engine.mjs?v=41';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=41';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=39';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=39';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=39';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=39';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=39';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=39';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=39';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=39';
+} from './game/config.mjs?v=41';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=41';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=41';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=41';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=41';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=41';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=41';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=41';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=41';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=39';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=39';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=39';
-import { createDartRig } from './render/dart-rig.mjs?v=39';
+} from './render/textures.mjs?v=41';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=41';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=41';
+import { createDartRig } from './render/dart-rig.mjs?v=41';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -1995,6 +1998,7 @@ const state = {
   gauntlet170Idx: 0,
   gauntlet170Streak: 0,
   dailyRun: null,
+  chalkerMatch: null,
   rivalSkipFn: null,
   pwaInstallPrompt: null,
   pwaSwReady: false,
@@ -2234,6 +2238,20 @@ const elPaceBtn     = document.getElementById('pace-btn');
 const elTierBadge   = document.getElementById('tier-badge');
 const elPromptPlate = document.querySelector('.prompt-plate');
 const elVisitDartPills = document.getElementById('visit-dart-pills');
+const elChalkerHudStrip = document.getElementById('chalker-hud-strip');
+const elChkSideA    = document.getElementById('chk-side-a');
+const elChkSideB    = document.getElementById('chk-side-b');
+const elChkImgA     = document.getElementById('chk-img-a');
+const elChkImgB     = document.getElementById('chk-img-b');
+const elChkNameA    = document.getElementById('chk-name-a');
+const elChkNameB    = document.getElementById('chk-name-b');
+const elChkLegsA    = document.getElementById('chk-legs-a');
+const elChkLegsB    = document.getElementById('chk-legs-b');
+const elChkFmtTag   = document.getElementById('chk-fmt-tag');
+const elChkPatience = document.getElementById('chk-patience');
+const elNpChalkerRow = document.getElementById('np-chalker-row');
+const elNpBustBtn   = document.getElementById('np-bust-btn');
+const elNpFinishBtn = document.getElementById('np-finish-btn');
 const elRelockPill  = document.getElementById('relock-pill');
 
 function clearVisitDartReadout() {
@@ -2492,7 +2510,7 @@ const aimGauge = {
 
 function isThrowFlowActive() {
   if (aimGauge.active) return true;
-  if (state.dailyRun) return false;
+  if (state.dailyRun || state.chalkerMatch) return false;
   if (state.stage === 'LEVEL_9' || state.extraChallenge || state.inTrial) return true;
   const ch = state.challenge;
   if (!ch) return false;
@@ -4996,6 +5014,9 @@ function clearArcadeSubmodes() {
   state.sectorComboTarget = 'off';
   state.extraChallenge = null;
   state.dailyRun = null;
+  state.chalkerMatch = null;
+  if (elChalkerHudStrip) elChalkerHudStrip.classList.remove('visible');
+  if (elNpChalkerRow) elNpChalkerRow.classList.remove('visible');
 }
 
 function startLevelTrial(levelId = state.stage) {
@@ -5252,7 +5273,9 @@ function updateHudStats() {
   const starTxt = stars > 0 ? ` ${formatStars(stars)}` : '';
   document.body.classList.toggle('stage-basics-0', state.stage === 'LEVEL_0' && !state.extraChallenge);
   const gm = matchGameMeta();
-  const extraLbl = state.dailyRun
+  const extraLbl = state.chalkerMatch
+    ? `📝 On the Chalks (${state.chalkerMatch.game})`
+    : state.dailyRun
     ? `🗓️ Daily #${state.dailyRun.dayNumber}`
     : state.extraChallenge
       ? (state.extraChallenge.id === 'bobs27' ? "🎯 Bob's 27" : state.extraChallenge.id === 'catch40' ? '🎯 Catch 40' : '🔥 121 Climb')
@@ -5332,6 +5355,15 @@ function updateHudStats() {
     const done = Math.min(12, state.calibIndex);
     elPipDots.innerHTML = Array.from({ length: 12 }, (_, i) => `<span class="pip-dot ${i < done ? 'filled' : ''}"></span>`).join('');
     elPipLabel.textContent = `CHECK ${done}/12`;
+  } else if (state.chalkerMatch) {
+    elPipRow.style.display = 'flex';
+    elPipRow.classList.add('force-show');
+    elTrialBtn.style.display = 'none';
+    const cm = state.chalkerMatch;
+    const rvA = BOT_PROFILES[cm.rivalAId] || BOT_PROFILES.big_dave;
+    const rvB = BOT_PROFILES[cm.rivalBId] || BOT_PROFILES.pub_shark;
+    elPipDots.innerHTML = '';
+    elPipLabel.textContent = `${rvA.short.toUpperCase()} ${cm.scoreA} · ${rvB.short.toUpperCase()} ${cm.scoreB} · PAT ${cm.patience}/${cm.maxPatience}`;
   } else if (state.stage === 'LEVEL_9') {
     elPipRow.style.display = 'flex';
     elPipRow.classList.add('force-show');
@@ -5416,7 +5448,7 @@ function getChalkAssistSpec() {
   if (state.kevDemoActive || state.tutorialActive) return null;
   const ch = state.challenge;
   if (!ch || state.inTrial || state.hintMode === 'blind') return null;
-  if (ch.kind === 'marking' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501') && (ch.phase === 'chalk_visit' || ch.phase === 'mark_rival'))) {
+  if (ch.kind === 'marking' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501' || ch.kind === 'chalker') && (ch.phase === 'chalk_visit' || ch.phase === 'mark_rival'))) {
     if (ch.kind === 'marking' && ch.twoStep) return null;
     const darts = ch.kind === 'marking' ? ch.item?.darts
       : ch.kind === 'sector_combo' ? ch.darts
@@ -5442,7 +5474,7 @@ function getChalkAssistSpec() {
       prep: p,
     };
   }
-  if ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase === 'chalk_rem') {
+  if ((ch.kind === 'countdown301' || ch.kind === 'match501' || ch.kind === 'chalker') && ch.phase === 'chalk_rem') {
     if (ch.bridgeSteps && ch.bridgeSteps.length === 3) return null;
     const chunk = buildSubtractionChunk(ch.startScore, ch.visitTotal);
     if (!chunk.canHop) return null;
@@ -5561,6 +5593,8 @@ function triggerChalkAssist() {
       draw501Slate({ pendingRight: { scored: '?', rem: '…' }, footer: snap.snapPrompt, footer2: `${snap.shapeTag} — call ${currentRival().short}'s visit!` });
     } else if (ch.kind === 'match501') {
       draw501Slate({ pendingLeft: { scored: '?', rem: '…' }, footer: snap.snapPrompt, footer2: `${snap.shapeTag} — add the 3rd dart!` });
+    } else if (ch.kind === 'chalker') {
+      drawChalkerSlate({ pending: { scored: '?', rem: '…' }, footer: snap.snapPrompt, footer2: `${snap.shapeTag} — add ${ch.rivalShort}'s 3rd dart!` });
     }
     syncChalkAssistUI();
     renderNumpadDisplay();
@@ -5591,6 +5625,8 @@ function triggerChalkAssist() {
     draw301Slate({ startOverride: ch.startScore, pending: { scored: ch.visitTotal, rem: '?' }, footer: `${ch.startScore} -> ${c.hopMid} (${c.adjustText})`, footer2: c.hopPrompt });
   } else if (spec.mode === 'hop' && ch.kind === 'match501') {
     draw501Slate({ pendingLeft: { scored: ch.visitTotal, rem: '?' }, footer: `${ch.startScore} -> ${c.hopMid} (${c.adjustText})`, footer2: c.hopPrompt });
+  } else if (spec.mode === 'hop' && ch.kind === 'chalker') {
+    drawChalkerSlate({ pending: { scored: ch.visitTotal, rem: '?' }, footer: `${ch.startScore} -> ${c.hopMid} (${c.adjustText})`, footer2: c.hopPrompt });
   } else if (spec.mode === 'hop_miss' && ch.kind === 'match501') {
     draw501Slate({ pendingLeft: { scored: bedValue(ch.missSingle), rem: '?' }, footer: `${ch.missPromptFrom} -> ${c.hopMid} (${c.adjustText})`, footer2: c.hopPrompt });
   } else if (spec.mode === 'hop_g170' && ch.kind === 'gauntlet170') {
@@ -5634,6 +5670,10 @@ function getExpectedNumericAnswer(ch = state.challenge) {
     if (ch.phase === 'oche_prep' && ch.ochePrep) return ch.ochePrep.answer;
     if (ch.phase === 'miss_check') return ch.missExpected;
     if (ch.phase === 'chalk_visit') return ch.visitTotal;
+    if (ch.phase === 'chalk_rem') return ch.expectedRem;
+  }
+  if (ch.kind === 'chalker') {
+    if (ch.phase === 'chalk_visit') return ch.busted ? null : ch.visitTotal;
     if (ch.phase === 'chalk_rem') return ch.expectedRem;
   }
   return null;
@@ -5689,7 +5729,7 @@ function getNumpadEquationPrefix(ch = state.challenge) {
     const snap = buildCroupierSnap(ch.darts);
     if (snap && snap.snapPrompt) return `${snap.snapPrompt} =`;
   }
-  if (ch.kind === 'countdown301' || ch.kind === 'match501') {
+  if (ch.kind === 'countdown301' || ch.kind === 'match501' || ch.kind === 'chalker') {
     if (ch.phase === 'chalk_visit' && ch.snappedPair && ch.darts) {
       const snap = buildCroupierSnap(ch.darts);
       if (snap && snap.snapPrompt) return `${snap.snapPrompt} =`;
@@ -5774,7 +5814,15 @@ function appendNumpadDigit(digit) {
   state.numInput += String(digit);
   renderNumpadDisplay();
   // Smart Auto-Call: snap-accept exact right numeric answer in 135ms (wrong digits NEVER auto-fail!)
-  if (state.autoCall && !state.ghostMode) {
+  // In Chalker Mode, pause Auto-Call when rival busted OR when remaining score <= 179 so player deliberately chooses CALL vs CALL + FINISH / BUST!
+  const chNow = state.challenge;
+  const pauseAutoCallForChalker = Boolean(
+    chNow && chNow.kind === 'chalker' && (
+      (chNow.phase === 'chalk_visit' && chNow.busted) ||
+      (chNow.phase === 'chalk_rem' && chNow.expectedRem <= 179)
+    )
+  );
+  if (state.autoCall && !state.ghostMode && !pauseAutoCallForChalker) {
     const exp = getExpectedNumericAnswer(state.challenge);
     if (exp !== null && state.numInput === String(exp)) {
       elNumDisp.classList.add('snap-ok');
@@ -5805,6 +5853,7 @@ function showNumpad(show) {
   syncAutoCallUI();
   renderNumpadDisplay();
   syncChalkAssistUI();
+  if (typeof syncChalkerNumpadButtons === 'function') syncChalkerNumpadButtons();
 }
 
 function renderNumpadDisplay() {
@@ -7147,6 +7196,23 @@ function applyChallengeHint(auto = false) {
   }
   if (!auto) state.usedHint = true;
   state.hintShown = true;
+  if (ch.kind === 'chalker') {
+    if (ch.phase === 'chalk_visit') {
+      if (ch.busted) {
+        setFeedback(`Cue: ${ch.rivalShort} went below 2 (or hit 0 without a double) — press 💥 BUST!`, 'cue');
+      } else {
+        const snap = buildCroupierSnap(ch.darts);
+        setFeedback(`Cue: ${snap ? snap.snapPrompt : ch.darts.join(' + ')} — enter total & press CALL!`, 'cue');
+      }
+    } else if (ch.phase === 'chalk_rem') {
+      const m = subtractionMethodInfo(ch.startScore, ch.visitTotal);
+      const finishNote = ch.expectedRem <= 170
+        ? (evalChalkerFinishCall(ch.expectedRem, true).ok ? ' (Real finish — hit 📣 CALL + FINISH!)' : ' (Dead bogey — plain CALL only!)')
+        : '';
+      setFeedback(`Cue: ${m.badge} (${ch.startScore} − ${ch.visitTotal})${finishNote}`, 'cue');
+    }
+    return;
+  }
 
   if (ch.kind === 'board_basics' && ch.item) {
     const it = ch.item;
@@ -7744,6 +7810,651 @@ function skipRivalTurnWait() {
   for (let k = 0; k < 10; k++) updateDarts(0.25);
   fn();
   return true;
+}
+
+/* ============================================================================
+   "ON THE CHALKS" — PUB CHALKER / MARKER DUTY MODE
+   ============================================================================ */
+function openChalkerSetup(initialConfig = null) {
+  closeDrawer(true);
+  cancelAimGauge();
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  dismissWelcome();
+  openChalkerSetupModal({
+    stats: mastery.getChalkerStats(),
+    initialConfig,
+    onStart: (cfg) => startChalkerMatch(cfg),
+  });
+}
+
+function syncChalkerHudStrip({ madSide = null } = {}) {
+  const st = state.chalkerMatch;
+  if (!elChalkerHudStrip) return;
+  if (!st) {
+    elChalkerHudStrip.classList.remove('visible');
+    return;
+  }
+  const rvA = BOT_PROFILES[st.rivalAId] || BOT_PROFILES.big_dave;
+  const rvB = BOT_PROFILES[st.rivalBId] || BOT_PROFILES.pub_shark;
+  elChalkerHudStrip.classList.add('visible');
+  if (elChkImgA && rvA.portrait) elChkImgA.src = rvA.portrait;
+  if (elChkImgB && rvB.portrait) elChkImgB.src = rvB.portrait;
+  if (elChkNameA) elChkNameA.textContent = rvA.short.toUpperCase();
+  if (elChkNameB) elChkNameB.textContent = rvB.short.toUpperCase();
+  if (elChkLegsA) elChkLegsA.textContent = String(st.legsA);
+  if (elChkLegsB) elChkLegsB.textContent = String(st.legsB);
+  if (elChkFmtTag) elChkFmtTag.textContent = `${st.game} · ${st.format.short} · L${st.legNum}`;
+  if (elChkSideA) {
+    elChkSideA.classList.toggle('active', st.activeSide === 'A');
+    elChkSideA.classList.remove('mad');
+    if (madSide === 'A') { void elChkSideA.offsetWidth; elChkSideA.classList.add('mad'); }
+  }
+  if (elChkSideB) {
+    elChkSideB.classList.toggle('active', st.activeSide === 'B');
+    elChkSideB.classList.remove('mad');
+    if (madSide === 'B') { void elChkSideB.offsetWidth; elChkSideB.classList.add('mad'); }
+  }
+  if (elChkPatience) {
+    const moodCls = st.patience >= 4 ? 'ok' : st.patience >= 2 ? 'warn' : 'mad';
+    let html = '';
+    for (let i = 0; i < st.maxPatience; i++) {
+      html += `<span class="chk-pip${i < st.patience ? ' on ' + moodCls : ''}"></span>`;
+    }
+    elChkPatience.innerHTML = html;
+  }
+  if (elPipLabel) {
+    elPipLabel.textContent = `${rvA.short.toUpperCase()} ${st.scoreA} · ${rvB.short.toUpperCase()} ${st.scoreB} · PAT ${st.patience}/${st.maxPatience}`;
+  }
+}
+
+function syncChalkerNumpadButtons() {
+  if (!elNpChalkerRow) return;
+  const ch = state.challenge;
+  const isChalker = Boolean(ch && ch.kind === 'chalker' && elNumpad && elNumpad.classList.contains('visible'));
+  if (!isChalker) {
+    elNpChalkerRow.classList.remove('visible');
+    if (elNpBustBtn) elNpBustBtn.classList.remove('show');
+    if (elNpFinishBtn) elNpFinishBtn.classList.remove('show');
+    return;
+  }
+  const showBust = ch.phase === 'chalk_visit' && ch.startScore <= 180;
+  const showFinish = ch.phase === 'chalk_rem';
+  elNpChalkerRow.classList.toggle('visible', showBust || showFinish);
+  if (elNpBustBtn) elNpBustBtn.classList.toggle('show', showBust);
+  if (elNpFinishBtn) elNpFinishBtn.classList.toggle('show', showFinish);
+}
+
+function drawChalkerSlate({ pending = null, footer = '', footer2 = '' } = {}) {
+  const st = state.chalkerMatch;
+  if (!st) return;
+  const rvA = BOT_PROFILES[st.rivalAId] || BOT_PROFILES.big_dave;
+  const rvB = BOT_PROFILES[st.rivalBId] || BOT_PROFILES.pub_shark;
+  renderMatchChalkboard({
+    title: `ON THE CHALKS · ${st.game} (${st.format.short})`,
+    leftName: `${rvA.short} (${st.legsA})`,
+    rightName: `${rvB.short} (${st.legsB})`,
+    leftRows: st.rowsA,
+    rightRows: st.rowsB,
+    pendingLeft: st.activeSide === 'A' ? pending : null,
+    pendingRight: st.activeSide === 'B' ? pending : null,
+    footer: footer || `Leg ${st.legNum} · Patience ${st.patience}/${st.maxPatience}`,
+    footer2: footer2 || 'Step 1: Add (or BUST) · Step 2: Subtract (+ CALL FINISH on outs!)',
+  });
+}
+
+function renderChalkerLeftBrief(ch) {
+  const st = state.chalkerMatch;
+  if (!st || !ch) return;
+  const moodLabel = st.patience >= 4 ? 'HAPPY AT THE OCHE' : st.patience >= 2 ? 'GETTING IMPATIENT!' : 'ONE SLIP FROM BOOTED!';
+  renderLeftSlate({
+    header: `PUB CHALKER · LEG ${st.legNum}`,
+    big: ch.phase === 'chalk_rem' ? `${ch.startScore} − ${ch.visitTotal}` : `${ch.rivalShort.toUpperCase()} ON ${ch.startScore}`,
+    sub: `Patience: ${st.patience}/${st.maxPatience} (${moodLabel})`,
+    chalkSteps: [
+      { badge: '①', text: ch.phase === 'chalk_visit' ? `Add ${ch.rivalShort}'s darts — or tap 💥 BUST! if bust` : `Visit ${ch.visitTotal} locked ✓`, state: ch.phase === 'chalk_visit' ? 'active' : 'done' },
+      { badge: '②', text: ch.phase === 'chalk_rem' ? `Subtract from ${ch.startScore} — hit 📣 CALL + FINISH! on real outs!` : `Then subtract from ${ch.startScore} in their column`, state: ch.phase === 'chalk_rem' ? 'active' : 'next' },
+      { badge: '★', text: 'Finishes: 2–170 (NEVER bogeys 169/168/166/165/163/162/159!)', state: 'next' },
+    ],
+    footer: '3 fast clean calls in a row win back +1 Patience!',
+  });
+}
+
+function startChalkerMatch(cfg) {
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  clearArcadeSubmodes();
+  claimPlayerControl();
+  if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+  elLevelUp.classList.remove('show');
+  state.inTrial = false;
+  state.ghostMode = false;
+  state.rivalSkipFn = null;
+  state.chalkerMatch = createChalkerMatchState(cfg);
+  const st = state.chalkerMatch;
+  const rvA = BOT_PROFILES[st.rivalAId] || BOT_PROFILES.big_dave;
+  const rvB = BOT_PROFILES[st.rivalBId] || BOT_PROFILES.pub_shark;
+  syncVenueMood();
+  updateHudStats();
+  trev.say(
+    `Grab the chalk, mate! ${rvA.name} vs ${rvB.name} (${st.game} · ${st.format.label}) — keep both columns crisp, spot busts, and shout CALL + FINISH whenever someone lands on a checkout!`,
+    { speaker: 'trev', mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'stage_3' }
+  );
+  startChalkerLeg();
+}
+
+function startChalkerLeg() {
+  const st = state.chalkerMatch;
+  if (!st || st.booted) return;
+  st.scoreA = st.game;
+  st.scoreB = st.game;
+  st.rowsA = [{ scored: null, rem: st.game }];
+  st.rowsB = [{ scored: null, rem: st.game }];
+  st.activeSide = st.starterSide;
+  st.d1DartsA = 0;
+  st.d1DartsB = 0;
+  syncChalkerHudStrip();
+  runChalkerRivalVisit();
+}
+
+function runChalkerRivalVisit() {
+  const st = state.chalkerMatch;
+  if (!st || st.booted) return;
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.rivalSkipFn = null;
+  state.busy = true;
+  clearDarts();
+  clearGroup(overlayGroup);
+  clearVisitDartReadout();
+  showNumpad(false);
+  setMethodBadge(null);
+  if (elRivalTag) elRivalTag.style.display = 'none';
+  if (elDartIcons) elDartIcons.style.visibility = 'hidden';
+
+  const isA = st.activeSide === 'A';
+  const rv = BOT_PROFILES[isA ? st.rivalAId : st.rivalBId] || BOT_PROFILES.big_dave;
+  const opp = BOT_PROFILES[isA ? st.rivalBId : st.rivalAId] || BOT_PROFILES.pub_shark;
+  const startScore = isA ? st.scoreA : st.scoreB;
+  const oppScore = isA ? st.scoreB : st.scoreA;
+  const botFlow = isA ? st.flowA : st.flowB;
+  const priorD1 = isA ? st.d1DartsA : st.d1DartsB;
+
+  const visit = simulateBotMatchVisit(rv, {
+    startScore,
+    rivalScore: oppScore,
+    doubleIn: false,
+    isIn: true,
+    botFlow,
+    rivalName: opp.short,
+    priorD1Darts: priorD1,
+  });
+  if (isA) {
+    st.flowA = Number.isFinite(visit.botFlowAfter) ? visit.botFlowAfter : st.flowA;
+    st.d1DartsA += visit.d1Darts || 0;
+  } else {
+    st.flowB = Number.isFinite(visit.botFlowAfter) ? visit.botFlowAfter : st.flowB;
+    st.d1DartsB += visit.d1Darts || 0;
+  }
+
+  const landedCodes = visit.throws.map(t => t.landed.code);
+  const dartCoords = visit.throws.map(t => ({ code: t.landed.code, x: t.x, y: t.y }));
+  const ch = {
+    kind: 'chalker',
+    phase: 'flight',
+    side: st.activeSide,
+    rivalId: rv.id,
+    rivalName: rv.name,
+    rivalShort: rv.short,
+    oppId: opp.id,
+    oppShort: opp.short,
+    startScore,
+    visit,
+    darts: landedCodes,
+    dartCoords,
+    visitTotal: visit.busted ? 0 : visit.visitTotal,
+    busted: Boolean(visit.busted),
+    won: Boolean(visit.won),
+    expectedRem: visit.busted ? startScore : visit.endScore,
+    snappedPair: false,
+    hopped: false,
+    usedMethodAssist: false,
+    chalkSpeedMs: 11500,
+    speedMs: 11500,
+  };
+  state.challenge = ch;
+  syncChalkerHudStrip();
+  updateHudStats();
+
+  // Fly active rival's colored darts into the 3D board
+  visit.throws.forEach((t, idx) => {
+    const isWireBounce = t.isBust || t.landed.code === 'MISS';
+    const isHot = t.zone === 'green' && (t.landed.ring === 'T' || t.landed.ring === 'D' || t.landed.ring === 'BULL');
+    throwDartTo(t.x, t.y, {
+      kind: t.landed.ring === 'MISS' ? 'S' : t.landed.ring,
+      accent: rv.flightHex,
+      delay: idx * 0.22,
+      wireTink: isWireBounce,
+      ringHex: t.isWin ? 0xffe494 : isHot ? 0xf3cc7d : null,
+      ringScale: t.isWin ? 4.0 : 2.5,
+    });
+  });
+
+  elPromptSub.textContent = `On the Chalks · Leg ${st.legNum} (${st.format.short})`;
+  elScoreBig.textContent = `${rv.short} ${startScore}`;
+  elPromptTask.textContent = `${rv.name} is throwing… (tap board or Space to skip)`;
+  drawChalkerSlate({
+    pending: { scored: '?', rem: '…' },
+    footer: `${rv.short.toUpperCase()} throwing on ${startScore}…`,
+    footer2: 'Get your chalk ready!',
+  });
+  renderChalkerLeftBrief(ch);
+
+  const enterChalkVisit = () => {
+    state.advanceTimerId = null;
+    state.rivalSkipFn = null;
+    if (!state.chalkerMatch || state.challenge !== ch) return;
+    state.busy = false;
+    ch.phase = 'chalk_visit';
+    state.challengeStartMs = performance.now();
+    state.bellChimed = false;
+    state.hintShown = false;
+    elPromptSub.textContent = `On the Chalks · Step 1/2 (${rv.short})`;
+    elScoreBig.textContent = `${rv.short} ?`;
+    elPromptTask.textContent = ch.startScore <= 180
+      ? `Add ${rv.short}'s darts (${landedCodes.join(' + ')}) — or hit 💥 BUST! if busted!`
+      : `Add ${rv.short}'s 3 darts (${landedCodes.join(' + ')}) & CALL!`;
+    setVisitDartReadout(ch.darts, ch.dartCoords, { labelPrefix: `${rv.short.toUpperCase()}:` });
+    showNumpad(true);
+    drawChalkerSlate({
+      pending: { scored: '?', rem: '…' },
+      footer: `${rv.short.toUpperCase()}: ${landedCodes.join(' + ')}`,
+      footer2: ch.startScore <= 180 ? 'Step 1: Call visit total (or 💥 BUST!)' : 'Step 1: Call visit total!',
+    });
+    renderChalkerLeftBrief(ch);
+    setFeedback(`${rv.short} threw ${landedCodes.join(' + ')} on ${startScore} — call the visit total!`, 'cue');
+  };
+
+  state.rivalSkipFn = enterChalkVisit;
+  state.advanceTimerId = setTimeout(enterChalkVisit, 820);
+}
+
+function handleChalkerCleanRecovery(ch) {
+  const st = state.chalkerMatch;
+  if (!st || !ch) return;
+  st.sharpStreak += 1;
+  if (st.sharpStreak > st.bestSharpStreak) st.bestSharpStreak = st.sharpStreak;
+  if (st.patience < st.maxPatience) {
+    st.cleanRecoveryStreak += 1;
+    if (st.cleanRecoveryStreak >= 3) {
+      st.cleanRecoveryStreak = 0;
+      st.patience = Math.min(st.maxPatience, st.patience + 1);
+      syncChalkerHudStrip();
+      const line = getRivalChalkerBanter(ch.rivalId, 'recovered');
+      spawnCallout('🍺 +1 PATIENCE RECOVERED!', { x: 0, y: 0.44, style: 'gold' });
+      setFeedback(`${ch.rivalShort}: "${line}" (+1 Patience!)`, 'ok');
+    }
+  }
+}
+
+function applyChalkerPatienceHit(ch, kind, { expected = null, got = null, start = null, visit = null, rem = null, trevHint = '', tag = 'Slip', detail = '' } = {}) {
+  const st = state.chalkerMatch;
+  if (!st || !ch) return true;
+  st.patience = Math.max(0, st.patience - 1);
+  st.cleanRecoveryStreak = 0;
+  st.sharpStreak = 0;
+  st.mistakeLogs.push({ tag, detail: detail || `${ch.rivalShort}: ${tag}` });
+  syncChalkerHudStrip({ madSide: ch.side });
+
+  const banterKind = st.patience === 0 ? 'booted'
+    : st.patience === 1 ? 'furious'
+    : (st.patience === 2 && (kind === 'mild_sum' || kind === 'mild_sub')) ? 'angry'
+    : kind;
+  const rivalLine = getRivalChalkerBanter(ch.rivalId, banterKind, { expected, got, start, visit, rem });
+  const oppLaugh = st.patience <= 3 && st.patience >= 1 && Math.random() < 0.45
+    ? ` · ${ch.oppShort}: "${getRivalChalkerBanter(ch.oppId, 'opp_laugh')}"`
+    : '';
+
+  if (st.patience <= 2) audio.playPubGroan();
+  else audio.playWireTink(false);
+
+  spawnCallout(
+    st.patience === 0 ? '🚫 BOOTED OFF THE CHALKS!' : `😠 ${ch.rivalShort.toUpperCase()} ANNOYED! (${st.patience}/${st.maxPatience})`,
+    { x: 0, y: 0.42, style: 'warn' }
+  );
+
+  if (st.patience === 0) {
+    st.booted = true;
+    st.bootedByName = ch.rivalName;
+    state.busy = true;
+    showNumpad(false);
+    setFeedback(`${ch.rivalName}: "${rivalLine}"`, 'warn');
+    trev.say(
+      `Oof — ${ch.rivalShort}'s snatched the chalk off ya, mate! Dust yourself off, grab a breather, and win the board back!`,
+      { speaker: 'trev', mood: 'wince', holdMs: 3600, forceOpen: true, speak: true, clipId: 'miss_04' }
+    );
+    drawChalkerSlate({ footer: 'BOOTED OFF THE CHALKS!', footer2: `${ch.rivalName} snatched the chalk!` });
+    state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; finishChalkerShift(); }, 1450);
+    return true;
+  }
+
+  setFeedback(`${ch.rivalShort}: "${rivalLine}"${oppLaugh}`, 'warn');
+
+  if (st.patience === 1) {
+    trev.unlockCast('bev');
+    trev.say(
+      `OI! Leave the poor soul alone — one more slip and I'm taking the chalk myself! ${trevHint || 'Deep breath, sweetheart, you got this!'}`,
+      { speaker: 'bev', mood: 'tease', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_scold_3' }
+    );
+  } else if (trevHint) {
+    trev.say(trevHint, { speaker: 'trev', mood: 'toast', holdMs: 3000, forceOpen: true, speak: true, clipId: 'marking_miss_2' });
+  }
+  renderChalkerLeftBrief(ch);
+  return false;
+}
+
+function handleChalkerBustClick() {
+  const st = state.chalkerMatch;
+  const ch = state.challenge;
+  if (!st || !ch || ch.kind !== 'chalker' || ch.phase !== 'chalk_visit' || state.busy) return;
+  clearNumpadTimers();
+  claimPlayerControl();
+  if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+  const ms = Math.max(250, Math.round(performance.now() - state.challengeStartMs));
+
+  st.totalCalls += 1;
+  if (ch.busted) {
+    st.cleanCalls += 1;
+    st.bustsCaught += 1;
+    st.timesMs.push(ms);
+    if (ch.side === 'A') st.rowsA.push({ scored: 'BUST', rem: ch.startScore });
+    else st.rowsB.push({ scored: 'BUST', rem: ch.startScore });
+    audio.playChalk();
+    audio.playBell('ok');
+    showNumpad(false);
+    clearVisitDartReadout();
+    spawnCallout('💥 BUST CALLED! NO SCORE!', { x: 0, y: 0.44, style: 'gold' });
+    handleChalkerCleanRecovery(ch);
+    drawChalkerSlate({ footer: `${ch.rivalShort.toUpperCase()} BUSTED · NO SCORE`, footer2: `Stays on ${ch.startScore} · next thrower!` });
+    setFeedback(`Sharp eye! ${ch.rivalShort} busted (${ch.darts.join(' + ')}) — stays on ${ch.startScore}!`, 'ok');
+    st.activeSide = ch.side === 'A' ? 'B' : 'A';
+    state.busy = true;
+    state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; runChalkerRivalVisit(); }, 860);
+  } else {
+    st.mistakes += 1;
+    const booted = applyChalkerPatienceHit(ch, 'false_bust', {
+      expected: ch.visitTotal,
+      trevHint: `No bust there, mate — ${ch.rivalShort} scored ${ch.visitTotal} legally (${ch.startScore} − ${ch.visitTotal} = ${ch.expectedRem}). Add the darts and press CALL!`,
+      tag: 'False Bust',
+      detail: `Called BUST on ${ch.rivalShort}'s legal ${ch.visitTotal}`,
+    });
+    if (!booted) drawChalkerSlate({ pending: { scored: '?', rem: '…' }, footer: 'NOT A BUST — CALL VISIT TOTAL!', footer2: `${ch.rivalShort}: ${ch.darts.join(' + ')}` });
+  }
+}
+
+function handleChalkerNumericSubmit(val, { calledFinish = false } = {}) {
+  const st = state.chalkerMatch;
+  const ch = state.challenge;
+  if (!st || !ch || ch.kind !== 'chalker' || state.busy) return;
+  const ms = Math.max(250, Math.round(performance.now() - state.challengeStartMs));
+
+  if (ch.phase === 'chalk_visit') {
+    st.totalCalls += 1;
+    if (ch.busted) {
+      st.mistakes += 1;
+      st.bustsMissed += 1;
+      flashNumpadDelta(val, 0);
+      applyChalkerPatienceHit(ch, 'missed_bust', {
+        start: ch.startScore,
+        got: val,
+        trevHint: `Psst! Leaving 1 or below (or hitting 0 without a double) is a BUST — hit 💥 BUST! next time, mate!`,
+        tag: 'Missed Bust',
+        detail: `${ch.rivalShort} busted on ${ch.startScore} (${ch.darts.join('+')})`,
+      });
+      return;
+    }
+
+    if (val === ch.visitTotal) {
+      st.cleanCalls += 1;
+      st.timesMs.push(ms);
+      audio.playChalk();
+      audio.playBell('ok');
+      handleChalkerCleanRecovery(ch);
+
+      // Winning checkout visit!
+      if (ch.won) {
+        if (ch.side === 'A') { st.scoreA = 0; st.rowsA.push({ scored: ch.visitTotal, rem: 0 }); st.legsA += 1; }
+        else { st.scoreB = 0; st.rowsB.push({ scored: ch.visitTotal, rem: 0 }); st.legsB += 1; }
+        showNumpad(false);
+        clearVisitDartReadout();
+        audio.playCrowdRoar(1.1);
+        spawnBurst(0, 0.25, 'gold');
+        spawnCallout(`🏆 GAME SHOT · ${ch.rivalShort.toUpperCase()}!`, { center: true, style: 'big' });
+        syncChalkerHudStrip();
+        drawChalkerSlate({
+          footer: `GAME SHOT! ${ch.rivalName} checked out ${ch.startScore}!`,
+          footer2: `Legs: ${BOT_PROFILES[st.rivalAId].short} ${st.legsA} – ${st.legsB} ${BOT_PROFILES[st.rivalBId].short}`,
+        });
+        handleChalkerLegWon(ch.side);
+        return;
+      }
+
+      // Advance cleanly to Step 2: Subtract from rival's column (+ Finish call check!)
+      ch.phase = 'chalk_rem';
+      ch.hopped = false;
+      state.numInput = '';
+      state.challengeStartMs = performance.now();
+      state.bellChimed = false;
+      clearVisitDartReadout();
+      elPromptSub.textContent = `On the Chalks · Step 2/2 (${ch.rivalShort}'s Column)`;
+      elScoreBig.textContent = `${ch.startScore} − ${ch.visitTotal}`;
+      elPromptTask.textContent = ch.expectedRem <= 179
+        ? `Chalk ${ch.rivalShort}'s score — press 📣 CALL + FINISH! if on a checkout!`
+        : `Take ${ch.visitTotal} off ${ch.startScore} & press CALL!`;
+      syncChalkerNumpadButtons();
+      syncChalkAssistUI();
+      renderNumpadDisplay();
+      drawChalkerSlate({
+        pending: { scored: ch.visitTotal, rem: '?' },
+        footer: `${ch.rivalShort.toUpperCase()}: ${ch.startScore} − ${ch.visitTotal} = ?`,
+        footer2: ch.expectedRem <= 179 ? 'On a real checkout? Hit 📣 CALL + FINISH!' : 'Chalk the remaining score!',
+      });
+      renderChalkerLeftBrief(ch);
+      setFeedback(`Called ${ch.visitTotal} ✓! Now take ${ch.visitTotal} off ${ch.startScore} for ${ch.rivalShort}!`, 'ok');
+    } else {
+      st.mistakes += 1;
+      flashNumpadDelta(val, ch.visitTotal);
+      const snap = buildCroupierSnap(ch.darts);
+      const trevHint = snap && snap.snapPrompt
+        ? `Psst! Don't add one by one — snap ${snap.snapPrompt} (press Tab anytime)!`
+        : `Recount ${ch.darts.join(' + ')} carefully, mate!`;
+      applyChalkerPatienceHit(ch, 'mild_sum', {
+        expected: ch.visitTotal,
+        got: val,
+        trevHint,
+        tag: 'Visit Add',
+        detail: `${ch.darts.join('+')} = ${ch.visitTotal} (called ${val})`,
+      });
+    }
+    return;
+  }
+
+  if (ch.phase === 'chalk_rem') {
+    st.totalCalls += 1;
+    if (val !== ch.expectedRem) {
+      st.mistakes += 1;
+      flashNumpadDelta(val, ch.expectedRem);
+      const v = ch.visitTotal, s = ch.startScore;
+      const trevHint = (v >= 40 && v < 100 && s >= 100)
+        ? `Psst! Drop 100 off ${s} (${s - 100}), then chuck +${100 - v} back on (or hit Tab to hop)!`
+        : `Psst! Check ${s} − ${v} cleanly — tap the Hop button [Tab] if you need a hand!`;
+      applyChalkerPatienceHit(ch, 'mild_sub', {
+        start: s,
+        visit: v,
+        expected: ch.expectedRem,
+        got: val,
+        trevHint,
+        tag: 'Subtract',
+        detail: `${s} − ${v} = ${ch.expectedRem} (called ${val})`,
+      });
+      return;
+    }
+
+    // Subtraction is exact! Chalk the column and evaluate the Finish Call-Out!
+    const fEval = evalChalkerFinishCall(ch.expectedRem, calledFinish);
+    if (ch.side === 'A') { st.scoreA = ch.expectedRem; st.rowsA.push({ scored: ch.visitTotal, rem: ch.expectedRem }); }
+    else { st.scoreB = ch.expectedRem; st.rowsB.push({ scored: ch.visitTotal, rem: ch.expectedRem }); }
+    audio.playChalk();
+    showNumpad(false);
+    let nextDelay = 760;
+
+    if (fEval.ok) {
+      st.cleanCalls += 1;
+      st.timesMs.push(ms);
+      audio.playBell('ok');
+      handleChalkerCleanRecovery(ch);
+      if (fEval.kind === 'ok_finish') {
+        st.finishesCalled += 1;
+        spawnCallout(`📣 "${ch.rivalShort.toUpperCase()}, YOU REQUIRE ${ch.expectedRem}!"`, { x: 0, y: 0.44, style: 'gold' });
+        const cheer = getRivalChalkerBanter(ch.rivalId, 'called_finish', { rem: ch.expectedRem });
+        setFeedback(`📣 "${ch.rivalShort}, you require ${ch.expectedRem}!" — ${ch.rivalShort}: "${cheer}"`, 'ok');
+        nextDelay = 1050;
+      } else {
+        const praise = (st.sharpStreak > 0 && st.sharpStreak % 4 === 0)
+          ? ` — ${ch.rivalShort}: "${getRivalChalkerBanter(ch.rivalId, 'praise')}"`
+          : '';
+        setFeedback(`Chalked ${ch.rivalShort} → ${ch.expectedRem} ✓ (${(ms / 1000).toFixed(1)}s)${praise}`, 'ok');
+      }
+      drawChalkerSlate({
+        footer: fEval.kind === 'ok_finish'
+          ? `📣 ${ch.rivalShort.toUpperCase()} REQUIRES ${ch.expectedRem}!`
+          : `${ch.rivalShort.toUpperCase()}: ${ch.visitTotal} → ${ch.expectedRem}`,
+        footer2: `Next up: ${ch.oppShort}!`,
+      });
+    } else {
+      st.mistakes += 1;
+      if (fEval.kind === 'missed_finish') {
+        st.finishesMissed += 1;
+        const booted = applyChalkerPatienceHit(ch, 'forgot_finish', {
+          rem: ch.expectedRem,
+          trevHint: `Watch the finish, mate! ${ch.expectedRem} is a live checkout — press 📣 CALL + FINISH! so you shout "You require ${ch.expectedRem}!"`,
+          tag: 'Missed Finish',
+          detail: `Chalked ${ch.rivalShort} → ${ch.expectedRem} without calling finish!`,
+        });
+        if (booted) return;
+      } else if (fEval.kind === 'false_bogey') {
+        st.falseFinishCalls += 1;
+        const booted = applyChalkerPatienceHit(ch, 'false_bogey', {
+          rem: ch.expectedRem,
+          trevHint: `Careful, pal! 169, 168, 166, 165, 163, 162 & 159 are the 7 dead bogeys — NEVER call a bogey a finish!`,
+          tag: 'Bogey Finish Call',
+          detail: `Called dead bogey ${ch.expectedRem} a finish!`,
+        });
+        if (booted) return;
+      } else {
+        st.falseFinishCalls += 1;
+        const booted = applyChalkerPatienceHit(ch, 'false_high', {
+          rem: ch.expectedRem,
+          trevHint: `Hold your horses, mate — only 170 down (bar the 7 bogeys) is a 3-dart finish!`,
+          tag: 'Early Finish Call',
+          detail: `Called ${ch.expectedRem} (>170) a finish!`,
+        });
+        if (booted) return;
+      }
+      drawChalkerSlate({
+        footer: `${ch.rivalShort.toUpperCase()} → ${ch.expectedRem} (Patience ${st.patience}/${st.maxPatience})`,
+        footer2: `Next up: ${ch.oppShort}!`,
+      });
+      nextDelay = 1450;
+    }
+
+    st.activeSide = ch.side === 'A' ? 'B' : 'A';
+    state.busy = true;
+    state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; runChalkerRivalVisit(); }, nextDelay);
+  }
+}
+
+function handleChalkerTimeout() {
+  const st = state.chalkerMatch;
+  const ch = state.challenge;
+  if (!st || !ch || ch.kind !== 'chalker' || state.busy) return;
+  const hint = ch.phase === 'chalk_visit'
+    ? `Come on, mate — tap Tab (Snap Pair) to group two easy darts fast!`
+    : `Quick tip: drop 100 off ${ch.startScore} first, then add the spare back (or tap Tab)!`;
+  applyChalkerPatienceHit(ch, 'angry', {
+    trevHint: hint,
+    tag: 'Slow Chalk',
+    detail: `Timed out marking ${ch.rivalShort} on ${ch.startScore}`,
+  });
+}
+
+function handleChalkerLegWon(winnerSide) {
+  const st = state.chalkerMatch;
+  if (!st) return;
+  const check = isChalkerMatchComplete(st);
+  state.busy = true;
+  if (check.done) {
+    state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; finishChalkerShift(); }, 1550);
+    return;
+  }
+  // Multi-leg match continues: alternate starter, refresh +2 patience between legs!
+  st.legNum += 1;
+  st.starterSide = st.starterSide === 'A' ? 'B' : 'A';
+  const prevPat = st.patience;
+  st.patience = Math.min(st.maxPatience, st.patience + 2);
+  const rvWin = BOT_PROFILES[winnerSide === 'A' ? st.rivalAId : st.rivalBId];
+  const rvNext = BOT_PROFILES[st.starterSide === 'A' ? st.rivalAId : st.rivalBId];
+  setFeedback(
+    `Leg ${st.legNum - 1} to ${rvWin.name}!${st.patience > prevPat ? ` (+${st.patience - prevPat} fresh-pint Patience!)` : ''} ${rvNext.short} throws first in Leg ${st.legNum}…`,
+    'ok'
+  );
+  state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; startChalkerLeg(); }, 1850);
+}
+
+function finishChalkerShift() {
+  const st = state.chalkerMatch;
+  if (!st) return;
+  state.busy = false;
+  showNumpad(false);
+  clearVisitDartReadout();
+  const totalCalls = st.totalCalls || 0;
+  const accPct = totalCalls > 0 ? Math.round((st.cleanCalls / totalCalls) * 100) : 0;
+  const avgMs = st.timesMs.length ? Math.round(st.timesMs.reduce((a, b) => a + b, 0) / st.timesMs.length) : 0;
+  const grade = getChalkerGrade({
+    accuracyPct: accPct,
+    avgMs,
+    booted: st.booted,
+    finishesMissed: st.finishesMissed,
+    totalCalls,
+  });
+  const savedStats = mastery.recordChalkerShift({
+    accuracyPct: accPct,
+    avgMs,
+    booted: st.booted,
+    pintEarned: grade.pintEarned,
+    legsMarked: st.legsA + st.legsB,
+  });
+  if (!st.booted) {
+    mastery.data.xp = (mastery.data.xp || 0) + Math.round(25 + (st.legsA + st.legsB) * 15);
+    mastery.save();
+    audio.playCrowdRoar(1.1);
+    if (grade.pintEarned) {
+      trev.sayDeck('pint', { speaker: 'trev', mood: 'pint', holdMs: 7500, forceOpen: true, speak: true });
+    }
+  }
+  const snapshot = { ...st };
+  openChalkerReportModal({
+    matchState: snapshot,
+    savedStats,
+    onRematch: (cfg) => startChalkerMatch(cfg),
+    onChangeSetup: (cfg) => openChalkerSetup(cfg),
+    onExit: () => {
+      clearArcadeSubmodes();
+      selectStage(state.stage || 'LEVEL_3', true, false);
+    },
+  });
 }
 
 function runBigDaveTurn() {
@@ -9121,7 +9832,7 @@ function handleBoardClick(bed, rawXY) {
     else audio.ensureResumed();
   }
   const ch = state.challenge;
-  if (ch.kind === 'double_val' || ch.kind === 'treble_val' || ch.kind === 'marking' || ch.kind === 'miss_rule' || ch.missPrompt) {
+  if (ch.kind === 'double_val' || ch.kind === 'treble_val' || ch.kind === 'marking' || ch.kind === 'miss_rule' || ch.kind === 'chalker' || ch.missPrompt) {
     return; // numeric response expected
   }
   if ((ch.kind === 'countdown301' || ch.kind === 'match501' || ch.kind === 'sector_combo') && ch.phase !== 'throw') {
@@ -9940,7 +10651,7 @@ function handleBoardClick(bed, rawXY) {
   }
 }
 
-function submitNumericAnswer(rawStr) {
+function submitNumericAnswer(rawStr, opts = {}) {
   clearNumpadTimers();
   if (state.kevDemoActive && state.kevDemo && state.kevDemo.inPractice && state.kevDemo.demo?.practice?.mode === 'numpad') {
     handleKevDemoNumSubmit(rawStr);
@@ -9954,6 +10665,11 @@ function submitNumericAnswer(rawStr) {
   if (!ch || state.busy) return;
   const val = parseInt(rawStr, 10);
   if (Number.isNaN(val)) return;
+
+  if (ch.kind === 'chalker') {
+    handleChalkerNumericSubmit(val, opts);
+    return;
+  }
 
   if (ch.kind === 'double_val' || ch.kind === 'treble_val') {
     if (val === ch.val) {
@@ -10862,7 +11578,8 @@ canvas.addEventListener('pointercancel', () => {
 
 // Keyboard support (Digits, Enter, Backspace, H=Cue, N=Next, L=Ledger, S=Deep Breath)
 window.addEventListener('keydown', (e) => {
-  if (isRealOcheOpen() || isDailyScorecardOpen()) return;
+  if (e.key === 'Escape' && isChalkerModalOpen()) { closeChalkerModal(); return; }
+  if (isRealOcheOpen() || isDailyScorecardOpen() || isChalkerModalOpen()) return;
   if (e.key === 'Escape') {
     if (elDrawerBg.classList.contains('open')) { closeDrawer(); return; }
     if (state.tutorialActive) { stopTrevTutorial(state.tutorialReturnStage || 'LEVEL_0'); return; }
@@ -10975,6 +11692,13 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     claimPlayerControl();
     submitNumericAnswer(state.numInput);
+  } else if (e.key.toLowerCase() === 'f' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_rem') {
+    e.preventDefault();
+    claimPlayerControl();
+    submitNumericAnswer(state.numInput, { calledFinish: true });
+  } else if (e.key.toLowerCase() === 'b' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_visit' && state.challenge.startScore <= 180) {
+    e.preventDefault();
+    handleChalkerBustClick();
   } else if (e.key.toLowerCase() === 'h') {
     claimPlayerControl(); applyChallengeHint(false);
   } else if (e.key.toLowerCase() === 'n') {
@@ -10993,6 +11717,13 @@ window.addEventListener('keydown', (e) => {
 // Slate Numpad clicks + Smart Auto-Call toggle + Croupier Snap / Chunk Hop tactile button
 if (elChalkAssistBtn) elChalkAssistBtn.addEventListener('click', () => { elChalkAssistBtn.blur(); triggerChalkAssist(); });
 if (elAutoCallBtn) elAutoCallBtn.addEventListener('click', () => { elAutoCallBtn.blur(); claimPlayerControl(); toggleAutoCall(); });
+if (elNpBustBtn) elNpBustBtn.addEventListener('click', () => { elNpBustBtn.blur(); handleChalkerBustClick(); });
+if (elNpFinishBtn) elNpFinishBtn.addEventListener('click', () => {
+  elNpFinishBtn.blur();
+  claimPlayerControl();
+  if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+  submitNumericAnswer(state.numInput, { calledFinish: true });
+});
 document.querySelectorAll('.np-key').forEach(btn => {
   btn.addEventListener('click', () => {
     btn.blur();
@@ -11698,6 +12429,13 @@ function renderDrawer() {
           <span>Physical Dartboard Tool</span>
           <span class="ch-sub">Live scorer &amp; @yourdarts route coach</span>
         </div>
+        <button class="arcade-card ${state.chalkerMatch ? 'active' : ''}" data-chalkersetup="1">
+          <div class="sc-top">
+            <div class="sc-title">📝 On the Chalks · Pub Marker Duty</div>
+            <span class="sc-tag">${(() => { const cs = mastery.getChalkerStats(); return cs.shiftsWon > 0 ? `${cs.shiftsWon} Shift${cs.shiftsWon > 1 ? 's' : ''} · 🍺 ${cs.pintsEarned}` : 'Open Anytime ✓'; })()}</span>
+          </div>
+          <div class="sc-desc">Hold the chalk for two live 3D pub rivals (Single, Bo3, First to 3, Bo6 or First to 6)! Add visits, subtract columns, spot busts &amp; shout <strong>CALL + FINISH!</strong> before they lose patience!</div>
+        </button>
         <button class="arcade-card" data-realoche="live">
           <div class="sc-top">
             <div class="sc-title">📋 At the Real Board · Live Oche Companion</div>
@@ -11833,6 +12571,7 @@ function renderDrawer() {
             <button class="seg-btn ${state.matchFormat === 'single' ? 'active' : ''}" data-mformat="single">Single Leg</button>
             <button class="seg-btn ${state.matchFormat === 'bo3' ? 'active' : ''}" data-mformat="bo3">Best of 3</button>
             <button class="seg-btn ${state.spectator.active ? 'active' : ''}" data-spectate="1">${state.spectator.active ? 'Exit Watch' : 'Watch Bots →'}</button>
+            <button class="seg-btn" data-chalkersetup="1" type="button">📝 Chalker</button>
             <button class="seg-btn" data-realoche="live" type="button">📋 Real Board</button>
           </div>
         </div>
@@ -12112,6 +12851,9 @@ function renderDrawer() {
     if (dailyQuickBtn) dailyQuickBtn.addEventListener('click', () => openDailyOrScorecard('auto'));
     elDrawerBody.querySelectorAll('[data-dailyaction]').forEach(card => card.addEventListener('click', () => {
       openDailyOrScorecard(card.dataset.dailyaction);
+    }));
+    elDrawerBody.querySelectorAll('[data-chalkersetup]').forEach(btn => btn.addEventListener('click', () => {
+      openChalkerSetup();
     }));
     elDrawerBody.querySelectorAll('[data-pwainstall]').forEach(btn => btn.addEventListener('click', async () => {
       const promptEv = state.pwaInstallPrompt;
@@ -12582,7 +13324,7 @@ function animate(now) {
   clockSec += dt;
 
   // Pause inactivity return, hint-on-pause, and countdown clock cleanly while Theater, Tutorial, Kev Live Demo, Briefing, Drawer or Level-Up Banner is open!
-  const pausedByOverlay = state.theaterOpen || state.tutorialActive || state.kevDemoActive || state.briefingOpen || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show');
+  const pausedByOverlay = state.theaterOpen || state.tutorialActive || state.kevDemoActive || state.briefingOpen || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show') || isRealOcheOpen() || isDailyScorecardOpen() || isChalkerModalOpen();
   if (state.kevDemoActive) {
     if (elDrawerBg.classList.contains('open') || state.briefingOpen) {
       if (state.kevDemo) state.kevDemo.startedAt += dt * 1000;
@@ -12624,7 +13366,7 @@ function animate(now) {
       elTimerSec.textContent = ch.isIntroDemo ? 'INTRO' : `LEARN ${(elapsed / 1000).toFixed(0)}s`;
       elTimerSec.className = 'timer-sec learn';
     } else {
-      const isMathPhase = ch.missPrompt || ch.kind === 'miss_rule' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase !== 'throw');
+      const isMathPhase = ch.missPrompt || ch.kind === 'miss_rule' || ch.kind === 'chalker' || (ch.kind === 'sector_combo' && ch.phase === 'call') || ((ch.kind === 'countdown301' || ch.kind === 'match501') && ch.phase !== 'throw');
       const baseMs = computeComplexityParMs(ch, isMathPhase);
       const chainBonus = (ch.phase === 'chalk_rem' && ch.chalkChainBonusMs) ? ch.chalkChainBonusMs : 0;
       const timerMult = effectiveTimerMult(state.stage);
@@ -12642,10 +13384,14 @@ function animate(now) {
       if (!state.ghostMode && remMs <= 0 && !state.bellChimed) {
         state.bellChimed = true;
         audio.playBell('timeout');
-        if (!state.hintShown) {
-          setFeedback('Bell! Soft overtime — finish the calc to lock it in (Flow bonus paused, press Cue [H] for help).', 'warn');
+        if (ch.kind === 'chalker') {
+          handleChalkerTimeout();
+        } else {
+          if (!state.hintShown) {
+            setFeedback('Bell! Soft overtime — finish the calc to lock it in (Flow bonus paused, press Cue [H] for help).', 'warn');
+          }
+          trev.onBellTimeout();
         }
-        trev.onBellTimeout();
       }
     }
   } else if (pausedByOverlay) {
