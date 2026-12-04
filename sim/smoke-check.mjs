@@ -566,7 +566,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=46'), 'Audio/module cache-buster must be bumped to ?v=46');
+  assert(allAppSource.includes('?v=49'), 'Audio/module cache-buster must be bumped to ?v=49');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -660,7 +660,14 @@ async function run() {
       // Bev 170 Big Fish ("Here fishy, fishy!") & Trev 26 Weymouth Bed & Breakfast Easter eggs
       assert(castSrc.includes('onBigFish170(') && castSrc.includes("clipId: 'bev_voice_big_fish'") && castSrc.includes('Here fishy, fishy!'), 'Bev 170 Big Fish voice hook must exist');
       assert(castSrc.includes('onBedAndBreakfast26(') && castSrc.includes("clipId: 'trev_weymouth_1'") && castSrc.includes("clipId: 'trev_weymouth_2'") && castSrc.includes('Way-muth'), 'Trev 26 Weymouth voice hooks & phonetic rule must exist');
-      for (const cid of ['bev_voice_big_fish', 'trev_weymouth_1', 'trev_weymouth_2', 'trev_alt_handover', 'kev_alt_odd_double', 'kev_alt_bull_risk', 'kev_alt_single_miss', 'kev_alt_fdi_speed', 'kev_alt_wedge_setup']) {
+      for (const cid of [
+        'bev_voice_big_fish', 'trev_weymouth_1', 'trev_weymouth_2',
+        'trev_alt_handover', 'kev_alt_odd_double', 'kev_alt_bull_risk', 'kev_alt_single_miss', 'kev_alt_fdi_speed', 'kev_alt_wedge_setup',
+        'trev_wrong_bed', 'trev_180_bray', 'trev_cant_spake', 'trev_doubles_dough', 'trev_141_nine', 'bev_voice_141_taxi',
+        'trev_snakebite', 'trev_kebab_finish', 'trev_shanghai', 'trev_madhouse_out', 'bev_voice_madhouse_kettle',
+        'trev_downstairs_t19', 'kev_downstairs_roast', 'trev_tops_debate', 'kev_tops_stats',
+        'trev_three_in_bed', 'trev_nelson_111', 'trev_champagne_9', 'bev_voice_chalker_defend', 'kev_g44_greens_demo',
+      ]) {
         const mp3 = path.join(ROOT, 'assets', 'trev_voice', `${cid}.mp3`);
         assert(fs.existsSync(mp3) && fs.statSync(mp3).size > 5000, `Voice clip assets/trev_voice/${cid}.mp3 missing or empty`);
       }
@@ -705,6 +712,50 @@ async function run() {
         const res = chalkpad.recognizeChalkNumber(strokes);
         assert(res.text === want, `Chalk Pad recognizer expected "${want}", got "${res.text}"`);
       }
+      // Step 2: Finish-circle gesture detection on Chalk Pad (circles 141, NEVER false-triggers on normal 140!)
+      const ovalLoop = (cx, cy, rx, ry, n = 24) => Array.from({ length: n + 1 }, (_, i) => {
+        const a = (i / n) * Math.PI * 2;
+        return { x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry };
+      });
+      const strokes140 = [
+        mkStroke([[0.5, 0.08], [0.5, 0.92]], 10, 10),
+        mkStroke([[0.26, 0.10], [0.22, 0.56], [0.86, 0.56]], 78, 10),
+        mkStroke([[0.66, 0.10], [0.66, 0.92]], 78, 10),
+        ovalLoop(172, 47, 22, 32),
+      ];
+      const res140 = chalkpad.recognizeChalkNumber(strokes140, { maxDigits: 3, detectCircle: true });
+      assert(!res140.finishCircled && res140.text === '140', `Normal 140 must NOT false-trigger finish circle (got text=${res140.text}, circled=${res140.finishCircled})`);
+      const strokes141Circled = [...testSamples[4][1], ovalLoop(108, 48, 104, 48)];
+      const res141C = chalkpad.recognizeChalkNumber(strokes141Circled, { maxDigits: 3, detectCircle: true });
+      assert(res141C.finishCircled && res141C.text === '141', `Circled 141 must detect finishCircled=true & text="141" (got text=${res141C.text}, circled=${res141C.finishCircled})`);
+      // Step 1 & 2: Wing-Docked Mobile Landscape, Finish Circling & Golden 44 Wall Chart / Recall Exam assertions
+      assert(idxHtml.includes('viewport-fit=cover') && idxHtml.includes('id="land-mini-slate"') && idxHtml.includes('id="g44-modal-backdrop"') && idxHtml.includes('id="g44-chart-pill"'), 'Mobile landscape viewport-fit, mini-slate & Golden 44 modal DOM missing');
+      const cssTxt = fs.readFileSync(path.join(ROOT, 'assets/oche.css'), 'utf8');
+      assert(cssTxt.includes('body.phone-landscape .hud-top') && cssTxt.includes('env(safe-area-inset-left)') && cssTxt.includes('.lms-rem.finish-circled'), 'Wing-Docked mobile landscape CSS Grid & circled mini-slate styles missing');
+      assert(allAppSource.includes("querySelectorAll('.np-key[data-k]')"), 'Keypad click handler must scope strictly to .np-key[data-k] so Chalk Pad buttons never append undefined');
+      assert(allAppSource.includes('isPhoneLandscapeViewport') && allAppSource.includes('drawChalkCircle') && allAppSource.includes('checkWrongBedNeighbour'), 'Main.mjs mobile landscape, 3D finish circle & wrong-bed helper missing');
+      assert(engine.isLiveFinishScore(170) && engine.isLiveFinishScore(141) && engine.isLiveFinishScore(2), 'Live finish scores 170/141/2 must be true');
+      for (const b of [171, 169, 168, 166, 165, 163, 162, 159, 1, 0]) {
+        assert(!engine.isLiveFinishScore(b), `Non-finish / bogey ${b} must NOT be circled as live finish`);
+      }
+      const famScores = engine.GOLDEN_44_FAMILIES.flatMap(f => f.scores);
+      assert(famScores.length === 44 && new Set(famScores).size === 44, `GOLDEN_44_FAMILIES must cover all 44 unique scores (got ${famScores.length})`);
+      for (const it of engine.GOLDEN_44) {
+        assert(famScores.includes(it.score), `GOLDEN_44 score ${it.score} missing from GOLDEN_44_FAMILIES`);
+      }
+      const exFull = engine.createGolden44ExamState({ mode: 'full44', rng: engine.createSeededRng(11) });
+      const exQ15 = engine.createGolden44ExamState({ mode: 'quick15', rng: engine.createSeededRng(11) });
+      const exRed = engine.createGolden44ExamState({ mode: 'family', familyId: 'red', rng: engine.createSeededRng(11) });
+      assert(exFull.queue.length === 44 && new Set(exFull.queue).size === 44, 'Full 44 exam must queue 44 unique scores');
+      assert(exQ15.queue.length === 15 && exRed.queue.length === 5, 'Quick 15 and Red 5 exam queue counts must match');
+      const gRep = engine.gradeGolden44Exam(exFull.queue.map((s, idx) => ({ score: s, familyId: engine.getGolden44FamilyId(s), ok: true, alt: idx < 2, ms: 2100 })));
+      assert(gRep.perfect44 && gRep.grade === 'S' && gRep.proCount === 42 && gRep.altCount === 2 && gRep.byFamily.length === 6, 'gradeGolden44Exam 44/44 report check failed');
+      assert(engine.KEV_BOARD_DEMOS.kev_tip_g44_greens && engine.getKevDemoForContext({ kind: 'g44', item: engine.G44_BY_SCORE[77] }, 'LEVEL_6') === 'kev_tip_g44_greens', 'Kev Green Shortcuts & 71/77 demo routing check failed');
+      // Step 4: Pro Darts Lore & "Wrong bed, don't tell 'em!" wiring checks
+      for (const fn of ['onWrongBedNeighbour(', 'on180Bray(', 'onCantSpake(', 'onDoublesForDough(', 'onNineDarter141(', 'onSnakebiteSwitch(', 'onKebabFinish(', 'onShanghai(', 'onMadhouseEscape(', 'onDownstairsCoverT19(', 'onTopsDebate(', 'onThreeInABed(', 'onNelson111(', 'onChampagneBreakfast9(', 'onBevDefendChalker(']) {
+        assert(castSrc.includes(fn), `Cast Pro Darts trigger ${fn} missing from cast.mjs`);
+      }
+      assert(castSrc.includes("Wrong bed, don't tell 'em!"), 'Trev "Wrong bed, don\'t tell \'em!" copy missing from cast.mjs');
     }
   }
   // Part 2: Deterministic Daily Pub Challenge + Shareable Scorecard + Offline PWA Service Worker (sw.js) assertions
@@ -727,7 +778,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=46'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=46');
+    assert(swTxt.includes("CACHE_TAG = 'v=49'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=49');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions

@@ -298,6 +298,141 @@ export const G44_BY_SCORE = Object.fromEntries(GOLDEN_44.map(x => [x.score, x]))
 
 export const RED_OUTLAW_SCORES = [73, 81, 83, 86, 93];
 
+export function isLiveFinishScore(rem) {
+  return Number.isInteger(rem) && rem >= 2 && rem <= 170 && !BOGEY_NUMBERS.has(rem);
+}
+
+// Complete 6-Family Grouping of all 44 Golden 44 2-Dart Finishes (60–100 minus 99 = 40, plus 101/104/107/110 = 44!)
+export const GOLDEN_44_FAMILIES = [
+  {
+    id: 'red',
+    badge: '🔴 5 RED OUTLAWS',
+    title: '5 Red Outlaws (Memorise Cold)',
+    color: '#f28b82',
+    rule: 'No shortcut formula — lock these 5 by sight first!',
+    scores: [73, 81, 83, 86, 93],
+  },
+  {
+    id: 'r25',
+    badge: '🟡 RULE OF 25',
+    title: '60s FDIs (T + D = 25 · Miss = 50)',
+    color: '#f6d57a',
+    rule: 'Stick a 1 in front of the last digit for your treble, then add to 25 for the double!',
+    scores: [61, 62, 63, 64, 65, 66, 67, 68, 69],
+  },
+  {
+    id: 'r30',
+    badge: '🟡 RULE OF 30',
+    title: '70s FDIs (T + D = 30 / 10−d · Miss = 60)',
+    color: '#f6d57a',
+    rule: 'Stick a 1 in front, then add to 30 (or 10 minus the last digit = your double)! Skips 71, 73, 77.',
+    scores: [72, 74, 75, 76, 78, 79],
+  },
+  {
+    id: 'r35',
+    badge: '🟡 RULE OF 35',
+    title: '80s & 95 FDIs (T + D = 35 · Miss = 70/80)',
+    color: '#f6d57a',
+    rule: '85, 87, 89 add to 35 (T15 D20 · T17 D18 · T19 D16), plus promoted 95 = T15 Bull!',
+    scores: [85, 87, 89, 95],
+  },
+  {
+    id: 'green',
+    badge: '🟢 GREEN QUICK WINS',
+    title: 'Zero-Endings, Say-60, Treble+40 & 71/77 Twins',
+    color: '#8ee8ae',
+    rule: 'Tens open T20 (60=S20 D20), Say-60s drop 60 straight to a double, Treble+40 leaves Tops, 71/77 dodge odd doubles!',
+    scores: [60, 70, 71, 77, 80, 82, 84, 88, 90, 91, 92, 94, 96, 97, 98, 100],
+  },
+  {
+    id: 'bull',
+    badge: '🎯 BULL STAIRCASE',
+    title: '4 Two-Dart Ton-Pluses (Treble + Bull)',
+    color: '#b7c9ff',
+    rule: '101 (T17), 104 (T18), 107 (T19), 110 (T20) — step up 1 treble at a time (+3 pts each) into Bull (50)!',
+    scores: [101, 104, 107, 110],
+  },
+];
+
+export function getGolden44FamilyId(score) {
+  const fam = GOLDEN_44_FAMILIES.find(f => f.scores.includes(score));
+  return fam ? fam.id : 'green';
+}
+
+export function createGolden44ExamState({ mode = 'full44', familyId = null, weakScores = [], rng = Math.random } = {}) {
+  let pool = GOLDEN_44.map(x => x.score);
+  let label = 'Full Golden 44 Exam';
+  if (mode === 'family' && familyId) {
+    const fam = GOLDEN_44_FAMILIES.find(f => f.id === familyId);
+    if (fam) {
+      pool = fam.scores.slice();
+      label = fam.title;
+    }
+  } else if (mode === 'weak') {
+    const cleanWeak = (weakScores || []).filter(s => Boolean(G44_BY_SCORE[s]));
+    pool = cleanWeak.length ? Array.from(new Set(cleanWeak)) : [73, 81, 83, 86, 93, 71, 77, 74, 76, 68, 89, 95];
+    label = cleanWeak.length ? `Unmastered & Missed (${pool.length})` : 'Classic Stumpers Sprint';
+  }
+  const queue = pool.slice();
+  for (let i = queue.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [queue[i], queue[j]] = [queue[j], queue[i]];
+  }
+  if (mode === 'quick15') {
+    queue.length = Math.min(15, queue.length);
+    label = 'Golden 44 · Quick 15';
+  }
+  return {
+    active: true,
+    mode,
+    familyId: familyId || null,
+    label,
+    queue,
+    total: queue.length,
+    index: 0,
+    results: [],
+    startedAt: Date.now(),
+  };
+}
+
+export function gradeGolden44Exam(results = []) {
+  const list = Array.isArray(results) ? results : [];
+  const total = list.length;
+  const okCount = list.filter(r => r.ok).length;
+  const altCount = list.filter(r => r.ok && r.alt).length;
+  const proCount = okCount - altCount;
+  const missed = list.filter(r => !r.ok).map(r => r.score);
+  const pct = total ? Math.round((okCount / total) * 100) : 0;
+  const proPct = total ? Math.round((proCount / total) * 100) : 0;
+  const okTimes = list.filter(r => r.ok && Number.isFinite(r.ms)).map(r => r.ms);
+  const avgMs = okTimes.length ? Math.round(okTimes.reduce((s, v) => s + v, 0) / okTimes.length) : 0;
+  const byFamily = GOLDEN_44_FAMILIES.map(f => {
+    const rows = list.filter(r => (r.familyId || getGolden44FamilyId(r.score)) === f.id);
+    const hit = rows.filter(r => r.ok).length;
+    const alt = rows.filter(r => r.ok && r.alt).length;
+    const miss = rows.filter(r => !r.ok).map(r => r.score);
+    return { id: f.id, badge: f.badge, title: f.title, color: f.color, total: rows.length, hit, pro: hit - alt, alt, miss };
+  }).filter(f => f.total > 0);
+  const grade = pct >= 95 && proPct >= 85 ? 'S'
+    : pct >= 85 ? 'A'
+    : pct >= 70 ? 'B'
+    : 'C';
+  return {
+    grade,
+    total,
+    okCount,
+    proCount,
+    altCount,
+    missCount: missed.length,
+    missed,
+    pct,
+    proPct,
+    avgMs,
+    byFamily,
+    perfect44: total === 44 && okCount === 44,
+  };
+}
+
 // Creator's @yourdarts Visual Board "Links" — surfaced by Kev on cues & misses!
 export const GOLDEN_44_VISUAL_LINKS = {
   61: 'Adjacent beds: 11 sits right next to 14 (T11 D14)',
@@ -4144,6 +4279,7 @@ export const KEV_DEMO_GROUPS = {
     { id: 'kev_rule_30', label: 'Rule of 30 / Comp-10' },
     { id: 'kev_rule_35', label: 'Rule of 35' },
     { id: 'kev_tip_red5', label: '5 Red Outlaws' },
+    { id: 'kev_tip_g44_greens', label: 'Green Shortcuts & 71/77' },
   ],
   LEVEL_7: [
     { id: 'kev_tip_miss20', label: 'Miss Rule (−20)' },
@@ -6022,6 +6158,68 @@ export const KEV_BOARD_DEMOS = {
       successText: 'Lovely arrow! Thin outer ring = Double (D16 = 32)!',
     },
   },
+
+  kev_tip_g44_greens: {
+    id: 'kev_tip_g44_greens',
+    title: 'Golden 44: Green Quick Wins & 71/77 Non-FDI Twins',
+    shortLabel: 'Green Shortcuts',
+    clipId: 'kev_g44_greens_demo',
+    defaultDurSec: 12.5,
+    captionText: "Green Quick Wins are the easiest part of the Golden 44! Zero-endings open on treble 20, Say-60s drop straight to your double, and 71 & 77 skip Rule of 30 so you dodge ugly odd doubles!",
+    beats: [
+      {
+        at: 0.06, clear: true,
+        stepLabel: '1/3 · ZERO-ENDINGS & SAY-60 (T20 = 60)',
+        headline: '80/90/100 & 84/88/92/96/98: Say "60" for T20 → straight to the double!',
+        darts: [{ bed: 'T20', ringHex: 0x7ae09f }, { bed: 'D16', ringHex: 0xffd76a, delay: 0.35 }],
+        overlays: {
+          highlights: [{ code: 'T20', color: 0x7ae09f, opacity: 0.62 }, { code: 'D16', color: 0xffd76a, opacity: 0.62, pulse: true }],
+          link: ['T20', 'D16'],
+        },
+        callout: { text: '92: T20 (60) → D16 (32)!', bed: 'D16', style: 'ok' },
+      },
+      {
+        at: 0.42, clear: true,
+        stepLabel: '2/3 · BULL STAIRCASE (101 · 104 · 107 · 110)',
+        headline: '101=T17, 104=T18, 107=T19, 110=T20 — all + Bull (50) = 4 extra 2-dart outs!',
+        darts: [{ bed: 'T19', ringHex: 0xffd76a }, { bed: 'BULL', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: {
+          highlights: [{ code: 'T19', color: 0xffd76a, opacity: 0.58 }, { code: 'BULL', color: 0x7ae09f, opacity: 0.72, pulse: true }],
+          link: ['T19', 'BULL'],
+        },
+        callout: { text: '107: T19 (57) + BULL (50)!', bed: 'BULL', style: 'gold' },
+      },
+      {
+        at: 0.74, clear: true,
+        stepLabel: '3/3 · WHY 71 & 77 SKIP RULE OF 30',
+        headline: '71 → T13 D16 & 77 → T19 D10 (dodging ugly odd D19 & D13!)',
+        darts: [{ bed: 'T19', ringHex: 0xffd76a }, { bed: 'D10', ringHex: 0x7ae09f, delay: 0.35 }],
+        overlays: {
+          highlights: [{ code: 'T19', color: 0xffd76a, opacity: 0.58 }, { code: 'D10', color: 0x7ae09f, opacity: 0.64, pulse: true }],
+          link: ['T19', 'D10'],
+        },
+        callout: { text: '77: T19 → D10 (NOT T17 D13!)', bed: 'D10', style: 'ok' },
+      },
+    ],
+    practice: {
+      mode: 'click_beds',
+      prompt: 'Your turn! Check out 77 the @yourdarts way: T19 → D10 (dodging odd D13)!',
+      steps: [
+        { bed: 'T19', hint: 'On 77, skip Rule of 30 and open on Treble 19 (57)!' },
+        { bed: 'D10', hint: '77 − 57 = 20 → tap Double 10!' },
+      ],
+      overlays: { numberRings: [{ sector: 19, color: 0xffd76a, opacity: 0.72, pulse: true }] },
+      slate: {
+        header: 'YOUR TURN · 77 NON-FDI TWIN',
+        big: '77',
+        sub: 'T19 (57) → D10 (20)',
+        lines: ['• Tap T19 first, then D10 (clean even double!)'],
+        footer: 'Tap the 3D board · Esc to play',
+      },
+      successCallout: '77: T19 → D10 ✓',
+      successText: 'Class! 77 → T19 D10 (and S19 single miss leaves 58, safely under 60)!',
+    },
+  },
 };
 
 export function getKevDemoForContext(ch, stage = 'LEVEL_6', favDouble = null) {
@@ -6051,7 +6249,8 @@ export function getKevDemoForContext(ch, stage = 'LEVEL_6', favDouble = null) {
       const fdi = getFdiRule(sc);
       if (fdi && fdi.sum === 30) return 'kev_rule_30';
       if (fdi && fdi.sum === 35) return 'kev_rule_35';
-      return 'kev_rule_25';
+      if (fdi && fdi.sum === 25) return 'kev_rule_25';
+      return 'kev_tip_g44_greens';
     }
     if (ch.kind === 'miss_rule') return 'kev_tip_miss20';
     if (ch.kind === 'tonplus' || ch.kind === 'gauntlet170') {
@@ -6882,7 +7081,7 @@ const RIVAL_CHALKER_VOICE = {
   big_dave: {
     praise:        ["Proper chalker, this one — pint's on me after the leg!", "Sharp as a razor on that slate, mate!"],
     called_finish: ["Cheers chalker! Big Dave's on a finish — watch this!", "Lovely shout, pal — now let me pin it!"],
-    forgot_finish: ["Oi chalker! I'm on {rem} — you're supposed to shout 'You require {rem}!' Don't leave me hanging!", "Hello?! I'm on a checkout ({rem}) here — call the finish next time, mate!"],
+    forgot_finish: ["Oi chalker! I'm on {rem} — circle it on the board and shout 'You require {rem}!' Don't leave me hanging!", "Hello?! I'm on a checkout ({rem}) here — circle the finish and call it next time, mate!"],
     false_bogey:   ["Oi! {rem} is a dead bogey, mate — I can't finish that with three darts! Don't wind me up!", "Haha, {rem} a finish?! Even I know that's a bogey, chalker!"],
     false_high:    ["Bit eager, chalker — {rem} isn't a finish yet! Let me get under 170 first!", "Hold your horses, mate — can't take {rem} out in three!"],
     mild_sum:      ["Oi chalker, {expected} not {got} — don't rob me!", "Hang on mate, check those darts again — that's {expected}, not {got}!"],
@@ -6930,7 +7129,7 @@ const RIVAL_CHALKER_VOICE = {
   treble_hunter: {
     praise:        ["Proper pub marker — sharp eye, fast chalk!", "Now THAT'S how you run a chalkboard in East London!"],
     called_finish: ["Good call, chalker — {rem} left, time to shut the door!", "Loud and clear on {rem} — stand back!"],
-    forgot_finish: ["Oi! The Guv'nor's on {rem} — you ALWAYS call a finish in my pub! Wake up!", "Forgot to call my checkout on {rem}?! Amateur hour on the slate!"],
+    forgot_finish: ["Oi! The Guv'nor's on {rem} — you ALWAYS circle and call a finish in my pub! Wake up!", "Forgot to circle my checkout on {rem}?! Amateur hour on the slate!"],
     false_bogey:   ["{rem} is a bogey, son! Don't call a finish when there isn't one!", "Trying to stitch the Guv'nor up on bogey {rem}?! Check your chart!"],
     false_high:    ["{rem} isn't a finish, chalker — wait till I'm under 170!", "Not in checkout range on {rem} yet, pal!"],
     mild_sum:      ["Oi! Check the lipstick — that's {expected}, not {got}!", "Don't short-change the Guv'nor — {expected} in the board, not {got}!"],

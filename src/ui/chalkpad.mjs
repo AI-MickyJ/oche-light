@@ -479,8 +479,56 @@ export function clusterDigitStrokes(rawStrokes, { maxDigits = 3 } = {}) {
   return clusters.slice(0, maxDigits);
 }
 
-export function recognizeChalkNumber(rawStrokes, { maxDigits = 3 } = {}) {
-  const clusters = clusterDigitStrokes(rawStrokes, { maxDigits });
+// Detect a pub-chalker enclosing finish circle drawn AROUND previously written digits (e.g. writing 141 then circling it!).
+// Strictly guards against false positives on the digit '0' (which sits beside prior digits rather than wrapping them) and 2-stroke '8'/'9'.
+export function detectEnclosingFinishCircle(rawStrokes) {
+  if (!Array.isArray(rawStrokes) || rawStrokes.length < 2) return false;
+  const last = rawStrokes[rawStrokes.length - 1];
+  if (!Array.isArray(last) || last.length < 8) return false;
+  const prior = rawStrokes.slice(0, -1).filter(s => Array.isArray(s) && s.length >= 2);
+  if (!prior.length) return false;
+
+  const priorBox = computeBBox(prior);
+  const loopBox = computeBBox([last]);
+  if (priorBox.h < 14 && priorBox.w < 14) return false;
+  if (loopBox.w < Math.max(36, priorBox.w * 0.90) || loopBox.h < Math.max(32, priorBox.h * 0.85)) return false;
+
+  const padX = Math.max(12, priorBox.w * 0.16);
+  const padY = Math.max(12, priorBox.h * 0.18);
+  const wrapsPrior = (
+    loopBox.minX <= priorBox.minX + padX &&
+    loopBox.maxX >= priorBox.maxX - padX &&
+    loopBox.minY <= priorBox.minY + padY &&
+    loopBox.maxY >= priorBox.maxY - padY
+  );
+  if (!wrapsPrior) return false;
+
+  const len = strokeLength(last);
+  const diag = Math.hypot(loopBox.w, loopBox.h);
+  if (diag < 38 || len < diag * 1.85) return false;
+  const endDist = Math.hypot(last[0].x - last[last.length - 1].x, last[0].y - last[last.length - 1].y);
+  if (endDist > diag * 0.56) return false;
+
+  // Verify the loop stays mostly around the perimeter (hollow interior around the enclosed digits)
+  let outerPts = 0;
+  const rx = Math.max(1, loopBox.w * 0.24);
+  const ry = Math.max(1, loopBox.h * 0.24);
+  for (const p of last) {
+    if (Math.abs(p.x - loopBox.cx) > rx || Math.abs(p.y - loopBox.cy) > ry) outerPts++;
+  }
+  return (outerPts / last.length) >= 0.78;
+}
+
+export function recognizeChalkNumber(rawStrokes, { maxDigits = 3, detectCircle = false } = {}) {
+  let strokesToRead = rawStrokes || [];
+  let finishCircled = false;
+  let circleStrokeIndex = -1;
+  if (detectCircle && detectEnclosingFinishCircle(strokesToRead)) {
+    finishCircled = true;
+    circleStrokeIndex = strokesToRead.length - 1;
+    strokesToRead = strokesToRead.slice(0, -1);
+  }
+  const clusters = clusterDigitStrokes(strokesToRead, { maxDigits });
   const digits = [];
   for (const cl of clusters) {
     const res = recognizeDigitCluster(cl.strokes);
@@ -496,6 +544,8 @@ export function recognizeChalkNumber(rawStrokes, { maxDigits = 3 } = {}) {
     text: digits.map(d => String(d.digit)).join(''),
     digits,
     clusters,
+    finishCircled,
+    circleStrokeIndex,
   };
 }
 
@@ -508,6 +558,8 @@ export function createChalkPadController({
   hintEl = null,
   onChange = null,
   onStrokeStart = null,
+  onFinishCircle = null,
+  canDetectCircle = null,
 } = {}) {
   if (!canvas) return null;
   const ctx = canvas.getContext('2d');
@@ -518,7 +570,7 @@ export function createChalkPadController({
   let dustParticles = [];
   let dustRaf = 0;
   let overrides = {};     // map clusterIdx -> manual digit override (if player taps chip to correct)
-  let lastResult = { text: '', digits: [], clusters: [] };
+  let lastResult = { text: '', digits: [], clusters: [], finishCircled: false, circleStrokeIndex: -1 };
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
@@ -535,23 +587,23 @@ export function createChalkPadController({
     redraw();
   }
 
-  function drawChalkStroke(pts) {
+  function drawChalkStroke(pts, goldCircle = false) {
     if (!pts || pts.length < 2) return;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     // Soft chalk bloom halo
-    ctx.strokeStyle = 'rgba(245, 238, 220, 0.24)';
-    ctx.lineWidth = 8.5;
+    ctx.strokeStyle = goldCircle ? 'rgba(255, 224, 122, 0.34)' : 'rgba(245, 238, 220, 0.24)';
+    ctx.lineWidth = goldCircle ? 9.5 : 8.5;
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
     ctx.stroke();
 
     // Crisp hand-chalk core stroke
-    ctx.strokeStyle = 'rgba(252, 247, 234, 0.94)';
-    ctx.lineWidth = 4.4;
+    ctx.strokeStyle = goldCircle ? 'rgba(255, 232, 146, 0.96)' : 'rgba(252, 247, 234, 0.94)';
+    ctx.lineWidth = goldCircle ? 4.8 : 4.4;
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < pts.length; i++) {
@@ -563,7 +615,7 @@ export function createChalkPadController({
     ctx.stroke();
 
     // Subtle chalk-dust grain stipple along the path
-    ctx.fillStyle = 'rgba(255, 250, 236, 0.38)';
+    ctx.fillStyle = goldCircle ? 'rgba(255, 238, 170, 0.48)' : 'rgba(255, 250, 236, 0.38)';
     for (let i = 0; i < pts.length; i += 2) {
       const p = pts[i];
       ctx.fillRect(p.x - 1.5, p.y + 1.2, 1.4, 1.4);
@@ -596,8 +648,10 @@ export function createChalkPadController({
     }
     ctx.restore();
 
-    for (const s of strokes) drawChalkStroke(s);
-    if (activeStroke) drawChalkStroke(activeStroke);
+    for (let i = 0; i < strokes.length; i++) {
+      drawChalkStroke(strokes[i], lastResult.finishCircled && i === lastResult.circleStrokeIndex);
+    }
+    if (activeStroke) drawChalkStroke(activeStroke, false);
 
     // Floating chalk dust specks
     if (dustParticles.length) {
@@ -653,7 +707,7 @@ export function createChalkPadController({
       const alts = [d.digit, ...(d.alternatives || [])].filter((v, i, a) => a.indexOf(v) === i);
       const nextAlt = alts[(alts.indexOf(val) + 1) % alts.length];
       return `<button type="button" class="cp-digit-chip" data-cidx="${idx}" data-next="${nextAlt}" title="Tap to fix if misread (${alts.join(' / ')})">${val}</button>`;
-    }).join('');
+    }).join('') + (lastResult.finishCircled ? '<span class="cp-circle-badge">⭕ FINISH</span>' : '');
     chipsEl.querySelectorAll('.cp-digit-chip').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -676,12 +730,20 @@ export function createChalkPadController({
   }
 
   function recognizeAndEmit() {
-    lastResult = recognizeChalkNumber(strokes, { maxDigits: 3 });
+    const allowCircle = typeof canDetectCircle === 'function' ? Boolean(canDetectCircle()) : false;
+    lastResult = recognizeChalkNumber(strokes, { maxDigits: 3, detectCircle: allowCircle });
     // Clear stale overrides beyond current cluster count
     for (const k of Object.keys(overrides)) {
       if (Number(k) >= lastResult.digits.length) delete overrides[k];
     }
+    redraw();
     emitRecognized();
+    if (lastResult.finishCircled && lastResult.digits.length > 0 && typeof onFinishCircle === 'function') {
+      const text = lastResult.digits
+        .map((d, idx) => String(overrides[idx] !== undefined ? overrides[idx] : d.digit))
+        .join('');
+      onFinishCircle(text, lastResult);
+    }
   }
 
   function getPoint(e) {
@@ -740,7 +802,7 @@ export function createChalkPadController({
     drawing = false;
     activePointerId = null;
     overrides = {};
-    lastResult = { text: '', digits: [], clusters: [] };
+    lastResult = { text: '', digits: [], clusters: [], finishCircled: false, circleStrokeIndex: -1 };
     dustParticles = [];
     redraw();
     renderChips();
@@ -750,6 +812,12 @@ export function createChalkPadController({
   function undoLastDigit() {
     if (!strokes.length) {
       clear();
+      return;
+    }
+    if (lastResult.finishCircled && lastResult.circleStrokeIndex === strokes.length - 1) {
+      strokes.pop();
+      redraw();
+      recognizeAndEmit();
       return;
     }
     // Remove all strokes belonging to the rightmost digit cluster (or last drawn stroke if single cluster)

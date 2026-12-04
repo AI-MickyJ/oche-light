@@ -1590,6 +1590,126 @@
       "speaker": "kev",
       "bytes": 65900,
       "text": "Tidy finish! The pro single just sits on a safer fat-double chain \u2014 D16 drops straight to D8 and D4 if you miss inside!"
+    },
+    "trev_wrong_bed": {
+      "file": "trev_wrong_bed.mp3",
+      "speaker": "trev",
+      "bytes": 11180,
+      "text": "Wrong bed, don't tell 'em!"
+    },
+    "trev_180_bray": {
+      "file": "trev_180_bray.mp3",
+      "speaker": "trev",
+      "bytes": 56300,
+      "text": "ONE HUNDRED AND EIGHTY! Blimey, nearly blew me vocal cords doing me Russ Bray there, mate! Only one word for that \u2014 magic darts!"
+    },
+    "trev_cant_spake": {
+      "file": "trev_cant_spake.mp3",
+      "speaker": "trev",
+      "bytes": 40940,
+      "text": "I can't spake! I literally can't spake, mate! They left the door open a crack and you kicked it clean off the hinges!"
+    },
+    "trev_doubles_dough": {
+      "file": "trev_doubles_dough.mp3",
+      "speaker": "trev",
+      "bytes": 49580,
+      "text": "Trebles for show, doubles for dough, mate! They can hit all the tons they like \u2014 it's the outer ring that buys the pints!"
+    },
+    "trev_141_nine": {
+      "file": "trev_141_nine.mp3",
+      "speaker": "trev",
+      "bytes": 55340,
+      "text": "141 \u2014 the nine-darter finish! Treble twenty, treble nineteen, double twelve\u2026 pin this and I'm ringing Sky Sports!"
+    },
+    "bev_voice_141_taxi": {
+      "file": "bev_voice_141_taxi.mp3",
+      "speaker": "bev",
+      "bytes": 50540,
+      "text": "Forget Sky Sports, Trevor \u2014 if they hit 141 you're ringing a cab, 'cos I'm having two large gins!"
+    },
+    "trev_snakebite": {
+      "file": "trev_snakebite.mp3",
+      "speaker": "trev",
+      "bytes": 34604,
+      "text": "Steady on Snakebite \u2014 it's not the arrows, mate, it's the bloke holding 'em! Keep your elbow still and stick it in!"
+    },
+    "trev_kebab_finish": {
+      "file": "trev_kebab_finish.mp3",
+      "speaker": "trev",
+      "bytes": 47852,
+      "text": "Proper Ally Pally stuff, mate \u2014 straight down the kebab shop after that checkout, extra garlic sauce on Trev!"
+    },
+    "trev_shanghai": {
+      "file": "trev_shanghai.mp3",
+      "speaker": "trev",
+      "bytes": 31148,
+      "text": "SHANGHAI! Single, double, treble \u2014 somebody ring the bell behind the bar!"
+    },
+    "trev_madhouse_out": {
+      "file": "trev_madhouse_out.mp3",
+      "speaker": "trev",
+      "bytes": 45932,
+      "text": "OUT OF THE MADHOUSE! Double one pinned! Frame that dart, mate \u2014 I've seen grown men age ten years stuck on double one!"
+    },
+    "bev_voice_madhouse_kettle": {
+      "file": "bev_voice_madhouse_kettle.mp3",
+      "speaker": "bev",
+      "bytes": 34028,
+      "text": "Thank goodness for that, love \u2014 I was about to put the kettle on while we waited!"
+    },
+    "trev_downstairs_t19": {
+      "file": "trev_downstairs_t19.mp3",
+      "speaker": "trev",
+      "bytes": 38252,
+      "text": "Straight downstairs to treble nineteen! Proper pro cover shot \u2014 I always do that when me first two block the wire."
+    },
+    "kev_downstairs_roast": {
+      "file": "kev_downstairs_roast.mp3",
+      "speaker": "kev",
+      "bytes": 28268,
+      "text": "Dad, your first two are usually in single five and the surround."
+    },
+    "trev_tops_debate": {
+      "file": "trev_tops_debate.mp3",
+      "speaker": "trev",
+      "bytes": 38060,
+      "text": "Tops! Double twenty \u2014 proper dart player's double, none of this hiding down on double sixteen!"
+    },
+    "kev_tops_stats": {
+      "file": "kev_tops_stats.mp3",
+      "speaker": "kev",
+      "bytes": 58220,
+      "text": "Statistically, Dad, double sixteen halves four times without hitting an odd number, whereas Tops breaks on double five."
+    },
+    "trev_three_in_bed": {
+      "file": "trev_three_in_bed.mp3",
+      "speaker": "trev",
+      "bytes": 30956,
+      "text": "Three in a bed! Proper tight grouping, mate \u2014 you could cover all three with a beer mat!"
+    },
+    "trev_nelson_111": {
+      "file": "trev_nelson_111.mp3",
+      "speaker": "trev",
+      "bytes": 28076,
+      "text": "111 \u2014 Nelson! Lift your feet off the carpet, mate, don't jinx the leg!"
+    },
+    "trev_champagne_9": {
+      "file": "trev_champagne_9.mp3",
+      "speaker": "trev",
+      "bytes": 33260,
+      "text": "Champagne breakfast! Nine points \u2014 well, at least nobody can accuse you of showing off, mate!"
+    },
+    "bev_voice_chalker_defend": {
+      "file": "bev_voice_chalker_defend.mp3",
+      "speaker": "bev",
+      "bytes": 32108,
+      "text": "Give 'em a break, Dave \u2014 you couldn't add up your own bar tab last Friday!"
+    },
+    "kev_g44_greens_demo": {
+      "file": "kev_g44_greens_demo.mp3",
+      "speaker": "kev",
+      "bytes": 105068,
+      "text": "Green Quick Wins are the easiest part of the Golden 44! Zero-endings open on treble 20, Say-60s drop straight to your double, and 71 and 77 skip Rule of 30 so you dodge ugly odd doubles!"
     }
   },
   "cast": {

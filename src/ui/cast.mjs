@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=46';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=46';
-import { mastery } from '../game/mastery.mjs?v=46';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=46';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=46';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=46';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=49';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=49';
+import { mastery } from '../game/mastery.mjs?v=49';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=49';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=49';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=49';
 
 const _castDeps = {
   getState: () => ({}),
@@ -212,14 +212,14 @@ function moodToExpression(mood = '', who = 'trev', clipId = null) {
   if (who === 'trev' && m === 'pint') return 'neutral';
   // Rich clip-matched poses for Bev & Kev so all 4 expressions shine naturally across banter, tips & cheers!
   if (who === 'bev' && cid) {
-    if (/(banked|match_call|streak|cardigan)/.test(cid)) return 'hype';
-    if (/(marbella|straw|frosties|kev_t14|roast_trev|scold|bust|seagull|rival_miss)/.test(cid)) return 'tease';
+    if (/(banked|match_call|streak|cardigan|141_taxi)/.test(cid)) return 'hype';
+    if (/(marbella|straw|frosties|kev_t14|roast_trev|scold|bust|seagull|rival_miss|madhouse_kettle|chalker_defend)/.test(cid)) return 'tease';
     if (/(praise|g44|jumper)/.test(cid)) return 'proud';
     if (/(tap|nerves|wire_dart3)/.test(cid)) return 'neutral';
   }
   if (who === 'kev' && cid) {
-    if (/(_step_|g44_glint|trap_dodge)/.test(cid)) return 'hype';
-    if (/(roast_dad|mum_regulars|red5|board_audit|bogey_stat|stats_memorise|praise_2)/.test(cid)) return 'tease';
+    if (/(_step_|g44_glint|trap_dodge|g44_greens)/.test(cid)) return 'hype';
+    if (/(roast_dad|mum_regulars|red5|board_audit|bogey_stat|stats_memorise|praise_2|downstairs_roast|tops_stats)/.test(cid)) return 'tease';
     if (/(rule_25|rule_30|rule_35|rule40_43|two_t19|praise_1)/.test(cid)) return 'proud';
     if (/(board0|croupier|roundhop|below60|miss20|sods|safe_wedge|memorise_)/.test(cid)) return 'neutral';
   }
@@ -1166,6 +1166,145 @@ export class CoachTrev {
       },
     ], { tag: 'alt_handover' });
     this._altHandoverUntil = Date.now() + 14000;
+    return true;
+  }
+
+  _canFireLore(key, cooldownMs = 7000) {
+    if (_state().ghostMode) return false;
+    this._loreTimes = this._loreTimes || {};
+    const now = Date.now();
+    if (now - (this._loreTimes[key] || 0) < cooldownMs) return false;
+    this._loreTimes[key] = now;
+    return true;
+  }
+
+  onWrongBedNeighbour({ aimedCode = '', landedCode = '' } = {}) {
+    if (!this._canFireLore('wrong_bed', 4200)) return false;
+    const note = (aimedCode && landedCode) ? ` (${aimedCode} → ${landedCode})` : '';
+    this.say(`Wrong bed, don't tell 'em!${note}`, {
+      speaker: 'trev', mood: 'tease', holdMs: 2600, forceOpen: true, speak: true, clipId: 'trev_wrong_bed',
+    });
+    return true;
+  }
+
+  on180Bray() {
+    if (!this._canFireLore('180_bray', 12000)) return false;
+    this.say("ONE HUNDRED AND EIGHTY! Blimey, nearly blew me vocal cords doing me Russ Bray there, mate! Only one word for that — magic darts!", {
+      speaker: 'trev', mood: 'crown', holdMs: 5200, forceOpen: true, speak: true, clipId: 'trev_180_bray',
+    });
+    return true;
+  }
+
+  onCantSpake() {
+    if (!this._canFireLore('cant_spake', 15000)) return false;
+    this.say("I can't spake! I literally can't spake, mate! They left the door open a crack and you kicked it clean off the hinges!", {
+      speaker: 'trev', mood: 'hype', holdMs: 4800, forceOpen: true, speak: true, clipId: 'trev_cant_spake',
+    });
+    return true;
+  }
+
+  onDoublesForDough() {
+    if (!this._canFireLore('doubles_dough', 18000)) return false;
+    this.say("Trebles for show, doubles for dough, mate! They can hit all the tons they like — it's the outer ring that buys the pints!", {
+      speaker: 'trev', mood: 'proud', holdMs: 4600, forceOpen: true, speak: true, clipId: 'trev_doubles_dough',
+    });
+    return true;
+  }
+
+  onNineDarter141(key = '') {
+    if (!this._canFireLore('141:' + key, 14000)) return false;
+    this.unlockCast('bev');
+    this.sayExchange([
+      { who: 'trev', mood: 'hype', holdMs: 4200, clipId: 'trev_141_nine', txt: "141 — the nine-darter finish! Treble twenty, treble nineteen, double twelve… pin this and I'm ringing Sky Sports!" },
+      { who: 'bev',  mood: 'hype', holdMs: 4200, clipId: 'bev_voice_141_taxi', txt: "Forget Sky Sports, Trevor — if they hit 141 you're ringing a cab, 'cos I'm having two large gins!" },
+    ]);
+    return true;
+  }
+
+  onSnakebiteSwitch() {
+    if (!this._canFireLore('snakebite', 12000)) return false;
+    this.say("Steady on Snakebite — it's not the arrows, mate, it's the bloke holding 'em! Keep your elbow still and stick it in!", {
+      speaker: 'trev', mood: 'tease', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_snakebite',
+    });
+    return true;
+  }
+
+  onKebabFinish() {
+    if (!this._canFireLore('kebab', 15000)) return false;
+    this.say("Proper Ally Pally stuff, mate — straight down the kebab shop after that checkout, extra garlic sauce on Trev!", {
+      speaker: 'trev', mood: 'toast', holdMs: 4400, forceOpen: true, speak: true, clipId: 'trev_kebab_finish',
+    });
+    return true;
+  }
+
+  onShanghai() {
+    if (!this._canFireLore('shanghai', 12000)) return false;
+    this.say("SHANGHAI! Single, double, treble — somebody ring the bell behind the bar!", {
+      speaker: 'trev', mood: 'hype', holdMs: 3800, forceOpen: true, speak: true, clipId: 'trev_shanghai',
+    });
+    return true;
+  }
+
+  onMadhouseEscape() {
+    if (!this._canFireLore('madhouse_out', 12000)) return false;
+    this.unlockCast('bev');
+    this.sayExchange([
+      { who: 'trev', mood: 'hype', holdMs: 4400, clipId: 'trev_madhouse_out', txt: "OUT OF THE MADHOUSE! Double one pinned! Frame that dart, mate — I've seen grown men age ten years stuck on double one!" },
+      { who: 'bev',  mood: 'tease', holdMs: 3600, clipId: 'bev_voice_madhouse_kettle', txt: "Thank goodness for that, love — I was about to put the kettle on while we waited!" },
+    ]);
+    return true;
+  }
+
+  onDownstairsCoverT19() {
+    if (!this._canFireLore('downstairs_t19', 16000)) return false;
+    this.unlockCast('kev');
+    this.sayExchange([
+      { who: 'trev', mood: 'proud', holdMs: 4000, clipId: 'trev_downstairs_t19', txt: "Straight downstairs to treble nineteen! Proper pro cover shot — I always do that when me first two block the wire." },
+      { who: 'kev',  mood: 'tease', holdMs: 3400, clipId: 'kev_downstairs_roast', txt: "Dad, your first two are usually in single five and the surround." },
+    ]);
+    return true;
+  }
+
+  onTopsDebate() {
+    if (!this._canFireLore('tops_debate', 20000)) return false;
+    this.unlockCast('kev');
+    this.sayExchange([
+      { who: 'trev', mood: 'proud', holdMs: 3800, clipId: 'trev_tops_debate', txt: "Tops! Double twenty — proper dart player's double, none of this hiding down on double sixteen!" },
+      { who: 'kev',  mood: 'tease', holdMs: 4600, clipId: 'kev_tops_stats', txt: "Statistically, Dad, double sixteen halves four times without hitting an odd number, whereas Tops breaks on double five." },
+    ]);
+    return true;
+  }
+
+  onThreeInABed() {
+    if (!this._canFireLore('three_in_bed', 12000)) return false;
+    this.say("Three in a bed! Proper tight grouping, mate — you could cover all three with a beer mat!", {
+      speaker: 'trev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_three_in_bed',
+    });
+    return true;
+  }
+
+  onNelson111(key = '') {
+    if (!this._canFireLore('nelson:' + key, 14000)) return false;
+    this.say("111 — Nelson! Lift your feet off the carpet, mate, don't jinx the leg!", {
+      speaker: 'trev', mood: 'tease', holdMs: 3400, forceOpen: true, speak: true, clipId: 'trev_nelson_111',
+    });
+    return true;
+  }
+
+  onChampagneBreakfast9() {
+    if (!this._canFireLore('champagne9', 14000)) return false;
+    this.say("Champagne breakfast! Nine points — well, at least nobody can accuse you of showing off, mate!", {
+      speaker: 'trev', mood: 'tease', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_champagne_9',
+    });
+    return true;
+  }
+
+  onBevDefendChalker() {
+    if (!this._canFireLore('bev_chalker_defend', 16000)) return false;
+    this.unlockCast('bev');
+    this.say("Give 'em a break, Dave — you couldn't add up your own bar tab last Friday!", {
+      speaker: 'bev', mood: 'tease', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_chalker_defend',
+    });
     return true;
   }
 

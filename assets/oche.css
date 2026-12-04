@@ -2025,142 +2025,211 @@
     }
   }
 
-  /* Dedicated Phone Landscape Layout (wide & short, e.g. 850x360 / 915x412):
-     Keeps Top HUD ultra-slim (~48-72px even with 3 landed dart pills), Trev compact bottom-left beside his bubble,
-     Pub Till & Aim Panel neatly docked in the right wing below .right-stack,
-     and the entire 3D dartboard + D20 100% unobstructed in the center! */
-  @media (max-height: 540px) and (min-width: 560px) {
-    .hud-layer { padding: 4px 8px; gap: 3px; }
-    .hud-top { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 6px; }
-    .brand-plate {
-      min-width: 0; max-width: 24vw; padding: 3px 7px; gap: 2px;
-      flex-direction: column; align-items: stretch;
-    }
-    .brand-row { gap: 5px; }
-    .brand-title { font-size: 11px; letter-spacing: 0.7px; white-space: nowrap; }
-    .ghost-pill { font-size: 8px; padding: 1px 5px; }
-    .stage-btn { padding: 2px 6px; font-size: 9.5px; max-width: none; }
-    .pip-row { margin-top: 0; padding-top: 2px; font-size: 8.5px; gap: 4px; }
-    .pip-dot { width: 6px; height: 6px; }
-    .trial-btn { padding: 1px 5px; font-size: 8px; }
-    .sector-combo-bar { margin-top: 1px; padding-top: 2px; gap: 3px; }
-    .sc-pill { padding: 1px 4px; font-size: 8.5px; }
-    .sc-mode-btn { padding: 1px 5px; font-size: 8.5px; }
+  /* Dedicated Wing-Docked Phone Landscape Layout (e.g. 844x390, 915x412, high-DPI Android 1180x560):
+     Moves Brand + Live Prompt + Mini-Slate into Left Wing (Col 1), keeps Center (Col 2) 100% OPEN top-to-bottom
+     so the 3D Dartboard expands ~40% larger (~81% screen height), and docks Controls + Pub Till / Chalk Pad / Aim Panel
+     cleanly in Right Wing (Col 3) with zero dead space and zero board overlap! */
+  .land-mini-slate { display: none; }
 
-    .prompt-plate {
-      min-width: 0; width: auto; max-width: 54vw;
-      padding: 3px 9px 4px; gap: 2px;
-    }
-    .prompt-meta {
-      flex-wrap: nowrap; overflow: hidden; white-space: nowrap;
-      font-size: 8px; gap: 4px; line-height: 1.15;
-    }
-    .prompt-meta .dart-icons { display: none; }
-    #prompt-sub { overflow: hidden; text-overflow: ellipsis; max-width: 24vw; }
-    .bridge-tag { font-size: 7.5px; padding: 1px 4px; flex-shrink: 0; }
-    .prompt-main { gap: 6px; align-items: center; }
-    .score-big { font-size: 18px; line-height: 1; flex-shrink: 0; }
-    .prompt-task { font-size: 9.5px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .visit-dart-pills { margin-top: 1px; gap: 3px; flex-wrap: nowrap; }
-    .vdp-lbl { font-size: 8px; }
-    .vdp-chip, .vdp-mult { padding: 0.5px 5px; font-size: 8.5px; }
-    .timer-row { gap: 5px; }
-    .timer-track { height: 3px; }
-    .timer-sec { font-size: 8.5px; }
-    .mfinish-pill, .intro-skip-btn { padding: 1px 5px; font-size: 7.5px; flex-shrink: 0; }
-
-    .kev-demo-banner, .tut-banner {
-      flex: 0 0 auto; height: auto; min-width: 0; width: min(440px, 46vw); max-width: 46vw;
-      padding: 3px 8px 4px; gap: 2px;
-    }
-    .kev-demo-top, .tut-top { font-size: 8.5px; gap: 4px; }
-    .kev-demo-act { padding: 1px 5px; font-size: 8.5px; }
-    .kev-demo-headline, .tut-headline { font-size: 10px; line-height: 1.16; }
-    .kev-demo-pill { padding: 1px 5px; font-size: 8px; }
-
-    .right-stack { width: auto; max-width: 26vw; gap: 3px; align-items: flex-end; flex-direction: column; }
-    .controls-row { gap: 3px; flex-wrap: nowrap; width: auto; }
-    .kb-hint { display: none; }
-    .hud-btn { padding: 3px 7px; font-size: 8.5px; flex: 0 0 auto; white-space: nowrap; }
-    .flow-plate { padding: 2px 7px; gap: 6px; font-size: 9px; width: auto; flex: 0 0 auto; }
-    .flow-plate .hide-sm, #rank-pill { display: none; }
-    .flow-bar-track { width: 44px; height: 6px; }
-    .flow-pct { font-size: 9.5px; min-width: 24px; }
-    .bev-bank-pill { font-size: 8.5px; padding: 1px 5px; }
-    .tier-badge { font-size: 8px; padding: 1px 5px; }
-
-    .hud-bottom { gap: 6px; }
-    .audio-pills { gap: 4px; }
-    .sound-pill { padding: 3px 7px; font-size: 8.5px; }
-    .sound-pill.icon-only { width: 28px; height: 28px; padding: 0; font-size: 13px; }
-    .feedback-strip { font-size: 9.5px; padding: 3px 8px; min-height: 22px; max-height: 26px; line-height: 1.15; }
-    .hover-bed { display: none !important; }
-
-    /* Compact side-by-side Coach Trev bottom-left so he NEVER collides with top-left brand plate or clips left letters! */
-    .trev-dock {
-      left: 6px; right: auto; bottom: 34px; max-width: 34vw;
-      flex-direction: row-reverse; align-items: flex-end; justify-content: flex-end; gap: 6px;
-    }
-    .trev-dock:has(.mood-pint), .trev-dock:has(.mood-crown) { gap: 6px; }
-    .trev-stage { width: 56px; height: 64px; flex-shrink: 0; }
-    .trev-pint-hat { width: 24px; height: 32px; top: -22px; }
-    .trev-crown { width: 26px; height: 16px; top: -11px; }
-    .trev-toast-pint { width: 20px; height: 26px; right: -7px; bottom: 5px; }
-    .trev-bubble {
-      flex: 0 1 auto; min-width: 140px; max-width: min(232px, 28vw); max-height: none; overflow: visible;
-      padding: 5px 10px 6px 12px; font-size: 9.5px; line-height: 1.26;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #f4e8cd, inset 0 0 0 3px rgba(142, 46, 36, 0.5);
-    }
-    #trev-text { max-height: 82px; }
-    .trev-bubble-top { margin-bottom: 2px; padding-bottom: 2px; font-size: 8px; gap: 3px; }
-    .trev-cast-btn { padding: 0 4px; font-size: 8px; }
-    .trev-voice-btn { padding: 1px 4px; font-size: 8px; }
-    .trev-bubble::after {
-      left: -6px; bottom: 14px; top: auto; background: #eedcb8;
-      border-right: none; border-bottom: 1.5px solid #c9a362;
-      border-left: 1.5px solid #c9a362;
-    }
-    body.numpad-open .trev-dock, body.aim-open .trev-dock { opacity: 0; pointer-events: none; }
-
-    /* Compact Pub Till docked neatly in the lower-right wing below .right-stack & clear of the dartboard! */
-    .numpad-panel {
-      right: 8px; left: auto; top: auto; bottom: 34px; transform: none;
-      width: 186px; padding: 4px 6px 4px; gap: 3px;
-    }
-    .numpad-meta { font-size: 8px; }
-    .np-autocall-btn { padding: 1px 5px; font-size: 8px; }
-    .chalk-assist { padding: 2px 4px; gap: 2px; }
-    .chalk-assist-btn { padding: 2px 5px; font-size: 8.5px; }
-    .chalk-assist-readout { display: none !important; }
-    .numpad-display { min-height: 22px; padding: 2px 6px; font-size: 14px; }
-    .numpad-display .np-eq { font-size: 9.5px; }
-    .numpad-display.placeholder .np-val { font-size: 10px; }
-    .numpad-grid { grid-template-columns: repeat(3, 1fr); gap: 3px; }
-    .np-key { padding: 3px 0; font-size: 12px; line-height: 1.1; }
-    .np-key.enter { font-size: 10px; letter-spacing: 0.3px; }
-
-    /* Compact 3-Beat Aim Panel docked neatly in the right wing so the full dartboard stays visible! */
-    .aim-gauge-panel {
-      right: 8px; left: auto; transform: none; bottom: 34px;
-      width: min(264px, 34vw); padding: 4px 7px 5px; gap: 2.5px;
-    }
-    .aim-top { font-size: 8.5px; gap: 4px; }
-    .aim-live-bed { font-size: 9.5px; padding: 1px 5px; }
-    .aim-flow-strip { padding: 2px 4px; font-size: 8.5px; gap: 4px; }
-    .aim-row { padding: 1px 4px; gap: 4px; }
-    .aim-row-tag { width: 42px; font-size: 8px; }
-    .aim-edge-lbl { font-size: 8.5px; min-width: 22px; padding: 0 2px; }
-    .aim-track { height: 11px; }
-    .aim-tac-row { gap: 4px; }
-    .aim-breath-btn, .aim-bev-btn, .aim-bias-btn { padding: 2px 6px; font-size: 8.5px; }
-    .aim-throw-btn { padding: 5px 8px; font-size: 10px; }
-    .aim-cancel-btn { padding: 5px 7px; font-size: 9.5px; }
-
-    #hand-darts { right: 8px; bottom: 34px; transform: scale(0.72); transform-origin: bottom right; }
-    body.numpad-open #hand-darts, body.aim-open #hand-darts { opacity: 0; pointer-events: none; }
-    .toast-stack { bottom: 36px; }
-    .theater-modal { max-height: 92vh; padding: 10px 14px; }
+  body.phone-landscape .hud-layer {
+    padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+    gap: 2px;
   }
+  body.phone-landscape .hud-top {
+    display: grid;
+    grid-template-columns: clamp(180px, 25vw, 248px) 1fr clamp(190px, 26.5vw, 266px);
+    grid-template-rows: auto auto auto;
+    align-items: start;
+    gap: 4px 8px;
+    width: 100%;
+  }
+  body.phone-landscape .brand-plate {
+    grid-column: 1; grid-row: 1;
+    min-width: 0; width: 100%; max-width: none;
+    padding: 4px 7px; gap: 2px;
+    flex-direction: column; align-items: stretch;
+  }
+  body.phone-landscape .brand-row { gap: 5px; }
+  body.phone-landscape .brand-title { font-size: 11px; letter-spacing: 0.7px; white-space: nowrap; }
+  body.phone-landscape .ghost-pill { font-size: 8px; padding: 1px 5px; }
+  body.phone-landscape .stage-btn { padding: 2px 6px; font-size: 9.5px; max-width: none; width: 100%; }
+  body.phone-landscape .pip-row { margin-top: 0; padding-top: 2px; font-size: 8.5px; gap: 4px; flex-wrap: nowrap; }
+  body.phone-landscape .pip-dot { width: 6px; height: 6px; }
+  body.phone-landscape .trial-cta,
+  body.phone-landscape .trial-btn { padding: 2px 6px; font-size: 8.5px; line-height: 1.1; white-space: nowrap; flex-shrink: 0; }
+  body.phone-landscape .sector-combo-bar { margin-top: 1px; padding-top: 2px; gap: 3px; }
+  body.phone-landscape .sc-pill { padding: 1px 4px; font-size: 8.5px; }
+  body.phone-landscape .sc-mode-btn { padding: 1px 5px; font-size: 8.5px; }
+
+  body.phone-landscape .prompt-plate {
+    grid-column: 1; grid-row: 2;
+    min-width: 0; width: 100%; max-width: none;
+    padding: 5px 8px 5px; gap: 3px;
+  }
+  body.phone-landscape .prompt-meta {
+    flex-wrap: wrap; overflow: visible;
+    font-size: 8px; gap: 3px 5px; line-height: 1.15;
+  }
+  body.phone-landscape .prompt-meta .dart-icons { display: none; }
+  body.phone-landscape #prompt-sub { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  body.phone-landscape .bridge-tag,
+  body.phone-landscape .rival-tag { font-size: 7.5px; padding: 1px 4px; flex-shrink: 0; }
+  body.phone-landscape .prompt-main { gap: 6px; align-items: flex-start; }
+  body.phone-landscape .score-big { font-size: 19px; line-height: 1; flex-shrink: 0; }
+  body.phone-landscape .prompt-task { font-size: 9.5px; line-height: 1.22; white-space: normal; }
+  body.phone-landscape .visit-dart-pills { margin-top: 1px; gap: 3px; flex-wrap: wrap; }
+  body.phone-landscape .vdp-lbl { font-size: 7.5px; }
+  body.phone-landscape .vdp-chip, body.phone-landscape .vdp-mult { padding: 0.5px 5px; font-size: 8.5px; }
+  body.phone-landscape .timer-row { gap: 5px; }
+  body.phone-landscape .timer-track { height: 3px; }
+  body.phone-landscape .timer-sec { font-size: 8.5px; }
+  body.phone-landscape .mfinish-pill, body.phone-landscape .intro-skip-btn { padding: 1px 5px; font-size: 7.5px; flex-shrink: 0; }
+  body.phone-landscape .chalker-hud-strip { padding: 3px 5px; gap: 4px; }
+  body.phone-landscape .chk-mini-coaster { width: 18px !important; height: 18px !important; }
+  body.phone-landscape .chk-name { font-size: 8.5px; }
+  body.phone-landscape .chk-legs { font-size: 10px; }
+  body.phone-landscape .chk-pip { width: 9px; height: 5px; }
+
+  body.phone-landscape .land-mini-slate.visible {
+    display: flex; flex-direction: column; gap: 3px;
+    grid-column: 1; grid-row: 3;
+    width: 100%; padding: 4px 7px 5px;
+    background: linear-gradient(180deg, rgba(16, 22, 20, 0.92), rgba(10, 14, 13, 0.96));
+    border: 1px solid rgba(212, 174, 102, 0.36);
+  }
+  .lms-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--font-mono); font-size: 7.5px; font-weight: 800; letter-spacing: 0.6px;
+    color: var(--brass-bright); text-transform: uppercase;
+    border-bottom: 1px solid rgba(236, 226, 204, 0.16); padding-bottom: 2px;
+  }
+  .lms-cols {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .lms-cols.single { grid-template-columns: 1fr; }
+  .lms-col {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 2px 3px; border-radius: 6px; background: rgba(255, 255, 255, 0.03);
+  }
+  .lms-col.active { background: rgba(212, 174, 102, 0.11); box-shadow: inset 0 0 0 1px rgba(243, 204, 125, 0.32); }
+  .lms-name { font-size: 8px; font-weight: 800; letter-spacing: 0.4px; color: #ebd093; }
+  .lms-rem {
+    font-family: var(--font-hand, 'Caveat', cursive, sans-serif);
+    font-size: 20px; font-weight: 700; line-height: 1.05; color: #fff8e6;
+    padding: 1px 8px; position: relative;
+  }
+  .lms-rem.finish-circled {
+    color: #ffe89e;
+    border: 2px solid rgba(255, 228, 132, 0.92);
+    border-radius: 54% 46% 52% 48% / 58% 44% 56% 42%;
+    box-shadow: 0 0 8px rgba(255, 214, 102, 0.28);
+  }
+  .lms-last { font-family: var(--font-mono); font-size: 7.5px; color: rgba(236, 226, 204, 0.62); }
+
+  body.phone-landscape .kev-demo-banner,
+  body.phone-landscape .tut-banner {
+    grid-column: 1; grid-row: 2;
+    flex: 0 0 auto; height: auto; min-width: 0; width: 100%; max-width: none;
+    padding: 4px 7px 5px; gap: 2px;
+  }
+  body.phone-landscape .kev-demo-top, body.phone-landscape .tut-top { font-size: 8px; gap: 3px; flex-wrap: wrap; }
+  body.phone-landscape .kev-demo-act { padding: 1px 5px; font-size: 8px; }
+  body.phone-landscape .kev-demo-headline, body.phone-landscape .tut-headline { font-size: 9.5px; line-height: 1.18; }
+  body.phone-landscape .kev-demo-pill { padding: 1px 5px; font-size: 7.5px; }
+
+  body.phone-landscape .right-stack {
+    grid-column: 3; grid-row: 1;
+    width: 100%; max-width: none; gap: 3px; align-items: flex-end; flex-direction: column;
+  }
+  body.phone-landscape .controls-row { gap: 3px; flex-wrap: nowrap; width: auto; }
+  body.phone-landscape .kb-hint { display: none; }
+  body.phone-landscape .hud-btn { padding: 3px 7px; font-size: 8.5px; flex: 0 0 auto; white-space: nowrap; }
+  body.phone-landscape .flow-plate { padding: 2px 7px; gap: 5px; font-size: 9px; width: auto; flex: 0 0 auto; }
+  body.phone-landscape .flow-plate .hide-sm, body.phone-landscape #rank-pill { display: none; }
+  body.phone-landscape .flow-bar-track { width: 42px; height: 6px; }
+  body.phone-landscape .flow-pct { font-size: 9.5px; min-width: 24px; }
+  body.phone-landscape .bev-bank-pill { font-size: 8.5px; padding: 1px 5px; }
+  body.phone-landscape .tier-badge { font-size: 8px; padding: 1px 5px; }
+
+  body.phone-landscape .hud-bottom { gap: 6px; align-items: flex-end; }
+  body.phone-landscape .audio-pills { gap: 4px; }
+  body.phone-landscape .sound-pill { padding: 3px 7px; font-size: 8.5px; }
+  body.phone-landscape .sound-pill.icon-only { width: 26px; height: 26px; padding: 0; font-size: 12px; }
+  body.phone-landscape .feedback-strip {
+    font-size: 9px; padding: 2px 8px; min-height: 20px; max-height: 24px; line-height: 1.15;
+    max-width: 46vw; margin: 0 auto;
+  }
+  body.phone-landscape .hover-bed { display: none !important; }
+
+  /* Compact Coach Trev docked cleanly in lower-left wing — stays visible even while Right Wing keypad is open! */
+  body.phone-landscape .trev-dock {
+    left: max(38px, calc(env(safe-area-inset-left) + 34px)); right: auto; bottom: 5px;
+    max-width: clamp(178px, 26vw, 250px);
+    flex-direction: row-reverse; align-items: flex-end; justify-content: flex-end; gap: 5px;
+  }
+  body.phone-landscape .trev-dock:has(.mood-pint), body.phone-landscape .trev-dock:has(.mood-crown) { gap: 5px; }
+  body.phone-landscape .trev-stage { width: 48px; height: 56px; flex-shrink: 0; }
+  body.phone-landscape .trev-pint-hat { width: 22px; height: 28px; top: -19px; }
+  body.phone-landscape .trev-crown { width: 24px; height: 14px; top: -9px; }
+  body.phone-landscape .trev-toast-pint { width: 18px; height: 24px; right: -6px; bottom: 4px; }
+  body.phone-landscape .trev-bubble {
+    flex: 0 1 auto; min-width: 126px; max-width: clamp(128px, 19.5vw, 196px); max-height: none; overflow: visible;
+    padding: 4px 8px 5px 9px; font-size: 9px; line-height: 1.22;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 0 0 1.5px #f4e8cd, inset 0 0 0 2.5px rgba(142, 46, 36, 0.5);
+  }
+  body.phone-landscape #trev-text { max-height: 68px; overflow-y: auto; }
+  body.phone-landscape .trev-bubble-head { margin-bottom: 2px; padding-bottom: 2px; font-size: 7.5px; gap: 3px; }
+  body.phone-landscape .trev-bubble::after {
+    left: -6px; bottom: 12px; top: auto; background: #eedcb8;
+    border-right: none; border-bottom: 1.5px solid #c9a362;
+    border-left: 1.5px solid #c9a362;
+  }
+
+  /* Compact Pub Till / Finger Chalk Pad docked cleanly inside the Right Wing (Col 3), 100% clear of the 3D Dartboard! */
+  body.phone-landscape .numpad-panel {
+    right: max(8px, env(safe-area-inset-right)); left: auto; top: auto; bottom: 30px; transform: none;
+    width: clamp(190px, 26.5vw, 266px); padding: 4px 6px 5px; gap: 3px;
+  }
+  body.phone-landscape .numpad-panel.chalkpad-active {
+    width: clamp(194px, 27vw, 272px);
+  }
+  body.phone-landscape .cp-stage { height: 88px; }
+  body.phone-landscape .cp-hint { font-size: 13px; }
+  body.phone-landscape .cp-act-btn { padding: 4px 3px !important; font-size: 10px !important; }
+  body.phone-landscape .numpad-meta { font-size: 8px; }
+  body.phone-landscape .np-autocall-btn, body.phone-landscape .np-chalkpad-btn { padding: 1px 5px; font-size: 8px; }
+  body.phone-landscape .chalk-assist { padding: 2px 4px; gap: 2px; }
+  body.phone-landscape .chalk-assist-btn { padding: 2px 5px; font-size: 8.5px; }
+  body.phone-landscape .chalk-assist-readout { display: none !important; }
+  body.phone-landscape .numpad-display { min-height: 22px; padding: 2px 6px; font-size: 14px; }
+  body.phone-landscape .numpad-display .np-eq { font-size: 9.5px; }
+  body.phone-landscape .numpad-display.placeholder .np-val { font-size: 10px; }
+  body.phone-landscape .numpad-grid { grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  body.phone-landscape .np-key { padding: 4px 0; font-size: 12.5px; line-height: 1.1; }
+  body.phone-landscape .np-key.enter { font-size: 10px; letter-spacing: 0.3px; }
+  body.phone-landscape .np-chalk-act { padding: 4px 5px; font-size: 9.5px; }
+
+  /* Compact 3-Beat Aim Panel docked neatly in Right Wing (Col 3) so the giant center dartboard stays 100% clear! */
+  body.phone-landscape .aim-gauge-panel {
+    right: max(8px, env(safe-area-inset-right)); left: auto; transform: none; bottom: 30px;
+    width: clamp(198px, 27.5vw, 276px); padding: 4px 7px 5px; gap: 2.5px;
+  }
+  body.phone-landscape .aim-top { font-size: 8px; gap: 4px; }
+  body.phone-landscape .aim-live-bed { font-size: 9px; padding: 1px 5px; }
+  body.phone-landscape .aim-flow-strip { padding: 2px 4px; font-size: 8px; gap: 4px; }
+  body.phone-landscape .aim-row { padding: 1px 4px; gap: 4px; }
+  body.phone-landscape .aim-row-tag { width: 38px; font-size: 7.5px; }
+  body.phone-landscape .aim-edge-lbl { font-size: 8px; min-width: 20px; padding: 0 2px; }
+  body.phone-landscape .aim-track { height: 10px; }
+  body.phone-landscape .aim-tac-row { gap: 3px; }
+  body.phone-landscape .aim-breath-btn, body.phone-landscape .aim-bev-btn, body.phone-landscape .aim-bias-btn { padding: 2px 5px; font-size: 8px; }
+  body.phone-landscape .aim-throw-btn { padding: 4px 7px; font-size: 9.5px; }
+  body.phone-landscape .aim-cancel-btn, body.phone-landscape .aim-beat-btn { padding: 4px 6px; font-size: 9px; }
+
+  body.phone-landscape #hand-darts { right: max(8px, env(safe-area-inset-right)); bottom: 30px; transform: scale(0.66); transform-origin: bottom right; }
+  body.phone-landscape.numpad-open #hand-darts, body.phone-landscape.aim-open #hand-darts { opacity: 0; pointer-events: none; }
+  body.phone-landscape .toast-stack { bottom: 30px; max-width: 52vw; }
+  body.phone-landscape .theater-modal, body.phone-landscape .real-oche-modal { max-height: 92vh; }
 
   /* ==================== STAGE 1: PROGRESSIVE HUD, CHAPTERS & 5-RIVAL PUB WALL ==================== */
   body.stage-basics-0 #bev-bank-pill:not(.ready) { display: none !important; }
@@ -2767,3 +2836,144 @@
     .numpad-panel:has(.np-chalker-row.visible) .np-key { padding: 3px 0; font-size: 13px; line-height: 1.1; }
     .numpad-panel:has(.np-chalker-row.visible) .np-chalker-row { margin-top: 2px; }
   }
+
+  /* Chalk Pad Finish-Circle Badge + Golden 44 Wall Chart & Recall Exam Modal */
+  .cp-circle-badge {
+    display: inline-flex; align-items: center; gap: 2px;
+    height: 22px; padding: 0 6px; border-radius: 5px;
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 900; letter-spacing: 0.3px;
+    background: rgba(74, 52, 14, 0.92); color: #ffe79a;
+    border: 1px solid rgba(255, 224, 128, 0.85);
+    box-shadow: 0 0 8px rgba(255, 212, 92, 0.32);
+  }
+  .g44-chart-pill {
+    border-color: rgba(243, 204, 125, 0.65) !important;
+    background: rgba(54, 38, 16, 0.72) !important;
+    color: #ffe8a3 !important;
+  }
+  .g44-chart-pill:hover { background: rgba(84, 58, 22, 0.92) !important; }
+  .g44-modal { width: min(820px, 95vw) !important; max-height: 90vh; }
+  .g44-hero {
+    display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px;
+    background: linear-gradient(180deg, rgba(36, 26, 18, 0.92), rgba(20, 15, 11, 0.96));
+    border: 1px solid rgba(226, 186, 106, 0.34);
+  }
+  .g44-why-eq {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 800;
+  }
+  .g44-eq-chip {
+    padding: 3px 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(236, 224, 196, 0.24); color: #f6ebd4;
+  }
+  .g44-eq-chip small { font-weight: 600; opacity: 0.76; }
+  .g44-eq-chip.bogey { background: rgba(154, 42, 34, 0.28); border-color: rgba(242, 139, 130, 0.52); color: #ffb3ac; }
+  .g44-eq-chip.bull { background: rgba(68, 86, 168, 0.28); border-color: rgba(183, 201, 255, 0.5); color: #d5e0ff; }
+  .g44-eq-chip.total { background: rgba(46, 126, 78, 0.34); border-color: rgba(142, 232, 174, 0.65); color: #c7f9d9; }
+  .g44-eq-op { color: var(--brass-bright); font-weight: 900; font-size: 13px; }
+  .g44-prog-row { display: flex; flex-direction: column; gap: 4px; }
+  .g44-prog-txt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; color: #eadcc0; }
+  .g44-best-pill {
+    padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800;
+    background: rgba(216, 173, 90, 0.22); border: 1px solid rgba(243, 204, 125, 0.55); color: #ffe79e;
+  }
+  .g44-prog-track {
+    width: 100%; height: 7px; border-radius: 999px; overflow: hidden;
+    background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(236, 224, 196, 0.14);
+  }
+  .g44-prog-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #d8a54a, #8ee8ae); transition: width .25s ease;
+  }
+  .g44-cta-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .g44-cta {
+    padding: 7px 11px; border-radius: 8px; cursor: pointer; font-size: 11.5px; font-weight: 800;
+    background: rgba(46, 33, 20, 0.92); color: #f7ebd2; border: 1px solid rgba(212, 174, 102, 0.48);
+    transition: transform .1s, border-color .15s, background .15s;
+  }
+  .g44-cta:hover { border-color: #ffe394; transform: translateY(-1px); }
+  .g44-cta.primary {
+    background: linear-gradient(180deg, #3c8f5c, #24633c); border-color: #9af0b9; color: #ffffff;
+    box-shadow: 0 4px 12px rgba(36, 99, 60, 0.35);
+  }
+  .g44-cta.ghost { background: rgba(255, 255, 255, 0.05); border-color: rgba(236, 224, 196, 0.24); color: #dfd2b8; }
+  .g44-detail-card {
+    margin-top: 8px; padding: 9px 12px; border-radius: 10px;
+    background: rgba(18, 28, 24, 0.92); border: 1px solid rgba(142, 232, 174, 0.36);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .g44-det-top { display: flex; align-items: center; gap: 11px; }
+  .g44-det-score {
+    font-family: var(--serif, Georgia, serif); font-size: 28px; font-weight: 900; line-height: 1;
+    color: #ffe699; min-width: 52px; text-align: center;
+    padding: 4px 8px; border-radius: 8px; background: rgba(216, 173, 90, 0.16); border: 1px solid rgba(243, 204, 125, 0.45);
+  }
+  .g44-det-route-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .g44-det-route { font-family: var(--font-mono); font-size: 14px; font-weight: 900; color: #ffffff; }
+  .g44-det-miss { font-size: 11px; font-weight: 600; color: #cdbda0; }
+  .g44-det-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+  .g44-det-pill {
+    padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800;
+    background: rgba(255, 255, 255, 0.08); color: #efe3cb;
+  }
+  .g44-det-pill.fdi { background: rgba(246, 213, 122, 0.2); color: #ffe594; }
+  .g44-det-pill.red { background: rgba(242, 139, 130, 0.2); color: #ffb3ac; }
+  .g44-det-pill.green { background: rgba(142, 232, 174, 0.2); color: #b9f7ce; }
+  .g44-det-pill.st-cold { background: rgba(46, 126, 78, 0.42); color: #b9f7ce; }
+  .g44-det-pill.st-shaky { background: rgba(176, 86, 40, 0.38); color: #ffd09a; }
+  .g44-det-cue, .g44-det-link { font-size: 11.5px; line-height: 1.32; color: #e8dcc4; }
+  .g44-det-link { color: #ffe7a1; }
+  .g44-families-wrap { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .g44-fam-block {
+    padding: 8px 10px; border-radius: 9px;
+    background: rgba(24, 18, 13, 0.88); border: 1px solid rgba(212, 174, 102, 0.22);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .g44-fam-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .g44-fam-badge { font-family: var(--font-mono); font-size: 10.5px; font-weight: 900; margin-right: 6px; }
+  .g44-fam-title { font-size: 11.5px; font-weight: 700; color: #efe3cb; }
+  .g44-fam-right { display: flex; align-items: center; gap: 7px; }
+  .g44-fam-cnt { font-family: var(--font-mono); font-size: 10px; color: #c9b899; }
+  .g44-fam-drill-btn {
+    padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 10px; font-weight: 800;
+    background: rgba(216, 173, 90, 0.16); color: #ffe59c; border: 1px solid rgba(243, 204, 125, 0.45);
+  }
+  .g44-fam-drill-btn:hover { background: rgba(216, 173, 90, 0.30); }
+  .g44-fam-rule { font-size: 10.5px; color: #c4b599; }
+  .g44-tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 5px; }
+  .g44-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    padding: 5px 4px; border-radius: 7px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(236, 224, 196, 0.18);
+    color: #efe3cb; transition: transform .1s, border-color .15s, background .15s;
+  }
+  .g44-tile:hover { border-color: #ffe394; transform: translateY(-1px); }
+  .g44-tile.selected { box-shadow: 0 0 0 2px #ffe394; background: rgba(216, 173, 90, 0.18); }
+  .g44-tile.st-cold { background: rgba(34, 102, 62, 0.36); border-color: rgba(130, 228, 166, 0.56); }
+  .g44-tile.st-seen { background: rgba(58, 76, 46, 0.28); border-color: rgba(226, 206, 134, 0.44); }
+  .g44-tile.st-shaky { background: rgba(154, 72, 34, 0.30); border-color: rgba(246, 164, 104, 0.52); }
+  .g44-t-num { font-family: var(--font-mono); font-size: 13px; font-weight: 900; color: #fff7e4; }
+  .g44-t-rt { font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: #d8caa8; }
+  .g44-rep-head {
+    display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 10px;
+    background: rgba(24, 34, 28, 0.92); border: 1px solid rgba(142, 232, 174, 0.42);
+  }
+  .g44-grade-badge {
+    width: 58px; height: 58px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif, Georgia, serif); font-size: 32px; font-weight: 900; flex-shrink: 0;
+    background: rgba(216, 173, 90, 0.22); border: 2px solid #ffe394; color: #ffe89e;
+  }
+  .g44-grade-badge.grade-s { background: rgba(46, 126, 78, 0.42); border-color: #9bf5bb; color: #d9ffe7; }
+  .g44-grade-badge.grade-c { background: rgba(154, 48, 38, 0.36); border-color: #f49b92; color: #ffd4d0; }
+  .g44-rep-stats { display: flex; flex-direction: column; gap: 4px; }
+  .g44-rep-big { font-family: var(--serif, Georgia, serif); font-size: 20px; font-weight: 800; color: #fff8e6; }
+  .g44-rep-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: #dfd1b4; }
+  .g44-rep-fams { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+  .g44-rep-fam {
+    padding: 8px 10px; border-radius: 8px; background: rgba(24, 18, 13, 0.88);
+    border: 1px solid rgba(212, 174, 102, 0.2); display: flex; flex-direction: column; gap: 4px;
+  }
+  .g44-rep-fam-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: #f0e4cc; }
+  .g44-rep-fam-sub { font-size: 10.5px; }
+  .g44-rep-clean { color: #8ee8ae; font-weight: 700; }
+  .g44-rep-miss { color: #f6b0a6; }

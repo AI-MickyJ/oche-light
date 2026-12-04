@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak } from '../engine.mjs?v=46';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=46';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak } from '../engine.mjs?v=49';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=49';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -35,7 +35,11 @@ function createDefaultRecords() {
     legsWon301DI: 0,
     bestLegDarts: 999,
     rivalStats: {},
-    challengeBests: { bobs27: 0, catch40: 0, climb121: 0, chalker: { shiftsWon: 0, bestAcc: 0, bestAvgMs: 0, pintsEarned: 0, bootedCount: 0, totalLegs: 0 } },
+    challengeBests: {
+      bobs27: 0, catch40: 0, climb121: 0,
+      chalker: { shiftsWon: 0, bestAcc: 0, bestAvgMs: 0, pintsEarned: 0, bootedCount: 0, totalLegs: 0 },
+      g44Exam: { attempts: 0, bestPct: 0, bestProPct: 0, bestFull44: 0, perfect44Count: 0, bestAvgMs: 0 },
+    },
   };
 }
 
@@ -95,6 +99,10 @@ export class MasteryEngine {
                 ...base.records.challengeBests.chalker,
                 ...((parsedRec.challengeBests && typeof parsedRec.challengeBests.chalker === 'object') ? parsedRec.challengeBests.chalker : {}),
               },
+              g44Exam: {
+                ...base.records.challengeBests.g44Exam,
+                ...((parsedRec.challengeBests && typeof parsedRec.challengeBests.g44Exam === 'object') ? parsedRec.challengeBests.g44Exam : {}),
+              },
             },
           },
           daily: {
@@ -151,6 +159,10 @@ export class MasteryEngine {
         chalker: {
           ...base.challengeBests.chalker,
           ...(curCb.chalker && typeof curCb.chalker === 'object' ? curCb.chalker : {}),
+        },
+        g44Exam: {
+          ...base.challengeBests.g44Exam,
+          ...(curCb.g44Exam && typeof curCb.g44Exam === 'object' ? curCb.g44Exam : {}),
         },
       },
     };
@@ -280,6 +292,31 @@ export class MasteryEngine {
     }
     const r = this.ensureRecords();
     r.challengeBests.chalker = { ...cur };
+    this.save();
+    return { ...cur };
+  }
+  getG44ExamStats() {
+    const r = this.ensureRecords();
+    const cur = (r.challengeBests && typeof r.challengeBests.g44Exam === 'object' && r.challengeBests.g44Exam) || {};
+    return {
+      attempts: cur.attempts || 0,
+      bestPct: cur.bestPct || 0,
+      bestProPct: cur.bestProPct || 0,
+      bestFull44: cur.bestFull44 || 0,
+      perfect44Count: cur.perfect44Count || 0,
+      bestAvgMs: cur.bestAvgMs || 0,
+    };
+  }
+  recordG44Exam({ total = 0, okCount = 0, pct = 0, proPct = 0, avgMs = 0, perfect44 = false } = {}) {
+    const cur = this.getG44ExamStats();
+    cur.attempts += 1;
+    if (pct > cur.bestPct) cur.bestPct = Math.round(pct);
+    if (proPct > cur.bestProPct) cur.bestProPct = Math.round(proPct);
+    if (total === 44 && okCount > cur.bestFull44) cur.bestFull44 = okCount;
+    if (perfect44) cur.perfect44Count += 1;
+    if (avgMs > 0 && pct >= 70 && (cur.bestAvgMs === 0 || avgMs < cur.bestAvgMs)) cur.bestAvgMs = Math.round(avgMs);
+    const r = this.ensureRecords();
+    r.challengeBests.g44Exam = { ...cur };
     this.save();
     return { ...cur };
   }
