@@ -5,8 +5,8 @@
    - Automatically purges stale oche-light-v* caches on release updates
    ============================================================================ */
 
-const CACHE_VERSION = 'v42';
-const CACHE_TAG = 'v=42';
+const CACHE_VERSION = 'v43';
+const CACHE_TAG = 'v=43';
 const CACHE_NAME = `oche-light-${CACHE_VERSION}`;
 
 const CORE_PRECACHE_URLS = [
@@ -32,6 +32,7 @@ const CORE_PRECACHE_URLS = [
   `./src/ui/real-oche.mjs?${CACHE_TAG}`,
   `./src/ui/daily.mjs?${CACHE_TAG}`,
   `./src/ui/chalker.mjs?${CACHE_TAG}`,
+  `./src/ui/chalkpad.mjs?${CACHE_TAG}`,
   `./src/render/textures.mjs?${CACHE_TAG}`,
   `./src/render/geometry.mjs?${CACHE_TAG}`,
   `./src/render/lighting.mjs?${CACHE_TAG}`,

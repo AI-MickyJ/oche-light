@@ -224,9 +224,10 @@ export function createPubLightingRig({
   mainSpot.target.position.set(0.0, -0.10, 0);
   mainSpot.castShadow = true;
   mainSpot.shadow.mapSize.set(1024, 1024);
-  mainSpot.shadow.bias = -0.0005;
-  mainSpot.shadow.camera.near = 1.0;
-  mainSpot.shadow.camera.far = 14;
+  mainSpot.shadow.bias = -0.0012;
+  mainSpot.shadow.normalBias = 0.042;
+  mainSpot.shadow.camera.near = 1.5;
+  mainSpot.shadow.camera.far = 11.5;
   scene.add(mainSpot);
   scene.add(mainSpot.target);
 
@@ -328,7 +329,7 @@ export function createPubLightingRig({
     side: THREE.DoubleSide,
   });
   const stageBackdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 12.6), stageBackdropMat);
-  stageBackdropMesh.position.set(0.35, 0.15, -1.04);
+  stageBackdropMesh.position.set(0.35, 0.15, -0.96);
   stageBackdropMesh.renderOrder = 1;
   stageBackdropMesh.visible = false;
   scene.add(stageBackdropMesh);

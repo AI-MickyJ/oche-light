@@ -6,7 +6,7 @@
 import {
   getDailyGrade,
   formatDailyShareText,
-} from '../engine.mjs?v=42';
+} from '../engine.mjs?v=43';
 
 let elBackdrop = null;
 let elBody = null;
@@ -159,21 +159,21 @@ export function openDailyScorecard(data, { onReplay = null, onClose = null } = {
   const replayBtn = document.getElementById('dsc-replay-btn');
   if (replayBtn) {
     replayBtn.addEventListener('click', () => {
-      closeDailyScorecard();
+      closeDailyScorecard({ suppressClose: true });
       if (typeof lastCallbacks.onReplay === 'function') lastCallbacks.onReplay();
     });
   }
   const doneBtn = document.getElementById('dsc-done-btn');
-  if (doneBtn) doneBtn.addEventListener('click', closeDailyScorecard);
+  if (doneBtn) doneBtn.addEventListener('click', () => closeDailyScorecard());
 
   isOpen = true;
   elBackdrop.classList.add('open');
   return true;
 }
 
-export function closeDailyScorecard() {
+export function closeDailyScorecard({ suppressClose = false } = {}) {
   if (!isOpen) return;
   isOpen = false;
   if (elBackdrop) elBackdrop.classList.remove('open');
-  if (typeof lastCallbacks.onClose === 'function') lastCallbacks.onClose();
+  if (!suppressClose && typeof lastCallbacks.onClose === 'function') lastCallbacks.onClose();
 }

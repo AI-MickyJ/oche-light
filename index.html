@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/oche.css?v=42" />
+  <link rel="stylesheet" href="./assets/oche.css?v=43" />
 </head>
 <body>
 <canvas id="stage-canvas"></canvas>
@@ -364,11 +364,14 @@
   </div>
 </div>
 
-<!-- Compact Slate Numpad (Classic 3x4 + Smart Auto-Call + Croupier Snap & Chunk Hop!) -->
+<!-- Compact Slate Numpad (Classic 3x4 + Tactile Chalkboard Writing Pad + Smart Auto-Call!) -->
 <div id="numpad-panel" class="plate numpad-panel">
   <div class="numpad-meta">
-    <span>PUB TILL</span>
-    <button id="np-autocall-btn" class="np-autocall-btn on" type="button" title="Smart Auto-Call: instantly accepts exact right answers without pressing CALL!">Auto-Call ✓</button>
+    <span id="np-title-lbl">PUB TILL</span>
+    <div class="np-meta-btns">
+      <button id="np-chalkpad-btn" class="np-chalkpad-btn" type="button" title="Switch between finger/mouse Chalkboard writing and numeric Keypad">✍️ Chalk</button>
+      <button id="np-autocall-btn" class="np-autocall-btn on" type="button" title="Smart Auto-Call: instantly accepts exact right answers without pressing CALL!">Auto-Call ✓</button>
+    </div>
   </div>
   <div id="chalk-assist" class="chalk-assist">
     <button id="chalk-assist-btn" class="chalk-assist-btn" type="button">Snap Pair [Tab]</button>
@@ -380,6 +383,18 @@
     <button class="np-key" data-k="4">4</button><button class="np-key" data-k="5">5</button><button class="np-key" data-k="6">6</button>
     <button class="np-key" data-k="1">1</button><button class="np-key" data-k="2">2</button><button class="np-key" data-k="3">3</button>
     <button class="np-key del" data-k="BACK">⌫</button><button class="np-key" data-k="0">0</button><button class="np-key enter" data-k="ENTER">CALL</button>
+  </div>
+  <div id="chalkpad-wrap" class="chalkpad-wrap">
+    <div class="cp-stage">
+      <canvas id="chalkpad-canvas" class="cp-canvas" aria-label="Welsh slate chalkboard — draw digits with finger or mouse"></canvas>
+      <div id="chalkpad-hint" class="cp-hint">✍️ Write digits here with finger or mouse…</div>
+      <div id="chalkpad-chips" class="cp-chips" aria-label="Recognized digits — tap any digit to fix"></div>
+    </div>
+    <div class="cp-actions">
+      <button id="cp-clear-btn" class="np-key del cp-act-btn" type="button" title="Wipe the chalk slate clean">🧽 Wipe</button>
+      <button id="cp-undo-btn" class="np-key cp-act-btn" type="button" title="Erase last drawn digit">⌫ Undo</button>
+      <button id="cp-call-btn" class="np-key enter cp-act-btn" type="button" title="Call this chalked score [Enter]">CALL</button>
+    </div>
   </div>
   <div id="np-chalker-row" class="np-chalker-row">
     <button id="np-bust-btn" class="np-chalk-act bust" type="button" title="Call BUST (No Score) when a player goes below 2 or hits 0 without a double [B]">💥 BUST! (No Score)<span class="kb-hint"> [B]</span></button>
@@ -475,6 +490,6 @@
   </div>
 </div>
 
-<script type="module" src="./src/main.mjs?v=42"></script>
+<script type="module" src="./src/main.mjs?v=43"></script>
 </body>
 </html>
