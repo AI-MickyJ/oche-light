@@ -14,7 +14,7 @@ import http from 'node:http';
 import path from 'node:path';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import * as engine from '../src/engine.mjs';
 import * as bots from '../src/bots.mjs';
@@ -566,8 +566,8 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=41'), 'Audio/module cache-buster must be bumped to ?v=41');
-  // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=41) assertions
+  assert(allAppSource.includes('?v=42'), 'Audio/module cache-buster must be bumped to ?v=42');
+  // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=42) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
     assert(engine.xyToBed(0, engine.R_DOUBLE_IN - 0.05, 0.12, true)?.code === 'D20', 'Touch ring magnet must catch inward D20 rim cleanly');
@@ -581,7 +581,7 @@ async function run() {
     assert(allAppSource.includes('isValidAlt') && allAppSource.includes('isValidAltOpen') && allAppSource.includes('instantTwoDartOut'), 'Smart non-trap route acceptance & 2-dart ton-plus finish must be wired in src/main.mjs');
     assert(allAppSource.includes('export const TREV_SUB_TRICK_LINE') && allAppSource.includes('export const TREV_PINT_LINE') && allAppSource.includes('TREV_PINT_LINE, TREV_SUB_TRICK_LINE'), 'TREV_PINT_LINE & TREV_SUB_TRICK_LINE must be exported from cast.mjs and imported in main.mjs');
     assert(allAppSource.includes('state.matchFinishThrow = !!mastery.data.matchFinishThrow;'), 'onReset hook must sync state.matchFinishThrow immediately');
-    // Dialogue audit & context-aware Streak vs Throw-Flow (?v=41) assertions
+    // Dialogue audit & context-aware Streak vs Throw-Flow (?v=42) assertions
     const castSrc = fs.readFileSync(path.join(ROOT, 'src/ui/cast.mjs'), 'utf8');
     for (const longDemoClip of ['kev_tip_croupier', 'kev_tip_roundhop', 'kev_rule_25', 'kev_rule_30', 'kev_rule_35', 'kev_bogey_stat', 'kev_rule40_43']) {
       assert(!castSrc.includes(`clipId: '${longDemoClip}'`) && !castSrc.includes(`cid: '${longDemoClip}'`), `Long 15-31s demo clip ${longDemoClip} must NOT fire as live bubble clipId in src/ui/cast.mjs`);
@@ -589,7 +589,7 @@ async function run() {
     assert(castSrc.includes("clipId: 'streak_3b'") && !castSrc.includes("mood: 'tease',   clipId: 'kev_roast_dad_1'"), 'Streak 3 Kev roast must always follow Trev setup, never standalone');
     assert(castSrc.includes("clipId: 'trev_stick_bev_1'"), 'bev_voice_scold_1 ("Too right he will!") must pair with trev_stick_bev_1 setup');
     assert(idxHtml.includes('id="streak-mode-wrap"') && allAppSource.includes('function isThrowFlowActive('), 'Context-aware Streak vs Throw-Flow HUD slot must be wired');
-    // "On the Chalks" (Pub Chalker Mode ?v=41) exhaustive assertions
+    // "On the Chalks" (Pub Chalker Mode ?v=42) exhaustive assertions
     {
       const fmtIds = engine.CHALKER_FORMATS.map(f => f.id);
       assert(JSON.stringify(fmtIds) === JSON.stringify(['single', 'bo3', 'ft3', 'bo6', 'ft6']), 'All 5 Chalker match formats must exist');
@@ -630,6 +630,31 @@ async function run() {
       }
       assert(idxHtml.includes('id="chalker-modal-backdrop"') && idxHtml.includes('id="chalker-hud-strip"') && idxHtml.includes('id="np-bust-btn"') && idxHtml.includes('id="np-finish-btn"'), 'Chalker DOM slots missing in index.html');
       assert(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes('./src/ui/chalker.mjs'), 'sw.js must precache ./src/ui/chalker.mjs');
+      // Playtest regression checks: Mastery persistence, Dismiss lifecycle, Learning-rep exclusion, Streak & N/R guards
+      const { MasteryEngine } = await import(pathToFileURL(path.join(ROOT, 'src/game/mastery.mjs')).href);
+      const memStore = new Map();
+      const prevLS = globalThis.localStorage;
+      globalThis.localStorage = {
+        getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+        setItem: (k, v) => { memStore.set(k, String(v)); },
+        removeItem: (k) => { memStore.delete(k); },
+      };
+      try {
+        const m1 = new MasteryEngine();
+        const afterWin = m1.recordChalkerShift({ accuracyPct: 96, avgMs: 2900, booted: false, pintEarned: true, legsMarked: 2 });
+        assert(afterWin.shiftsWon === 1 && afterWin.bestAcc === 96 && afterWin.pintsEarned === 1, 'recordChalkerShift must return updated win stats');
+        assert(m1.getChalkerStats().shiftsWon === 1 && m1.getChalkerStats().bestAcc === 96, 'getChalkerStats must reflect recorded Chalker shift immediately (no stale ensureRecords alias!)');
+        const m2 = new MasteryEngine();
+        const reloaded = m2.getChalkerStats();
+        assert(reloaded.shiftsWon === 1 && reloaded.bestAcc === 96 && reloaded.pintsEarned === 1, 'Chalker career stats must persist cleanly across localStorage reload');
+        const afterBoot = m2.recordChalkerShift({ accuracyPct: 40, avgMs: 5000, booted: true, pintEarned: false, legsMarked: 0 });
+        assert(afterBoot.shiftsWon === 1 && afterBoot.bootedCount === 1 && m2.getChalkerStats().shiftsWon === 1 && m2.getChalkerStats().bootedCount === 1, 'Booted shift must increment bootedCount without wiping shiftsWon/bestAcc');
+      } finally {
+        globalThis.localStorage = prevLS;
+      }
+      assert(allAppSource.includes("if (state.chalkerMatch || ch.kind === 'chalker') return false;"), 'Chalker Mode must never fall into untimed Learning Rep mode');
+      assert(allAppSource.includes('userDismissed') && allAppSource.includes('state.chalkerMatch.sharpStreak'), 'Chalker modal dismiss & live HUD sharpStreak wiring must exist');
+      assert(allAppSource.includes("No skipping on the chalks") && allAppSource.includes("Chalker Rules:"), 'N and R hotkeys must stay safely inside Chalker Mode');
     }
   }
   // Part 2: Deterministic Daily Pub Challenge + Shareable Scorecard + Offline PWA Service Worker (sw.js) assertions
@@ -652,7 +677,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=41'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=41');
+    assert(swTxt.includes("CACHE_TAG = 'v=42'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs'), 'sw.js cache version & core module precache list must match ?v=42');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions

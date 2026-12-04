@@ -17,7 +17,7 @@ import {
   resolve501Dart,
   resolveMatchDart,
   audit501Decision,
-} from './engine.mjs?v=41';
+} from './engine.mjs?v=42';
 
 const CLEAN_DOUBLES = [32, 40, 36, 16, 20, 24, 28, 8, 12];
 const AWKWARD_SPLIT_MAP = {
@@ -49,7 +49,7 @@ export const BOT_PROFILES = {
     name: 'Steady Eddie',
     archetype: 'Steady Scorer',
     short: 'EDDIE',
-    portrait: './assets/rivals/steady_eddie.webp?v=41',
+    portrait: './assets/rivals/steady_eddie.webp?v=42',
     ladderOrder: 2,
     tagline: 'Methodical T20/S20 rhythm & crisp D16/D20 setups',
     avgLabel: '~67 Avg',
@@ -85,7 +85,7 @@ export const BOT_PROFILES = {
     name: 'Big Dave',
     archetype: 'Pub Veteran',
     short: 'DAVE',
-    portrait: './assets/rivals/big_dave.webp?v=41',
+    portrait: './assets/rivals/big_dave.webp?v=42',
     ladderOrder: 1,
     tagline: 'Streaky pub veteran — big tons mixed with 26s, gritty on doubles',
     avgLabel: '~64 Avg',
@@ -121,7 +121,7 @@ export const BOT_PROFILES = {
     name: '"Razor" Rita',
     archetype: 'Pub Shark',
     short: 'RITA',
-    portrait: './assets/rivals/pub_shark.webp?v=41',
+    portrait: './assets/rivals/pub_shark.webp?v=42',
     ladderOrder: 5,
     tagline: 'Tactical pub shark — @yourdarts FDIs, bogey covers & ice-cold outs',
     avgLabel: '~76 Avg',
@@ -157,7 +157,7 @@ export const BOT_PROFILES = {
     name: 'Nervy Nigel',
     archetype: 'Power Scorer',
     short: 'NIGEL',
-    portrait: './assets/rivals/nervy_nigel.webp?v=41',
+    portrait: './assets/rivals/nervy_nigel.webp?v=42',
     ladderOrder: 3,
     tagline: 'Heavy T20 scorer whose arm twitches on match-winning doubles',
     avgLabel: '~71 Avg',
@@ -193,7 +193,7 @@ export const BOT_PROFILES = {
     name: "The Guv'nor",
     archetype: 'Treble Hunter',
     short: 'GUV',
-    portrait: './assets/rivals/treble_hunter.webp?v=41',
+    portrait: './assets/rivals/treble_hunter.webp?v=42',
     ladderOrder: 4,
     tagline: 'High-variance aggressor chasing T19/T18 switches & Bull finishes',
     avgLabel: '~73 Avg',

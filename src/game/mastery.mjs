@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak } from '../engine.mjs?v=41';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=41';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak } from '../engine.mjs?v=42';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=42';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -88,7 +88,14 @@ export class MasteryEngine {
             ...base.records,
             ...parsedRec,
             rivalStats: { ...(parsedRec.rivalStats || {}) },
-            challengeBests: { ...base.records.challengeBests, ...(parsedRec.challengeBests || {}) },
+            challengeBests: {
+              ...base.records.challengeBests,
+              ...(parsedRec.challengeBests || {}),
+              chalker: {
+                ...base.records.challengeBests.chalker,
+                ...((parsedRec.challengeBests && typeof parsedRec.challengeBests.chalker === 'object') ? parsedRec.challengeBests.chalker : {}),
+              },
+            },
           },
           daily: {
             ...createDefaultDaily(),
@@ -133,11 +140,19 @@ export class MasteryEngine {
   ensureRecords() {
     const base = createDefaultRecords();
     const cur = this.data.records || {};
+    const curCb = cur.challengeBests || {};
     this.data.records = {
       ...base,
       ...cur,
       rivalStats: cur.rivalStats && typeof cur.rivalStats === 'object' ? cur.rivalStats : {},
-      challengeBests: { ...base.challengeBests, ...(cur.challengeBests || {}) },
+      challengeBests: {
+        ...base.challengeBests,
+        ...curCb,
+        chalker: {
+          ...base.challengeBests.chalker,
+          ...(curCb.chalker && typeof curCb.chalker === 'object' ? curCb.chalker : {}),
+        },
+      },
     };
     return this.data.records;
   }
@@ -253,7 +268,6 @@ export class MasteryEngine {
     };
   }
   recordChalkerShift({ accuracyPct = 0, avgMs = 0, booted = false, pintEarned = false, legsMarked = 0 } = {}) {
-    const r = this.ensureRecords();
     const cur = this.getChalkerStats();
     if (booted) {
       cur.bootedCount += 1;
@@ -264,7 +278,8 @@ export class MasteryEngine {
       if (avgMs > 0 && (cur.bestAvgMs === 0 || avgMs < cur.bestAvgMs)) cur.bestAvgMs = Math.round(avgMs);
       if (pintEarned) cur.pintsEarned += 1;
     }
-    r.challengeBests.chalker = cur;
+    const r = this.ensureRecords();
+    r.challengeBests.chalker = { ...cur };
     this.save();
     return { ...cur };
   }
