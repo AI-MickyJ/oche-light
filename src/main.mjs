@@ -28,30 +28,31 @@ import {
   getDailyDateKey, getDailyChallengeNumber, buildDailyPubChallenge, getDailyGrade,
   CHALKER_MAX_PATIENCE, CHALKER_FORMATS, getChalkerFormat, createChalkerMatchState,
   isChalkerMatchComplete, evalChalkerFinishCall, getChalkerGrade, getRivalChalkerBanter,
-} from './engine.mjs?v=41';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=41';
+} from './engine.mjs?v=43';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=43';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=41';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=41';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=41';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=41';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=41';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=41';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=41';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=41';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=41';
+} from './game/config.mjs?v=43';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=43';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=43';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=43';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=43';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=43';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=43';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=43';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=43';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=43';
 import {
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=41';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=41';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=41';
-import { createDartRig } from './render/dart-rig.mjs?v=41';
+} from './render/textures.mjs?v=43';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=43';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=43';
+import { createDartRig } from './render/dart-rig.mjs?v=43';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -1002,28 +1003,29 @@ const brickWall = new THREE.Mesh(
     envMapIntensity: 0.45,
   })
 );
-brickWall.position.set(0.4, 0, -1.2);
+brickWall.position.set(0.4, 0, -1.28);
 brickWall.receiveShadow = true;
 scene.add(brickWall);
 
-const pubGlassMat = new THREE.MeshBasicMaterial({ map: makePubGlassTexture(), color: 0xffd291, transparent: true, opacity: 0.88 });
-const _winPaneGeo = new THREE.PlaneGeometry(2.6, 5.2);
-const _winTopGeo = new THREE.BoxGeometry(2.85, 0.16, 0.16);
-const _winBotGeo = new THREE.BoxGeometry(2.85, 0.18, 0.2);
-const _winStileGeo = new THREE.BoxGeometry(0.16, 5.4, 0.16);
+const pubGlassMat = new THREE.MeshBasicMaterial({ map: makePubGlassTexture(), color: 0xffd291, transparent: true, opacity: 0.88, depthWrite: false });
+const _winPaneGeo = new THREE.PlaneGeometry(2.58, 5.08);
+const _winTopGeo = new THREE.BoxGeometry(2.86, 0.16, 0.14);
+const _winBotGeo = new THREE.BoxGeometry(2.90, 0.18, 0.18);
+const _winStileGeo = new THREE.BoxGeometry(0.16, 5.08, 0.12);
+const wallWoodStaticParts = [];
 [-6.05, 6.45].forEach(wx => {
-  const wm = makeTransformMatrix([wx, 0.45, -1.12]);
-  pushStatic(glassStaticParts, _winPaneGeo, [0, 0, 0], [0, 0, 0], wm);
-  pushStatic(woodStaticParts, _winTopGeo, [0, 2.62, 0], [0, 0, 0], wm);
-  pushStatic(woodStaticParts, _winBotGeo, [0, -2.62, 0], [0, 0, 0], wm);
-  pushStatic(woodStaticParts, _winStileGeo, [-1.34, 0, 0], [0, 0, 0], wm);
-  pushStatic(woodStaticParts, _winStileGeo, [1.34, 0, 0], [0, 0, 0], wm);
+  const wm = makeTransformMatrix([wx, 0.45, -1.14]);
+  pushStatic(glassStaticParts, _winPaneGeo, [0, 0, -0.02], [0, 0, 0], wm);
+  pushStatic(wallWoodStaticParts, _winTopGeo, [0, 2.62, 0.01], [0, 0, 0], wm);
+  pushStatic(wallWoodStaticParts, _winBotGeo, [0, -2.63, 0.03], [0, 0, 0], wm);
+  pushStatic(wallWoodStaticParts, _winStileGeo, [-1.35, 0, 0], [0, 0, 0], wm);
+  pushStatic(wallWoodStaticParts, _winStileGeo, [1.35, 0, 0], [0, 0, 0], wm);
 });
 _winPaneGeo.dispose(); _winTopGeo.dispose(); _winBotGeo.dispose(); _winStileGeo.dispose();
 
 // Warm mahogany dado wainscoting rail running behind the cabinet for authentic pub-room depth
-const _dadoGeo = new THREE.BoxGeometry(20, 0.22, 0.16);
-pushStatic(woodStaticParts, _dadoGeo, [0.2, -2.92, -1.08]);
+const _dadoGeo = new THREE.BoxGeometry(20, 0.22, 0.14);
+pushStatic(wallWoodStaticParts, _dadoGeo, [0.2, -2.92, -1.16]);
 _dadoGeo.dispose();
 
 // Open Mahogany Dartboard Cabinet
@@ -1542,11 +1544,17 @@ for (let i = 0; i < 20; i++) {
 }
 _radWireGeo.dispose();
 
-// Flush all 5 static geometry buckets into 5 single-draw-call meshes (replaces 66 individual meshes!)
+// Flush static geometry buckets into merged single-draw-call meshes!
+// Wall trim (pub window frames & dado rail) stays castShadow=false so grazing spotlight angles never produce shadow-acne flicker!
 const mergedWoodMesh = new THREE.Mesh(mergeStaticGeometries(woodStaticParts), darkWoodMat);
 mergedWoodMesh.castShadow = true;
 mergedWoodMesh.receiveShadow = true;
 scene.add(mergedWoodMesh);
+
+const mergedWallWoodMesh = new THREE.Mesh(mergeStaticGeometries(wallWoodStaticParts), darkWoodMat);
+mergedWallWoodMesh.castShadow = false;
+mergedWallWoodMesh.receiveShadow = true;
+scene.add(mergedWallWoodMesh);
 
 const mergedBrassMesh = new THREE.Mesh(mergeStaticGeometries(brassStaticParts), brassMat);
 mergedBrassMesh.castShadow = false;
@@ -1999,6 +2007,7 @@ const state = {
   gauntlet170Streak: 0,
   dailyRun: null,
   chalkerMatch: null,
+  chalkPadMode: true,
   rivalSkipFn: null,
   pwaInstallPrompt: null,
   pwaSwReady: false,
@@ -2119,6 +2128,7 @@ function effectiveTimerMult(stageId = state.stage) {
 }
 function isLearningRep(ch = state.challenge) {
   if (!ch) return false;
+  if (state.chalkerMatch || ch.kind === 'chalker' || state.extraChallenge) return false;
   if (ch.isIntroDemo) return true;
   if (state.ghostMode || state.inTrial || state.dailyRun || state.stage === 'LEVEL_9' || state.stage === 'CALIBRATION' || state.weakSpotMode) return false;
   const st = mastery.get(challengeItemId(ch));
@@ -2252,6 +2262,15 @@ const elChkPatience = document.getElementById('chk-patience');
 const elNpChalkerRow = document.getElementById('np-chalker-row');
 const elNpBustBtn   = document.getElementById('np-bust-btn');
 const elNpFinishBtn = document.getElementById('np-finish-btn');
+const elNpTitleLbl  = document.getElementById('np-title-lbl');
+const elNpChalkPadBtn = document.getElementById('np-chalkpad-btn');
+const elChalkPadCanvas = document.getElementById('chalkpad-canvas');
+const elChalkPadHint = document.getElementById('chalkpad-hint');
+const elChalkPadChips = document.getElementById('chalkpad-chips');
+const elCpClearBtn  = document.getElementById('cp-clear-btn');
+const elCpUndoBtn   = document.getElementById('cp-undo-btn');
+const elCpCallBtn   = document.getElementById('cp-call-btn');
+let chalkPad = null;
 const elRelockPill  = document.getElementById('relock-pill');
 
 function clearVisitDartReadout() {
@@ -2526,7 +2545,9 @@ function renderFlowBarUI(delta = 0, bankedBevEarned = false) {
   state.mathFlow = mf;
   const tierKey = mf.tier === 'in_flow' ? 'zone' : mf.tier;
   const throwFlow = isThrowFlowActive();
-  const curStreak = (mastery && mastery.data && mastery.data.streak) || 0;
+  const curStreak = state.chalkerMatch
+    ? (state.chalkerMatch.sharpStreak || 0)
+    : ((mastery && mastery.data && mastery.data.streak) || 0);
 
   if (elFlowBarFill) {
     elFlowBarFill.style.width = `${mf.meter}%`;
@@ -5006,6 +5027,8 @@ function buildTrialQueue(levelId) {
 }
 
 function clearArcadeSubmodes() {
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.rivalSkipFn = null;
   state.weakSpotMode = false;
   state.auditOnly = false;
   state.fdiPairsOnly = false;
@@ -5017,6 +5040,8 @@ function clearArcadeSubmodes() {
   state.chalkerMatch = null;
   if (elChalkerHudStrip) elChalkerHudStrip.classList.remove('visible');
   if (elNpChalkerRow) elNpChalkerRow.classList.remove('visible');
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
+  closeChalkerModal();
 }
 
 function startLevelTrial(levelId = state.stage) {
@@ -5156,7 +5181,11 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
   cancelAimGauge();
   if (startAsPlayer) claimPlayerControl();
   dismissWelcome();
+  trev.dismissBubble();
   elLevelUp.classList.remove('show');
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
   state.inTrial = false;
   state.trialQueue = [];
   state.inIntroDemo = false;
@@ -5246,8 +5275,10 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
 }
 
 function updateHudStats() {
-  const streak = mastery.data.streak || 0;
-  const fMult = mastery.flowMultiplier();
+  const streak = state.chalkerMatch ? (state.chalkerMatch.sharpStreak || 0) : (mastery.data.streak || 0);
+  const fMult = state.chalkerMatch
+    ? (streak >= 8 ? 4 : streak >= 5 ? 3 : streak >= 3 ? 2 : 1)
+    : mastery.flowMultiplier();
   elFlowVal.textContent = String(streak);
   elFlowPlate.classList.toggle('hot', fMult >= 2);
   renderFlowBarUI();
@@ -5791,6 +5822,7 @@ function toggleAutoCall(forceVal = null) {
 function flashNumpadDelta(entered, expected) {
   clearNumpadTimers();
   state.numInput = '';
+  if (chalkPad) chalkPad.clear({ silent: true });
   if (typeof expected === 'number' && !Number.isNaN(entered)) {
     const absDiff = Math.abs(entered - expected);
     const dir = entered > expected ? 'high' : 'low';
@@ -5841,6 +5873,10 @@ function backspaceNumpad() {
   if (state.autoCallTimer) { clearTimeout(state.autoCallTimer); state.autoCallTimer = null; }
   if (state.numDeltaTimer) { clearTimeout(state.numDeltaTimer); state.numDeltaTimer = null; state.numDeltaText = ''; }
   elNumDisp.classList.remove('delta', 'snap-ok');
+  if (elNumpad && elNumpad.classList.contains('chalkpad-active') && chalkPad && chalkPad.hasStrokes()) {
+    chalkPad.undoLastDigit();
+    return;
+  }
   state.numInput = state.numInput.slice(0, -1);
   renderNumpadDisplay();
 }
@@ -5850,10 +5886,11 @@ function showNumpad(show) {
   elNumpad.classList.toggle('visible', show);
   document.body.classList.toggle('numpad-open', show);
   state.numInput = '';
+  if (chalkPad) chalkPad.clear({ silent: true });
   syncAutoCallUI();
+  if (typeof syncChalkerNumpadButtons === 'function') syncChalkerNumpadButtons();
   renderNumpadDisplay();
   syncChalkAssistUI();
-  if (typeof syncChalkerNumpadButtons === 'function') syncChalkerNumpadButtons();
 }
 
 function renderNumpadDisplay() {
@@ -5867,7 +5904,8 @@ function renderNumpadDisplay() {
   }
   if (!state.numInput) {
     elNumDisp.classList.add('placeholder');
-    if (elNumVal) elNumVal.textContent = eq ? '?' : (state.isTouch ? 'Tap digits…' : 'Type score…');
+    const padActive = elNumpad && elNumpad.classList.contains('chalkpad-active');
+    if (elNumVal) elNumVal.textContent = eq ? '?' : (padActive ? 'Write score…' : state.isTouch ? 'Tap digits…' : 'Type score…');
   } else {
     if (elNumVal) elNumVal.textContent = state.numInput;
   }
@@ -7502,11 +7540,14 @@ function startDailyPubChallenge({ replay = false } = {}) {
   stopSpectatorMode();
   cancelAimGauge();
   closeStageBriefing();
-  closeDailyScorecard();
+  closeDailyScorecard({ suppressClose: true });
   closeRealOcheCompanion();
   claimPlayerControl();
   dismissWelcome();
   elLevelUp.classList.remove('show');
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
   state.inTrial = false;
   state.trialQueue = [];
   state.inIntroDemo = false;
@@ -7826,6 +7867,13 @@ function openChalkerSetup(initialConfig = null) {
     stats: mastery.getChalkerStats(),
     initialConfig,
     onStart: (cfg) => startChalkerMatch(cfg),
+    onDismiss: () => {
+      const cm = state.chalkerMatch;
+      if (cm && (cm.booted || isChalkerMatchComplete(cm).done || !state.challenge)) {
+        clearArcadeSubmodes();
+        selectStage(state.stage || 'LEVEL_3', true, false);
+      }
+    },
   });
 }
 
@@ -7877,8 +7925,21 @@ function syncChalkerNumpadButtons() {
     elNpChalkerRow.classList.remove('visible');
     if (elNpBustBtn) elNpBustBtn.classList.remove('show');
     if (elNpFinishBtn) elNpFinishBtn.classList.remove('show');
+    if (elNpChalkPadBtn) elNpChalkPadBtn.classList.remove('show');
+    if (elNumpad) elNumpad.classList.remove('chalkpad-active');
+    if (elNpTitleLbl) elNpTitleLbl.textContent = 'PUB TILL';
     return;
   }
+  const usePad = Boolean(state.chalkPadMode && chalkPad);
+  if (elNpChalkPadBtn) {
+    elNpChalkPadBtn.classList.add('show');
+    elNpChalkPadBtn.classList.toggle('on', usePad);
+    elNpChalkPadBtn.textContent = usePad ? '✍️ Chalk ✓' : '⌨️ Keys';
+  }
+  if (elNumpad) elNumpad.classList.toggle('chalkpad-active', usePad);
+  if (elNpTitleLbl) elNpTitleLbl.textContent = usePad ? 'CHALK SLATE' : 'PUB TILL';
+  if (usePad && chalkPad) requestAnimationFrame(() => chalkPad.resize());
+
   const showBust = ch.phase === 'chalk_visit' && ch.startScore <= 180;
   const showFinish = ch.phase === 'chalk_rem';
   elNpChalkerRow.classList.toggle('visible', showBust || showFinish);
@@ -7930,6 +7991,9 @@ function startChalkerMatch(cfg) {
   claimPlayerControl();
   if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
   elLevelUp.classList.remove('show');
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
   state.inTrial = false;
   state.ghostMode = false;
   state.rivalSkipFn = null;
@@ -8086,6 +8150,7 @@ function handleChalkerCleanRecovery(ch) {
   if (!st || !ch) return;
   st.sharpStreak += 1;
   if (st.sharpStreak > st.bestSharpStreak) st.bestSharpStreak = st.sharpStreak;
+  updateHudStats();
   if (st.patience < st.maxPatience) {
     st.cleanRecoveryStreak += 1;
     if (st.cleanRecoveryStreak >= 3) {
@@ -8107,6 +8172,7 @@ function applyChalkerPatienceHit(ch, kind, { expected = null, got = null, start 
   st.sharpStreak = 0;
   st.mistakeLogs.push({ tag, detail: detail || `${ch.rivalShort}: ${tag}` });
   syncChalkerHudStrip({ madSide: ch.side });
+  updateHudStats();
 
   const banterKind = st.patience === 0 ? 'booted'
     : st.patience === 1 ? 'furious'
@@ -8184,6 +8250,8 @@ function handleChalkerBustClick() {
     state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; runChalkerRivalVisit(); }, 860);
   } else {
     st.mistakes += 1;
+    state.numInput = '';
+    renderNumpadDisplay();
     const booted = applyChalkerPatienceHit(ch, 'false_bust', {
       expected: ch.visitTotal,
       trevHint: `No bust there, mate — ${ch.rivalShort} scored ${ch.visitTotal} legally (${ch.startScore} − ${ch.visitTotal} = ${ch.expectedRem}). Add the darts and press CALL!`,
@@ -8221,6 +8289,11 @@ function handleChalkerNumericSubmit(val, { calledFinish = false } = {}) {
       st.timesMs.push(ms);
       audio.playChalk();
       audio.playBell('ok');
+      if (ch.visitTotal === 180) {
+        audio.playCrowdRoar(0.95);
+        spawnBurst(0, 0.28, 'gold');
+        spawnCallout('🔥 ONE HUNDRED AND EIGHTY!!', { x: 0, y: 0.44, style: 'big' });
+      }
       handleChalkerCleanRecovery(ch);
 
       // Winning checkout visit!
@@ -8245,13 +8318,14 @@ function handleChalkerNumericSubmit(val, { calledFinish = false } = {}) {
       ch.phase = 'chalk_rem';
       ch.hopped = false;
       state.numInput = '';
+      if (chalkPad) chalkPad.clear({ silent: true });
       state.challengeStartMs = performance.now();
       state.bellChimed = false;
       clearVisitDartReadout();
       elPromptSub.textContent = `On the Chalks · Step 2/2 (${ch.rivalShort}'s Column)`;
       elScoreBig.textContent = `${ch.startScore} − ${ch.visitTotal}`;
-      elPromptTask.textContent = ch.expectedRem <= 179
-        ? `Chalk ${ch.rivalShort}'s score — press 📣 CALL + FINISH! if on a checkout!`
+      elPromptTask.textContent = ch.startScore <= 350
+        ? `Take ${ch.visitTotal} off ${ch.startScore} — press 📣 CALL + FINISH! if on a checkout!`
         : `Take ${ch.visitTotal} off ${ch.startScore} & press CALL!`;
       syncChalkerNumpadButtons();
       syncChalkAssistUI();
@@ -8259,7 +8333,7 @@ function handleChalkerNumericSubmit(val, { calledFinish = false } = {}) {
       drawChalkerSlate({
         pending: { scored: ch.visitTotal, rem: '?' },
         footer: `${ch.rivalShort.toUpperCase()}: ${ch.startScore} − ${ch.visitTotal} = ?`,
-        footer2: ch.expectedRem <= 179 ? 'On a real checkout? Hit 📣 CALL + FINISH!' : 'Chalk the remaining score!',
+        footer2: ch.startScore <= 350 ? 'On a real checkout? Hit 📣 CALL + FINISH!' : 'Chalk the remaining score!',
       });
       renderChalkerLeftBrief(ch);
       setFeedback(`Called ${ch.visitTotal} ✓! Now take ${ch.visitTotal} off ${ch.startScore} for ${ch.rivalShort}!`, 'ok');
@@ -8416,6 +8490,9 @@ function handleChalkerLegWon(winnerSide) {
 function finishChalkerShift() {
   const st = state.chalkerMatch;
   if (!st) return;
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  state.rivalSkipFn = null;
+  state.challenge = null;
   state.busy = false;
   showNumpad(false);
   clearVisitDartReadout();
@@ -11578,7 +11655,7 @@ canvas.addEventListener('pointercancel', () => {
 
 // Keyboard support (Digits, Enter, Backspace, H=Cue, N=Next, L=Ledger, S=Deep Breath)
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && isChalkerModalOpen()) { closeChalkerModal(); return; }
+  if (e.key === 'Escape' && isChalkerModalOpen()) { closeChalkerModal({ userDismissed: true }); return; }
   if (isRealOcheOpen() || isDailyScorecardOpen() || isChalkerModalOpen()) return;
   if (e.key === 'Escape') {
     if (elDrawerBg.classList.contains('open')) { closeDrawer(); return; }
@@ -11695,6 +11772,10 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key.toLowerCase() === 'f' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_rem') {
     e.preventDefault();
     claimPlayerControl();
+    if (!state.numInput) {
+      setFeedback('Type the remaining score first, then press 📣 CALL + FINISH! [F]', 'cue');
+      return;
+    }
     submitNumericAnswer(state.numInput, { calledFinish: true });
   } else if (e.key.toLowerCase() === 'b' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_visit' && state.challenge.startScore <= 180) {
     e.preventDefault();
@@ -11703,10 +11784,34 @@ window.addEventListener('keydown', (e) => {
     claimPlayerControl(); applyChallengeHint(false);
   } else if (e.key.toLowerCase() === 'n') {
     claimPlayerControl();
+    if (state.chalkerMatch) { setFeedback("No skipping on the chalks — the regulars are waiting on your call!", 'warn'); return; }
     if (state.inTrial) { setFeedback("No skipping in a Pub Trial — finish the shot, sunshine!", 'warn'); return; }
+    if (state.dailyRun) { setFeedback("No skipping in Today's Daily Pub Challenge — play all 8 shots!", 'warn'); return; }
+    if (state.extraChallenge) { setFeedback(`No skipping in ${state.extraChallenge.meta?.title || 'this challenge'} — play it out or open Menu!`, 'warn'); return; }
+    if (state.spectator.active) { setFeedback('Bot vs Bot Spectator live — tap Take the Oche or open Menu to switch!', 'cue'); return; }
+    if (state.stage === 'LEVEL_9') { setFeedback('Finish this visit in Match Night (or open Menu to pick a new rival)!', 'cue'); return; }
+    if (state.stage === 'CALIBRATION') { setFeedback('Finish this Placement Check shot to place your starting level!', 'cue'); return; }
     loadChallenge(nextChallengeForStage(state.stage));
   } else if (e.key.toLowerCase() === 'r') {
-    claimPlayerControl(); openStageBriefing(state.stage);
+    claimPlayerControl();
+    if (state.inTrial) { setFeedback("No crib sheet during a Pub Trial — trust yer loaf, sunshine!", 'warn'); return; }
+    if (state.chalkerMatch) {
+      setFeedback('Chalker Rules: Step 1 Add visit (or 💥 BUST!) · Step 2 Subtract (+ 📣 CALL + FINISH! on 2–170, never on bogeys 169/168/166/165/163/162/159) · 3 clean calls = +1 Patience!', 'cue');
+      return;
+    }
+    if (state.dailyRun) {
+      setFeedback("Daily Pub Challenge: 8 escalating shots, identical worldwide today — finish all 8 for your shareable scorecard & streak!", 'cue');
+      return;
+    }
+    if (state.extraChallenge) {
+      setFeedback(`${state.extraChallenge.meta?.title || 'Challenge'}: ${state.extraChallenge.meta?.desc || 'Play out every dart!'}`, 'cue');
+      return;
+    }
+    if (state.spectator.active) {
+      setFeedback('Spectator Mode: watch two East End bots battle in real 3D physics — click Take the Oche anytime!', 'cue');
+      return;
+    }
+    openStageBriefing(state.stage);
   } else if (e.key.toLowerCase() === 'l') {
     openDrawer('ledger');
   } else if (e.key === '?') {
@@ -11722,7 +11827,86 @@ if (elNpFinishBtn) elNpFinishBtn.addEventListener('click', () => {
   elNpFinishBtn.blur();
   claimPlayerControl();
   if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+  if (!state.numInput) {
+    setFeedback(elNumpad && elNumpad.classList.contains('chalkpad-active')
+      ? 'Write the remaining score on the slate first, then tap 📣 CALL + FINISH!'
+      : 'Type the remaining score first, then tap 📣 CALL + FINISH!', 'cue');
+    return;
+  }
   submitNumericAnswer(state.numInput, { calledFinish: true });
+});
+if (elChalkPadCanvas) {
+  chalkPad = createChalkPadController({
+    canvas: elChalkPadCanvas,
+    chipsEl: elChalkPadChips,
+    hintEl: elChalkPadHint,
+    onStrokeStart: () => {
+      claimPlayerControl();
+      if (state.autoCallTimer) { clearTimeout(state.autoCallTimer); state.autoCallTimer = null; }
+      if (state.numDeltaTimer) { clearTimeout(state.numDeltaTimer); state.numDeltaTimer = null; state.numDeltaText = ''; }
+      if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+      audio.playChalk();
+    },
+    onChange: (text, meta) => {
+      if (!elNumpad.classList.contains('visible') || state.busy) return;
+      if (state.autoCallTimer) { clearTimeout(state.autoCallTimer); state.autoCallTimer = null; }
+      state.numInput = String(text || '').slice(0, 3);
+      renderNumpadDisplay();
+      const chNow = state.challenge;
+      const pauseAutoCallForChalker = Boolean(
+        chNow && chNow.kind === 'chalker' && (
+          (chNow.phase === 'chalk_visit' && chNow.busted) ||
+          (chNow.phase === 'chalk_rem' && chNow.expectedRem <= 179)
+        )
+      );
+      if (state.autoCall && !state.ghostMode && !pauseAutoCallForChalker && state.numInput) {
+        const exp = getExpectedNumericAnswer(chNow);
+        if (exp !== null && state.numInput === String(exp)) {
+          elNumDisp.classList.add('snap-ok');
+          const snapStr = state.numInput;
+          const waitMs = meta && meta.fromChipFix ? 320 : 720;
+          state.autoCallTimer = setTimeout(() => {
+            state.autoCallTimer = null;
+            if (elNumpad.classList.contains('visible') && !state.busy && state.numInput === snapStr) {
+              submitNumericAnswer(snapStr);
+            }
+          }, waitMs);
+        }
+      }
+    },
+  });
+}
+if (elNpChalkPadBtn) {
+  elNpChalkPadBtn.addEventListener('click', () => {
+    elNpChalkPadBtn.blur();
+    claimPlayerControl();
+    state.chalkPadMode = !state.chalkPadMode;
+    state.numInput = '';
+    if (chalkPad) chalkPad.clear({ silent: true });
+    syncChalkerNumpadButtons();
+    renderNumpadDisplay();
+    setFeedback(state.chalkPadMode
+      ? '✍️ Chalkboard Slate ON — draw digits with your finger or mouse!'
+      : '⌨️ Numeric Keypad ON — tap digits or type on your keyboard!', 'cue');
+  });
+}
+if (elCpClearBtn) elCpClearBtn.addEventListener('click', () => {
+  elCpClearBtn.blur();
+  claimPlayerControl();
+  if (chalkPad) chalkPad.clear();
+  else { state.numInput = ''; renderNumpadDisplay(); }
+});
+if (elCpUndoBtn) elCpUndoBtn.addEventListener('click', () => {
+  elCpUndoBtn.blur();
+  claimPlayerControl();
+  if (chalkPad && chalkPad.hasStrokes()) chalkPad.undoLastDigit();
+  else backspaceNumpad();
+});
+if (elCpCallBtn) elCpCallBtn.addEventListener('click', () => {
+  elCpCallBtn.blur();
+  claimPlayerControl();
+  if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+  submitNumericAnswer(state.numInput);
 });
 document.querySelectorAll('.np-key').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -12059,6 +12243,9 @@ function startWeakSpotWarmUp() {
   claimPlayerControl();
   dismissWelcome();
   elLevelUp.classList.remove('show');
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
   state.inTrial = false;
   state.trialQueue = [];
   state.inIntroDemo = false;
@@ -12096,6 +12283,9 @@ function startExtraChallenge(challengeId) {
   claimPlayerControl();
   dismissWelcome();
   elLevelUp.classList.remove('show');
+  state.inIntroDemo = false;
+  state.introDemo = null;
+  if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
   state.inTrial = false;
   state.trialQueue = [];
   state.inIntroDemo = false;
@@ -12146,6 +12336,17 @@ function renderExtraChallengeUI() {
         'Hit adds double value · 0/3 subtracts it · Bust <= 0!',
       ],
     });
+    renderLeftSlate({
+      header: "BOB'S 27 · RULES",
+      big: tgt,
+      sub: `Start on 27 · Climb D1 → BULL`,
+      chalkSteps: [
+        { badge: '①', text: `3 darts at ${tgt} (worth ${tgtVal} pts each)`, state: 'active' },
+        { badge: '②', text: `Every hit adds +${tgtVal} · 0/3 misses subtracts −${tgtVal}`, state: 'next' },
+        { badge: '★', text: 'Stay above 0 all the way through Bullseye!', state: 'next' },
+      ],
+      footer: `Personal Best: ${mastery.getChallengeBest('bobs27')} pts`,
+    });
   } else if (id === 'catch40') {
     const rem = st.rem;
     const totalT = st.targets.length;
@@ -12168,6 +12369,17 @@ function renderExtraChallengeUI() {
         `Personal Best: ${mastery.getChallengeBest('catch40')} pts`,
       ],
     });
+    renderLeftSlate({
+      header: 'CATCH 40 · RULES',
+      big: `${st.targetScore} OUT`,
+      sub: `Target #${st.targetIdx + 1}/${totalT} · Double-Out`,
+      chalkSteps: [
+        { badge: '①', text: 'Check out in 2 darts = 3 pts · 3 darts = 2 pts', state: 'active' },
+        { badge: '②', text: 'Check out in 4–6 darts = 1 pt · Fail = 0 pts', state: 'next' },
+        { badge: '★', text: 'Use Golden 44 & Rule of 25/30/35 routes!', state: 'next' },
+      ],
+      footer: `Score: ${st.points} pts · Best: ${mastery.getChallengeBest('catch40')} pts`,
+    });
   } else {
     const rem = st.rem;
     const leftInVisit = Math.max(1, 3 - (st.dartInVisit || 0));
@@ -12187,6 +12399,17 @@ function renderExtraChallengeUI() {
         'Check out -> climb +1 · Fail in 9 -> step back -1',
         'Use Rule of 40 (+40), Rule of 43 (+43) & Golden 44!',
       ],
+    });
+    renderLeftSlate({
+      header: '121 CLIMB · RULES',
+      big: `${st.target} → ${st.target + 1}`,
+      sub: `9 Darts Double-Out Ladder`,
+      chalkSteps: [
+        { badge: '①', text: `Take out ${st.target} in ${st.dartsAllowed} darts to climb +1`, state: 'active' },
+        { badge: '②', text: 'Run out of darts → step back −1 (floor 121)', state: 'next' },
+        { badge: '★', text: 'Avoid Ton-Plus Splash Traps & Bogey leaves!', state: 'next' },
+      ],
+      footer: `Clears: ${st.clears || 0} · Best: ${Math.max(st.highestCleared || 0, mastery.getChallengeBest('climb121')) || '—'}`,
     });
   }
   updateHudStats();
@@ -13245,6 +13468,9 @@ function onResize() {
   postMat.uniforms.tDiffuse.value = postRT.texture;
   postMat.uniforms.tDepth.value = postRT.depthTexture;
   postMat.uniforms.uResolution.value.set(postRT.width, postRT.height);
+  if (chalkPad && elNumpad && elNumpad.classList.contains('chalkpad-active')) {
+    requestAnimationFrame(() => chalkPad.resize());
+  }
 }
 window.addEventListener('resize', onResize);
 document.addEventListener('fullscreenchange', () => setTimeout(onResize, 60));

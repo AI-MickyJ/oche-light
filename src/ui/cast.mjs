@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=41';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=41';
-import { mastery } from '../game/mastery.mjs?v=41';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=41';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=41';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=41';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=43';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=43';
+import { mastery } from '../game/mastery.mjs?v=43';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=43';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=43';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=43';
 
 const _castDeps = {
   getState: () => ({}),
@@ -969,6 +969,9 @@ export class CoachTrev {
         this.moodTimer = null;
       }, holdMs);
     }
+  }
+  dismissBubble() {
+    if (this.elBubble) this.elBubble.classList.add('hidden');
   }
   say(text, { speaker = null, mood = '', holdMs = 0, actions = [], speak = true, forceOpen = false, allowInGhost = false, clipId = null, demoId = null, fromExchange = false, onClipEnded = null, onAudioMeta = null } = {}) {
     if (!fromExchange) this.cancelExchange();

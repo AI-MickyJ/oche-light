@@ -1,7 +1,7 @@
 import {
   CHALKER_FORMATS, getChalkerFormat, getChalkerGrade,
-} from '../engine.mjs?v=41';
-import { BOT_PROFILES } from '../bots.mjs?v=41';
+} from '../engine.mjs?v=43';
+import { BOT_PROFILES } from '../bots.mjs?v=43';
 
 const CHALKER_RIVAL_ORDER = ['big_dave', 'steady_eddie', 'nervy_nigel', 'treble_hunter', 'pub_shark'];
 
@@ -9,6 +9,7 @@ let _elBackdrop = null;
 let _elTitle = null;
 let _elBody = null;
 let _bound = false;
+let _onDismiss = null;
 let _lastConfig = {
   game: 301,
   formatId: 'bo3',
@@ -31,9 +32,9 @@ function ensureDom() {
   if (_elBackdrop && !_bound) {
     _bound = true;
     const closeBtn = document.getElementById('chalker-modal-close');
-    if (closeBtn) closeBtn.addEventListener('click', () => closeChalkerModal());
+    if (closeBtn) closeBtn.addEventListener('click', () => closeChalkerModal({ userDismissed: true }));
     _elBackdrop.addEventListener('click', (e) => {
-      if (e.target === _elBackdrop) closeChalkerModal();
+      if (e.target === _elBackdrop) closeChalkerModal({ userDismissed: true });
     });
   }
   return Boolean(_elBackdrop && _elBody);
@@ -43,12 +44,16 @@ export function isChalkerModalOpen() {
   return Boolean(_elBackdrop && _elBackdrop.classList.contains('open'));
 }
 
-export function closeChalkerModal() {
+export function closeChalkerModal({ userDismissed = false } = {}) {
   if (_elBackdrop) _elBackdrop.classList.remove('open');
+  const cb = _onDismiss;
+  _onDismiss = null;
+  if (userDismissed && typeof cb === 'function') cb();
 }
 
-export function openChalkerSetupModal({ stats = null, initialConfig = null, onStart = null } = {}) {
+export function openChalkerSetupModal({ stats = null, initialConfig = null, onStart = null, onDismiss = null } = {}) {
   if (!ensureDom()) return;
+  _onDismiss = typeof onDismiss === 'function' ? onDismiss : null;
   if (initialConfig) _lastConfig = { ..._lastConfig, ...initialConfig };
   if (_elTitle) _elTitle.textContent = '📝 ON THE CHALKS · PUB MARKER DUTY';
 
@@ -183,6 +188,7 @@ export function openChalkerSetupModal({ stats = null, initialConfig = null, onSt
 
 export function openChalkerReportModal({ matchState, savedStats = null, onRematch = null, onChangeSetup = null, onExit = null } = {}) {
   if (!ensureDom() || !matchState) return;
+  _onDismiss = typeof onExit === 'function' ? onExit : null;
   const st = matchState;
   const rvA = BOT_PROFILES[st.rivalAId] || BOT_PROFILES.big_dave;
   const rvB = BOT_PROFILES[st.rivalBId] || BOT_PROFILES.pub_shark;
