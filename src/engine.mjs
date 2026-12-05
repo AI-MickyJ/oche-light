@@ -3997,6 +3997,23 @@ export const TREV_THEATER_LESSONS = {
     ctaLabel: '⚡ Take 60s Skill Check (Recommended) →',
     skipLabel: '🌱 Pure Beginner — Start at Level 0',
   },
+  AIM_3BEAT_INTRO: {
+    id: 'AIM_3BEAT_INTRO',
+    speaker: 'trev',
+    is3BeatIntro: true,
+    tag: 'COACH TREV · 3-BEAT AIMING CLINIC',
+    title: 'How the 3-Beat Aiming System Works',
+    clipId: 'trev_3beat_intro',
+    quote: "Hold on mate — before you throw your first live arrow, let me show you the 3-Beat Aiming System! Beat 1 is Focus: tap green to slow the bars down. Beat 2 is Line: keep it straight off the neighbour wires. Beat 3 is Height: drop it right in! Let's take 4 quick practice arrows at 20, 19, 18, and the Bullseye!",
+    purpose: 'Master the 3-Beat Oche Rhythm (Focus → Line → Height) with 4 relaxed practice darts at 20, 19, 18 & Bullseye before throwing for keeps.',
+    cards: [
+      { icon: '🎯', title: '1. Focus / Grip (Beat 1)', body: 'Tap in the GREEN sweet spot to lock a calm grip! Green slows down and widens your Line & Height bars — snatching in the red makes the needle rush and wobble.' },
+      { icon: '↔️', title: '2. Horizontal Line (Beat 2)', body: 'Stop the needle dead-centre to fly straight down the wedge and dodge neighbour wires (like 5 & 1 flanking 20, or 7 & 3 flanking 19).' },
+      { icon: '↕️', title: '3. Vertical Height (Beat 3)', body: 'Release at the right height to stick the Treble, Double, or Bullseye! Build Flow to widen green zones — or tap 3-Beat ⇄ 2-Beat / Instant anytime.' },
+    ],
+    ctaLabel: '🎯 Practice 4 Throws with Trev (20 · 19 · 18 · Bull) →',
+    skipLabel: 'Skip — I Know the 3-Beat Bars',
+  },
   LEVEL_0: {
     id: 'LEVEL_0',
     speaker: 'trev',
@@ -7324,6 +7341,131 @@ export function stepAdaptivePlacement(pl, { correct = false, ms = 2500, gateMs =
     }
   }
   return pl;
+}
+
+/* ============================================================================
+   COACH TREV'S 3-BEAT OCHE RHYTHM CLINIC (20 -> 19 -> 18 -> BULLSEYE, ?v=54)
+   ============================================================================ */
+export const TREV_3BEAT_CLINIC_STEPS = [
+  {
+    idx: 0,
+    code: 'T20',
+    big: '20',
+    label: 'Treble 20',
+    short: '20 (T20)',
+    clock: "12 o'clock",
+    sector: 20,
+    ring: 'T',
+    acceptSectors: [20],
+    neighbors: '5 & 1',
+    clipId: 'trev_3beat_t20',
+    trevLine: "First up, the big one — 12 o'clock, Treble 20! Tap that glowing 20 bed, lock Beat 1 Focus in the green, keep your Line clear of 5 and 1, and drop Beat 3 Height right into the treble!",
+    leftSteps: [
+      { badge: '①', text: 'Beat 1 Focus: tap GREEN to calm & widen the bars!', state: 'active' },
+      { badge: '②', text: 'Beat 2 Line: centre between 5 & 1 wires!', state: 'next' },
+      { badge: '③', text: 'Beat 3 Height: drop straight into Treble 20!', state: 'next' },
+    ],
+  },
+  {
+    idx: 1,
+    code: 'T19',
+    big: '19',
+    label: 'Treble 19',
+    short: '19 (T19)',
+    clock: "7 o'clock",
+    sector: 19,
+    ring: 'T',
+    acceptSectors: [19],
+    neighbors: '7 & 3',
+    clipId: 'trev_3beat_t19',
+    trevLine: "Lovely stuff! Now drop downstairs to Treble 19 at 7 o'clock! Watch those neighbour markers swap to 7 and 3 on your Line bar — lock green Focus first, then let it fly!",
+    leftSteps: [
+      { badge: '①', text: 'Beat 1 Focus: steady green grip first!', state: 'active' },
+      { badge: '②', text: 'Beat 2 Line: stay cleanly between 7 & 3!', state: 'next' },
+      { badge: '③', text: 'Beat 3 Height: nail downstairs Treble 19!', state: 'next' },
+    ],
+  },
+  {
+    idx: 2,
+    code: 'T18',
+    big: '18',
+    label: 'Treble 18',
+    short: '18 (T18)',
+    clock: "1 o'clock",
+    sector: 18,
+    ring: 'T',
+    acceptSectors: [18],
+    neighbors: '1 & 4',
+    clipId: 'trev_3beat_t18',
+    trevLine: "Nice rhythm, sunshine! Target three is Treble 18 at 1 o'clock — your go-to cover treble! Keep your Line between 1 and 4, then release Beat 3 Height cleanly in!",
+    leftSteps: [
+      { badge: '①', text: 'Beat 1 Focus: calm green lock = wide corridor!', state: 'active' },
+      { badge: '②', text: 'Beat 2 Line: dodge 1 & 4 either side of 18!', state: 'next' },
+      { badge: '③', text: 'Beat 3 Height: drop right into cover Treble 18!', state: 'next' },
+    ],
+  },
+  {
+    idx: 3,
+    code: 'BULL',
+    big: 'BULL',
+    label: 'Bullseye (50)',
+    short: 'Bullseye',
+    clock: 'dead centre',
+    sector: 25,
+    ring: 'BULL',
+    acceptSectors: [25],
+    neighbors: '25 Outer Bull',
+    clipId: 'trev_3beat_bull',
+    trevLine: "Last one — dead centre, the Red Bullseye! Smallest target on the board, mate: nail Beat 1 Focus in the green so both bars crawl nice and slow, then stick it right in the middle!",
+    leftSteps: [
+      { badge: '①', text: 'Beat 1 Focus: GREEN is vital on the tiny Bull!', state: 'active' },
+      { badge: '②', text: 'Beat 2 Line: centre the needle dead straight!', state: 'next' },
+      { badge: '③', text: 'Beat 3 Height: stick it straight in the Red 50!', state: 'next' },
+    ],
+  },
+];
+
+export function grade3BeatClinicThrow(step, drop, focusZone = 'amber') {
+  const landedCode = (drop && drop.bed && drop.bed.code) ? drop.bed.code : 'MISS';
+  const landedSec = (drop && drop.bed) ? drop.bed.sector : 0;
+  const landedRing = (drop && drop.bed) ? drop.bed.ring : 'MISS';
+  const isExact = landedCode === step.code;
+  const isBullOuter = step.code === 'BULL' && landedCode === 'OBULL';
+  const isSameSector = step.code !== 'BULL' && landedSec === step.sector;
+
+  if (isExact) {
+    return {
+      grade: 'exact',
+      landedCode,
+      callout: `🎯 PINNED ${landedCode}!`,
+      feedback: `BOOM! Right into ${landedCode} — textbook Focus → Line → Height rhythm!`,
+    };
+  }
+  if (isBullOuter) {
+    return {
+      grade: 'close',
+      landedCode: '25',
+      callout: '✓ OUTER BULL (25)!',
+      feedback: `Right on the green 25 ring! Just a hair tighter on Line & Height and you're dead in the Red 50!`,
+    };
+  }
+  if (isSameSector) {
+    return {
+      grade: 'line',
+      landedCode,
+      callout: `✓ STRAIGHT LINE (${landedCode})`,
+      feedback: `Dead straight in the ${step.sector} wedge (${landedCode})! Beat 2 Line was spot-on — Beat 3 Height dials it right into ${step.code}!`,
+    };
+  }
+  const beatTip = focusZone === 'red'
+    ? 'Snatching Beat 1 Focus in the red sped the bars up — aim for green on Beat 1 first!'
+    : `Drifted slightly into ${landedCode} (${landedRing === 'MISS' ? 'off the board' : 'neighbour wedge'}) — Beat 2 Line keeps you inside ${step.neighbors}!`;
+  return {
+    grade: 'drift',
+    landedCode,
+    callout: `LANDED ${landedCode}`,
+    feedback: beatTip,
+  };
 }
 
 

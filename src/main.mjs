@@ -32,33 +32,34 @@ import {
   isChalkerMatchComplete, evalChalkerFinishCall, getChalkerGrade, getRivalChalkerBanter,
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
-} from './engine.mjs?v=53';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=53';
+  TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
+} from './engine.mjs?v=55';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=55';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=53';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=53';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=53';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=53';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=53';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=53';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=53';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=53';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=53';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=53';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=53';
+} from './game/config.mjs?v=55';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=55';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=55';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=55';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=55';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=55';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=55';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=55';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=55';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=55';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=55';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=53';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=53';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=53';
-import { createDartRig } from './render/dart-rig.mjs?v=53';
+} from './render/textures.mjs?v=55';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=55';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=55';
+import { createDartRig } from './render/dart-rig.mjs?v=55';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2181,6 +2182,11 @@ const state = {
   tutorialStep: null,
   tutorialTimer: null,
   tutorialReturnStage: 'LEVEL_0',
+  clinicActive: false,
+  clinicIdx: 0,
+  clinicResults: [],
+  clinicTimer: null,
+  clinicPendingThrow: null,
   missedDoubleStreak: 0,
   nerveBeatAcc: 0,
   lastNerveVoiceAt: 0,
@@ -2569,6 +2575,11 @@ bindMasteryHooks({
       state.trialBevUsed = false;
       state.matchGame = '301';
       state.rivalId = 'big_dave';
+      if (state.clinicTimer) { clearTimeout(state.clinicTimer); state.clinicTimer = null; }
+      state.clinicActive = false;
+      state.clinicIdx = 0;
+      state.clinicResults = [];
+      state.clinicPendingThrow = null;
     }
     if (trev && typeof trev.syncCastDock === 'function') {
       trev.setSpeaker('trev');
@@ -3080,6 +3091,7 @@ function applyAimCorridorBars() {
 function syncAimRowClasses() {
   const act = state.isTouch ? 'Tap' : 'Click / Space';
   if (elAimBeatBtn) {
+    elAimBeatBtn.style.display = aimGauge.mode === 'clinic' ? 'none' : '';
     elAimBeatBtn.textContent = aimGauge.is2Beat ? '2-Beat ⇄' : '3-Beat ⇄';
     elAimBeatBtn.classList.toggle('is-2beat', Boolean(aimGauge.is2Beat));
   }
@@ -3149,18 +3161,31 @@ function relockLastAim() {
 }
 
 function startAimGauge(mode, bed, rawXY, finishCtx = null) {
+  // First-encounter onboarding: walk the player through Coach Trev's 3-Beat Aiming System BEFORE their very first live skill throw!
+  if (
+    !mastery.data.seen3BeatClinic &&
+    state.aimMode !== 'scatter' &&
+    !state.ghostMode &&
+    !state.tutorialActive &&
+    !state.clinicActive &&
+    mode !== 'tutorial' &&
+    mode !== 'clinic'
+  ) {
+    open3BeatIntroTheater({ mode, bed, rawXY, finishCtx });
+    return;
+  }
   const pt = rawXY ? { x: rawXY.x, y: rawXY.y } : bedToXY(bed.code);
   const isPracticePace = mode !== '501';
   const aimContext = isPracticePace ? 'practice' : 'match';
-  const diffForAim = mode === 'tutorial' ? 'relaxed' : state.difficulty;
+  const diffForAim = (mode === 'tutorial' || mode === 'clinic') ? 'relaxed' : state.difficulty;
   const rawBaseCfg = multiAxisConfigForDifficulty(diffForAim, aimContext);
-  const mf = mode === 'tutorial'
+  const mf = (mode === 'tutorial' || mode === 'clinic')
     ? flowStateFromMeter(DEFAULT_FLOW_METER)
     : flowStateFromMeter((state.flowBank && Number.isFinite(state.flowBank.meter)) ? state.flowBank.meter : DEFAULT_FLOW_METER);
   state.mathFlow = mf;
 
   const sides = getScreenAxisLabels(bed, pt);
-  const is2Beat = state.aimMode === '2beat';
+  const is2Beat = mode === 'clinic' ? false : state.aimMode === '2beat';
   const now = performance.now();
   const ch = state.challenge;
   const remScore = mode === '501' && ch ? ch.liveRem : (ch ? ch.startScore : null);
@@ -3250,8 +3275,13 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
 
   elAimTarget.textContent = mode === 'finish'
     ? `FINISH · ${bed.code} (${state.dartsLeft > 1 ? `DART 2/3` : `FINAL DART`})`
-    : `AIMING ${bed.code} · DART ${dartNum}/3`;
-  if (isPracticePace && mode !== 'tutorial') {
+    : mode === 'clinic'
+      ? `3-BEAT CLINIC · TARGET ${bed.code}`
+      : `AIMING ${bed.code} · DART ${dartNum}/3`;
+  if (mode === 'clinic') {
+    elAimFlowPill.textContent = '3-BEAT CLINIC';
+    elAimFlowPill.className = 'aim-flow-pill visible practice';
+  } else if (isPracticePace && mode !== 'tutorial') {
     elAimFlowPill.textContent = 'PRACTICE PACE';
     elAimFlowPill.className = 'aim-flow-pill visible practice';
   } else if (mode === '501') {
@@ -3293,6 +3323,8 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
     setFeedback(bedLie.cue, bedLie.lie === 'guide' ? 'ok' : 'warn');
   } else if (cleanCoverSwitch) {
     setFeedback('Smart switch to T19 cover around the blocked T20 bed!', 'ok');
+  } else if (mode === 'clinic') {
+    setFeedback(`3-Beat Clinic (Relaxed Pace) — lock 1·Focus in GREEN to slow & widen Line and Height on ${bed.code}!`, 'cue');
   } else if (isPracticePace && mode !== 'tutorial') {
     setFeedback(`Practice Pace (${mf.meter}% Flow) — calmer bars while learning checkouts! Lock ${is2Beat ? 'Line (1/2)' : 'Focus (1/3)'} on ${bed.code}.`, 'cue');
   } else {
@@ -3428,6 +3460,7 @@ function releaseAimGauge() {
     syncAimRowClasses();
     updateAimGauge(0);
     setFeedback(`1/3 Focus: ${fRes.label}! Now lock Horizontal Line (2/3) — keep inside the wire!`, fRes.zone === 'green' ? 'ok' : fRes.zone === 'red' ? 'warn' : 'cue');
+    if (aimGauge.mode === 'clinic') renderClinicLeftSlate(TREV_3BEAT_CLINIC_STEPS[state.clinicIdx], 1);
     return;
   }
 
@@ -3445,6 +3478,7 @@ function releaseAimGauge() {
     updateAimGauge(0);
     const lineNote = dropH.horizZone === 'green' ? 'DEAD STRAIGHT' : dropH.horizZone === 'amber' ? 'TIGHT ON WIRE' : 'PULLED WIDE';
     setFeedback(`Line locked (${lineNote})! Now release Vertical Height (${aimGauge.is2Beat ? '2/2' : '3/3'})!`, dropH.horizZone === 'green' ? 'ok' : dropH.horizZone === 'red' ? 'warn' : 'cue');
+    if (aimGauge.mode === 'clinic') renderClinicLeftSlate(TREV_3BEAT_CLINIC_STEPS[state.clinicIdx], 2);
     return;
   }
 
@@ -3479,7 +3513,7 @@ function releaseAimGauge() {
     commitExtraChallengeDart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone, stability);
   } else if (mode === 'sector_combo') {
     commitSectorComboDart(drop.bed, { x: drop.x, y: drop.y }, drop.zone);
-  } else if (mode === 'tutorial' && finishCtx && typeof finishCtx.onDone === 'function') {
+  } else if ((mode === 'tutorial' || mode === 'clinic') && finishCtx && typeof finishCtx.onDone === 'function') {
     state.dartsLeft = Math.max(0, state.dartsLeft - 1);
     const ringHex = drop.zone === 'green' ? 0x7ae09f : 0xf3cc7d;
     throwDartTo(drop.x, drop.y, {
@@ -3490,7 +3524,7 @@ function releaseAimGauge() {
       stability,
     });
     updateHudStats();
-    finishCtx.onDone(drop);
+    finishCtx.onDone(drop, f);
   } else if (mode === 'finish' && finishCtx && typeof finishCtx.onDone === 'function') {
     state.dartsLeft = Math.max(0, state.dartsLeft - 1);
     const res = resolveFinishMissStep(state.remainingScore, aimedBed, drop.bed, state.dartsLeft);
@@ -4308,6 +4342,7 @@ function applyTutorialSpotlights(step) {
 
 function startTrevTutorial(startIdx = 0) {
   state.theaterCloseSeq++;
+  if (state.clinicActive) stop3BeatClinic({ markSeen: false, restore: false });
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   stopSpectatorMode();
   cancelAimGauge();
@@ -4534,6 +4569,280 @@ function stopTrevTutorial(targetStage = null, { skipReload = false } = {}) {
   } else {
     selectStage('LEVEL_0', true, false);
   }
+}
+
+/* ---------- Coach Trev's 3-Beat Aiming System Clinic (20 -> 19 -> 18 -> Bullseye!) ---------- */
+function open3BeatIntroTheater(pendingThrow = null) {
+  state.clinicPendingThrow = pendingThrow || null;
+  openTrevTheater('AIM_3BEAT_INTRO', {
+    isReview: false,
+    onGo: () => {
+      start3BeatClinic({ pendingThrow });
+    },
+    onSkip: () => {
+      mastery.data.seen3BeatClinic = true;
+      mastery.save();
+      const pt = state.clinicPendingThrow;
+      state.clinicPendingThrow = null;
+      if (pt && pt.bed) {
+        startAimGauge(pt.mode, pt.bed, pt.rawXY, pt.finishCtx);
+      } else {
+        setFeedback('Skipped 3-Beat Clinic — replay anytime in Menu → Challenges or Settings!', 'cue');
+      }
+    },
+  });
+}
+
+function render3BeatClinicRightSlate() {
+  const results = state.clinicResults || [];
+  const curIdx = state.clinicIdx || 0;
+  const rows = TREV_3BEAT_CLINIC_STEPS.map((st, idx) => {
+    const res = results[idx];
+    if (res) {
+      return `${res.grade === 'exact' ? '🎯' : '✓'} ${st.big.padEnd(4, ' ')} → ${res.landedCode}`;
+    }
+    if (idx === curIdx && state.clinicActive) {
+      return `► ${st.big.padEnd(4, ' ')} · UP NEXT`;
+    }
+    return `• ${st.big.padEnd(4, ' ')} · Waiting`;
+  });
+  renderRightTutorialSlate({
+    header: '3-BEAT CLINIC SCORECARD',
+    big: `${Math.min(results.length, 4)} / 4`,
+    sub: '20 · 19 · 18 · BULLSEYE',
+    lines: rows,
+  });
+}
+
+function renderClinicLeftSlate(step, beatIdx = 0) {
+  if (!step) return;
+  const V = actionVerb();
+  const chalkSteps = (step.leftSteps || []).map((st, i) => ({
+    ...st,
+    state: i < beatIdx ? 'done' : i === beatIdx ? 'active' : 'next',
+  }));
+  const foot = beatIdx === 0
+    ? `${V} ${step.label} — lock Beat 1 Focus in GREEN!`
+    : beatIdx === 1
+      ? `Beat 2 Line: stop dead-centre (${step.neighbors})!`
+      : beatIdx === 2
+        ? `Beat 3 Height: release right into ${step.label}!`
+        : `Arrow stuck! Next target coming up...`;
+  renderLeftSlate({
+    header: `3-BEAT CLINIC · ${step.idx + 1}/4`,
+    big: step.big,
+    sub: `${step.label} (${step.clock})`,
+    chalkSteps,
+    footer: foot,
+  });
+}
+
+function anchorClinicStepGauge(step) {
+  if (!state.clinicActive || !step) return;
+  const targetBed = parseBedCode(step.code) || { code: step.code, ring: step.ring, sector: step.sector, value: bedValue(step.code) };
+  const targetXY = bedToXY(step.code);
+  renderClinicLeftSlate(step, 0);
+  startAimGauge('clinic', targetBed, targetXY, {
+    onDone: (drop, focusRes) => {
+      const graded = grade3BeatClinicThrow(step, drop, focusRes ? focusRes.zone : 'amber');
+      state.clinicResults[step.idx] = { target: step.code, big: step.big, ...graded };
+      audio.playBell('ok');
+      if (graded.grade === 'exact') {
+        audio.playCrowdRoar(0.85);
+        spawnBurst(drop.x, drop.y, 'gold');
+      }
+      spawnCallout(graded.callout, { x: drop.x, y: drop.y + 0.24, style: graded.grade === 'exact' ? 'gold' : graded.grade === 'drift' ? 'warn' : 'ok' });
+      renderClinicLeftSlate(step, 3);
+      render3BeatClinicRightSlate();
+      if (typeof renderHandDarts === 'function') renderHandDarts();
+      setFeedback(graded.feedback, graded.grade === 'drift' ? 'warn' : 'ok');
+      trev.say(graded.feedback, {
+        speaker: 'trev',
+        mood: graded.grade === 'exact' ? 'toast' : graded.grade === 'drift' ? 'wince' : 'cheer',
+        holdMs: 2800,
+        forceOpen: true,
+        speak: false,
+      });
+      updateHudStats();
+      state.clinicTimer = setTimeout(() => {
+        state.clinicTimer = null;
+        if (!state.clinicActive) return;
+        if (step.idx + 1 < TREV_3BEAT_CLINIC_STEPS.length) {
+          render3BeatClinicStep(step.idx + 1);
+        } else {
+          finish3BeatClinic();
+        }
+      }, 1450);
+    },
+  });
+}
+
+function render3BeatClinicStep(idx) {
+  if (!state.clinicActive) return;
+  if (state.clinicTimer) { clearTimeout(state.clinicTimer); state.clinicTimer = null; }
+  const step = TREV_3BEAT_CLINIC_STEPS[idx];
+  if (!step) { finish3BeatClinic(); return; }
+  state.clinicIdx = idx;
+  state.dartsLeft = Math.max(1, 4 - idx);
+  cancelAimGauge();
+  clearGroup(overlayGroup);
+  showNumpad(false);
+  if (elRivalTag) elRivalTag.style.display = 'none';
+
+  const highlights = [{ code: step.code, color: 0xf7d678, opacity: 0.72, pulse: true }];
+  if (step.code === 'BULL') {
+    highlights.push({ code: 'OBULL', color: 0x6ce098, opacity: 0.34, pulse: true });
+  }
+  showBoardOverlays({ highlights });
+
+  const V = actionVerb();
+  elPromptSub.textContent = `COACH TREV · 3-BEAT CLINIC (${idx + 1}/4)`;
+  elScoreBig.textContent = step.big;
+  elPromptTask.textContent = `${V} glowing ${step.label} (${step.clock}) to launch the 3-Beat bars!`;
+  setMethodBadge(`BEAT 1 FOCUS → BEAT 2 LINE → BEAT 3 HEIGHT`, 'fdi-60');
+  if (elTimerFill) {
+    elTimerFill.style.transform = 'scaleX(1)';
+    elTimerFill.className = 'timer-fill learn';
+  }
+  if (elTimerSec) {
+    elTimerSec.textContent = `CLINIC ${idx + 1}/4`;
+    elTimerSec.className = 'timer-sec learn';
+  }
+
+  renderClinicLeftSlate(step, 0);
+  render3BeatClinicRightSlate();
+  if (typeof renderHandDarts === 'function') renderHandDarts();
+  updateHudStats();
+
+  trev.say(step.trevLine, {
+    speaker: 'trev',
+    mood: idx === 3 ? 'toast' : 'cheer',
+    holdMs: 6500,
+    forceOpen: true,
+    speak: true,
+    clipId: step.clipId,
+  });
+  setFeedback(
+    `Target ${idx + 1}/4: ${V} glowing ${step.label} (${step.clock}) — or tap Aim ${step.big} Now!`,
+    'cue',
+    { sticky: true, actionLabel: `🎯 Aim ${step.big} Now →`, onAction: () => anchorClinicStepGauge(step) }
+  );
+}
+
+function handle3BeatClinicBoardClick(bed) {
+  if (!state.clinicActive || !bed) return;
+  const step = TREV_3BEAT_CLINIC_STEPS[state.clinicIdx];
+  if (!step) return;
+  const matchesTarget = step.code === 'BULL'
+    ? (bed.ring === 'BULL' || bed.ring === 'OBULL' || bed.sector === 25)
+    : step.acceptSectors.includes(bed.sector);
+  if (matchesTarget) {
+    anchorClinicStepGauge(step);
+  } else {
+    const pt = bedToXY(bed.code);
+    throwDartTo(pt.x, pt.y, { kind: bed.ring, wireTink: true, ephemeral: true });
+    spawnCallout(`AIM ${step.big} (${step.clock.toUpperCase()})!`, { x: pt.x, y: pt.y + 0.22, style: 'warn' });
+    setFeedback(
+      `That's ${bed.code} — aim for glowing ${step.label} at ${step.clock}!`,
+      'warn',
+      { sticky: true, actionLabel: `🎯 Aim ${step.big} Now →`, onAction: () => anchorClinicStepGauge(step) }
+    );
+  }
+}
+
+function start3BeatClinic({ pendingThrow = null } = {}) {
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
+  stopSpectatorMode();
+  cancelAimGauge();
+  closeDrawer();
+  dismissWelcome();
+  elLevelUp.classList.remove('show');
+  if (pendingThrow) state.clinicPendingThrow = pendingThrow;
+  state.clinicActive = true;
+  state.clinicIdx = 0;
+  state.clinicResults = [];
+  state.dartsLeft = 3;
+  clearDarts();
+  clearGroup(overlayGroup);
+  trev.setSpeaker('trev');
+  render3BeatClinicStep(0);
+}
+
+function finish3BeatClinic() {
+  if (state.clinicTimer) { clearTimeout(state.clinicTimer); state.clinicTimer = null; }
+  mastery.data.seen3BeatClinic = true;
+  mastery.save();
+  const summaryRows = TREV_3BEAT_CLINIC_STEPS.map((st, i) => {
+    const r = state.clinicResults[i];
+    return `${st.big}: ${r ? r.landedCode : '—'}`;
+  }).join(' · ');
+  const exactHits = state.clinicResults.filter(r => r && r.grade === 'exact').length;
+  state.clinicActive = false;
+  clearGroup(overlayGroup);
+  audio.playCrowdRoar(1.0);
+  spawnBurst(0, 0.25, 'gold');
+  spawnCallout('🏆 3-BEAT RHYTHM DIALLED IN!', { center: true, style: 'big' });
+  render3BeatClinicRightSlate();
+  trev.say(
+    "Cracking work at the oche, mate! You've got the 3-beat rhythm in your arm now — Focus, Line, Height! Build your Flow bar to widen those green zones, or switch to quick 2-Beat anytime. Let's play proper darts!",
+    { speaker: 'trev', mood: 'toast', holdMs: 7500, forceOpen: true, speak: true, clipId: 'trev_3beat_done' }
+  );
+  const pending = state.clinicPendingThrow;
+  state.clinicPendingThrow = null;
+  updateHudStats();
+  showLevelUpBanner(
+    `🎯 3-Beat Aiming Clinic Complete!${exactHits > 0 ? ` (${exactHits}/4 Pinpoint!)` : ''}`,
+    `Your 4 practice arrows — ${summaryRows}. Ready to throw for real!`,
+    [
+      {
+        label: '🎯 Back to Your Game →',
+        onClick: () => {
+          clearDarts();
+          state.dartsLeft = 3;
+          if (state.challenge) loadChallenge(state.challenge);
+          else selectStage(state.stage || 'LEVEL_0', true, false);
+          if (pending && pending.bed && state.challenge) {
+            setFeedback(`Now you've got the 3-Beat feel — click any bed on the board to throw!`, 'ok');
+          }
+        },
+      },
+      {
+        label: '↻ Practice 4 More Arrows',
+        ghost: true,
+        onClick: () => start3BeatClinic({ pendingThrow: pending }),
+      },
+    ]
+  );
+}
+
+function stop3BeatClinic({ markSeen = true, restore = true, feedback = null } = {}) {
+  if (!state.clinicActive) return;
+  if (state.clinicTimer) { clearTimeout(state.clinicTimer); state.clinicTimer = null; }
+  state.clinicActive = false;
+  state.clinicPendingThrow = null;
+  cancelAimGauge();
+  trevClips.cancelPending();
+  kokoro.cancelPending();
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  audio.stopVoice();
+  trev._setTalking(false);
+  if (trev.elBubble) trev.elBubble.classList.add('hidden');
+  clearDarts();
+  clearGroup(overlayGroup);
+  state.dartsLeft = 3;
+  if (typeof renderHandDarts === 'function') renderHandDarts();
+  if (markSeen) {
+    mastery.data.seen3BeatClinic = true;
+    mastery.save();
+  }
+  updateHudStats();
+  if (restore) {
+    if (state.challenge) loadChallenge(state.challenge);
+    else selectStage(state.stage || 'LEVEL_0', true, false);
+  }
+  if (feedback) setFeedback(feedback, 'cue');
 }
 
 function openStageBriefing(stageId) {
@@ -5234,6 +5543,7 @@ function buildTrialQueue(levelId) {
 
 function clearArcadeSubmodes() {
   if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  if (state.clinicActive) stop3BeatClinic({ markSeen: true, restore: false });
   state.rivalSkipFn = null;
   state.weakSpotMode = false;
   state.auditOnly = false;
@@ -5336,6 +5646,7 @@ function promptTrialCallUp(lvlId) {
 function startLevelTrial(levelId = state.stage, { jumpTarget = null } = {}) {
   if (levelId === 'CALIBRATION' || levelId === 'LEVEL_9') return;
   if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.clinicActive) stop3BeatClinic({ markSeen: true, restore: false });
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   stopSpectatorMode();
   clearArcadeSubmodes();
@@ -5489,6 +5800,7 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
   }
   state.theaterCloseSeq++;
   if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
+  if (state.clinicActive) stop3BeatClinic({ markSeen: true, restore: false });
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
   stopSpectatorMode();
   cancelAimGauge();
@@ -5626,7 +5938,9 @@ function updateHudStats() {
   const starTxt = stars > 0 ? ` ${formatStars(stars)}` : '';
   document.body.classList.toggle('stage-basics-0', state.stage === 'LEVEL_0' && !state.extraChallenge);
   const gm = matchGameMeta();
-  const extraLbl = state.chalkerMatch
+  const extraLbl = state.clinicActive
+    ? `🎯 3-Beat Clinic (${Math.min(4, state.clinicIdx + 1)}/4)`
+    : state.chalkerMatch
     ? `📝 On the Chalks (${state.chalkerMatch.game})`
     : state.dailyRun
     ? `🗓️ Daily #${state.dailyRun.dayNumber}`
@@ -5653,13 +5967,13 @@ function updateHudStats() {
   if (typeof renderHandDarts === 'function') renderHandDarts();
   if (typeof renderRecordsPlaque === 'function') renderRecordsPlaque();
   if (elMFinishPill) {
-    const showMFinish = !state.ghostMode && !state.inTrial && (state.stage === 'LEVEL_5' || state.stage === 'LEVEL_6' || state.stage === 'LEVEL_7' || state.stage === 'LEVEL_8');
+    const showMFinish = !state.clinicActive && !state.ghostMode && !state.inTrial && (state.stage === 'LEVEL_5' || state.stage === 'LEVEL_6' || state.stage === 'LEVEL_7' || state.stage === 'LEVEL_8');
     elMFinishPill.classList.toggle('visible', showMFinish);
     elMFinishPill.classList.toggle('on', !!state.matchFinishThrow);
     elMFinishPill.textContent = state.matchFinishThrow ? '🎯 Throw Finish: ON' : '🎯 Throw Finish: Off';
   }
   if (elG44ChartPill) {
-    const showG44Pill = state.stage === 'LEVEL_6' && !state.inTrial && !state.ghostMode && !state.spectator.active && !state.dailyRun && !state.chalkerMatch;
+    const showG44Pill = !state.clinicActive && state.stage === 'LEVEL_6' && !state.inTrial && !state.ghostMode && !state.spectator.active && !state.dailyRun && !state.chalkerMatch;
     elG44ChartPill.classList.toggle('visible', showG44Pill);
     if (showG44Pill) {
       const sum = getGolden44Summary(mastery);
@@ -5667,11 +5981,14 @@ function updateHudStats() {
     }
   }
   if (elComboExitBtn) {
-    const showComboExit = (state.stage === 'LEVEL_3' && state.sectorComboTarget !== 'off' && !state.inTrial && !state.ghostMode && !state.spectator.active)
+    const showComboExit = Boolean(state.clinicActive)
+      || (state.stage === 'LEVEL_3' && state.sectorComboTarget !== 'off' && !state.inTrial && !state.ghostMode && !state.spectator.active)
       || Boolean(state.g44Exam && state.g44Exam.active);
     elComboExitBtn.classList.toggle('visible', showComboExit);
     if (showComboExit) {
-      if (state.g44Exam && state.g44Exam.active) {
+      if (state.clinicActive) {
+        elComboExitBtn.textContent = `Exit 3-Beat Clinic (${Math.min(4, state.clinicIdx + 1)}/4) ×`;
+      } else if (state.g44Exam && state.g44Exam.active) {
         elComboExitBtn.textContent = `Exit 44 Exam (${state.g44Exam.index}/${state.g44Exam.total}) ×`;
       } else {
         const cName = state.sectorComboTarget === 'switch' ? '20→18' : state.sectorComboTarget === 'random' ? 'Rnd' : `T${state.sectorComboTarget}`;
@@ -5684,7 +6001,16 @@ function updateHudStats() {
   if (elPipRow) {
     elPipRow.classList.remove('trial-ready', 'force-show');
   }
-  if (state.spectator.active) {
+  if (state.clinicActive) {
+    elPipRow.style.display = 'flex';
+    elPipRow.classList.add('force-show');
+    elTrialBtn.style.display = 'none';
+    const doneCount = (state.clinicResults || []).filter(Boolean).length;
+    elPipDots.innerHTML = Array.from({ length: 4 }, (_, i) =>
+      `<span class="pip-dot ${i < doneCount ? 'trial' : i === state.clinicIdx ? 'filled' : ''}"></span>`
+    ).join('');
+    elPipLabel.textContent = `3-BEAT CLINIC ${Math.min(4, state.clinicIdx + 1)}/4`;
+  } else if (state.spectator.active) {
     elPipRow.style.display = 'flex';
     elPipRow.classList.add('force-show');
     elTrialBtn.style.display = 'none';
@@ -12387,6 +12713,20 @@ canvas.addEventListener('pointerdown', (e) => {
     if (hit && hit.bed) handleKevDemoBoardClick(hit.bed, hit.pt);
     return;
   }
+  if (state.clinicActive) {
+    e.preventDefault();
+    if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+    if (aimGauge.active) { releaseAimGauge(); return; }
+    if (e.pointerType === 'touch') {
+      state.isTouch = true;
+      beginTouchAim(e);
+      return;
+    }
+    if (e.button !== 0) return;
+    const hit = raycastBoard(e.clientX, e.clientY);
+    if (hit && hit.bed) handle3BeatClinicBoardClick(hit.bed, hit.pt);
+    return;
+  }
   if (state.tutorialActive) {
     e.preventDefault();
     if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
@@ -12450,6 +12790,7 @@ canvas.addEventListener('pointerup', (e) => {
   hideTouchAimPill();
   if (finalHit && finalHit.bed) {
     if (state.kevDemoActive && state.kevDemo && state.kevDemo.inPractice) handleKevDemoBoardClick(finalHit.bed, finalHit.pt);
+    else if (state.clinicActive) handle3BeatClinicBoardClick(finalHit.bed, finalHit.pt);
     else if (state.tutorialActive) handleTutorialBoardClick(finalHit.bed, finalHit.pt);
     else handleBoardClick(finalHit.bed, finalHit.pt);
   }
@@ -12466,12 +12807,38 @@ window.addEventListener('keydown', (e) => {
   if (isRealOcheOpen() || isDailyScorecardOpen() || isChalkerModalOpen() || isGolden44ModalOpen()) return;
   if (e.key === 'Escape') {
     if (elDrawerBg.classList.contains('open')) { closeDrawer(); return; }
+    if (state.clinicActive) {
+      if (aimGauge.active) {
+        cancelAimGauge();
+        const st = TREV_3BEAT_CLINIC_STEPS[state.clinicIdx];
+        if (st) {
+          renderClinicLeftSlate(st, 0);
+          setFeedback(
+            `Aim cancelled — ${actionVerb().toLowerCase()} glowing ${st.label} (${st.clock}) to try again, or press Esc again to exit.`,
+            'cue',
+            { sticky: true, actionLabel: `🎯 Aim ${st.big} Now →`, onAction: () => anchorClinicStepGauge(st) }
+          );
+        }
+        return;
+      }
+      stop3BeatClinic({ markSeen: true, restore: true, feedback: 'Exited 3-Beat Clinic — replay anytime in Menu → Challenges or Settings!' });
+      return;
+    }
     if (state.tutorialActive) { stopTrevTutorial(state.tutorialReturnStage || 'LEVEL_0'); return; }
     if (state.kevDemoActive) { stopKevBoardDemo({ restoreChallenge: true }); return; }
     if (state.theaterOpen) { closeTrevTheater('skip'); return; }
     cancelAimGauge(); closeStageBriefing(); return;
   }
   if (elDrawerBg.classList.contains('open')) return;
+  if (state.clinicActive) {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (aimGauge.active) releaseAimGauge();
+      else if (!state.clinicTimer) anchorClinicStepGauge(TREV_3BEAT_CLINIC_STEPS[state.clinicIdx]);
+      return;
+    }
+    return;
+  }
   if (elLevelUp.classList.contains('show') && e.key === 'Enter') {
     const primaryBtn = elLevelUpActs && elLevelUpActs.querySelector('button');
     if (primaryBtn) { e.preventDefault(); primaryBtn.click(); return; }
@@ -12770,6 +13137,10 @@ if (elG44ChartPill) elG44ChartPill.addEventListener('click', () => {
 if (elComboExitBtn) elComboExitBtn.addEventListener('click', () => {
   elComboExitBtn.blur();
   claimPlayerControl();
+  if (state.clinicActive) {
+    stop3BeatClinic({ markSeen: true, restore: true, feedback: 'Exited 3-Beat Clinic — replay anytime in Menu → Challenges or Settings!' });
+    return;
+  }
   if (state.g44Exam && state.g44Exam.active) {
     state.g44Exam = null;
     updateHudStats();
@@ -13614,9 +13985,16 @@ function renderDrawer() {
           `;
         }).join('')}
         <div class="chapter-head">
-          <span>Focused Counting Drills</span>
+          <span>Focused Counting &amp; Aiming Drills</span>
           <span class="ch-sub">Target specific board skills anytime</span>
         </div>
+        <button class="arcade-card ${state.clinicActive ? 'active' : ''}" data-arcade="clinic3beat">
+          <div class="sc-top">
+            <div class="sc-title">🎯 Trev's 3-Beat Aiming Clinic (20 · 19 · 18 · Bull)</div>
+            <span class="sc-tag">${mastery.data.seen3BeatClinic ? 'Completed ✓ · Replay' : 'Focus · Line · Height'}</span>
+          </div>
+          <div class="sc-desc">Coach Trev walks you through all 3 aiming bars (Focus, Line &amp; Height) with 4 live practice arrows at 20, 19, 18 &amp; Bullseye!</div>
+        </button>
         <div id="sector-combo-bar" class="combo-drill-picker" title="Level 3 Target-Sector Combos: pick 20–15, Random or 20→18 Switch with Machine or Your Throw">
           <div class="cdp-head">
             <span>🎯 Level 3 Combo Drill Picker</span>
@@ -13857,10 +14235,11 @@ function renderDrawer() {
               : 'Instant throw with pub scatter'
             }</div>
           </div>
-          <div class="seg-group">
+          <div class="seg-group" style="flex-wrap:wrap">
             <button class="seg-btn ${state.aimMode === '3beat' ? 'active' : ''}" data-aimmode="3beat">3-Beat</button>
             <button class="seg-btn ${state.aimMode === '2beat' ? 'active' : ''}" data-aimmode="2beat">2-Beat</button>
             <button class="seg-btn ${state.aimMode === 'scatter' ? 'active' : ''}" data-aimmode="scatter">Instant</button>
+            <button class="seg-btn" data-arcade="clinic3beat" type="button">🎯 Clinic</button>
           </div>
         </div>
         <div class="setting-row" style="flex-wrap:wrap">
@@ -14139,6 +14518,11 @@ function renderDrawer() {
     }));
     elDrawerBody.querySelectorAll('[data-arcade]').forEach(card => card.addEventListener('click', () => {
       const mode = card.dataset.arcade;
+      if (mode === 'clinic3beat') {
+        closeDrawer();
+        open3BeatIntroTheater(null);
+        return;
+      }
       clearArcadeSubmodes();
       if (mode === 'switchcombo') {
         state.sectorComboTarget = 'switch';
@@ -14358,11 +14742,13 @@ function renderDrawer() {
       </div>`}
       <div class="banner-actions">
         <button id="ht-tutorial" class="chip-btn">🎯 Start Trev's 60s Tutorial</button>
+        <button id="ht-clinic3beat" class="chip-btn ghost">🎯 3-Beat Aiming Clinic (20·19·18·Bull)</button>
         <button id="ht-start-0a" class="chip-btn ghost">Start Level 0 (Meet the Board)</button>
-        <button id="ht-calib" class="chip-btn ghost">Run 60s Placement Check</button>
+        <button id="ht-calib" class="chip-btn ghost">Run 60s Skill Check</button>
       </div>
     `;
     document.getElementById('ht-tutorial').addEventListener('click', () => { closeDrawer(); startTrevTutorial(0); });
+    document.getElementById('ht-clinic3beat').addEventListener('click', () => { closeDrawer(); open3BeatIntroTheater(null); });
     document.getElementById('ht-start-0a').addEventListener('click', () => { closeDrawer(); selectStage('LEVEL_0', true); });
     document.getElementById('ht-calib').addEventListener('click', () => { closeDrawer(); selectStage('CALIBRATION', true); });
   } else {
@@ -14671,8 +15057,8 @@ function animate(now) {
   }
   clockSec += dt;
 
-  // Pause inactivity return, hint-on-pause, and countdown clock cleanly while Theater, Tutorial, Kev Live Demo, Briefing, Drawer or Level-Up Banner is open!
-  const pausedByOverlay = state.theaterOpen || state.tutorialActive || state.kevDemoActive || state.briefingOpen || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show') || isRealOcheOpen() || isDailyScorecardOpen() || isChalkerModalOpen();
+  // Pause inactivity return, hint-on-pause, and countdown clock cleanly while Theater, Tutorial, 3-Beat Clinic, Kev Live Demo, Briefing, Drawer or Level-Up Banner is open!
+  const pausedByOverlay = state.theaterOpen || state.tutorialActive || state.clinicActive || state.kevDemoActive || state.briefingOpen || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show') || isRealOcheOpen() || isDailyScorecardOpen() || isChalkerModalOpen();
   if (state.kevDemoActive) {
     if (elDrawerBg.classList.contains('open') || state.briefingOpen) {
       if (state.kevDemo) state.kevDemo.startedAt += dt * 1000;

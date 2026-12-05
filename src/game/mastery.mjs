@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS } from '../engine.mjs?v=53';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=53';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS } from '../engine.mjs?v=55';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=55';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -68,6 +68,7 @@ export class MasteryEngine {
       autoCall: true, dartSet: 'pub_brass', matchFinishThrow: false, venueMood: 'auto',
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0,
+      seen3BeatClinic: false,
       records: createDefaultRecords(),
       daily: createDefaultDaily(),
     };
@@ -87,6 +88,7 @@ export class MasteryEngine {
           migratedL10: true,
           matchFinishThrow: parsed.matchFinishThrow !== undefined ? !!parsed.matchFinishThrow : false,
           careerMode: parsed.careerMode === 'free_roam' ? 'free_roam' : 'progressive',
+          seen3BeatClinic: !!parsed.seen3BeatClinic,
           placedLevels: { ...(parsed.placedLevels || {}) },
           seenIntros: { ...base.seenIntros, ...(parsed.seenIntros || {}) },
           seenLessons: { ...base.seenLessons, ...(parsed.seenLessons || {}) },
@@ -158,6 +160,7 @@ export class MasteryEngine {
       autoCall: this.data.autoCall !== false, dartSet: 'pub_brass', matchFinishThrow: false,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0, migratedProgressiveV1: true,
+      seen3BeatClinic: false,
       records: createDefaultRecords(),
       daily: createDefaultDaily(),
     };

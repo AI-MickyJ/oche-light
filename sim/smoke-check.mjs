@@ -566,7 +566,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=53'), 'Audio/module cache-buster must be bumped to ?v=53');
+  assert(allAppSource.includes('?v=55'), 'Audio/module cache-buster must be bumped to ?v=55');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -778,7 +778,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=53'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=53');
+    assert(swTxt.includes("CACHE_TAG = 'v=55'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=55');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1093,6 +1093,71 @@ async function run() {
     assert(cssSrc.includes('.trial-cta.urgent-nudge') && cssSrc.includes('.stage-card.locked') && cssSrc.includes('.rival-wall-card.locked') && cssSrc.includes('.fb-inline-cta'), 'oche.css must style pulsing Trial beacon, locked cards & inline Trial CTA');
     assert(mainSrc.includes('isNoHintAssessment') && mainSrc.includes("getDartSetSpec('bev_leopard')") && mainSrc.includes("state.stage !== 'CALIBRATION' && !(state.g44Exam && state.g44Exam.active)"), 'Placement Check must stay zero-hint/zero-FDI-demo and Armory unlock must use bev_leopard.starsNeeded (18★)');
     console.log('PASS: Adaptive staircase placement (4 archetypes), progressive locks, 1★ Placed, tiered Match Circuit, legacy migration & Trial nudges (?v=53) verified');
+  }
+
+  // Coach Trev's 3-Beat Aiming System Clinic (20 -> 19 -> 18 -> Bullseye) (?v=55)
+  {
+    const intro = engine.TREV_THEATER_LESSONS.AIM_3BEAT_INTRO;
+    assert(intro && intro.speaker === 'trev' && intro.clipId === 'trev_3beat_intro', 'AIM_3BEAT_INTRO theater lesson must exist with trev_3beat_intro clip');
+    assert(Array.isArray(intro.cards) && intro.cards.length === 3, 'AIM_3BEAT_INTRO must explain all 3 beats in 3 cards');
+    assert(intro.ctaLabel && intro.skipLabel, 'AIM_3BEAT_INTRO must include CTA & Skip labels');
+
+    const steps = engine.TREV_3BEAT_CLINIC_STEPS;
+    assert(Array.isArray(steps) && steps.length === 4, 'TREV_3BEAT_CLINIC_STEPS must have 4 practice targets');
+    assert(
+      steps.map(s => s.code).join(',') === 'T20,T19,T18,BULL',
+      `TREV_3BEAT_CLINIC_STEPS must target T20,T19,T18,BULL in order, got ${steps.map(s => s.code).join(',')}`
+    );
+
+    // Verify all 6 new Trev studio MP3s exist in manifest.json AND on disk
+    const clinicClips = ['trev_3beat_intro', 'trev_3beat_t20', 'trev_3beat_t19', 'trev_3beat_t18', 'trev_3beat_bull', 'trev_3beat_done'];
+    for (const cid of clinicClips) {
+      assert(cid in voiceManifest.clips, `3-Beat Clinic clip "${cid}" missing from assets/trev_voice/manifest.json`);
+      const mp3Path = path.join(ROOT, 'assets', 'trev_voice', `${cid}.mp3`);
+      assert(fs.existsSync(mp3Path) && fs.statSync(mp3Path).size > 8000, `3-Beat Clinic MP3 missing or empty: ${cid}.mp3`);
+    }
+
+    // Verify throw grading across exact, outer bull close, same-sector line, drift & red-focus tip
+    const gExactT20 = engine.grade3BeatClinicThrow(steps[0], { bed: { code: 'T20', sector: 20, ring: 'T' } }, 'green');
+    assert(gExactT20.grade === 'exact' && gExactT20.landedCode === 'T20', 'Exact T20 clinic throw must grade as exact');
+    const gLineS20 = engine.grade3BeatClinicThrow(steps[0], { bed: { code: 'S20', sector: 20, ring: 'S' } }, 'green');
+    assert(gLineS20.grade === 'line' && gLineS20.landedCode === 'S20', 'Same-sector S20 on T20 target must grade as line');
+    const gDriftRed = engine.grade3BeatClinicThrow(steps[1], { bed: { code: 'S7', sector: 7, ring: 'S' } }, 'red');
+    assert(gDriftRed.grade === 'drift' && /red/i.test(gDriftRed.feedback), 'Snatched red-focus drift must explain Beat 1 red focus effect');
+    const gOuterBull = engine.grade3BeatClinicThrow(steps[3], { bed: { code: 'OBULL', sector: 25, ring: 'OBULL' } }, 'green');
+    assert(gOuterBull.grade === 'close' && gOuterBull.landedCode === '25', 'Outer Bull on Bullseye clinic throw must grade as close (25)');
+    const gExactBull = engine.grade3BeatClinicThrow(steps[3], { bed: { code: 'BULL', sector: 25, ring: 'BULL' } }, 'green');
+    assert(gExactBull.grade === 'exact' && gExactBull.landedCode === 'BULL', 'Inner Bull on Bullseye clinic throw must grade as exact');
+
+    // Verify seen3BeatClinic persistence & reset in MasteryEngine
+    const { MasteryEngine } = await import('../src/game/mastery.mjs');
+    const prevLS = globalThis.localStorage;
+    const store = {};
+    globalThis.localStorage = {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+    };
+    try {
+      const m = new MasteryEngine();
+      assert(m.data.seen3BeatClinic === false, 'Fresh MasteryEngine must default seen3BeatClinic to false');
+      m.data.seen3BeatClinic = true;
+      m.save();
+      const m2 = new MasteryEngine();
+      assert(m2.data.seen3BeatClinic === true, 'seen3BeatClinic must persist across MasteryEngine reload');
+      m2.reset();
+      assert(m2.data.seen3BeatClinic === false, 'MasteryEngine.reset() must clear seen3BeatClinic back to false');
+    } finally {
+      if (prevLS === undefined) delete globalThis.localStorage;
+      else globalThis.localStorage = prevLS;
+    }
+
+    // Verify first-encounter interception + replay entry points in src/main.mjs
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.mjs'), 'utf8');
+    assert(mainSrc.includes('!mastery.data.seen3BeatClinic') && mainSrc.includes('open3BeatIntroTheater({ mode, bed, rawXY, finishCtx })'), 'startAimGauge must intercept first live throw with Coach Trev 3-Beat Intro Theater');
+    assert(mainSrc.includes('function start3BeatClinic(') && mainSrc.includes('function finish3BeatClinic(') && mainSrc.includes('function stop3BeatClinic('), 'main.mjs must implement start/finish/stop 3-Beat Clinic lifecycle');
+    assert(mainSrc.includes('data-arcade="clinic3beat"') && mainSrc.includes('id="ht-clinic3beat"'), '3-Beat Clinic replay must be wired in Challenges, Settings & How to Play');
+    console.log('PASS: Coach Trev 3-Beat Aiming Clinic (Intro Theater, 20·19·18·Bull throws, 6 MP3s, grading & persistence ?v=55) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

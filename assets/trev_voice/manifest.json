@@ -1710,6 +1710,42 @@
       "speaker": "kev",
       "bytes": 105068,
       "text": "Green Quick Wins are the easiest part of the Golden 44! Zero-endings open on treble 20, Say-60s drop straight to your double, and 71 and 77 skip Rule of 30 so you dodge ugly odd doubles!"
+    },
+    "trev_3beat_intro": {
+      "file": "trev_3beat_intro.mp3",
+      "speaker": "trev",
+      "bytes": 116012,
+      "text": "Hold on mate \u2014 before you throw your first live arrow, let me show you the 3-Beat Aiming System! Beat 1 is Focus: tap green to slow the bars down. Beat 2 is Line: keep it straight off the neighbour wires. Beat 3 is Height: drop it right in! Let's take 4 quick practice arrows at 20, 19, 18, and the Bullseye!"
+    },
+    "trev_3beat_t20": {
+      "file": "trev_3beat_t20.mp3",
+      "speaker": "trev",
+      "bytes": 76844,
+      "text": "First up, the big one \u2014 12 o'clock, Treble 20! Tap that glowing 20 bed, lock Beat 1 Focus in the green, keep your Line clear of 5 and 1, and drop Beat 3 Height right into the treble!"
+    },
+    "trev_3beat_t19": {
+      "file": "trev_3beat_t19.mp3",
+      "speaker": "trev",
+      "bytes": 77804,
+      "text": "Lovely stuff! Now drop downstairs to Treble 19 at 7 o'clock! Watch those neighbour markers swap to 7 and 3 on your Line bar \u2014 lock green Focus first, then let it fly!"
+    },
+    "trev_3beat_t18": {
+      "file": "trev_3beat_t18.mp3",
+      "speaker": "trev",
+      "bytes": 75500,
+      "text": "Nice rhythm, sunshine! Target three is Treble 18 at 1 o'clock \u2014 your go-to cover treble! Keep your Line between 1 and 4, then release Beat 3 Height cleanly in!"
+    },
+    "trev_3beat_bull": {
+      "file": "trev_3beat_bull.mp3",
+      "speaker": "trev",
+      "bytes": 75308,
+      "text": "Last one \u2014 dead centre, the Red Bullseye! Smallest target on the board, mate: nail Beat 1 Focus in the green so both bars crawl nice and slow, then stick it right in the middle!"
+    },
+    "trev_3beat_done": {
+      "file": "trev_3beat_done.mp3",
+      "speaker": "trev",
+      "bytes": 86444,
+      "text": "Cracking work at the oche, mate! You've got the 3-beat rhythm in your arm now \u2014 Focus, Line, Height! Build your Flow bar to widen those green zones, or switch to quick 2-Beat anytime. Let's play proper darts!"
     }
   },
   "cast": {
