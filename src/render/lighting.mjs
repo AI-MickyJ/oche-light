@@ -343,10 +343,14 @@ export function createPubLightingRig({
 
     let envRT = pmremCache.get(mood.id);
     if (!envRT) {
-      envRT = buildPubPMREM(renderer, mood.pmrem);
-      pmremCache.set(mood.id, envRT);
+      try {
+        envRT = buildPubPMREM(renderer, mood.pmrem);
+        pmremCache.set(mood.id, envRT);
+      } catch (_) {
+        envRT = null;
+      }
     }
-    scene.environment = envRT.texture;
+    scene.environment = envRT ? envRT.texture : null;
     scene.background.setHex(mood.bgHex);
     if (scene.fog) {
       scene.fog.color.setHex(mood.bgHex);
@@ -407,6 +411,15 @@ export function createPubLightingRig({
     }
   }
 
+  function rebuildPMREM() {
+    for (const rt of pmremCache.values()) {
+      try { rt.dispose(); } catch (_) {}
+    }
+    pmremCache.clear();
+    scene.environment = null;
+    applyMood(activeMoodId);
+  }
+
   applyMood('boozer');
 
   return {
@@ -415,6 +428,7 @@ export function createPubLightingRig({
     boardLowerFill,
     moodRimLight,
     applyMood,
+    rebuildPMREM,
     updateDynamic,
     getActiveMoodId: () => activeMoodId,
   };

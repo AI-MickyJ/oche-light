@@ -566,7 +566,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=49'), 'Audio/module cache-buster must be bumped to ?v=49');
+  assert(allAppSource.includes('?v=51'), 'Audio/module cache-buster must be bumped to ?v=51');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -778,7 +778,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=49'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=49');
+    assert(swTxt.includes("CACHE_TAG = 'v=51'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=51');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -988,6 +988,18 @@ async function run() {
     }
   } finally {
     if (server) server.close();
+  }
+  // Mobile WebGL Black-Texture Recovery & Sleep-Timer Guard (?v=50) assertions
+  {
+    const texSrc = fs.readFileSync(path.join(ROOT, 'src/render/textures.mjs'), 'utf8');
+    const lightSrc = fs.readFileSync(path.join(ROOT, 'src/render/lighting.mjs'), 'utf8');
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.mjs'), 'utf8');
+    assert(texSrc.includes('willReadFrequently: true') && texSrc.includes('export function recoverAllProceduralTextures') && texSrc.includes('export function verifyCanvasNonBlank'), 'textures.mjs must use CPU-backed willReadFrequently 2D canvases and export procedural texture recovery');
+    assert(lightSrc.includes('function rebuildPMREM()') && lightSrc.includes('rebuildPMREM,'), 'lighting.mjs must expose rebuildPMREM() for WebGL context-restore recovery');
+    assert(mainSrc.includes("addEventListener('webglcontextlost'") && mainSrc.includes("addEventListener('webglcontextrestored'"), 'main.mjs must handle webglcontextlost and webglcontextrestored');
+    assert(mainSrc.includes("addEventListener('visibilitychange'") && mainSrc.includes("addEventListener('pageshow'") && mainSrc.includes('function rebaseTimersAfterSleep('), 'main.mjs must handle visibilitychange/pageshow recovery and rebase sleep timers');
+    assert(mainSrc.includes('function supportsHalfFloatRenderTarget(') && mainSrc.includes('FRAMEBUFFER_COMPLETE') && mainSrc.includes('SLATE_TEX_H = 1024') && mainSrc.includes('PLAQUE_TEX_W'), 'main.mjs must feature-check HalfFloat FBOs, verify FBO completeness, and use pure Power-Of-Two textures');
+    console.log('PASS: Mobile WebGL texture recovery, POT sizing, FBO fallback & sleep-timer guard (?v=50) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

@@ -30,32 +30,33 @@ import {
   getDailyDateKey, getDailyChallengeNumber, buildDailyPubChallenge, getDailyGrade,
   CHALKER_MAX_PATIENCE, CHALKER_FORMATS, getChalkerFormat, createChalkerMatchState,
   isChalkerMatchComplete, evalChalkerFinishCall, getChalkerGrade, getRivalChalkerBanter,
-} from './engine.mjs?v=49';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=49';
+} from './engine.mjs?v=51';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=51';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=49';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=49';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=49';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=49';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=49';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=49';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=49';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=49';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=49';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=49';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=49';
+} from './game/config.mjs?v=51';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=51';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=51';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=51';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=51';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=51';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=51';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=51';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=51';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=51';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=51';
 import {
+  getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=49';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=49';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=49';
-import { createDartRig } from './render/dart-rig.mjs?v=49';
+} from './render/textures.mjs?v=51';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=51';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=51';
+import { createDartRig } from './render/dart-rig.mjs?v=51';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -68,10 +69,27 @@ const canvas = document.getElementById('stage-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
+
+// Mobile GPU capability & pure Power-Of-Two texture budget (prevents Android Chrome startup VRAM spikes & NPOT mipmap driver bugs!)
+const isCompactMobileGpu = (typeof window !== 'undefined') && (
+  Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520 ||
+  (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Math.max(window.innerWidth || 0, window.innerHeight || 0) <= 1024)
+);
+const maxTexSize = renderer.capabilities.maxTextureSize || 2048;
+const safeMaxAniso = Math.min(isCompactMobileGpu ? 4 : 8, renderer.capabilities.getMaxAnisotropy() || 1);
+const BOARD_TEX_SIZE = (isCompactMobileGpu || maxTexSize < 2048) ? 1024 : 2048;
+const SLATE_TEX_W = (isCompactMobileGpu || maxTexSize < 2048) ? 512 : 1024;
+const SLATE_TEX_H = 1024; // Pure POT! Logical 512×768 maps cleanly via beginSlateTransform()
+const PLAQUE_TEX_W = (isCompactMobileGpu || maxTexSize < 2048) ? 1024 : 2048;
+const PLAQUE_TEX_H = (isCompactMobileGpu || maxTexSize < 2048) ? 128 : 256; // Pure POT!
+let webglContextLost = false;
+let postProcessReady = true;
+let postRTVerified = false;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x110c09);
@@ -83,22 +101,42 @@ const BASE_LOOK = new THREE.Vector3(0.86, 0.16, 0);
 camera.position.copy(BASE_CAM);
 camera.lookAt(BASE_LOOK);
 
-// Post-processing RenderTarget at full DPR-aware crisp resolution + DepthTexture for subtle diorama tilt-shift
+// Post-processing RenderTarget at full DPR-aware crisp resolution + DepthTexture (feature-checked for mobile WebGL2/WebGL1!)
 const RT_SCALE = 1.0;
+function supportsHalfFloatRenderTarget() {
+  if (!renderer.capabilities.isWebGL2) return false;
+  return Boolean(
+    renderer.extensions.has('EXT_color_buffer_float') ||
+    renderer.extensions.has('EXT_color_buffer_half_float')
+  );
+}
+function supportsDepthTexture() {
+  return Boolean(renderer.capabilities.isWebGL2 || renderer.extensions.has('WEBGL_depth_texture'));
+}
 function createPostTarget(w, h) {
+  if (!supportsDepthTexture()) {
+    postProcessReady = false;
+    return null;
+  }
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const rw = Math.max(640, Math.floor(w * dpr * RT_SCALE));
-  const rh = Math.max(400, Math.floor(h * dpr * RT_SCALE));
+  const cap = Math.min(maxTexSize, isCompactMobileGpu ? 2048 : 4096);
+  const rw = Math.min(cap, Math.max(256, Math.floor(Math.max(1, w) * dpr * RT_SCALE)));
+  const rh = Math.min(cap, Math.max(256, Math.floor(Math.max(1, h) * dpr * RT_SCALE)));
   const depthTex = new THREE.DepthTexture(rw, rh);
-  depthTex.type = THREE.UnsignedIntType;
+  depthTex.type = renderer.capabilities.isWebGL2 ? THREE.UnsignedIntType : THREE.UnsignedShortType;
+  const rtType = (!isCompactMobileGpu && supportsHalfFloatRenderTarget())
+    ? THREE.HalfFloatType
+    : THREE.UnsignedByteType;
   const rt = new THREE.WebGLRenderTarget(rw, rh, {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     format: THREE.RGBAFormat,
-    type: renderer.capabilities.isWebGL2 ? THREE.HalfFloatType : THREE.UnsignedByteType,
+    type: rtType,
     depthBuffer: true,
     depthTexture: depthTex,
   });
+  postProcessReady = true;
+  postRTVerified = false;
   return rt;
 }
 let postRT = createPostTarget(window.innerWidth, window.innerHeight);
@@ -107,9 +145,9 @@ const postScene = new THREE.Scene();
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const postMat = new THREE.ShaderMaterial({
   uniforms: {
-    tDiffuse: { value: postRT.texture },
-    tDepth: { value: postRT.depthTexture },
-    uResolution: { value: new THREE.Vector2(postRT.width, postRT.height) },
+    tDiffuse: { value: postRT ? postRT.texture : null },
+    tDepth: { value: postRT ? postRT.depthTexture : null },
+    uResolution: { value: new THREE.Vector2(postRT ? postRT.width : window.innerWidth, postRT ? postRT.height : window.innerHeight) },
     uNear: { value: camera.near },
     uFar: { value: camera.far },
     uFocusDepth: { value: 8.75 },
@@ -259,24 +297,29 @@ const postMat = new THREE.ShaderMaterial({
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
 
-// Live 2x Retina Hand-Chalked Welsh Slate Canvases on BOTH Cabinet Doors:
+// Live Pure-POT CPU-Backed Hand-Chalked Welsh Slate Canvases on BOTH Cabinet Doors:
 // Left Door = Instructions & Method Guide Slate · Right Door = Live Score & Progress Slate
 const chalkCanvas = document.createElement('canvas');
-chalkCanvas.width = 1024; chalkCanvas.height = 1536;
-const chalkCtx = chalkCanvas.getContext('2d');
+chalkCanvas.width = SLATE_TEX_W; chalkCanvas.height = SLATE_TEX_H;
+const chalkCtx = getSafe2DContext(chalkCanvas);
 const chalkTex = new THREE.CanvasTexture(chalkCanvas);
 chalkTex.colorSpace = THREE.SRGBColorSpace;
-chalkTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+chalkTex.anisotropy = safeMaxAniso;
 
 const leftChalkCanvas = document.createElement('canvas');
-leftChalkCanvas.width = 1024; leftChalkCanvas.height = 1536;
-const leftChalkCtx = leftChalkCanvas.getContext('2d');
+leftChalkCanvas.width = SLATE_TEX_W; leftChalkCanvas.height = SLATE_TEX_H;
+const leftChalkCtx = getSafe2DContext(leftChalkCanvas);
 const leftChalkTex = new THREE.CanvasTexture(leftChalkCanvas);
 leftChalkTex.colorSpace = THREE.SRGBColorSpace;
-leftChalkTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+leftChalkTex.anisotropy = safeMaxAniso;
+
+function beginSlateTransform(ctx) {
+  ctx.setTransform(SLATE_TEX_W / 512, 0, 0, SLATE_TEX_H / 768, 0, 0);
+}
 
 let lastChalkDraw = null;
 let lastLeftSlateDraw = null;
+let lastRightTutorialArgs = null;
 
 // Left Cabinet Door: Plain-English Instructions, Strategy & Method Slate (kept cleanly in upper 70% above Coach Trev!)
 function isTouchInputMode() {
@@ -339,7 +382,7 @@ function renderLeftSlate({ header = "COACH'S GUIDE", big = '', sub = '', lines =
     : null;
   const ctx = leftChalkCtx;
   ctx.save();
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  beginSlateTransform(ctx);
   drawSlateBackdrop(ctx);
 
   // Double-ruled brass/chalk frame
@@ -468,9 +511,11 @@ function renderLeftSlate({ header = "COACH'S GUIDE", big = '', sub = '', lines =
 }
 
 function renderRightTutorialSlate({ header = 'RIGHT CABINET SLATE', big = 'SCOREBOARD', sub = '', lines = [] } = {}) {
+  lastRightTutorialArgs = { header, big, sub, lines };
+  lastChalkDraw = { fn: 'tutorial', args: lastRightTutorialArgs };
   const ctx = chalkCtx;
   ctx.save();
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  beginSlateTransform(ctx);
   drawSlateBackdrop(ctx);
   ctx.strokeStyle = 'rgba(248, 212, 128, 0.56)';
   ctx.lineWidth = 2.5;
@@ -506,7 +551,7 @@ function renderProgressSlate() {
   lastChalkDraw = { fn: 'progress', args: {} };
   const ctx = chalkCtx;
   ctx.save();
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  beginSlateTransform(ctx);
   drawSlateBackdrop(ctx);
 
   // Double-ruled brass/chalk frame
@@ -686,7 +731,7 @@ function renderTrialDebriefSlate({ stageShort = 'LEVEL', stars = 2, fastest = []
   lastChalkDraw = { fn: 'debrief', args: { stageShort, stars, fastest, needsWork, avgCallMs, paceGrade, conqueredCount } };
   const ctx = chalkCtx;
   ctx.save();
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  beginSlateTransform(ctx);
   drawSlateBackdrop(ctx);
 
   ctx.strokeStyle = 'rgba(236, 224, 196, 0.36)';
@@ -778,7 +823,7 @@ function renderMatchChalkboard({
   footer2 = adaptCopyForInput(footer2);
   const ctx = chalkCtx;
   ctx.save();
-  ctx.setTransform(2, 0, 0, 2, 0, 0); // crisp 2x logical scaling over full 1024x1536 HiDPI chalkboard!
+  beginSlateTransform(ctx); // crisp logical 512x768 -> pure POT slate texture!
   drawSlateBackdrop(ctx);
 
   // Double-ruled pub slate border
@@ -979,14 +1024,24 @@ function renderMatchChalkboard({
   }
 }
 
+function redrawDynamicSlatesAndPlaque() {
+  if (lastLeftSlateDraw) renderLeftSlate(lastLeftSlateDraw);
+  if (lastChalkDraw) {
+    if (lastChalkDraw.fn === 'match') renderMatchChalkboard(lastChalkDraw.args);
+    else if (lastChalkDraw.fn === 'progress') renderProgressSlate();
+    else if (lastChalkDraw.fn === 'debrief') renderTrialDebriefSlate(lastChalkDraw.args);
+    else if (lastChalkDraw.fn === 'tutorial' && lastRightTutorialArgs) renderRightTutorialSlate(lastRightTutorialArgs);
+    else if (lastChalkDraw.args) renderChalkboard(lastChalkDraw.args);
+  }
+  if (typeof renderRecordsPlaque === 'function') renderRecordsPlaque();
+  chalkTex.needsUpdate = true;
+  leftChalkTex.needsUpdate = true;
+}
+
 // Re-render BOTH live 3D Welsh slates once Caveat & Fraunces finish loading so hand-chalked glyphs snap in cleanly!
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => {
-    if (lastLeftSlateDraw) renderLeftSlate(lastLeftSlateDraw);
-    if (!lastChalkDraw) return;
-    if (lastChalkDraw.fn === 'match') renderMatchChalkboard(lastChalkDraw.args);
-    else if (lastChalkDraw.fn === 'progress') renderProgressSlate();
-    else renderChalkboard(lastChalkDraw.args);
+    redrawDynamicSlatesAndPlaque();
   });
 }
 
@@ -1121,22 +1176,22 @@ leftSlateMesh.position.set(-1.32, 0.04, 0.095);
 leftSlateMesh.receiveShadow = true;
 leftDoorPivot.add(leftSlateMesh);
 
-// 3D Victorian Cast-Bronze & Antique-Brass "PUB RECORDS" Honour Plaque mounted flush on the lower cabinet rail (exact 11.5:1 aspect, 1 draw call!)
+// 3D Victorian Cast-Bronze & Antique-Brass "PUB RECORDS" Honour Plaque mounted flush on the lower cabinet rail (pure POT texture, exact 11.5:1 logical aspect, 1 draw call!)
 const PLAQUE_W = 1840, PLAQUE_H = 160;
 const plaqueCanvas = document.createElement('canvas');
-plaqueCanvas.width = PLAQUE_W; plaqueCanvas.height = PLAQUE_H;
-const plaqueCtx = plaqueCanvas.getContext('2d');
+plaqueCanvas.width = PLAQUE_TEX_W; plaqueCanvas.height = PLAQUE_TEX_H;
+const plaqueCtx = getSafe2DContext(plaqueCanvas);
 const plaqueTex = new THREE.CanvasTexture(plaqueCanvas);
 plaqueTex.colorSpace = THREE.SRGBColorSpace;
-plaqueTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+plaqueTex.anisotropy = safeMaxAniso;
 plaqueTex.minFilter = THREE.LinearMipmapLinearFilter;
 plaqueTex.magFilter = THREE.LinearFilter;
 
 const plaqueBumpCanvas = document.createElement('canvas');
-plaqueBumpCanvas.width = PLAQUE_W; plaqueBumpCanvas.height = PLAQUE_H;
-const plaqueBumpCtx = plaqueBumpCanvas.getContext('2d');
+plaqueBumpCanvas.width = PLAQUE_TEX_W; plaqueBumpCanvas.height = PLAQUE_TEX_H;
+const plaqueBumpCtx = getSafe2DContext(plaqueBumpCanvas);
 const plaqueBumpTex = new THREE.CanvasTexture(plaqueBumpCanvas);
-plaqueBumpTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+plaqueBumpTex.anisotropy = safeMaxAniso;
 
 function drawPlaqueNotchedPath(ctx, x, y, w, h, cut) {
   ctx.beginPath();
@@ -1155,6 +1210,10 @@ function renderRecordsPlaque() {
   const ctx = plaqueCtx;
   const bctx = plaqueBumpCtx;
   const W = PLAQUE_W, H = PLAQUE_H;
+  ctx.save();
+  bctx.save();
+  ctx.setTransform(PLAQUE_TEX_W / W, 0, 0, PLAQUE_TEX_H / H, 0, 0);
+  bctx.setTransform(PLAQUE_TEX_W / W, 0, 0, PLAQUE_TEX_H / H, 0, 0);
 
   // 1. Muted Satin Antique-Brass Outer Stepped Bevel Frame (no neon orange glare!)
   const rimGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -1294,6 +1353,8 @@ function renderRecordsPlaque() {
     cx += widths[i];
   });
 
+  ctx.restore();
+  bctx.restore();
   plaqueTex.needsUpdate = true;
   plaqueBumpTex.needsUpdate = true;
 }
@@ -1528,7 +1589,7 @@ lampGroup.add(lampCone);
 const boardGroup = new THREE.Group();
 scene.add(boardGroup);
 
-const { colorTex: boardTex, bumpTex: sisalBump } = makeSisalBoardTextures(renderer.capabilities.getMaxAnisotropy());
+const { colorTex: boardTex, bumpTex: sisalBump } = makeSisalBoardTextures(safeMaxAniso, BOARD_TEX_SIZE);
 
 // Board cylinder backing
 const boardBody = new THREE.Mesh(
@@ -1735,8 +1796,10 @@ scene.add(dartBadgeGroup);
 
 function makeClusterBadgeSprite(label) {
   const c = document.createElement('canvas');
-  c.width = 256; c.height = 96;
-  const ctx = c.getContext('2d');
+  c.width = 256; c.height = 128; // Pure POT!
+  const ctx = getSafe2DContext(c);
+  ctx.save();
+  ctx.scale(1, 128 / 96);
   ctx.fillStyle = 'rgba(20, 14, 9, 0.94)';
   ctx.strokeStyle = '#ffd76a';
   ctx.lineWidth = 6;
@@ -1749,8 +1812,12 @@ function makeClusterBadgeSprite(label) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff6dc';
   ctx.fillText(label, 128, 50);
+  ctx.restore();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
   const sp = new THREE.Sprite(mat);
   sp.scale.set(0.68, 0.255, 1);
@@ -2496,6 +2563,9 @@ window.__OCHE_PERF__ = {
   textures: 0,
   geometries: 0,
   pixelRatio: renderer.getPixelRatio(),
+  boardTexSize: BOARD_TEX_SIZE,
+  webglRecoveries: 0,
+  lastRecoveryReason: null,
   reset() { _perfSamples.length = 0; this.frames = 0; },
 };
 
@@ -13969,11 +14039,15 @@ function onResize() {
   postMat.uniforms.uFar.value = camera.far;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(w, h);
-  if (postRT) postRT.dispose();
+  if (postRT) {
+    try { postRT.dispose(); } catch (_) {}
+  }
   postRT = createPostTarget(w, h);
-  postMat.uniforms.tDiffuse.value = postRT.texture;
-  postMat.uniforms.tDepth.value = postRT.depthTexture;
-  postMat.uniforms.uResolution.value.set(postRT.width, postRT.height);
+  if (postRT) {
+    postMat.uniforms.tDiffuse.value = postRT.texture;
+    postMat.uniforms.tDepth.value = postRT.depthTexture;
+    postMat.uniforms.uResolution.value.set(postRT.width, postRT.height);
+  }
   if (chalkPad && elNumpad && elNumpad.classList.contains('chalkpad-active')) {
     requestAnimationFrame(() => chalkPad.resize());
   }
@@ -13981,6 +14055,115 @@ function onResize() {
 window.addEventListener('resize', onResize);
 document.addEventListener('fullscreenchange', () => setTimeout(onResize, 60));
 onResize();
+
+// Complete Mobile WebGL Context-Loss / Resume / Cold-Start Texture Recovery Pipeline!
+let _recoveringWebGL = false;
+function recoverWebGLScene(reason = 'manual', { forceRedraw = true } = {}) {
+  if (_recoveringWebGL) return false;
+  try {
+    const gl = renderer.getContext();
+    if (!gl || (typeof gl.isContextLost === 'function' && gl.isContextLost())) return false;
+  } catch (_) {
+    return false;
+  }
+  _recoveringWebGL = true;
+  try {
+    // 1. Verify / redraw & force re-upload of EVERY procedural CanvasTexture (board, wood, brick, brass, glass, sponge, dart flights!)
+    recoverAllProceduralTextures({ forceRedraw });
+
+    // 2. Redraw both 3D Welsh slates + Brass Pub Records plaque and force GPU re-upload
+    redrawDynamicSlatesAndPlaque();
+    plaqueTex.needsUpdate = true;
+    plaqueBumpTex.needsUpdate = true;
+    chalkTex.needsUpdate = true;
+    leftChalkTex.needsUpdate = true;
+
+    // 3. Re-upload any live 3D cluster badge sprites currently floating on the dartboard
+    for (const ch of dartBadgeGroup.children) {
+      if (ch && ch.material && ch.material.map) ch.material.map.needsUpdate = true;
+    }
+
+    // 4. Rebuild PMREM IBL environment map & post-processing RenderTarget on the active GL context
+    if (lightingRig && typeof lightingRig.rebuildPMREM === 'function') {
+      lightingRig.rebuildPMREM();
+    }
+    if (postRT) {
+      try { postRT.dispose(); } catch (_) {}
+    }
+    postRT = createPostTarget(window.innerWidth, window.innerHeight);
+    if (postRT) {
+      postMat.uniforms.tDiffuse.value = postRT.texture;
+      postMat.uniforms.tDepth.value = postRT.depthTexture;
+      postMat.uniforms.uResolution.value.set(postRT.width, postRT.height);
+    }
+    renderer.shadowMap.needsUpdate = true;
+    try { renderer.compile(scene, camera); } catch (_) {}
+
+    if (window.__OCHE_PERF__) {
+      window.__OCHE_PERF__.webglRecoveries = (window.__OCHE_PERF__.webglRecoveries || 0) + 1;
+      window.__OCHE_PERF__.lastRecoveryReason = reason;
+    }
+    return true;
+  } finally {
+    _recoveringWebGL = false;
+  }
+}
+window.__OCHE_RECOVER_WEBGL__ = recoverWebGLScene;
+
+function rebaseTimersAfterSleep(deltaMs) {
+  if (!Number.isFinite(deltaMs) || deltaMs <= 0) return;
+  if (state.challengeStartMs > 0) state.challengeStartMs += deltaMs;
+  if (state.lastPlayerInputAt > 0) state.lastPlayerInputAt += deltaMs;
+  if (state.kevDemo && state.kevDemo.startedAt > 0) state.kevDemo.startedAt += deltaMs;
+}
+
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  webglContextLost = true;
+}, false);
+
+canvas.addEventListener('webglcontextrestored', () => {
+  webglContextLost = false;
+  lastTime = performance.now();
+  recoverWebGLScene('webglcontextrestored', { forceRedraw: true });
+}, false);
+
+let hiddenAtMs = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hiddenAtMs = performance.now();
+  } else {
+    const now = performance.now();
+    const hiddenDelta = hiddenAtMs > 0 ? Math.max(0, now - hiddenAtMs) : 0;
+    hiddenAtMs = 0;
+    if (hiddenDelta > 500) rebaseTimersAfterSleep(hiddenDelta);
+    lastTime = now;
+    const anyBlank =
+      !verifyCanvasNonBlank(boardTex.image) ||
+      !verifyCanvasNonBlank(plaqueCanvas) ||
+      !verifyCanvasNonBlank(chalkCanvas);
+    if (anyBlank || hiddenDelta > 1500) {
+      recoverWebGLScene(anyBlank ? 'visibility-blank-canvas' : 'visibility-resume', { forceRedraw: anyBlank || hiddenDelta > 12000 });
+    }
+  }
+});
+
+window.addEventListener('pageshow', (e) => {
+  lastTime = performance.now();
+  if (e && e.persisted) {
+    recoverWebGLScene('pageshow-bfcache', { forceRedraw: true });
+  }
+});
+
+// Startup Frame-2 Integrity Probe: catches any cold-start Android Canvas2D/WebGL upload hiccup immediately!
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  const boardOk = verifyCanvasNonBlank(boardTex.image, [[BOARD_TEX_SIZE >> 1, BOARD_TEX_SIZE >> 1]]);
+  const plaqueOk = verifyCanvasNonBlank(plaqueCanvas);
+  const woodOk = verifyCanvasNonBlank(woodPBR.map.image);
+  if (!boardOk || !plaqueOk || !woodOk) {
+    recoverWebGLScene('startup-integrity-probe', { forceRedraw: true });
+  }
+}));
 
 // Apply player's equipped 3D Dart Set onto Darts-in-Hand & refresh 3D Brass Pub Records Plaque right at startup!
 applyDartSetToRack(state.dartSet);
@@ -14029,9 +14212,20 @@ if (!mastery.data.seenMenuTour) {
 
 function animate(now) {
   requestAnimationFrame(animate);
-  const rawFrameMs = Math.min(200, Math.max(0.1, now - lastTime));
+  const rawElapsedMs = Math.max(0, now - lastTime);
+  if (rawElapsedMs > 2000) {
+    // Guard against mobile OS tab-freeze / phone sleep without visibilitychange firing (prevents "LEARN 2609s"!)
+    rebaseTimersAfterSleep(rawElapsedMs);
+  }
+  const rawFrameMs = Math.min(200, Math.max(0.1, rawElapsedMs));
   const dt = Math.min(0.05, rawFrameMs / 1000);
   lastTime = now;
+  if (webglContextLost) return;
+  const _glCtx = renderer.getContext();
+  if (_glCtx && typeof _glCtx.isContextLost === 'function' && _glCtx.isContextLost()) {
+    webglContextLost = true;
+    return;
+  }
   _perfSamples.push(rawFrameMs);
   if (_perfSamples.length > 180) _perfSamples.shift();
   const _pf = window.__OCHE_PERF__;
@@ -14051,6 +14245,9 @@ function animate(now) {
       frames: _pf.frames, fps: _pf.fps, p50Ms: _pf.p50Ms, p95Ms: _pf.p95Ms,
       drawCalls: _pf.drawCalls, triangles: _pf.triangles, textures: _pf.textures,
       geometries: _pf.geometries, pixelRatio: _pf.pixelRatio,
+      boardTexSize: _pf.boardTexSize,
+      webglRecoveries: _pf.webglRecoveries,
+      lastRecoveryReason: _pf.lastRecoveryReason,
     });
   }
   clockSec += dt;
@@ -14089,7 +14286,7 @@ function animate(now) {
   if (state.challenge && !state.busy && !pausedByOverlay && !aimGauge.active && !state.spectator.active) {
     const ch = state.challenge;
     const learning = isLearningRep(ch);
-    const elapsed = now - state.challengeStartMs;
+    const elapsed = Math.max(0, now - state.challengeStartMs);
     if (learning) {
       // Untimed Learning Rep / Chalk-Talk Intro: soft brass-emerald bar, zero bell penalty!
       const pulse = 0.86 + 0.14 * Math.sin(clockSec * 2.2);
@@ -14289,20 +14486,58 @@ function animate(now) {
     tickGhost(dt);
   }
 
-  // Pass 1: Render 3D scene to reduced-res target with DepthTexture
-  renderer.setRenderTarget(postRT);
-  renderer.render(scene, camera);
-  if (window.__OCHE_PERF__ && window.__OCHE_PERF__.frames % 15 === 0) {
-    window.__OCHE_PERF__.drawCalls = renderer.info.render.calls + 1; // +1 post-process quad
-    window.__OCHE_PERF__.triangles = renderer.info.render.triangles + 2;
-  }
+  if (postProcessReady && postRT) {
+    // Pass 1: Render 3D scene to DPR-aware target with DepthTexture
+    renderer.setRenderTarget(postRT);
+    if (!postRTVerified) {
+      postRTVerified = true;
+      const gl = renderer.getContext();
+      if (gl && typeof gl.checkFramebufferStatus === 'function' && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+        postProcessReady = false;
+        renderer.setRenderTarget(null);
+        try { postRT.dispose(); } catch (_) {}
+        postRT = null;
+        renderer.render(scene, camera);
+        return;
+      }
+    }
+    renderer.render(scene, camera);
+    if (window.__OCHE_PERF__ && window.__OCHE_PERF__.frames % 15 === 0) {
+      window.__OCHE_PERF__.drawCalls = renderer.info.render.calls + 1; // +1 post-process quad
+      window.__OCHE_PERF__.triangles = renderer.info.render.triangles + 2;
+    }
 
-  // Pass 2: Full-screen depth tilt-shift + subtle Bayer dither + vignette + film grain
-  renderer.setRenderTarget(null);
-  renderer.render(postScene, postCam);
+    // Pass 2: Full-screen depth tilt-shift + subtle Bayer dither + vignette + film grain
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  } else {
+    renderer.setRenderTarget(null);
+    renderer.render(scene, camera);
+    if (window.__OCHE_PERF__ && window.__OCHE_PERF__.frames % 15 === 0) {
+      window.__OCHE_PERF__.drawCalls = renderer.info.render.calls;
+      window.__OCHE_PERF__.triangles = renderer.info.render.triangles;
+    }
+  }
 }
 
 requestAnimationFrame(animate);
+
+// Localhost-only QA hook to force a real WEBGL_lose_context + Canvas2D surface wipe + restore cycle in automated Chrome testing
+if ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && new URLSearchParams(location.search).get('qa_test_context_loss') === '1') {
+  setTimeout(() => {
+    const gl = renderer.getContext();
+    const ext = gl && gl.getExtension('WEBGL_lose_context');
+    if (ext) {
+      // Simulate Android Chrome wiping GPU-backed 2D canvases AND losing WebGL context simultaneously!
+      const bCtx = getSafe2DContext(boardTex.image);
+      if (bCtx) bCtx.clearRect(0, 0, boardTex.image.width, boardTex.image.height);
+      const pCtx = getSafe2DContext(plaqueCanvas);
+      if (pCtx) pCtx.clearRect(0, 0, plaqueCanvas.width, plaqueCanvas.height);
+      ext.loseContext();
+      setTimeout(() => { ext.restoreContext(); }, 450);
+    }
+  }, 700);
+}
 
 // Part 2B: Offline PWA Service Worker registration & native Install prompt hook
 window.addEventListener('beforeinstallprompt', (e) => {
