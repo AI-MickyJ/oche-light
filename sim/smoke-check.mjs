@@ -566,7 +566,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=51'), 'Audio/module cache-buster must be bumped to ?v=51');
+  assert(allAppSource.includes('?v=53'), 'Audio/module cache-buster must be bumped to ?v=53');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -778,7 +778,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=51'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=51');
+    assert(swTxt.includes("CACHE_TAG = 'v=53'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=53');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1000,6 +1000,99 @@ async function run() {
     assert(mainSrc.includes("addEventListener('visibilitychange'") && mainSrc.includes("addEventListener('pageshow'") && mainSrc.includes('function rebaseTimersAfterSleep('), 'main.mjs must handle visibilitychange/pageshow recovery and rebase sleep timers');
     assert(mainSrc.includes('function supportsHalfFloatRenderTarget(') && mainSrc.includes('FRAMEBUFFER_COMPLETE') && mainSrc.includes('SLATE_TEX_H = 1024') && mainSrc.includes('PLAQUE_TEX_W'), 'main.mjs must feature-check HalfFloat FBOs, verify FBO completeness, and use pure Power-Of-Two textures');
     console.log('PASS: Mobile WebGL texture recovery, POT sizing, FBO fallback & sleep-timer guard (?v=50) verified');
+  }
+  // Adaptive Staircase Placement, Progressive Level Locking, Tiered Match Circuit & Multi-Beat Trial Nudging (?v=52)
+  {
+    // 1. Pure Beginner (misses L1 -> drops to L0 -> misses L0 -> exits in 2 shots at LEVEL_0!)
+    const plBeg = engine.createAdaptivePlacementState();
+    assert(plBeg.currentRung === 1, 'Adaptive placement must start at rung 1 (Level 1 Doubles)');
+    engine.stepAdaptivePlacement(plBeg, { correct: false, ms: 4000, gateMs: 3200 });
+    assert(!plBeg.done && plBeg.currentRung === 0, 'Missing rung 1 must step down gently to rung 0');
+    engine.stepAdaptivePlacement(plBeg, { correct: false, ms: 5000, gateMs: 7000 });
+    assert(plBeg.done && plBeg.placedStage === 'LEVEL_0' && plBeg.passedStages.length === 0 && plBeg.shotsTaken === 2, 'Pure beginner must exit cleanly in 2 shots at LEVEL_0');
+
+    // 2. Knows Board Only (misses L1 -> passes L0 -> retries L1 -> misses -> LEVEL_1 with L0 credited!)
+    const plL1 = engine.createAdaptivePlacementState();
+    engine.stepAdaptivePlacement(plL1, { correct: false, ms: 3000, gateMs: 3200 });
+    engine.stepAdaptivePlacement(plL1, { correct: true, ms: 2000, gateMs: 7000 });
+    assert(!plL1.done && plL1.currentRung === 1, 'Passing L0 after L1 miss must offer 1 confirmation retry at L1');
+    engine.stepAdaptivePlacement(plL1, { correct: false, ms: 3500, gateMs: 3200 });
+    assert(plL1.done && plL1.placedStage === 'LEVEL_1' && plL1.passedStages.join(',') === 'LEVEL_0', 'Knows-board player must place at LEVEL_1 with LEVEL_0 credited');
+
+    // 3. Pub Regular (fast L1 -> L3 -> L5 -> misses L7 -> backtracks L6 -> misses L6 twice -> LEVEL_6!)
+    const plReg = engine.createAdaptivePlacementState();
+    engine.stepAdaptivePlacement(plReg, { correct: true, ms: 1600, gateMs: 3200 }); // L1 fast -> L3
+    assert(plReg.currentRung === 3, 'Fast L1 pass should leap to L3');
+    engine.stepAdaptivePlacement(plReg, { correct: true, ms: 4200, gateMs: 9000 }); // L3 fast -> L5
+    assert(plReg.currentRung === 5, 'Fast L3 pass should leap to L5');
+    engine.stepAdaptivePlacement(plReg, { correct: true, ms: 2000, gateMs: 4200 }); // L5 fast -> L7
+    assert(plReg.currentRung === 7, 'Fast L5 pass should leap to L7');
+    engine.stepAdaptivePlacement(plReg, { correct: false, ms: 3800, gateMs: 5000 }); // miss L7 -> backtrack L6
+    assert(!plReg.done && plReg.currentRung === 6, 'Missing jumped rung L7 must backtrack to L6');
+    engine.stepAdaptivePlacement(plReg, { correct: false, ms: 4000, gateMs: 4400 }); // 1st miss L6 -> retry L6
+    assert(!plReg.done && plReg.currentRung === 6, 'First L6 miss offers 1 fair retry');
+    engine.stepAdaptivePlacement(plReg, { correct: false, ms: 4100, gateMs: 4400 }); // 2nd miss L6 -> lock LEVEL_6!
+    assert(plReg.done && plReg.placedStage === 'LEVEL_6' && plReg.passedStages.length === 6, `Pub Regular should place at LEVEL_6 with 6 passed rungs, got ${plReg.placedStage}`);
+
+    // 4. County Ace (passes L1 -> L3 -> L5 -> L7 -> L8 -> confirms L6 -> LEVEL_9!)
+    const plAce = engine.createAdaptivePlacementState();
+    let guard = 0;
+    while (!plAce.done && guard++ < 12) {
+      engine.stepAdaptivePlacement(plAce, { correct: true, ms: 1500, gateMs: 4000 });
+    }
+    assert(plAce.done && plAce.placedStage === 'LEVEL_9' && plAce.passedStages.length === 9 && plAce.shotsTaken <= 8, `County Ace must place at LEVEL_9 in <=8 shots, got ${plAce.placedStage} in ${plAce.shotsTaken}`);
+
+    // 5. MasteryEngine Progressive Gating, 1★ Placed Credit, Tiered Match Circuit, Legacy Migration & Free Roam
+    const store = {};
+    const prevLS = globalThis.localStorage;
+    globalThis.localStorage = {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+    };
+    try {
+      const { MasteryEngine } = await import('../src/game/mastery.mjs');
+      const m = new MasteryEngine();
+      assert(m.isStageUnlocked('LEVEL_0') && !m.isStageUnlocked('LEVEL_1') && !m.isStageUnlocked('LEVEL_9'), 'Fresh progressive save must unlock only LEVEL_0');
+      assert(!m.isMatchGameUnlocked('301') && !m.isRivalUnlocked('big_dave'), 'Match Night 301 & Big Dave must lock until Level 4 cleared');
+
+      // Apply Placement at LEVEL_6 (L0..L5 get 1★ Placed credit!)
+      m.applyPlacementResult({ placedStage: 'LEVEL_6', passedStages: ['LEVEL_0', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5'] });
+      assert(m.getStars('LEVEL_0') === 1 && m.getStars('LEVEL_5') === 1 && m.isStagePlaced('LEVEL_5'), 'Placed levels below edge must receive 1★ + Placed tag');
+      assert(m.isStageUnlocked('LEVEL_6') && !m.isStageUnlocked('LEVEL_7'), 'LEVEL_6 must unlock while LEVEL_7 stays locked');
+      assert(m.isStageUnlocked('LEVEL_9') && m.isMatchGameUnlocked('301') && m.isMatchGameUnlocked('301di') && !m.isMatchGameUnlocked('501'), 'Placement at L6 unlocks 301 & 301di (L4/L5) while keeping 501 locked behind L6 Trial');
+      assert(m.isRivalUnlocked('big_dave') && m.isRivalUnlocked('steady_eddie') && !m.isRivalUnlocked('nervy_nigel'), 'Tiered Rival Wall unlocks Big Dave & Steady Eddie at L6 placement');
+      assert(m.isChallengeUnlocked('bobs27') && !m.isChallengeUnlocked('catch40'), '1★ Placed on L1 unlocks Bob\'s 27 immediately while Catch 40 awaits L6 Trial');
+
+      // Upgrading Placed level to 2★ via real Trial clears Placed flag & unlocks next level!
+      m.awardStars('LEVEL_6', 2);
+      assert(m.isStageUnlocked('LEVEL_7') && m.isMatchGameUnlocked('501') && m.isRivalUnlocked('nervy_nigel'), 'Passing LEVEL_6 Trial unlocks LEVEL_7, 501 Match Night & Nervy Nigel');
+      m.awardStars('LEVEL_5', 2);
+      assert(!m.isStagePlaced('LEVEL_5') && m.getStars('LEVEL_5') === 2, 'Upgrading a Placed level to 2★ clears Placed tag');
+
+      // Free Roam Settings override opens everything
+      m.setCareerMode('free_roam');
+      assert(m.isStageUnlocked('LEVEL_8') && m.isRivalUnlocked('pub_shark') && m.isMatchGameUnlocked('501'), 'Free Roam must unlock all stages, formats & rivals');
+      m.setCareerMode('progressive');
+      assert(!m.isStageUnlocked('LEVEL_8') && !m.isRivalUnlocked('pub_shark'), 'Switching back to Progressive restores lock gates');
+
+      // Legacy save migration never locks returning players out of levels they already reached!
+      store['oche_light_mastery_v1'] = JSON.stringify({ levelPips: { LEVEL_6: 8 }, levelStars: { LEVEL_5: 1 }, lastStage: 'LEVEL_6' });
+      const mLegacy = new MasteryEngine();
+      assert(mLegacy.isStageUnlocked('LEVEL_6') && mLegacy.data.migratedProgressiveV1, 'Legacy save migration must keep already-reached LEVEL_6 unlocked');
+    } finally {
+      if (prevLS === undefined) delete globalThis.localStorage;
+      else globalThis.localStorage = prevLS;
+    }
+
+    // 6. UI / Nudge / Jump-Ahead / Bev Shield wiring checks
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.mjs'), 'utf8');
+    const cssSrc = fs.readFileSync(path.join(ROOT, 'assets/oche.css'), 'utf8');
+    assert(mainSrc.includes('function openLockedStageModal(') && mainSrc.includes('function openLockedMatchModal(') && mainSrc.includes('function promptTrialCallUp('), 'main.mjs must wire locked modals, Jump-Ahead test-out & Pip 8 Trial Call-Up');
+    assert(mainSrc.includes('BEV SAVED THE TRIAL!') && mainSrc.includes('data-careermode') && mainSrc.includes('fb-inline-cta'), 'main.mjs must wire Bev Trial Shield, Free Roam Settings toggle & inline feedback Trial CTA');
+    assert(cssSrc.includes('.trial-cta.urgent-nudge') && cssSrc.includes('.stage-card.locked') && cssSrc.includes('.rival-wall-card.locked') && cssSrc.includes('.fb-inline-cta'), 'oche.css must style pulsing Trial beacon, locked cards & inline Trial CTA');
+    assert(mainSrc.includes('isNoHintAssessment') && mainSrc.includes("getDartSetSpec('bev_leopard')") && mainSrc.includes("state.stage !== 'CALIBRATION' && !(state.g44Exam && state.g44Exam.active)"), 'Placement Check must stay zero-hint/zero-FDI-demo and Armory unlock must use bev_leopard.starsNeeded (18★)');
+    console.log('PASS: Adaptive staircase placement (4 archetypes), progressive locks, 1★ Placed, tiered Match Circuit, legacy migration & Trial nudges (?v=53) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

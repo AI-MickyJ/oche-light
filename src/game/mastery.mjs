@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak } from '../engine.mjs?v=51';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES } from './config.mjs?v=51';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS } from '../engine.mjs?v=53';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=53';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -67,6 +67,7 @@ export class MasteryEngine {
       levelPips: {}, levelStars: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
       autoCall: true, dartSet: 'pub_brass', matchFinishThrow: false, venueMood: 'auto',
       metKev: false, metBev: false, bevFinishingIntroDone: false,
+      careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0,
       records: createDefaultRecords(),
       daily: createDefaultDaily(),
     };
@@ -85,6 +86,8 @@ export class MasteryEngine {
           ...base, ...parsed,
           migratedL10: true,
           matchFinishThrow: parsed.matchFinishThrow !== undefined ? !!parsed.matchFinishThrow : false,
+          careerMode: parsed.careerMode === 'free_roam' ? 'free_roam' : 'progressive',
+          placedLevels: { ...(parsed.placedLevels || {}) },
           seenIntros: { ...base.seenIntros, ...(parsed.seenIntros || {}) },
           seenLessons: { ...base.seenLessons, ...(parsed.seenLessons || {}) },
           adaptive: { ...base.adaptive, ...(parsed.adaptive || {}) },
@@ -122,6 +125,22 @@ export class MasteryEngine {
         if (!merged.metBev && hasActivity(['LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'])) {
           merged.metBev = true;
         }
+        // Fair legacy save migration: never lock returning players out of levels they already reached!
+        if (!parsed.migratedProgressiveV1) {
+          let maxIdx = Number.isFinite(merged.unlockedMaxIdx) ? merged.unlockedMaxIdx : 0;
+          LEVEL_FLOW_ORDER.forEach((id, i) => {
+            const st = (merged.levelStars && merged.levelStars[id]) || 0;
+            const pp = (merged.levelPips && merged.levelPips[id]) || 0;
+            const sn = merged.seenLessons && merged.seenLessons[id];
+            if (st >= 1) maxIdx = Math.max(maxIdx, Math.min(LEVEL_FLOW_ORDER.length - 1, i + 1));
+            else if (pp > 0 || sn) maxIdx = Math.max(maxIdx, i);
+          });
+          if (merged.lastStage && LEVEL_FLOW_ORDER.includes(merged.lastStage)) {
+            maxIdx = Math.max(maxIdx, LEVEL_FLOW_ORDER.indexOf(merged.lastStage));
+          }
+          merged.unlockedMaxIdx = maxIdx;
+          merged.migratedProgressiveV1 = true;
+        }
         return merged;
       }
     } catch (_) {}
@@ -138,6 +157,7 @@ export class MasteryEngine {
       levelPips: {}, levelStars: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
       autoCall: this.data.autoCall !== false, dartSet: 'pub_brass', matchFinishThrow: false,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
+      careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0, migratedProgressiveV1: true,
       records: createDefaultRecords(),
       daily: createDefaultDaily(),
     };
@@ -332,7 +352,110 @@ export class MasteryEngine {
   awardStars(lvlId, stars) {
     this.data.levelStars = this.data.levelStars || {};
     this.data.levelStars[lvlId] = Math.max(this.data.levelStars[lvlId] || 0, stars);
+    if (stars >= 1) {
+      // Clearing a level's Pub Trial automatically unlocks the next Career level!
+      const idx = LEVEL_FLOW_ORDER.indexOf(lvlId);
+      if (idx >= 0) {
+        const nextIdx = Math.min(LEVEL_FLOW_ORDER.length - 1, idx + 1);
+        this.data.unlockedMaxIdx = Math.max(this.data.unlockedMaxIdx || 0, nextIdx);
+      }
+      // If they upgraded a previously Placed level via real Trial (>= 2★), clear the Placed tag
+      if (stars >= 2 && this.data.placedLevels && this.data.placedLevels[lvlId]) {
+        delete this.data.placedLevels[lvlId];
+      }
+    }
     this.save();
+  }
+  isFreeRoam() {
+    return this.data.careerMode === 'free_roam';
+  }
+  setCareerMode(mode) {
+    this.data.careerMode = mode === 'free_roam' ? 'free_roam' : 'progressive';
+    this.save();
+    return this.data.careerMode;
+  }
+  isStagePlaced(stageId) {
+    return Boolean(this.data.placedLevels && this.data.placedLevels[stageId]);
+  }
+  unlockStage(stageId) {
+    const idx = LEVEL_FLOW_ORDER.indexOf(stageId);
+    if (idx < 0) return;
+    this.data.unlockedMaxIdx = Math.max(this.data.unlockedMaxIdx || 0, idx);
+    this.save();
+  }
+  isStageUnlocked(stageId) {
+    if (!stageId || stageId === 'CALIBRATION' || stageId === 'LEVEL_0') return true;
+    if (this.isFreeRoam()) return true;
+    if (stageId === 'LEVEL_9') {
+      // Tiered Pub Circuit: Match Night Tier 1 (301 vs Big Dave) unlocks right after clearing Level 4!
+      return this.getStars('LEVEL_4') >= 1 || (this.data.unlockedMaxIdx || 0) >= 9;
+    }
+    const idx = LEVEL_FLOW_ORDER.indexOf(stageId);
+    if (idx <= 0) return true;
+    if (idx <= (this.data.unlockedMaxIdx || 0)) return true;
+    if (this.getStars(stageId) >= 1) return true;
+    const prevId = LEVEL_FLOW_ORDER[idx - 1];
+    return this.getStars(prevId) >= 1;
+  }
+  getStageLockInfo(stageId) {
+    if (this.isStageUnlocked(stageId)) {
+      return { locked: false, prereqStageId: null, prereqShort: null, reason: '' };
+    }
+    const prereqId = stageId === 'LEVEL_9'
+      ? 'LEVEL_4'
+      : LEVEL_FLOW_ORDER[Math.max(0, LEVEL_FLOW_ORDER.indexOf(stageId) - 1)];
+    const st = STAGES.find(s => s.id === prereqId);
+    const prereqShort = st ? st.short : prereqId;
+    return {
+      locked: true,
+      prereqStageId: prereqId,
+      prereqShort,
+      reason: `Pass ${prereqShort} Trial`,
+    };
+  }
+  isMatchGameUnlocked(gameMode = '301') {
+    if (this.isFreeRoam()) return true;
+    const spec = MATCH_CIRCUIT_UNLOCKS.games[gameMode];
+    if (!spec) return true;
+    return this.getStars(spec.unlockStage) >= (spec.unlockStars || 1);
+  }
+  isRivalUnlocked(rivalId = 'big_dave') {
+    if (this.isFreeRoam()) return true;
+    const spec = MATCH_CIRCUIT_UNLOCKS.rivals[rivalId];
+    if (!spec) return true;
+    return this.getStars(spec.unlockStage) >= (spec.unlockStars || 1);
+  }
+  getHighestUnlockedMatchSetup() {
+    const games = ['501', '301di', '301'];
+    const rivals = ['pub_shark', 'treble_hunter', 'nervy_nigel', 'steady_eddie', 'big_dave'];
+    const gameMode = games.find(g => this.isMatchGameUnlocked(g)) || '301';
+    const rivalId = rivals.find(r => this.isRivalUnlocked(r)) || 'big_dave';
+    return { gameMode, rivalId };
+  }
+  applyPlacementResult({ placedStage = 'LEVEL_0', passedStages = [] } = {}) {
+    this.data.placementDone = true;
+    this.data.placedStage = placedStage;
+    this.data.welcomed = true;
+    this.data.seenMenuTour = true;
+    this.data.placedLevels = this.data.placedLevels || {};
+    this.data.levelStars = this.data.levelStars || {};
+    this.data.levelPips = this.data.levelPips || {};
+    for (const id of passedStages) {
+      if ((this.data.levelStars[id] || 0) < 1) {
+        this.data.levelStars[id] = 1;
+        this.data.placedLevels[id] = true;
+      }
+      this.data.levelPips[id] = Math.max(this.data.levelPips[id] || 0, PRACTICE_PIPS_NEEDED);
+    }
+    const idx = LEVEL_FLOW_ORDER.indexOf(placedStage);
+    if (idx >= 0) {
+      this.data.unlockedMaxIdx = Math.max(this.data.unlockedMaxIdx || 0, idx);
+      if (idx >= 1) this.data.metKev = true;
+      if (idx >= 5) this.data.metBev = true;
+    }
+    this.data.lastStage = placedStage;
+    this.save();
+    return { placedStage, passedStages: [...passedStages], unlockedMaxIdx: this.data.unlockedMaxIdx };
   }
   getRank(xp = this.data.xp || 0) {
     let cur = PUB_RANKS[0], next = PUB_RANKS[1] || null;

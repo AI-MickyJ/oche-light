@@ -3984,18 +3984,18 @@ export const TREV_THEATER_LESSONS = {
     id: 'MENU_TOUR',
     speaker: 'trev',
     isWelcomeTour: true,
-    tag: 'WELCOME TO THE OCHE · START HERE',
+    tag: 'WELCOME TO THE OCHE · FIND YOUR LEVEL',
     title: 'Welcome to Oche Light (Meet Coach Trev)',
     clipId: 'intro_menu_tour',
-    quote: "Alright mate, welcome to Oche Light! I'm Coach Trev — nothing flies on this board until YOU throw it (and wrong picks bounce cleanly off the wire so you learn fast)! Take my quick 60-second interactive tutorial and I'll show you both cabinet slates, your darts in hand, the controls, and your first throws — or jump straight in!",
-    purpose: 'Master board layout, pub counting, and checkout maths at your own pace — zero auto-play, zero random darts until you throw.',
+    quote: "Alright mate, welcome to Oche Light! Nothing flies until YOU throw (and wrong beds bounce cleanly off the wire!). Take my quick 60-second Skill Check to start straight at your true level with Brass Stars below — or start fresh at Level 0 if you're brand new!",
+    purpose: 'Master board layout, pub counting, and checkout maths progressively — earn 8 Pips, pass each Pub Trial, and unlock higher levels & real Match Night rivals!',
     cards: [
-      { icon: '👀', title: '1. Top Plate & Both Cabinet Slates', body: 'Read your goal up top! The Left Cabinet Slate shows live coaching steps & formulas; the Right Cabinet Slate tracks your score, 8 brass pips & 501 chalkboard.' },
-      { icon: '🎯', title: '2. Click Board · Pub Till · Darts in Hand', body: 'Click beds directly on the 3D board (wrong beds bounce off the wire cleanly!), type scores on the 3×4 Pub Till, and check your off-hand bottom-right for darts left in hand.' },
-      { icon: '📋', title: '3. Levels Top-Left & Pub Tools Top-Right', body: 'Change levels anytime top-left (Level 0–9, Arcade Drills, 501). Hit Rules [R] or Cue [H] top-right whenever stuck, and tap Trev bottom-left (plus Kev & Bev as you climb!).' },
+      { icon: '⚡', title: '1. Adaptive 60s Skill Check', body: '6–10 smart shots that climb when you\'re sharp and stop early if you\'re new — places you straight at your ideal starting level with 1★ Placed credit below!' },
+      { icon: '🏆', title: '2. 8 Pips → Pub Trial → Unlock', body: 'Fill 8 Brass Pips on your current level, then pass Trev\'s no-hint Pub Trial to earn Brass Stars and unlock the next level (or Jump Ahead anytime!).' },
+      { icon: '🍺', title: '3. Tiered Match Night (301 → 501)', body: 'Clear Level 4 to unlock your first real 301 leg vs Big Dave, Level 5 for 301 Double In vs Steady Eddie, and climb all the way to Ally Pally vs "Razor" Rita!' },
     ],
-    ctaLabel: 'Jump Straight In (Level 0) →',
-    skipLabel: 'Skip to Level 1 (Doubles)',
+    ctaLabel: '⚡ Take 60s Skill Check (Recommended) →',
+    skipLabel: '🌱 Pure Beginner — Start at Level 0',
   },
   LEVEL_0: {
     id: 'LEVEL_0',
@@ -7170,6 +7170,160 @@ export function getRivalChalkerBanter(rivalId, kind, ctx = {}) {
     .replace(/\{got\}/g, String(ctx.got ?? ''))
     .replace(/\{start\}/g, String(ctx.start ?? ''))
     .replace(/\{visit\}/g, String(ctx.visit ?? ''));
+}
+
+/* ============================================================================
+   ADAPTIVE STAIRCASE PLACEMENT CHECK & TIERED PUB CIRCUIT UNLOCKS (?v=52)
+   ============================================================================ */
+export const PLACEMENT_RUNG_ORDER = [
+  'LEVEL_0', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8',
+];
+
+export const MATCH_CIRCUIT_UNLOCKS = {
+  games: {
+    '301':   { unlockStage: 'LEVEL_4', unlockStars: 1, short: '301', label: 'Pass Level 4 (301 Countdown) Trial' },
+    '301di': { unlockStage: 'LEVEL_5', unlockStars: 1, short: '301 Double In', label: 'Pass Level 5 (Below-60) Trial' },
+    '501':   { unlockStage: 'LEVEL_6', unlockStars: 1, short: '501', label: 'Pass Level 6 (Golden 44) Trial' },
+  },
+  rivals: {
+    big_dave:      { unlockStage: 'LEVEL_4', unlockStars: 1, name: 'Big Dave', label: 'Pass Level 4 Trial' },
+    steady_eddie:  { unlockStage: 'LEVEL_5', unlockStars: 1, name: 'Steady Eddie', label: 'Pass Level 5 Trial' },
+    nervy_nigel:   { unlockStage: 'LEVEL_6', unlockStars: 1, name: 'Nervy Nigel', label: 'Pass Level 6 Trial' },
+    treble_hunter: { unlockStage: 'LEVEL_7', unlockStars: 1, name: "The Guv'nor", label: 'Pass Level 7 Trial' },
+    pub_shark:     { unlockStage: 'LEVEL_8', unlockStars: 1, name: '"Razor" Rita', label: 'Pass Level 8 Trial' },
+  },
+};
+
+export function getStageUnlockReward(stageId) {
+  const map = {
+    LEVEL_0: 'Level 1 · Doubles by Heart',
+    LEVEL_1: "Level 2 · Trebles + Bob's 27 Challenge",
+    LEVEL_2: 'Level 3 · Croupier 3-Dart Adding',
+    LEVEL_3: 'Level 4 · 301 Countdown',
+    LEVEL_4: 'Level 5 · Below-60 + Match Night 301 vs Big Dave',
+    LEVEL_5: 'Level 6 · Golden 44 + 301 Double In vs Steady Eddie',
+    LEVEL_6: 'Level 7 · 101–170 Bridges + 501 vs Nervy Nigel + Catch 40',
+    LEVEL_7: "Level 8 · Board Management + The Guv'nor + 121 Climb",
+    LEVEL_8: 'Level 9 · Ally Pally Finals vs "Razor" Rita',
+  };
+  return map[stageId] || 'Next Pub Level';
+}
+
+export function createAdaptivePlacementState() {
+  return {
+    currentRung: 1, // Start at Level 1 (Doubles) — neutral entry check
+    maxShots: 10,
+    shotsTaken: 0,
+    passed: {},
+    failed: {},
+    triedCount: {},
+    history: [],
+    weakStages: [],
+    done: false,
+    placedStage: null,
+    passedStages: [],
+  };
+}
+
+export function finalizeAdaptivePlacement(pl) {
+  let placedIdx = null;
+  for (let i = 0; i < PLACEMENT_RUNG_ORDER.length; i++) {
+    if ((pl.failed[i] || 0) > 0 && !pl.passed[i]) {
+      placedIdx = i;
+      break;
+    }
+  }
+  if (placedIdx === null) {
+    if (pl.passed[8]) {
+      placedIdx = 9; // All L0..L8 mastered -> Championship Match Night!
+    } else {
+      let highestPassed = -1;
+      for (let i = 0; i < PLACEMENT_RUNG_ORDER.length; i++) {
+        if (pl.passed[i]) highestPassed = i;
+      }
+      placedIdx = highestPassed < 0 ? 0 : Math.min(8, highestPassed + 1);
+    }
+  }
+  const placedStage = placedIdx >= 9 ? 'LEVEL_9' : PLACEMENT_RUNG_ORDER[placedIdx];
+  const passedStages = PLACEMENT_RUNG_ORDER.slice(0, Math.min(9, placedIdx));
+  pl.done = true;
+  pl.placedStage = placedStage;
+  pl.passedStages = passedStages;
+  return pl;
+}
+
+export function stepAdaptivePlacement(pl, { correct = false, ms = 2500, gateMs = 4000 } = {}) {
+  if (!pl || pl.done) return pl;
+  const r = Math.max(0, Math.min(8, pl.currentRung || 0));
+  const stageId = PLACEMENT_RUNG_ORDER[r];
+  const isClean = Boolean(correct) && ms <= gateMs * 1.75;
+  const isFast = Boolean(correct) && ms <= gateMs * 1.10;
+
+  pl.shotsTaken += 1;
+  pl.triedCount[r] = (pl.triedCount[r] || 0) + 1;
+  pl.history.push({ rung: r, stageId, correct: isClean, fast: isFast, ms: Math.round(ms) });
+
+  if (isClean) {
+    pl.passed[r] = true;
+    // Clear prior single-miss fat-finger flag if confirmed clean on retry
+    if (pl.failed[r]) pl.failed[r] = 0;
+
+    // Look for any failed rung above r
+    let lowestFailedAbove = -1;
+    for (let i = r + 1; i <= 8; i++) {
+      if ((pl.failed[i] || 0) > 0 && !pl.passed[i]) { lowestFailedAbove = i; break; }
+    }
+
+    if (pl.shotsTaken >= pl.maxShots) return finalizeAdaptivePlacement(pl);
+
+    if (lowestFailedAbove >= 0) {
+      // Check if there is still an untested rung between r and lowestFailedAbove
+      if (r + 1 < lowestFailedAbove && !pl.passed[r + 1] && !(pl.failed[r + 1] > 0)) {
+        pl.currentRung = r + 1;
+      } else if (pl.failed[lowestFailedAbove] === 1 && (pl.triedCount[lowestFailedAbove] || 0) < 2) {
+        // Give 1 fair confirmation retry on the failed rung (prevents fat-finger under-placement!)
+        pl.currentRung = lowestFailedAbove;
+      } else {
+        return finalizeAdaptivePlacement(pl);
+      }
+    } else if (pl.passed[8]) {
+      // Reached top rung (L8): quick verify L6 if skipped & under 6 shots, else done!
+      if (pl.shotsTaken < 6 && !pl.triedCount[6] && !pl.passed[6]) {
+        pl.currentRung = 6;
+      } else {
+        return finalizeAdaptivePlacement(pl);
+      }
+    } else if (isFast && r >= 1 && r + 2 <= 8 && !pl.passed[r + 2] && !(pl.failed[r + 2] > 0)) {
+      pl.currentRung = r + 2;
+    } else if (r + 1 <= 8) {
+      pl.currentRung = r + 1;
+    } else {
+      return finalizeAdaptivePlacement(pl);
+    }
+  } else {
+    pl.failed[r] = (pl.failed[r] || 0) + 1;
+    if (!pl.weakStages.includes(stageId)) pl.weakStages.push(stageId);
+
+    if (pl.shotsTaken >= pl.maxShots) return finalizeAdaptivePlacement(pl);
+
+    if (r === 0) {
+      // Pure beginner missed Level 0 -> exit immediately, zero frustration!
+      return finalizeAdaptivePlacement(pl);
+    } else if (r === 1 && !pl.triedCount[0]) {
+      // Missed entry Level 1 -> drop gently to Level 0 check
+      pl.currentRung = 0;
+    } else if (r >= 2 && !pl.passed[r - 1] && !(pl.failed[r - 1] > 0)) {
+      // We jumped over r - 1 -> backtrack to pinpoint exact gap
+      pl.currentRung = r - 1;
+    } else if (pl.failed[r] === 1 && (pl.triedCount[r] || 0) < 2) {
+      // Single miss on a non-skipped rung -> 1 confirmation shot before locking ceiling
+      pl.currentRung = r;
+    } else {
+      // Confirmed ceiling at rung r!
+      return finalizeAdaptivePlacement(pl);
+    }
+  }
+  return pl;
 }
 
 

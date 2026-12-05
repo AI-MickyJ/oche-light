@@ -30,33 +30,35 @@ import {
   getDailyDateKey, getDailyChallengeNumber, buildDailyPubChallenge, getDailyGrade,
   CHALKER_MAX_PATIENCE, CHALKER_FORMATS, getChalkerFormat, createChalkerMatchState,
   isChalkerMatchComplete, evalChalkerFinishCall, getChalkerGrade, getRivalChalkerBanter,
-} from './engine.mjs?v=51';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=51';
+  PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
+  createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
+} from './engine.mjs?v=53';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=53';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=51';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=51';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=51';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=51';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=51';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=51';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=51';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=51';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=51';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=51';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=51';
+} from './game/config.mjs?v=53';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=53';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=53';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=53';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=53';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=53';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=53';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=53';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=53';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=53';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=53';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=51';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=51';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=51';
-import { createDartRig } from './render/dart-rig.mjs?v=51';
+} from './render/textures.mjs?v=53';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=53';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=53';
+import { createDartRig } from './render/dart-rig.mjs?v=53';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -591,17 +593,38 @@ function renderProgressSlate() {
   const avgMs = hasData ? mastery.avgMs() : 0;
   const rk = hasData ? mastery.getRank() : { cur: { title: 'Pub Regular' } };
 
-  // Hand-Chalked Progress Bar (8 Brass Pips OR Trial Shots OR 170-Down Progress)
+  // Hand-Chalked Progress Bar (8 Brass Pips OR Trial Shots OR Adaptive Placement OR 170-Down Progress)
   if (isTrial) {
     ctx.font = `700 58px ${CHALK_FONT}`;
-    drawChalkText(ctx, `${state.trialStep} / ${state.trialTotal}`, 256, 152, '#a5f0be', 0.26);
-    ctx.font = `600 15px ${SLATE_MONO}`;
-    drawChalkText(ctx, `HINTS OFF · ${Math.max(0, 2 - state.trialFails)} SLIP LEFT`, 256, 186, '#ebd093', 0.16);
+    drawChalkText(ctx, `${state.trialStep} / ${state.trialTotal}`, 256, 146, '#a5f0be', 0.26);
+    ctx.font = `600 14.5px ${SLATE_MONO}`;
+    const hasBevShield = Boolean(!state.trialBevUsed && state.flowBank && (state.flowBank.bevTokens || 0) > 0);
+    drawChalkText(ctx, `HINTS OFF · ${Math.max(0, 2 - state.trialFails)} SLIP LEFT${hasBevShield ? ' · 🍸 SHIELD' : ''}`, 256, 184, hasBevShield ? '#9df5bd' : '#ebd093', 0.16);
   } else if (isCal) {
-    ctx.font = `700 56px ${CHALK_FONT}`;
-    drawChalkText(ctx, `${Math.min(12, state.calibIndex)} / 12`, 256, 152, '#faf3e2', 0.26);
-    ctx.font = `600 15px ${SLATE_MONO}`;
-    drawChalkText(ctx, `CLEAN: ${state.calibStats.ok}/${state.calibStats.total}`, 256, 186, '#ebd093', 0.16);
+    const pl = state.placement;
+    const rungIdx = pl ? pl.currentRung : 1;
+    const shotNum = pl ? (pl.shotsTaken + 1) : 1;
+    ctx.font = `700 48px ${CHALK_FONT}`;
+    drawChalkText(ctx, `SHOT ${shotNum} · LVL ${rungIdx}`, 256, 142, '#faf3e2', 0.26);
+    // Draw live L0..L8 staircase badges across the slate!
+    const startX = 256 - (8 * 44) / 2;
+    for (let i = 0; i <= 8; i++) {
+      const cx = startX + i * 44;
+      const cy = 180;
+      const isPass = pl && pl.passed[i];
+      const isFail = pl && (pl.failed[i] || 0) > 0 && !isPass;
+      const isCur = i === rungIdx;
+      ctx.beginPath();
+      ctx.arc(cx, cy, isCur ? 14 : 11, 0, Math.PI * 2);
+      ctx.fillStyle = isPass ? '#44b870' : isFail ? '#c94c42' : isCur ? '#f2cf7e' : 'rgba(236, 224, 196, 0.10)';
+      ctx.fill();
+      ctx.strokeStyle = isCur ? '#fff7da' : 'rgba(236, 224, 196, 0.38)';
+      ctx.lineWidth = isCur ? 2.4 : 1.5;
+      ctx.stroke();
+      ctx.font = `700 11.5px ${SLATE_MONO}`;
+      ctx.fillStyle = (isPass || isCur) ? '#14100a' : '#f4ecd8';
+      ctx.fillText(String(i), cx, cy + 4);
+    }
   } else if (isG170) {
     const curScore = GAUNTLET_170_SCORES[state.gauntlet170Idx % GAUNTLET_170_SCORES.length];
     ctx.font = `700 62px ${CHALK_FONT}`;
@@ -634,17 +657,21 @@ function renderProgressSlate() {
     const isWeak = hasData && state.weakSpotMode;
     const isIntro = hasData && state.inIntroDemo;
     const band = (hasData && !isWeak && !isIntro) ? getPipBandForStage(state.stage, pips) : null;
+    const isPlaced = hasData && mastery.isStagePlaced(state.stage);
     const pipLbl = isIntro
       ? 'CHALK-TALK · UNTIMED DEMO'
       : isWeak
         ? 'WEAK-SPOT WARM-UP DRILL'
         : stars > 0
-          ? `${formatStars(stars)}  ·  ${pips}/${totalPips} PIPS`
+          ? `${formatStars(stars)}${isPlaced ? ' PLACED' : ''}  ·  ${pips}/${totalPips} PIPS`
           : pips >= totalPips
-            ? '8/8 READY — TAKE PUB TRIAL!'
+            ? '🏆 8/8 READY — TAKE PUB TRIAL!'
             : `${band ? band.tag : `${pips}/${totalPips} PIPS`}`;
-    drawChalkText(ctx, pipLbl, 256, 174, isIntro || isWeak || pips >= totalPips || stars > 0 ? '#a5f0be' : '#f3d28b', 0.18);
-    if (band && pips < totalPips && !isIntro && !isWeak) {
+    drawChalkText(ctx, pipLbl, 256, 174, isIntro || isWeak || pips >= totalPips || stars > 0 ? '#ffe48f' : '#f3d28b', 0.22);
+    if (pips >= totalPips && stars === 0 && !isIntro && !isWeak) {
+      ctx.font = `700 12px ${SLATE_MONO}`;
+      drawChalkText(ctx, `UNLOCKS: ${getStageUnlockReward(state.stage).toUpperCase().slice(0, 32)}`, 256, 195, '#a5f0be', 0.16);
+    } else if (band && pips < totalPips && !isIntro && !isWeak) {
       ctx.font = `600 12.5px ${SLATE_MONO}`;
       drawChalkText(ctx, band.short.toUpperCase().slice(0, 34), 256, 195, 'rgba(236, 224, 196, 0.72)', 0.14);
     }
@@ -2182,13 +2209,18 @@ const state = {
   calibQueue: [],
   calibIndex: 0,
   calibStats: { ok: 0, total: 0, weakStages: new Set() },
+  placement: null,
   // Pub Trial state (unlocked at 8/8 pips per level, or replayable anytime for higher Brass Stars!)
   inTrial: false,
   trialStep: 0,
   trialTotal: 5,
   trialFails: 0,
   trialQueue: [],
+  trialJumpTarget: null,
+  trialBevUsed: false,
   trialReadyNotified: {},
+  postReadyReps: {},
+  postTrialSlipReps: {},
   // Level 4: 301 / Under-260 Chalk & Countdown running leg
   leg301: { score: 301, startMode: 301, visitsDone: 0, nextMode: 'throw', rows: [{ scored: null, rem: 301 }] },
   // Level 9: Match Night (301 / 301 Double In / 501) vs. 5 Real-Physics Pub Bots + Visible Bot Flow
@@ -2529,6 +2561,14 @@ bindMasteryHooks({
       state.autoCall = mastery.data.autoCall !== false;
       state.dartSet = mastery.data.dartSet || 'pub_brass';
       state.aimMode = mastery.data.aimMode || '3beat';
+      state.placement = null;
+      state.trialReadyNotified = {};
+      state.postReadyReps = {};
+      state.postTrialSlipReps = {};
+      state.trialJumpTarget = null;
+      state.trialBevUsed = false;
+      state.matchGame = '301';
+      state.rivalId = 'big_dave';
     }
     if (trev && typeof trev.syncCastDock === 'function') {
       trev.setSpeaker('trev');
@@ -2722,8 +2762,10 @@ function renderFlowBarUI(delta = 0, bankedBevEarned = false) {
   }
   if (elBevBankPill) {
     const n = fb.bevTokens || 0;
-    elBevBankPill.textContent = n > 0 ? `🍸 ×${n}` : '🍸 0';
+    const trialShieldActive = Boolean(state.inTrial && n > 0 && !state.trialBevUsed);
+    elBevBankPill.textContent = trialShieldActive ? `🍸 ×${n} SHIELD` : (n > 0 ? `🍸 ×${n}` : '🍸 0');
     elBevBankPill.classList.toggle('ready', n > 0);
+    elBevBankPill.classList.toggle('trial-shield', trialShieldActive);
     if (bankedBevEarned) {
       elBevBankPill.classList.remove('pop');
       void elBevBankPill.offsetWidth;
@@ -4951,7 +4993,7 @@ function draw501Slate({ pendingLeft = null, pendingRight = null, footer = '', fo
 }
 
 let feedbackFadeTimer = null;
-function setFeedback(text, cls = 'cue', { sticky = false } = {}) {
+function setFeedback(text, cls = 'cue', { sticky = false, actionLabel = null, onAction = null } = {}) {
   if (!elFeedback) return;
   const raw = String(text || '');
   elFeedback.dataset.rawText = raw;
@@ -4962,9 +5004,20 @@ function setFeedback(text, cls = 'cue', { sticky = false } = {}) {
     return;
   }
   elFeedback.innerHTML = formatRichPubText(adaptCopyForInput(raw), { playChime: !state.ghostMode });
+  if (actionLabel && typeof onAction === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fb-inline-cta';
+    btn.textContent = actionLabel;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      onAction();
+    });
+    elFeedback.appendChild(btn);
+  }
   elFeedback.className = 'plate feedback-strip ' + cls + ' show';
   if (!sticky && !state.tutorialActive && !state.kevDemoActive) {
-    const holdMs = cls === 'warn' ? 4400 : cls === 'cue' ? 3800 : 3000;
+    const holdMs = actionLabel ? 6500 : (cls === 'warn' ? 4400 : cls === 'cue' ? 3800 : 3000);
     feedbackFadeTimer = setTimeout(() => {
       elFeedback.classList.remove('show');
       feedbackFadeTimer = null;
@@ -5199,7 +5252,88 @@ function clearArcadeSubmodes() {
   closeGolden44Modal({ silent: true });
 }
 
-function startLevelTrial(levelId = state.stage) {
+function ensureUnlockedMatchSelection() {
+  if (mastery.isFreeRoam()) return;
+  const best = mastery.getHighestUnlockedMatchSetup();
+  if (!mastery.isMatchGameUnlocked(state.matchGame)) state.matchGame = best.gameMode;
+  if (!mastery.isRivalUnlocked(state.rivalId)) state.rivalId = best.rivalId;
+}
+
+function openLockedStageModal(stageId) {
+  const lock = mastery.getStageLockInfo(stageId);
+  if (!lock.locked) return;
+  const targetSt = STAGES.find(s => s.id === stageId);
+  const prereqId = lock.prereqStageId || 'LEVEL_0';
+  const prereqSt = STAGES.find(s => s.id === prereqId);
+  const prereqPips = mastery.getPips(prereqId);
+  const readyForTrial = prereqPips >= PRACTICE_PIPS_NEEDED;
+  const targetLabel = targetSt ? targetSt.short : stageId;
+  const prereqLabel = prereqSt ? prereqSt.short : prereqId;
+  const acts = [];
+  if (readyForTrial) {
+    acts.push({ label: `🏆 Take ${prereqLabel} Trial Now →`, onClick: () => startLevelTrial(prereqId, { jumpTarget: stageId }) });
+  } else {
+    acts.push({ label: `Go to ${prereqLabel} (${prereqPips}/${PRACTICE_PIPS_NEEDED}) →`, onClick: () => selectStage(prereqId, true, false) });
+    acts.push({ label: `⚡ Test Out Now (Jump Ahead)`, onClick: () => startLevelTrial(prereqId, { jumpTarget: stageId }) });
+  }
+  acts.push({ label: '⚡ Take 60s Skill Check', ghost: true, onClick: () => selectStage('CALIBRATION', true, false) });
+  acts.push({ label: 'Free Roam (Settings)', ghost: true, onClick: () => { state.drawerSubTab = 'settings'; openDrawer('stages'); } });
+  showLevelUpBanner(
+    `🔒 ${targetLabel} Locked`,
+    `Pass ${prereqLabel}'s Pub Trial (1★) to unlock ${targetLabel} — or hit "Test Out Now" to prove you're ready cold and jump straight ahead!`,
+    acts
+  );
+  trev.say(`Hold yer horses, sunshine! Clear ${prereqLabel}'s Pub Trial first to unlock ${targetLabel} — or take the cold Jump-Ahead test if you reckon you've already got it in the locker!`, {
+    mood: 'tease', holdMs: 4200, forceOpen: true, speak: false,
+  });
+}
+
+function openLockedMatchModal(kind, id) {
+  const spec = kind === 'game' ? MATCH_CIRCUIT_UNLOCKS.games[id] : MATCH_CIRCUIT_UNLOCKS.rivals[id];
+  if (!spec) return;
+  const reqId = spec.unlockStage;
+  const reqSt = STAGES.find(s => s.id === reqId);
+  const reqLabel = reqSt ? reqSt.short : reqId;
+  const itemName = kind === 'game' ? `${spec.short} Match Night` : spec.name;
+  const reqPips = mastery.getPips(reqId);
+  const acts = [];
+  if (reqPips >= PRACTICE_PIPS_NEEDED) {
+    acts.push({ label: `🏆 Take ${reqLabel} Trial →`, onClick: () => startLevelTrial(reqId) });
+  } else {
+    acts.push({ label: `Train ${reqLabel} →`, onClick: () => selectStage(reqId, true, false) });
+    acts.push({ label: `⚡ Test Out (${reqLabel})`, onClick: () => startLevelTrial(reqId) });
+  }
+  acts.push({ label: 'Free Roam (Settings)', ghost: true, onClick: () => { state.drawerSubTab = 'settings'; openDrawer('stages'); } });
+  showLevelUpBanner(
+    `🔒 ${itemName} Locked`,
+    `${spec.label} (1★) to unlock ${itemName} on the East End Pub Circuit!`,
+    acts
+  );
+}
+
+function promptTrialCallUp(lvlId) {
+  const curSt = STAGES.find(s => s.id === lvlId);
+  const rewardTxt = getStageUnlockReward(lvlId);
+  const totalShots = LEVEL_TRIAL_TARGETS[lvlId] || 5;
+  const hasBev = Boolean(state.flowBank && (state.flowBank.bevTokens || 0) > 0);
+  showLevelUpBanner(
+    `🏆 ${curSt ? curSt.short : lvlId} — Pub Trial Ready!`,
+    `8/8 Practice Pips nailed! Step up for Trev's ${totalShots}-shot Pub Trial (hints off${hasBev ? ' · 🍸 Bev Shield active!' : ''}) to earn Brass Stars and unlock: ${rewardTxt}!`,
+    [
+      { label: `🏆 Take Pub Trial Now →`, onClick: () => startLevelTrial(lvlId) },
+      { label: 'Keep Warming Up Here', ghost: true, onClick: () => {
+        state.busy = false;
+        setFeedback(`Warming up at 8/8 — hit 🏆 Take Trial anytime to unlock ${rewardTxt}!`, 'cue', {
+          actionLabel: '🏆 Take Trial →',
+          onAction: () => startLevelTrial(lvlId),
+        });
+        loadChallenge(nextChallengeForStage(lvlId));
+      } },
+    ]
+  );
+}
+
+function startLevelTrial(levelId = state.stage, { jumpTarget = null } = {}) {
   if (levelId === 'CALIBRATION' || levelId === 'LEVEL_9') return;
   if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
@@ -5211,15 +5345,19 @@ function startLevelTrial(levelId = state.stage) {
   state.inTrial = true;
   state.trialStep = 0;
   state.trialFails = 0;
+  state.trialBevUsed = false;
+  state.trialJumpTarget = jumpTarget || null;
   state.trialTotal = LEVEL_TRIAL_TARGETS[levelId] || 5;
   state.trialQueue = buildTrialQueue(levelId);
   const st = STAGES.find(s => s.id === levelId);
   const stStars = starsForDifficulty();
+  const hasBevShield = Boolean(state.flowBank && (state.flowBank.bevTokens || 0) > 0);
+  const jumpNote = jumpTarget ? ' (Jump-Ahead Test-Out!)' : '';
   trev.say(
-    `Right then, sunshine — ${st.short} Pub Trial! Hints are locked off, ${state.trialTotal} clean shots on ${currentProfile().label} earns ${stStars} Brass Star${stStars > 1 ? 's' : ''}! Let's av' it!`,
+    `Right then, sunshine — ${st.short} Pub Trial${jumpNote}! Hints are locked off, ${state.trialTotal} clean shots on ${currentProfile().label} earns ${stStars} Brass Star${stStars > 1 ? 's' : ''}! Let's av' it!`,
     { mood: 'toast', holdMs: 2800, forceOpen: true, speak: true, clipId: 'trev_trial_start' }
   );
-  setFeedback(`PUB TRIAL LIVE (${state.trialTotal} shots · Hints OFF · Max 1 slip) — Win ${formatStars(stStars)}!`, 'cue');
+  setFeedback(`PUB TRIAL LIVE (${state.trialTotal} shots · Hints OFF · Max 1 slip${hasBevShield ? ' · 🍸 Bev Shield Ready' : ''}) — Win ${formatStars(stStars)}!`, 'cue');
   loadChallenge(nextChallengeForStage(levelId));
 }
 
@@ -5227,23 +5365,30 @@ function launchQuickMatch(gameMode = '301', rivalId = 'big_dave', format = 'sing
   state.matchGame = gameMode;
   state.rivalId = resolveRivalId(rivalId);
   state.matchFormat = format === 'bo3' ? 'bo3' : 'single';
+  ensureUnlockedMatchSelection();
   resetMatch501();
   selectStage('LEVEL_9', true, false);
 }
 
 function finishLevelTrial(passed) {
   const lvlId = state.stage;
+  const jumpTarget = state.trialJumpTarget;
   state.inTrial = false;
   state.trialQueue = [];
+  state.trialJumpTarget = null;
+  state.trialBevUsed = false;
   const curSt = STAGES.find(s => s.id === lvlId);
   const idx = LEVEL_FLOW_ORDER.indexOf(lvlId);
-  const nextId = idx >= 0 && idx < LEVEL_FLOW_ORDER.length - 1 ? LEVEL_FLOW_ORDER[idx + 1] : null;
+  const nextId = jumpTarget || (idx >= 0 && idx < LEVEL_FLOW_ORDER.length - 1 ? LEVEL_FLOW_ORDER[idx + 1] : null);
   const nextSt = nextId ? STAGES.find(s => s.id === nextId) : null;
 
   if (passed) {
     const prevTotalStars = mastery.totalStars();
     const earned = starsForDifficulty();
     mastery.awardStars(lvlId, earned);
+    if (jumpTarget) mastery.unlockStage(jumpTarget);
+    state.postReadyReps[lvlId] = 0;
+    state.postTrialSlipReps[lvlId] = -1;
     const newTotalStars = mastery.totalStars();
     mastery.data.promotedStages = mastery.data.promotedStages || {};
     mastery.data.promotedStages[lvlId] = true;
@@ -5252,26 +5397,31 @@ function finishLevelTrial(passed) {
     audio.playCrowdRoar(1.2);
     state.zoneFlash = 1.0;
     spawnBurst(0, 0.25, 'gold');
-    spawnCallout(`TRIAL PASSED! ${formatStars(earned)}`, { center: true, style: 'big' });
+    spawnCallout(jumpTarget ? `⚡ JUMPED AHEAD! ${formatStars(earned)}` : `TRIAL PASSED! ${formatStars(earned)}`, { center: true, style: 'big' });
     const debrief = buildLevelDebrief(lvlId);
     renderTrialDebriefSlate({ stageShort: curSt ? curSt.short : lvlId, stars: earned, ...debrief });
-    const unlockedBevDarts = prevTotalStars < 8 && newTotalStars >= 8;
+    const bevSpec = getDartSetSpec('bev_leopard');
+    const bevReq = (bevSpec && bevSpec.starsNeeded) || 18;
+    const unlockedBevDarts = prevTotalStars < bevReq && newTotalStars >= bevReq;
+    const newlyUnlockedDarts = DART_SETS.filter(ds => !ds.unlockRivalId && ds.starsNeeded > 0 && prevTotalStars < ds.starsNeeded && newTotalStars >= ds.starsNeeded && ds.id !== 'bev_leopard');
     if (unlockedBevDarts) {
       trev.triggerBevCardiganUnlock();
     } else if (!trev.isAltHandoverActive()) {
       trev.sayDeck('pint', { mood: 'pint', holdMs: 9500, forceOpen: true, speak: true });
     }
     const acts = [];
-    if (nextSt) acts.push({ label: `Advance to ${nextSt.short} →`, onClick: () => selectStage(nextId, true) });
+    if (nextSt) acts.push({ label: jumpTarget ? `⚡ Jump to ${nextSt.short} →` : `Advance to ${nextSt.short} →`, onClick: () => selectStage(nextId, true) });
     // Mid-Career Real-Match Payoffs: use the skills you just learned in real pub legs right away!
     if (lvlId === 'LEVEL_4') {
-      acts.push({ label: '🎯 Play Your First 301 vs Big Dave!', onClick: () => launchQuickMatch('301', 'big_dave', 'single') });
+      acts.push({ label: '🎯 Play Unlocked 301 vs Big Dave!', onClick: () => launchQuickMatch('301', 'big_dave', 'single') });
     } else if (lvlId === 'LEVEL_5') {
-      acts.push({ label: '🎯 Try 301 Double In vs Big Dave!', onClick: () => launchQuickMatch('301di', 'big_dave', 'single') });
+      acts.push({ label: '🎯 Play Unlocked 301 DI vs Steady Eddie!', onClick: () => launchQuickMatch('301di', 'steady_eddie', 'single') });
     } else if (lvlId === 'LEVEL_6') {
-      acts.push({ label: '🎯 Challenge Steady Eddie (301 DI)!', onClick: () => launchQuickMatch('301di', 'steady_eddie', 'single') });
+      acts.push({ label: '🎯 Play Unlocked 501 vs Nervy Nigel!', onClick: () => launchQuickMatch('501', 'nervy_nigel', 'single') });
     } else if (lvlId === 'LEVEL_7') {
-      acts.push({ label: '🎯 Challenge Nervy Nigel (501)!', onClick: () => launchQuickMatch('501', 'nervy_nigel', 'single') });
+      acts.push({ label: "🎯 Challenge The Guv'nor (501)!", onClick: () => launchQuickMatch('501', 'treble_hunter', 'single') });
+    } else if (lvlId === 'LEVEL_8') {
+      acts.push({ label: '🏆 Ally Pally Finals vs "Razor" Rita!', onClick: () => launchQuickMatch('501', 'pub_shark', 'single') });
     }
     if (earned < 3) {
       const faster = (state.difficulty === 'relaxed' || state.difficulty === 'adaptive') ? 'league' : 'pro';
@@ -5284,24 +5434,28 @@ function finishLevelTrial(passed) {
     const fastSummary = debrief.fastest.length ? ` · Sharpest: ${debrief.fastest.slice(0, 2).map(x => `${x.label} (${x.detail})`).join(', ')}` : '';
     const stumperSummary = debrief.conqueredCount > 0 ? ` · 🏆 ${debrief.conqueredCount} stumper${debrief.conqueredCount > 1 ? 's' : ''} conquered!` : '';
     const weakSummary = debrief.needsWork.length ? ` · Drill next: ${debrief.needsWork.slice(0, 2).map(x => x.label).join(', ')}` : '';
-    const unlockExtraNote = lvlId === 'LEVEL_1' ? " · 🎯 UNLOCKED: Bob's 27 (Challenges)!"
-      : lvlId === 'LEVEL_4' ? ' · 🍺 MATCH READY: Try a real 301 leg vs Big Dave!'
-      : lvlId === 'LEVEL_6' ? ' · 🎯 UNLOCKED: Catch 40 (Challenges)!'
-      : lvlId === 'LEVEL_7' ? ' · 🔥 UNLOCKED: 121 Climb (Challenges)!'
-      : '';
-    const dartUnlockNote = unlockedBevDarts ? " · 🐆 UNLOCKED: Bev's Leopard-Print Flights (Armory)!" : '';
+    const unlockRewardNote = ` · 🔓 UNLOCKED: ${getStageUnlockReward(lvlId)}!`;
+    const dartUnlockNote = unlockedBevDarts
+      ? " · 🐆 UNLOCKED: Bev's Leopard-Print Flights (Armory)!"
+      : newlyUnlockedDarts.length
+        ? ` · 🎯 UNLOCKED DART SET: ${newlyUnlockedDarts.map(d => d.name).join(', ')} (Armory)!`
+        : '';
     showLevelUpBanner(
       `${curSt.short} Trial Passed! ${formatStars(earned)}`,
-      `Smashing darts! You earned ${formatStars(earned)} on ${currentProfile().label} (+60 XP)${paceSummary}${fastSummary}${stumperSummary}${weakSummary}${unlockExtraNote}${dartUnlockNote}`,
+      `Smashing darts! You earned ${formatStars(earned)} on ${currentProfile().label} (+60 XP)${unlockRewardNote}${paceSummary}${fastSummary}${stumperSummary}${weakSummary}${dartUnlockNote}`,
       acts
     );
   } else {
+    state.postTrialSlipReps[lvlId] = 0;
     audio.playPubGroan();
     spawnCallout('TRIAL SLIP!', { center: true, style: 'warn' });
     trev.say("Unlucky off the wire, mate — two slips in the Trial. Warm up a couple more arrows and smash it next go!", {
       mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'trial_fail',
     });
-    setFeedback(`Trial ended (2 slips) — practice pips kept at 8/8! Hit "Take Trial" anytime for another crack.`, 'warn');
+    setFeedback(`Trial ended (2 slips) — pips stay at 8/8! Hit 🏆 Retry Trial anytime for another crack.`, 'warn', {
+      actionLabel: '🏆 Retry Trial →',
+      onAction: () => startLevelTrial(lvlId),
+    });
   }
   updateHudStats();
 }
@@ -5328,7 +5482,11 @@ function syncVenueMood() {
   }
 }
 
-function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { keepArcade = false } = {}) {
+function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { keepArcade = false, forceUnlock = false } = {}) {
+  if (startAsPlayer && !keepArcade && !forceUnlock && stageId !== 'CALIBRATION' && !mastery.isStageUnlocked(stageId)) {
+    openLockedStageModal(stageId);
+    return;
+  }
   state.theaterCloseSeq++;
   if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
@@ -5343,8 +5501,8 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
   if (elIntroSkipBtn) elIntroSkipBtn.classList.remove('visible');
   state.inTrial = false;
   state.trialQueue = [];
-  state.inIntroDemo = false;
-  state.introDemo = null;
+  state.trialJumpTarget = null;
+  state.trialBevUsed = false;
   state.lastL3SubStage = null;
   state.lastSubStage = null;
   state.l3ThrowDone = false;
@@ -5366,9 +5524,17 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
   if (['LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(stageId)) {
     trev.unlockCast('bev');
   }
-  if (stageId === 'CALIBRATION') { state.calibQueue = []; state.calibIndex = 0; }
+  if (stageId === 'CALIBRATION') {
+    state.calibQueue = [];
+    state.calibIndex = 0;
+    state.placement = createAdaptivePlacementState();
+    state.calibStats = { ok: 0, total: 0, weakStages: new Set() };
+  }
   if (stageId === 'LEVEL_4') resetLeg301(301);
-  if (stageId === 'LEVEL_9') resetMatch501(false);
+  if (stageId === 'LEVEL_9') {
+    ensureUnlockedMatchSelection();
+    resetMatch501(false);
+  }
 
   const seenIntro = Boolean(mastery.data.seenIntros && mastery.data.seenIntros[stageId]);
   const seenLesson = Boolean(mastery.data.seenLessons && mastery.data.seenLessons[stageId]);
@@ -5401,6 +5567,7 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
         state.inIntroDemo = false;
         state.introDemo = null;
         if (stageId === 'LEVEL_0') {
+          mastery.unlockStage('LEVEL_1');
           selectStage('LEVEL_1', true, false);
           return;
         }
@@ -5551,9 +5718,12 @@ function updateHudStats() {
     elPipRow.style.display = 'flex';
     elPipRow.classList.add('force-show');
     elTrialBtn.style.display = 'none';
-    const done = Math.min(12, state.calibIndex);
-    elPipDots.innerHTML = Array.from({ length: 12 }, (_, i) => `<span class="pip-dot ${i < done ? 'filled' : ''}"></span>`).join('');
-    elPipLabel.textContent = `CHECK ${done}/12`;
+    const pl = state.placement || createAdaptivePlacementState();
+    elPipDots.innerHTML = Array.from({ length: 9 }, (_, i) => {
+      const cls = pl.passed[i] ? 'trial' : (pl.failed[i] > 0) ? 'daily-red' : (i === pl.currentRung ? 'filled' : '');
+      return `<span class="pip-dot ${cls}"></span>`;
+    }).join('');
+    elPipLabel.textContent = `CHECK · LVL ${pl.currentRung} (#${pl.shotsTaken + 1})`;
   } else if (state.chalkerMatch) {
     elPipRow.style.display = 'flex';
     elPipRow.classList.add('force-show');
@@ -5589,10 +5759,16 @@ function updateHudStats() {
       `<span class="pip-dot ${i < pips ? 'filled' : ''}"></span>`
     ).join('');
     const ready = pips >= PRACTICE_PIPS_NEEDED;
+    const needsFirstClear = ready && stars === 0;
+    const curIdx = LEVEL_FLOW_ORDER.indexOf(state.stage);
+    const nextNum = (curIdx >= 0 && curIdx < 9) ? (curIdx + 1) : null;
     elPipRow.classList.toggle('trial-ready', ready);
-    elPipLabel.textContent = ready ? (stars > 0 ? `Trial Ready` : `8/8 Ready!`) : `${pips}/${PRACTICE_PIPS_NEEDED} Pips`;
+    elPipLabel.textContent = ready ? (stars > 0 ? (mastery.isStagePlaced(state.stage) ? 'Placed · Retry' : 'Trial Ready') : '8/8 Ready!') : `${pips}/${PRACTICE_PIPS_NEEDED} Pips`;
     elTrialBtn.style.display = ready ? 'inline-block' : 'none';
-    elTrialBtn.textContent = stars > 0 ? `Retry Trial →` : `Take Trial →`;
+    elTrialBtn.classList.toggle('urgent-nudge', needsFirstClear);
+    elTrialBtn.textContent = stars > 0
+      ? 'Retry Trial →'
+      : (window.innerWidth > 900 && nextNum !== null ? `🏆 Trial → L${nextNum}` : '🏆 Take Trial →');
   }
   updateRelockPill();
   syncSectorComboUI();
@@ -6085,22 +6261,63 @@ function updateTierBadge(tier) {
   elTierBadge.textContent = state.inTrial ? 'Pub Trial' : tier === 1 ? 'Guided' : tier === 2 ? 'Hint on Pause' : 'Match Speed';
 }
 
-/* ---------- Challenge Generators for All 10 Levels + Placement Check ---------- */
-function buildCalibrationQueue() {
-  return [
-    { kind: 'board_basics', item: BOARD_BASICS_ITEMS[0], speedMs: 6500, stageTag: 'LEVEL_0' },
-    { kind: 'double_find',  id: 'D18', target: 'D18', val: 36, speedMs: 2700, stageTag: 'LEVEL_1', cue: 'D18 = 2 × 18 = 36' },
-    { kind: 'double_val',   id: 'D16', target: 'D16', val: 32, speedMs: 5200, stageTag: 'LEVEL_1', cue: 'D16 = 2 × 16 = 32' },
-    { kind: 'treble_find',  id: 'T19', target: 'T19', val: 57, speedMs: 2500, stageTag: 'LEVEL_2', cue: 'T19 = 3 × 19 = 57' },
-    { kind: 'treble_val',   id: 'T17', target: 'T17', val: 51, speedMs: 5200, stageTag: 'LEVEL_2', cue: 'T17 = 3 × 17 = 51' },
-    { kind: 'marking',      item: MARKING_ITEMS.find(x => x.id === 'MK_PM4') || MARKING_ITEMS[0], speedMs: 8500, stageTag: 'LEVEL_3' },
-    { kind: 'countdown301', id: 'CAL_301', startScore: 241, visitMode: 'chalker', visit: { darts: ['T20', 'S20', 'S5'], ...buildVisitCue(['T20', 'S20', 'S5']) }, speedMs: 13500, chalkSpeedMs: 13500, stageTag: 'LEVEL_4' },
-    { kind: 'below60',      item: BELOW_60_ITEMS.find(x => x.id === 'B60_49_D16'), speedMs: 3600, stageTag: 'LEVEL_5' },
-    { kind: 'g44',          item: G44_BY_SCORE[75], speedMs: 3800, stageTag: 'LEVEL_6' },
-    { kind: 'miss_rule',    item: MISS_RULE_ITEMS[0], speedMs: 6500, stageTag: 'LEVEL_7' },
-    { kind: 'tonplus',      item: TON_PLUS_ITEMS.find(x => x.id === 'TP_148'), speedMs: 4600, stageTag: 'LEVEL_7' },
-    { kind: 'sods',         item: SODS_LAW_ITEMS.find(x => x.id === 'SL_62_1D'), speedMs: 3800, stageTag: 'LEVEL_8' },
+/* ---------- Challenge Generators for All 10 Levels + Adaptive Placement Check ---------- */
+function buildPlacementShotForRung(rungIdx = 1, attemptIdx = 0) {
+  const bank = [
+    // Rung 0: LEVEL_0 (Board Basics)
+    [
+      () => ({ kind: 'board_basics', item: BOARD_BASICS_ITEMS[0], speedMs: 7000, stageTag: 'LEVEL_0' }),
+      () => ({ kind: 'board_basics', item: BOARD_BASICS_ITEMS[Math.min(4, BOARD_BASICS_ITEMS.length - 1)], speedMs: 7000, stageTag: 'LEVEL_0' }),
+    ],
+    // Rung 1: LEVEL_1 (Doubles)
+    [
+      () => ({ kind: 'double_find', id: 'D18', target: 'D18', val: 36, speedMs: 3200, stageTag: 'LEVEL_1', cue: 'D18 = 2 × 18 = 36' }),
+      () => ({ kind: 'double_val',  id: 'D16', target: 'D16', val: 32, speedMs: 5500, stageTag: 'LEVEL_1', cue: 'D16 = 2 × 16 = 32' }),
+    ],
+    // Rung 2: LEVEL_2 (Trebles)
+    [
+      () => ({ kind: 'treble_find', id: 'T19', target: 'T19', val: 57, speedMs: 3000, stageTag: 'LEVEL_2', cue: 'T19 = 3 × 19 = 57' }),
+      () => ({ kind: 'treble_val',  id: 'T17', target: 'T17', val: 51, speedMs: 5500, stageTag: 'LEVEL_2', cue: 'T17 = 3 × 17 = 51' }),
+    ],
+    // Rung 3: LEVEL_3 (Croupier 3-Dart Adding)
+    [
+      () => ({ kind: 'marking', item: MARKING_ITEMS.find(x => x.id === 'MK_PM4') || MARKING_ITEMS[0], speedMs: 9000, stageTag: 'LEVEL_3' }),
+      () => ({ kind: 'marking', item: MARKING_ITEMS.find(x => x.cat === 'anchor3' && x.darts.length === 3) || MARKING_ITEMS[1] || MARKING_ITEMS[0], speedMs: 9000, stageTag: 'LEVEL_3' }),
+    ],
+    // Rung 4: LEVEL_4 (301 Chalk & Subtract)
+    [
+      () => ({ kind: 'countdown301', id: 'CAL_301_A', startScore: 241, visitMode: 'chalker', visit: { darts: ['T20', 'S20', 'S5'], ...buildVisitCue(['T20', 'S20', 'S5']) }, speedMs: 14000, chalkSpeedMs: 14000, stageTag: 'LEVEL_4' }),
+      () => ({ kind: 'countdown301', id: 'CAL_301_B', startScore: 263, visitMode: 'chalker', visit: { darts: ['T19', 'S19', 'S7'], ...buildVisitCue(['T19', 'S19', 'S7']) }, speedMs: 14000, chalkSpeedMs: 14000, stageTag: 'LEVEL_4' }),
+    ],
+    // Rung 5: LEVEL_5 (Below-60 Setups)
+    [
+      () => ({ kind: 'below60', item: BELOW_60_ITEMS.find(x => x.id === 'B60_49_D16') || BELOW_60_ITEMS[0], speedMs: 4200, stageTag: 'LEVEL_5' }),
+      () => ({ kind: 'below60', item: BELOW_60_ITEMS.find(x => x.id === 'B60_50_2D') || BELOW_60_ITEMS[1] || BELOW_60_ITEMS[0], speedMs: 4200, stageTag: 'LEVEL_5' }),
+    ],
+    // Rung 6: LEVEL_6 (Golden 44 & FDIs)
+    [
+      () => ({ kind: 'g44', item: G44_BY_SCORE[75] || GOLDEN_44[0], speedMs: 4400, stageTag: 'LEVEL_6' }),
+      () => ({ kind: 'g44', item: G44_BY_SCORE[68] || GOLDEN_44[1] || GOLDEN_44[0], speedMs: 4400, stageTag: 'LEVEL_6' }),
+    ],
+    // Rung 7: LEVEL_7 (Miss Rule & 101-170 Bridges)
+    [
+      () => ({ kind: 'tonplus',   item: TON_PLUS_ITEMS.find(x => x.id === 'TP_148') || TON_PLUS_ITEMS[0], speedMs: 5000, stageTag: 'LEVEL_7' }),
+      () => ({ kind: 'miss_rule', item: MISS_RULE_ITEMS[0], speedMs: 7000, stageTag: 'LEVEL_7' }),
+    ],
+    // Rung 8: LEVEL_8 (Board Management & Bogeys)
+    [
+      () => ({ kind: 'sods',        item: SODS_LAW_ITEMS.find(x => x.id === 'SL_62_1D') || SODS_LAW_ITEMS[0], speedMs: 4400, stageTag: 'LEVEL_8' }),
+      () => ({ kind: 'board_audit', item: BOARD_AUDIT_101_109[0], speedMs: 5600, stageTag: 'LEVEL_8' }),
+    ],
   ];
+  const r = Math.max(0, Math.min(bank.length - 1, rungIdx));
+  const pair = bank[r];
+  const fn = pair[attemptIdx % pair.length];
+  return { ...fn(), placementRung: r, isPlacementShot: true };
+}
+
+function buildCalibrationQueue() {
+  return PLACEMENT_RUNG_ORDER.map((_, idx) => buildPlacementShotForRung(idx, 0));
 }
 
 function pickWeakSpotChallenge() {
@@ -6152,12 +6369,13 @@ function nextChallengeForStage(stageId) {
   }
 
   if (stageId === 'CALIBRATION') {
-    if (!state.calibQueue.length || state.calibIndex >= state.calibQueue.length) {
-      state.calibQueue = buildCalibrationQueue();
-      state.calibIndex = 0;
+    if (!state.placement || state.placement.done) {
+      state.placement = createAdaptivePlacementState();
       state.calibStats = { ok: 0, total: 0, weakStages: new Set() };
     }
-    return state.calibQueue[state.calibIndex];
+    const r = state.placement.currentRung;
+    const attempt = state.placement.triedCount[r] || 0;
+    return buildPlacementShotForRung(r, attempt);
   }
 
   // Active Golden 44 Recall Exam (zero-hint shuffled sweep across all 44 / Quick 15 / Family / Weak-Spots!)
@@ -6708,7 +6926,8 @@ function loadChallenge(ch) {
   state.ghostTimer = 0;
 
   const id = state.lastItemId;
-  const tier = (state.inTrial || state.dailyRun) ? 3 : state.hintMode === 'always' ? 1 : state.hintMode === 'blind' ? 3 : mastery.tier(id, ch.speedMs || 3000);
+  const isNoHintAssessment = Boolean(state.inTrial || state.dailyRun || state.stage === 'CALIBRATION' || (ch && ch.isG44Exam));
+  const tier = isNoHintAssessment ? 3 : state.hintMode === 'always' ? 1 : state.hintMode === 'blind' ? 3 : mastery.tier(id, ch.speedMs || 3000);
   updateTierBadge(tier);
   elRivalTag.style.display = 'none';
   setBridgeBadge(null);
@@ -7089,7 +7308,7 @@ function loadChallenge(ch) {
       ],
       footer: ch.foundT ? `Click partner number on outer ring!` : `Click BOTH outer-ring numbers!`,
     });
-    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && !state.dailyRun && fdi && !state.seenFdiRules[fdi.sum]) {
+    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && !state.dailyRun && !state.inTrial && state.stage !== 'CALIBRATION' && !(state.g44Exam && state.g44Exam.active) && fdi && !state.seenFdiRules[fdi.sum]) {
       state.seenFdiRules[fdi.sum] = true;
       trev.explainFdiRule(fdi, { withProudDad: !state.introducedKevLive });
       state.introducedKevLive = true;
@@ -7207,7 +7426,7 @@ function loadChallenge(ch) {
       chalkSteps: g44Steps,
       footer: `${V} Dart 1 to start the checkout!`,
     });
-    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && !state.dailyRun && fdi && !state.seenFdiRules[fdi.sum]) {
+    if (!state.ghostMode && !state.theaterOpen && !ch.isIntroDemo && !state.dailyRun && !state.inTrial && state.stage !== 'CALIBRATION' && !(state.g44Exam && state.g44Exam.active) && fdi && !state.seenFdiRules[fdi.sum]) {
       state.seenFdiRules[fdi.sum] = true;
       trev.explainFdiRule(fdi, { withProudDad: !state.introducedKevLive });
       state.introducedKevLive = true;
@@ -7427,10 +7646,12 @@ function loadChallenge(ch) {
 function applyChallengeHint(auto = false) {
   const ch = state.challenge;
   if (!ch) return;
-  if ((state.inTrial || (ch && ch.isG44Exam)) && !auto) {
-    const modeName = ch && ch.isG44Exam ? 'Golden 44 Recall Exam' : 'Pub Trial';
-    setFeedback(`${modeName} active — hints are locked off! Trust yer loaf, sunshine!`, 'warn');
-    trev.say("No peeking in a Pub Trial, pal! Put the crib sheet away — you've got this wired in!", { mood: 'toast', holdMs: 1800, speak: true, clipId: 'trial_nopeek' });
+  if (state.inTrial || state.stage === 'CALIBRATION' || (ch && ch.isG44Exam)) {
+    if (!auto) {
+      const modeName = (ch && ch.isG44Exam) ? 'Golden 44 Recall Exam' : state.stage === 'CALIBRATION' ? '60s Skill Check' : 'Pub Trial';
+      setFeedback(`${modeName} active — hints are locked off! Trust yer loaf, sunshine!`, 'warn');
+      trev.say("No peeking in a Pub Trial, pal! Put the crib sheet away — you've got this wired in!", { mood: 'toast', holdMs: 1800, speak: true, clipId: 'trial_nopeek' });
+    }
     return;
   }
   if (!auto) state.usedHint = true;
@@ -7723,11 +7944,11 @@ function advanceAfter(delayMs = 1150) {
       return;
     }
     if (state.stage === 'CALIBRATION') {
-      state.calibIndex++;
-      if (state.calibIndex >= state.calibQueue.length) {
+      if (state.placement && state.placement.done) {
         finishCalibration();
         return;
       }
+      state.calibIndex++;
     }
     loadChallenge(nextChallengeForStage(state.stage));
   }, delayMs);
@@ -7827,22 +8048,74 @@ function finishDailyPubChallenge() {
 }
 
 function finishCalibration() {
-  if (state.advanceTimerId) clearTimeout(state.advanceTimerId);
-  const { ok, total, weakStages } = state.calibStats;
-  const order = ['LEVEL_0', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8'];
-  const rec = order.find(s => weakStages.has(s)) || 'LEVEL_6';
-  const recTitle = STAGES.find(s => s.id === rec)?.short || rec;
-  setFeedback(`Placement Check Complete (${ok}/${total})! Recommended start: ${recTitle}`, 'ok');
+  if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
+  const pl = state.placement ? (state.placement.done ? state.placement : finalizeAdaptivePlacement(state.placement)) : finalizeAdaptivePlacement(createAdaptivePlacementState());
+  const rec = pl.placedStage || 'LEVEL_0';
+  const passedStages = pl.passedStages || [];
+  mastery.applyPlacementResult({ placedStage: rec, passedStages });
+  if (LEVEL_FLOW_ORDER.indexOf(rec) >= 1) trev.unlockCast('kev');
+  if (LEVEL_FLOW_ORDER.indexOf(rec) >= 5) trev.unlockCast('bev');
+
+  const recSt = STAGES.find(s => s.id === rec);
+  const recTitle = recSt ? recSt.short : rec;
+  const cleanCount = pl.history.filter(h => h.correct).length;
+  const shotTotal = pl.history.length || 1;
+  const creditTxt = passedStages.length > 0
+    ? `Levels 0–${passedStages.length - 1} unlocked with 1★ Placed (replay anytime for 2–3★!)`
+    : 'Starting right at Level 0 — zero pressure, let\'s learn the board!';
+  const extras = [];
+  if (mastery.isMatchGameUnlocked('501')) extras.push('501 Match Night');
+  else if (mastery.isMatchGameUnlocked('301di')) extras.push('301 Double In vs Steady Eddie');
+  else if (mastery.isMatchGameUnlocked('301')) extras.push('301 Match Night vs Big Dave');
+  if (mastery.isChallengeUnlocked('bobs27')) extras.push("Bob's 27");
+  if (mastery.isChallengeUnlocked('catch40')) extras.push('Catch 40');
+  if (mastery.isChallengeUnlocked('climb121')) extras.push('121 Climb');
+  const unlockSummary = extras.length ? ` · Unlocked: ${extras.join(', ')}` : '';
+
+  setFeedback(`Skill Check Complete (${cleanCount}/${shotTotal} clean)! Placed at ${recTitle}`, 'ok');
   audio.playApplause();
+  spawnBurst(0, 0.25, 'gold');
+  spawnCallout(`PLACED: ${recTitle.toUpperCase()}`, { center: true, style: 'big' });
   renderChalkboard({
-    header: 'PLACEMENT DONE', big: `${ok}/${total}`, sub: 'Recommended Level:',
-    lines: [{ text: recTitle, kind: 'ok' }, 'Slow beds queued for spaced review!'],
+    header: 'SKILL CHECK COMPLETE',
+    big: rec === 'LEVEL_9' ? 'MATCH PRO!' : `LEVEL ${LEVEL_FLOW_ORDER.indexOf(rec)}`,
+    sub: recTitle,
+    lines: [
+      { text: `${cleanCount}/${shotTotal} clean adaptive shots`, kind: 'ok' },
+      passedStages.length > 0 ? { text: `✓ ${passedStages.length} earlier level${passedStages.length > 1 ? 's' : ''} credited (1★ Placed)`, kind: 'ok' } : 'Brand-new oche — learn rings & clock!',
+      extras.length ? `Unlocked: ${extras.join(' · ')}` : 'Fill 8 pips → Pub Trial to level up!',
+    ],
+    footer: 'Slow or missed beds queued for review!',
   });
+
+  const acts = [
+    { label: `🎯 Start ${recTitle} →`, onClick: () => selectStage(rec, true, false) },
+  ];
+  if (mastery.isMatchGameUnlocked('301') && rec !== 'LEVEL_9') {
+    const bestMatch = mastery.getHighestUnlockedMatchSetup();
+    const rv = BOT_PROFILES[bestMatch.rivalId] || BOT_PROFILES.big_dave;
+    acts.push({
+      label: `🍺 Play ${bestMatch.gameMode.toUpperCase()} vs ${rv.short}`,
+      ghost: true,
+      onClick: () => launchQuickMatch(bestMatch.gameMode, bestMatch.rivalId, 'single'),
+    });
+  }
+  acts.push({ label: 'Retake Skill Check', ghost: true, onClick: () => selectStage('CALIBRATION', true, false) });
+
+  trev.say(
+    passedStages.length > 0
+      ? `Tidy arrows, mate! You've placed straight into ${recTitle} with 1-Star Placed credit on Levels 0 to ${passedStages.length - 1}!`
+      : `Welcome to the oche, mate! We'll start fresh at Level 0 — five minutes with me and you'll know this board inside out!`,
+    { mood: 'toast', holdMs: 4200, forceOpen: true, speak: false }
+  );
   state.stage = rec;
-  state.advanceTimerId = setTimeout(() => {
-    state.advanceTimerId = null;
-    loadChallenge(nextChallengeForStage(state.stage));
-  }, 2400);
+  state.busy = false;
+  updateHudStats();
+  showLevelUpBanner(
+    `⚡ Placed at ${recTitle}!`,
+    `${cleanCount}/${shotTotal} adaptive shots clean. ${creditTxt}${unlockSummary}`,
+    acts
+  );
 }
 
 function checkStagePromotion(rankUpTitle) {
@@ -9197,11 +9470,14 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
     if (correct) state.sessionOk = (state.sessionOk || 0) + 1;
     state.sessionLog.push({ ok: !!correct, label: formatShotLogEntry(ch) });
     if (state.sessionLog.length > 12) state.sessionLog.shift();
-    if (state.stage === 'CALIBRATION') {
+    if (state.stage === 'CALIBRATION' && !ch._placementScored) {
+      ch._placementScored = true;
       state.calibStats.total++;
-      const gate = (ch.speedMs || 3200) * currentProfile().masteryMult;
-      if (correct && ms <= gate * 1.35) state.calibStats.ok++;
+      const gate = (ch.speedMs || 3600) * currentProfile().masteryMult;
+      if (correct && ms <= gate * 1.75) state.calibStats.ok++;
       else if (ch.stageTag) state.calibStats.weakStages.add(ch.stageTag);
+      if (!state.placement) state.placement = createAdaptivePlacementState();
+      stepAdaptivePlacement(state.placement, { correct, ms, gateMs: gate });
     }
   }
 
@@ -9319,9 +9595,11 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
 
     let justUnlockedTrial = false;
     let justEarnedFirstPip = false;
+    let periodicTrialNudge = null;
     if (!state.ghostMode && !state.weakSpotMode && state.stage !== 'CALIBRATION' && state.stage !== 'LEVEL_9') {
       const prevPips = mastery.getPips(state.stage);
       const nextPips = mastery.addPip(state.stage);
+      const curStars = mastery.getStars(state.stage);
       if (prevPips === 0 && nextPips === 1 && !mastery.data.pipsExplained) {
         mastery.data.pipsExplained = true;
         mastery.save();
@@ -9330,6 +9608,20 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
       if (prevPips < PRACTICE_PIPS_NEEDED && nextPips >= PRACTICE_PIPS_NEEDED && !state.trialReadyNotified[state.stage]) {
         state.trialReadyNotified[state.stage] = true;
         justUnlockedTrial = true;
+      } else if (nextPips >= PRACTICE_PIPS_NEEDED && curStars === 0) {
+        // Track extra warm-up reps at 8/8 (0★) for gentle periodic & post-slip comeback nudges!
+        if (typeof state.postTrialSlipReps[state.stage] === 'number' && state.postTrialSlipReps[state.stage] >= 0) {
+          state.postTrialSlipReps[state.stage] += 1;
+          if (state.postTrialSlipReps[state.stage] === 2) {
+            state.postTrialSlipReps[state.stage] = -1;
+            periodicTrialNudge = 'comeback';
+          }
+        } else {
+          state.postReadyReps[state.stage] = (state.postReadyReps[state.stage] || 0) + 1;
+          if (state.postReadyReps[state.stage] % 4 === 0) {
+            periodicTrialNudge = 'cruising';
+          }
+        }
       }
     }
 
@@ -9337,14 +9629,44 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
     if (ch.kind !== 'countdown301' && ch.kind !== 'match501') renderProgressSlate();
     const stageCleared = checkStagePromotion(rec.rankedUp);
     if (justUnlockedTrial) {
-      spawnCallout('TRIAL UNLOCKED!', { center: true, style: 'big' });
-      trev.say("Eight out of eight pips in the bag, mate! Hit Take Trial up top whenever you're ready to go for your Brass Stars!", {
+      spawnCallout('🏆 PUB TRIAL UNLOCKED!', { center: true, style: 'big' });
+      trev.say("Eight out of eight pips in the bag, mate! Step up to the Pub Trial right now to grab your Brass Stars and unlock the next level!", {
         mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'eight_pips',
       });
+      if (!state.ghostMode && mastery.getStars(state.stage) === 0) {
+        // Pause auto-advance on Pip 8/8 and present the celebratory Trial Call-Up card!
+        state.busy = true;
+        state.advanceTimerId = setTimeout(() => {
+          state.advanceTimerId = null;
+          promptTrialCallUp(state.stage);
+        }, 720);
+        return;
+      }
+    } else if (periodicTrialNudge && !state.ghostMode && !ch.altTradeoff) {
+      const rewardTxt = getStageUnlockReward(state.stage);
+      const lvlCopy = state.stage;
+      const isComeback = periodicTrialNudge === 'comeback';
+      const nudgeLines = isComeback
+        ? [{ speaker: 'trev', mood: 'cheer', text: `Back on the wire, sunshine! Two crisp warm-ups in a row — fancy another crack at that Pub Trial to unlock ${rewardTxt}?` }]
+        : [
+            { speaker: 'trev', mood: 'toast', text: `You're walking this on 8/8, mate! Stop bullying the practice board — take the Pub Trial and unlock ${rewardTxt}!` },
+            { speaker: 'bev', mood: 'cheer', text: `Look at you cruising on 8/8, love! Step up to the Pub Trial and claim your Brass Stars — I'll pour a celebratory one when you pass!` },
+            { speaker: 'kev', mood: 'proud', text: `You've got this level completely wired — 8/8 Pips done! Smash the Pub Trial right now to unlock ${rewardTxt}!` },
+          ];
+      const pickNudge = nudgeLines[Math.floor((state.postReadyReps[lvlCopy] || 0) / 4) % nudgeLines.length];
+      if (pickNudge.speaker === 'bev') trev.unlockCast('bev');
+      if (pickNudge.speaker === 'kev') trev.unlockCast('kev');
+      trev.say(pickNudge.text, { speaker: pickNudge.speaker, mood: pickNudge.mood, holdMs: 4400, forceOpen: true, speak: false });
+      setFeedback(
+        isComeback ? `Back in rhythm! Ready to retry the Pub Trial and unlock ${rewardTxt}?` : `Cruising at 8/8! Pass the Pub Trial to unlock ${rewardTxt}`,
+        'ok',
+        { actionLabel: isComeback ? '🏆 Retry Trial →' : '🏆 Take Trial →', onAction: () => startLevelTrial(lvlCopy) }
+      );
     } else if (ch.altTradeoff && !state.ghostMode) {
       trev.onAltRouteHandover(ch.altTradeoff);
     } else if (justEarnedFirstPip) {
-      trev.say("Nice one! That's your first brass pip lit up top-left (1/8). Seven more clean shots unlocks the Pub Trial — keep those arrows flying!", {
+      const pipLoc = window.innerWidth > 900 ? 'on the right chalkboard' : 'up top';
+      trev.say(`Nice one! That's your first brass pip lit ${pipLoc} (1/8). Seven more clean shots unlocks the Pub Trial — keep those arrows flying!`, {
         mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'first_pip',
       });
     } else {
@@ -9397,9 +9719,41 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
       return;
     }
 
+    if (!state.ghostMode && state.stage === 'CALIBRATION') {
+      // Adaptive Placement Check advances cleanly on misses (step down / confirm ceiling — never trap a beginner!)
+      showNumpad(false);
+      updateHudStats();
+      renderProgressSlate();
+      setFeedback(`Skill Check noted — ${customMsg || 'adjusting level to match your edge!'}`, 'warn');
+      trev.onMistake(customMsg, ch);
+      advanceAfter(1150);
+      return;
+    }
+
     if (!state.ghostMode && state.inTrial) {
       state.trialFails++;
       if (state.trialFails >= 2) {
+        // Bev in the Bank Trial Shield: spend 1 banked 🍸 Bev automatically to save a fatal 2nd Trial slip!
+        const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
+        if (!state.trialBevUsed && bankedBevs > 0) {
+          state.flowBank.bevTokens = Math.max(0, bankedBevs - 1);
+          mastery.data.flowBank = { ...state.flowBank };
+          mastery.save();
+          state.trialBevUsed = true;
+          state.trialFails = 1;
+          audio.playSweetSpot();
+          spawnBurst(0, 0.25, 'gold');
+          spawnCallout('🍸 BEV SAVED THE TRIAL!', { center: true, style: 'gold' });
+          renderFlowBarUI();
+          updateHudStats();
+          renderProgressSlate();
+          setFeedback(`🍸 Auntie Bev stepped in & absorbed that slip! (1 slip left — bring those Brass Stars home!)`, 'ok');
+          trev.unlockCast('bev');
+          trev.say("Hold on love, Bev's got your back! That slip's on the house — steady your hand and grab those Brass Stars!", {
+            speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_match_call',
+          });
+          return;
+        }
         finishLevelTrial(false);
         advanceAfter(1700);
         return;
@@ -12492,14 +12846,14 @@ function openMenuTour(startLevel0OnGo = true) {
       mastery.data.seenMenuTour = true;
       mastery.data.welcomed = true;
       mastery.save();
-      if (startLevel0OnGo) selectStage('LEVEL_0', true);
+      if (startLevel0OnGo) selectStage('CALIBRATION', true, false);
     },
     onSkip: () => {
       mastery.data.seenMenuTour = true;
       mastery.data.welcomed = true;
       mastery.save();
       dismissWelcome();
-      selectStage('LEVEL_1', true, false);
+      selectStage('LEVEL_0', true);
     },
   });
 }
@@ -13125,22 +13479,39 @@ function renderDrawer() {
     const favMeta = FAV_DOUBLE_META[state.favDouble] || FAV_DOUBLE_META.D20;
 
     const renderStageCard = (st) => {
+      const unlocked = mastery.isStageUnlocked(st.id);
+      const lockInfo = unlocked ? null : mastery.getStageLockInfo(st.id);
       const pct = stageProgressPct(st.id);
       const stars = mastery.getStars(st.id);
       const pips = mastery.getPips(st.id);
+      const placed = mastery.isStagePlaced(st.id);
+      const trialReady = unlocked && st.id !== 'LEVEL_9' && pips >= PRACTICE_PIPS_NEEDED && stars === 0;
       const band = st.id !== 'LEVEL_9' ? getPipBandForStage(st.id, pips) : null;
-      const starBadge = stars > 0
-        ? `<span class="stars-tag">${formatStars(stars)}</span>`
-        : st.id === 'LEVEL_9' ? `${rivalsBeaten}/5 Rivals` : `${pips}/${PRACTICE_PIPS_NEEDED} · Act ${band.act}/3`;
-      const barW = st.id === 'LEVEL_9' ? Math.round((rivalsBeaten / 5) * 100) : Math.max(pct, Math.round((pips / PRACTICE_PIPS_NEEDED) * 100));
-      const isSelected = !state.extraChallenge && !state.weakSpotMode && !state.auditOnly && !state.gauntlet170Mode && !state.fdiPairsOnly && state.stage === st.id;
+      let tagCls = '';
+      let starBadge = '';
+      if (!unlocked) {
+        tagCls = 'lock-tag';
+        starBadge = `🔒 ${lockInfo.reason}`;
+      } else if (stars > 0) {
+        tagCls = placed ? 'placed-tag' : '';
+        starBadge = `<span class="stars-tag">${formatStars(stars)}</span>${placed ? ' · Placed' : ''}`;
+      } else if (trialReady) {
+        tagCls = 'trial-tag';
+        starBadge = '🏆 TRIAL READY!';
+      } else if (st.id === 'LEVEL_9') {
+        starBadge = `${rivalsBeaten}/5 Rivals`;
+      } else {
+        starBadge = `${pips}/${PRACTICE_PIPS_NEEDED} · Act ${band.act}/3`;
+      }
+      const barW = !unlocked ? 0 : (st.id === 'LEVEL_9' ? Math.round((rivalsBeaten / 5) * 100) : Math.max(pct, Math.round((pips / PRACTICE_PIPS_NEEDED) * 100)));
+      const isSelected = unlocked && !state.extraChallenge && !state.weakSpotMode && !state.auditOnly && !state.gauntlet170Mode && !state.fdiPairsOnly && state.stage === st.id;
       return `
-        <div class="stage-card ${isSelected ? 'selected' : ''}" data-stage="${st.id}">
+        <div class="stage-card ${isSelected ? 'selected' : ''} ${unlocked ? '' : 'locked'} ${trialReady ? 'trial-ready-card' : ''}" data-stage="${st.id}">
           <div class="sc-top">
-            <div class="sc-title">${st.title}</div>
-            <span class="sc-tag">${starBadge}</span>
+            <div class="sc-title">${unlocked ? '' : '🔒 '}${st.title}</div>
+            <span class="sc-tag ${tagCls}">${starBadge}</span>
           </div>
-          <div class="sc-desc">${st.desc}</div>
+          <div class="sc-desc">${unlocked ? st.desc : `${st.desc} <em>(Tap to go to ${lockInfo.prereqShort} or Test Out cold!)</em>`}</div>
           <div class="sc-bar"><div class="sc-fill" style="width:${barW}%"></div></div>
         </div>
       `;
@@ -13158,13 +13529,13 @@ function renderDrawer() {
       subBody = `
         <div class="career-quick-strip">
           <button class="seg-btn active" id="drawer-daily-btn">${dailyBtnLbl}</button>
-          <button class="seg-btn" id="drawer-tutorial-btn">🎯 60s Tutorial</button>
-          <button class="seg-btn" id="drawer-calib-btn">⚡ Placement</button>
+          <button class="seg-btn" id="drawer-calib-btn">⚡ ${mastery.data.placementDone ? 'Retake Check' : '60s Skill Check'}</button>
+          <button class="seg-btn" id="drawer-tutorial-btn">🎯 60s Tour</button>
           <button class="seg-btn" id="drawer-stumpers-btn">🔥 ${weakCount > 0 ? `Warm Up (${Math.min(5, weakCount)})` : 'Stumpers'}</button>
         </div>
         <div class="chapter-head">
           <span>1 · Basics Training</span>
-          <span class="ch-sub">Foundations · Skippable via Placement Check</span>
+          <span class="ch-sub">${mastery.isFreeRoam() ? 'Free Roam: All Open' : 'Progressive · Pass Trial or Skill Check to Advance'}</span>
         </div>
         ${basicsStages.map(renderStageCard).join('')}
         <div class="chapter-head">
@@ -13173,8 +13544,8 @@ function renderDrawer() {
         </div>
         ${methodStages.map(renderStageCard).join('')}
         <div class="chapter-head">
-          <span>3 · Match Night (301 · 301 Double In · 501)</span>
-          <span class="ch-sub">${rivalsBeaten}/5 Pub Rivals Beaten</span>
+          <span>3 · Match Night (Tiered Pub Circuit · Unlocks at Level 4!)</span>
+          <span class="ch-sub">${mastery.isStageUnlocked('LEVEL_9') ? `${rivalsBeaten}/5 Pub Rivals Beaten` : '🔒 Clear Level 4 to Enter Circuit'}</span>
         </div>
         ${matchStage ? renderStageCard(matchStage) : ''}
       `;
@@ -13313,25 +13684,29 @@ function renderDrawer() {
         </button>
         <button class="arcade-card ${state.stage === 'CALIBRATION' ? 'active' : ''}" data-arcade="calib">
           <div class="sc-top">
-            <div class="sc-title">⚡ 60s Placement Check</div>
-            <span class="sc-tag">12-Shot Diagnostic</span>
+            <div class="sc-title">⚡ 60s Adaptive Skill Check</div>
+            <span class="sc-tag">6–10 Adaptive Shots</span>
           </div>
-          <div class="sc-desc">Quick 12-shot diagnostic across Levels 0–8 to pinpoint your sharpest skills and recommend your starting level.</div>
+          <div class="sc-desc">Smart staircase check across Levels 0–8 — climbs when you're sharp, stops early if you're new, and awards 1★ Placed credit below your edge!</div>
         </button>
       `;
     } else if (sub === 'match') {
       // Match Night (301 / 301 Double In / 501) + Visible 5-Rival Pub Ladder Wall + 9-Set Dart Armory!
+      ensureUnlockedMatchSelection();
       const selRv = currentRival();
+      const matchOpen = mastery.isStageUnlocked('LEVEL_9');
       subBody = `
-        <button class="arcade-card ${state.stage === 'LEVEL_9' && !state.spectator.active && !state.extraChallenge ? 'active' : ''}" data-stage="LEVEL_9">
+        <button class="arcade-card ${state.stage === 'LEVEL_9' && !state.spectator.active && !state.extraChallenge ? 'active' : ''} ${matchOpen ? '' : 'locked'}" data-stage="LEVEL_9">
           <div class="stepup-rival-row">
             ${selRv.portrait ? `<img class="rival-coaster" src="${selRv.portrait}" alt="${selRv.name}" />` : ''}
             <div class="rw-main">
               <div class="sc-top">
-                <div class="sc-title">🏆 Step Up to Match Night (${gm.fullLabel})</div>
-                <span class="sc-tag">${selRv.short} · ${state.matchFormat === 'bo3' ? 'Bo3' : '1 Leg'}</span>
+                <div class="sc-title">${matchOpen ? '🏆' : '🔒'} Step Up to Match Night (${gm.fullLabel})</div>
+                <span class="sc-tag">${matchOpen ? `${selRv.short} · ${state.matchFormat === 'bo3' ? 'Bo3' : '1 Leg'}` : '🔒 Pass Level 4 Trial'}</span>
               </div>
-              <div class="sc-desc">Chalk your own throws, mark ${selRv.name} on the Welsh slate, watch their live Flow State, and earn a Board IQ grade!</div>
+              <div class="sc-desc">${matchOpen
+                ? `Chalk your own throws, mark ${selRv.name} on the Welsh slate, watch their live Flow State, and earn a Board IQ grade!`
+                : 'Clear Level 4 (301 Countdown) Pub Trial — or pass the 60s Skill Check — to enter the East End Match Night circuit vs Big Dave!'}</div>
             </div>
           </div>
         </button>
@@ -13341,9 +13716,12 @@ function renderDrawer() {
             <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${gm.doubleIn ? '301 Double In: hit any Double (or Bull) to start counting down!' : gm.startScore === 301 ? '301 Sprint: fast pub match straight to checkout zone!' : 'Full 501 Championship Double-Out match'}</div>
           </div>
           <div class="seg-group" style="flex-wrap:wrap">
-            <button class="seg-btn ${state.matchGame === '301' ? 'active' : ''}" data-mgame="301">301</button>
-            <button class="seg-btn ${state.matchGame === '301di' ? 'active' : ''}" data-mgame="301di">301 Double In</button>
-            <button class="seg-btn ${state.matchGame === '501' ? 'active' : ''}" data-mgame="501">501</button>
+            ${['301', '301di', '501'].map(gid => {
+              const gUn = mastery.isMatchGameUnlocked(gid);
+              const gSpec = MATCH_CIRCUIT_UNLOCKS.games[gid];
+              const gLbl = gid === '301di' ? '301 Double In' : gid;
+              return `<button class="seg-btn ${state.matchGame === gid ? 'active' : ''} ${gUn ? '' : 'locked'}" data-mgame="${gid}" title="${gUn ? gLbl : gSpec.label}">${gUn ? gLbl : `🔒 ${gLbl}`}</button>`;
+            }).join('')}
           </div>
         </div>
         <div class="setting-row" style="flex-wrap:wrap">
@@ -13368,11 +13746,13 @@ function renderDrawer() {
             const b = BOT_PROFILES[rid];
             const rs = mastery.getRivalStats(rid);
             const beaten = rs.wins > 0;
-            const sel = state.rivalId === rid;
+            const rUnlocked = mastery.isRivalUnlocked(rid);
+            const rLockSpec = MATCH_CIRCUIT_UNLOCKS.rivals[rid];
+            const sel = rUnlocked && state.rivalId === rid;
             const dartSpec = b.unlockDartId ? getDartSetSpec(b.unlockDartId) : null;
             const cap = b.flowCap || 70;
             return `
-              <button class="rival-wall-card ${sel ? 'selected' : ''} ${beaten ? 'beaten' : ''}" data-rivalid="${rid}">
+              <button class="rival-wall-card ${sel ? 'selected' : ''} ${beaten ? 'beaten' : ''} ${rUnlocked ? '' : 'locked'}" data-rivalid="${rid}">
                 <div class="rw-layout">
                   <div class="rival-coaster-wrap">
                     ${b.portrait ? `<img class="rival-coaster" src="${b.portrait}" alt="${b.name}" loading="lazy" />` : ''}
@@ -13380,8 +13760,8 @@ function renderDrawer() {
                   </div>
                   <div class="rw-main">
                     <div class="rw-top">
-                      <span class="rw-name"><span class="rw-rank">${idx + 1}</span>${b.name}</span>
-                      <span class="rw-record ${beaten ? 'won' : ''}">${rs.wins}W–${rs.losses}L${rs.bestLegDarts < 999 ? ` · Best ${rs.bestLegDarts}d` : ''}</span>
+                      <span class="rw-name"><span class="rw-rank">${idx + 1}</span>${rUnlocked ? '' : '🔒 '}${b.name}</span>
+                      <span class="rw-record ${beaten ? 'won' : ''}">${rUnlocked ? `${rs.wins}W–${rs.losses}L${rs.bestLegDarts < 999 ? ` · Best ${rs.bestLegDarts}d` : ''}` : `🔒 ${rLockSpec ? rLockSpec.label : 'Locked'}`}</span>
                     </div>
                     <div class="rw-meta">
                       <span class="rw-pill">${b.accuracyLabel || b.avgLabel}</span>
@@ -13427,6 +13807,20 @@ function renderDrawer() {
     } else {
       // Dedicated Settings Tab — Player-Facing Only (zero AI/TTS plumbing exposed!)
       subBody = `
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><strong>Career Progression</strong></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
+              mastery.isFreeRoam()
+                ? 'Free Roam ON — all 10 levels, formats & rivals open for sandbox coaching'
+                : 'Progressive Ladder — pass each Pub Trial (or Jump Ahead / Skill Check) to unlock the next tier!'
+            }</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${!mastery.isFreeRoam() ? 'active' : ''}" data-careermode="progressive">🔒 Progressive</button>
+            <button class="seg-btn ${mastery.isFreeRoam() ? 'active' : ''}" data-careermode="free_roam">🔓 Free Roam</button>
+          </div>
+        </div>
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
             <div><strong>Pace Clock</strong> ${state.difficulty === 'adaptive' ? `<span style="color:#a5f0be;font-size:10.5px">(${adaptMult.toFixed(2)}× live)</span>` : ''}</div>
@@ -13649,8 +14043,23 @@ function renderDrawer() {
       } catch (_) {}
       renderDrawer();
     }));
+    elDrawerBody.querySelectorAll('[data-careermode]').forEach(b => b.addEventListener('click', () => {
+      const m = mastery.setCareerMode(b.dataset.careermode);
+      if (m === 'progressive') ensureUnlockedMatchSelection();
+      renderDrawer();
+      updateHudStats();
+      setFeedback(m === 'free_roam'
+        ? '🔓 Free Roam enabled — all 10 levels & Match Night rivals unlocked!'
+        : '🔒 Progressive Career active — pass Pub Trials (or Test Out) to unlock higher levels!', 'cue');
+    }));
     elDrawerBody.querySelectorAll('[data-mgame]').forEach(b => b.addEventListener('click', () => {
-      state.matchGame = b.dataset.mgame;
+      const gid = b.dataset.mgame;
+      if (!mastery.isMatchGameUnlocked(gid)) {
+        closeDrawer();
+        openLockedMatchModal('game', gid);
+        return;
+      }
+      state.matchGame = gid;
       syncVenueMood();
       renderDrawer();
       if (state.stage === 'LEVEL_9' && !state.spectator.active) {
@@ -13819,7 +14228,13 @@ function renderDrawer() {
       renderDrawer();
     }));
     elDrawerBody.querySelectorAll('[data-rivalid]').forEach(b => b.addEventListener('click', () => {
-      state.rivalId = resolveRivalId(b.dataset.rivalid);
+      const rid = resolveRivalId(b.dataset.rivalid);
+      if (!mastery.isRivalUnlocked(rid)) {
+        closeDrawer();
+        openLockedMatchModal('rival', rid);
+        return;
+      }
+      state.rivalId = rid;
       syncVenueMood();
       renderDrawer();
       if (state.stage === 'LEVEL_9' && !state.spectator.active) {
@@ -14201,12 +14616,16 @@ if (!mastery.data.seenMenuTour) {
     if (!state.theaterOpen && !state.tutorialActive) openMenuTour(true);
   }, 320);
 } else {
-  const resumeStage = (mastery.data.lastStage && LEVEL_FLOW_ORDER.includes(mastery.data.lastStage))
+  const rawResume = (mastery.data.lastStage && LEVEL_FLOW_ORDER.includes(mastery.data.lastStage))
     ? mastery.data.lastStage
-    : 'LEVEL_1';
+    : (mastery.isStageUnlocked('LEVEL_1') ? 'LEVEL_1' : 'LEVEL_0');
+  const resumeStage = mastery.isStageUnlocked(rawResume) ? rawResume : 'LEVEL_0';
   state.stage = resumeStage;
   if (resumeStage === 'LEVEL_4') resetLeg301(301);
-  if (resumeStage === 'LEVEL_9') resetMatch501(false);
+  if (resumeStage === 'LEVEL_9') {
+    ensureUnlockedMatchSelection();
+    resetMatch501(false);
+  }
   loadChallenge(nextChallengeForStage(resumeStage));
 }
 
@@ -14274,7 +14693,7 @@ function animate(now) {
 
   // Auto-fade Hint-on-Hesitation (Tier 2): scales smoothly with Difficulty Pace (disabled during Pub Trials!)
   const prof = currentProfile();
-  if (!state.ghostMode && !state.inTrial && !state.spectator.active && !pausedByOverlay && !state.busy && state.challenge && !state.hintShown && state.hintMode === 'auto') {
+  if (!state.ghostMode && !state.inTrial && state.stage !== 'CALIBRATION' && !state.spectator.active && !pausedByOverlay && !state.busy && state.challenge && !state.hintShown && state.hintMode === 'auto') {
     const id = challengeItemId(state.challenge);
     const tier = mastery.tier(id, state.challenge.speedMs || 3000);
     if (tier === 2 && now - state.challengeStartMs > prof.hintPauseMs) {
