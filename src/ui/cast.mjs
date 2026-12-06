@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=55';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=55';
-import { mastery } from '../game/mastery.mjs?v=55';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=55';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=55';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=55';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=56';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=56';
+import { mastery } from '../game/mastery.mjs?v=56';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=56';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=56';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=56';
 
 const _castDeps = {
   getState: () => ({}),
@@ -47,16 +47,16 @@ const TREV_STAGE_CLIPS = {
 export const TREV_PINT_LINE = "Blimey, mate, you are so accurate I'd let you have a go at knocking this off — except I don't want to part with a perfectly good pint!";
 export const TREV_PINT_ALT  = "Five on the spin! I'd balance my pint on my head for ya — if it weren't over seven quid a pop in London! Tidy throwing, mate!";
 export const TREV_SUB_TRICK_LINE = "Quick chalker's trick, mate: don't wrestle with big numbers in your head! Knock a clean hundred off first, then chuck the spare back on — hit Tab if you want me to hop the slate for ya.";
-export const TREV_BEV_DARTS_LINE = "Wahey! You've unlocked Bev's leopard-print flights, mate — love her to bits, don't tell her I nicked the pattern off her favorite cardigan!";
+export const TREV_BEV_DARTS_LINE = "Wahey! You've unlocked Bev's leopard-print flights, mate — love her to bits, don't tell her I nicked the pattern off her cardigan!";
 
 // No-repeat Cockney banter decks (each entry maps 1-to-1 to a Chatterbox MP3 in assets/trev_voice/)
 export const TREV_DECKS = {
   praise: [
-    { cid: 'praise_01', txt: "Oh, that's filthy — bang in the lipstick, mate!" },
+    { cid: 'praise_01', txt: "Oh, that's filthy — right in the lipstick, mate!" },
     { cid: 'praise_02', txt: "Tidy arrow, pal — sweet as a nut!" },
     { cid: 'praise_03', txt: "Go on then! Making it look easy now." },
     { cid: 'praise_04', txt: "Spot on, mate — didn't even blink!" },
-    { cid: 'praise_05', txt: "Look at that grouping — proper pub league stuff, pal!" },
+    { cid: 'praise_05', txt: "Look at that grouping — proper pub league darts, pal!" },
     { cid: 'praise_06', txt: "Even Big Dave's gone quiet over by the fruit machine!" },
     { cid: 'praise_07', txt: "Right on the button, mate — lovely stuff!" },
     { cid: 'praise_08', txt: "Who needs a warm-up when you're throwing like that?!" },
@@ -112,7 +112,7 @@ export const TREV_DECKS = {
   breakfast: [
     { cid: 'breakfast_1', txt: "Awright mate! Twenty-six — bed and breakfast! Toast is burnt an' all. Laugh it off, next visit's a ton." },
     { cid: 'breakfast_2', txt: "Full English twenty-six, pal — sausage, egg, and beans! Every pub player's favourite score. Shake it off!" },
-    { cid: 'breakfast_3', txt: "Twenty-six! Classic five, twenty, one — at least you're hitting the top of the board, mate! Go again." },
+    { cid: 'breakfast_3', txt: "Twenty-six! Classic five, twenty, and one — at least you're near the top of the board, mate!" },
     { cid: 'breakfast_4', txt: "Bed and breakfast served piping hot, pal! Leave it behind ya and bang a ton in next visit." },
     { cid: 'bev_breakfast', txt: "Twenty-six — bed and breakfast, mate! Still better than the burnt toast Bev makes me when I'm late back from the pub — love her to bits, though!" },
   ],
@@ -131,7 +131,7 @@ export const TREV_DECKS = {
   ],
   bust: [
     { cid: 'bust_1', txt: "Ooh, bust! Got a bit greedy there, didn't ya? Score goes right back — shake it off, leg's still wide open." },
-    { cid: 'bust_2', txt: "Bust! Bit too much mustard on that dart, mate — no drama, you'll get another crack at it." },
+    { cid: 'bust_2', txt: "Bust! Bit too much mustard on that dart, mate — no drama, you'll get another crack!" },
     { cid: 'bust_3', txt: "Overcooked it, pal — bust! Take a sip, clear the head, and nail it next visit." },
     { cid: 'bev_bust', txt: "Ooh, bust! Got greedy, mate — like me telling Bev I'm only popping out for one swift half. Bless her, she never buys it either!" },
   ],
@@ -144,7 +144,7 @@ export const TREV_DECKS = {
     { cid: 'bell_1', txt: "Bell beat ya, pal — even Big Dave's pint went flat waiting! No sweat, keep the next one smooth." },
     { cid: 'bell_2', txt: "Ding-ding, clock got ya, mate! Don't overthink it — trust your first instinct next go." },
     { cid: 'bell_3', txt: "Out of time, pal — the barman nearly called last orders! Shake it off, you'll get quicker every round." },
-    { cid: 'bev_bell', txt: "Bell beat ya, pal! Faster than Bev ringing my mobile at ten past nine — love her dearly, she's got a sixth sense for last orders!" },
+    { cid: 'bev_bell', txt: "Bell beat ya, pal! Faster than Bev ringing my mobile at ten past nine — she's got a sixth sense for last orders!" },
   ],
   flow_hot: [
     { cid: 'flow_hot_1', txt: "Lightning chalking, mate! You're right in the flow now — watch your aim bars slow down and open wide!" },
@@ -164,11 +164,11 @@ export const TREV_DECKS = {
   ],
   rival_bust: [
     { cid: 'rival_bust_1', txt: "Wahey, they've gone and busted! Door's wide open — step up and punish 'em!" },
-    { cid: 'rival_bust_2', txt: "Haha, they've bottled it and busted! Step up to the oche and take the leg, mate!" },
+    { cid: 'rival_bust_2', txt: "Oh, they've bottled it and busted! Step up and take the leg, mate!" },
   ],
   rival_miss_dbl: [
     { cid: 'rival_miss_dbl_1', txt: "Ooh, knees are knocking at double — step up right now and nick their pint money!" },
-    { cid: 'rival_miss_dbl_2', txt: "They've left the double begging, pal! Stay cool and put this leg to bed!" },
+    { cid: 'rival_miss_dbl_2', txt: "They've left the double begging, mate! Stay cool and put this leg to bed!" },
     { cid: 'bev_rival_miss', txt: "Knees are knocking at double! Even Bev throws straighter than that when she's lobbing my slippers at me — love her to bits! Go nick the leg!" },
     { cid: 'bev_voice_rival_miss', who: 'bev', txt: "Ha! Look at your rival missing that double — door's wide open, sweetheart, go put them out of their misery!" },
   ],
@@ -605,6 +605,28 @@ export class CoachTrev {
     if (changed) mastery.save();
     this.syncCastDock();
   }
+  canUseKev() {
+    if (typeof mastery !== 'undefined' && mastery && mastery.data && mastery.data.metKev) return true;
+    const st = _state();
+    return Boolean(
+      ['LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(st.stage)
+      || st.chalkerMatch || st.extraChallenge
+    );
+  }
+  canUseBev() {
+    if (typeof mastery !== 'undefined' && mastery && mastery.data && mastery.data.metBev) return true;
+    const st = _state();
+    return Boolean(
+      ['LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(st.stage)
+      || st.chalkerMatch
+    );
+  }
+  _canFireRoutineChatter(cooldownMs = 7200) {
+    const now = Date.now();
+    if (now - (this._lastRoutineChatterAt || 0) < cooldownMs) return false;
+    this._lastRoutineChatterAt = now;
+    return true;
+  }
   setSpeaker(who = 'trev', expr = null) {
     const spec = FAMILY_CAST[who] || FAMILY_CAST.trev;
     const changed = this.speaker !== spec.id;
@@ -906,7 +928,7 @@ export class CoachTrev {
     }
     this.sayExchange([
       { who: 'trev', mood: 'wince', holdMs: 2600, clipId: 'trev_handover_nervous', txt: "Right mate, you're on the finishing doubles now — whatever you do, don't twitch, don't drop your elbow, don't look at the wire!" },
-      { who: 'bev',  mood: 'cheer', holdMs: 5200, clipId: 'bev_voice_marbella_gt', txt: "Oh, move over Trevor, you're giving the poor soul palpitations! Ignore him, sweetheart — finishing's all about keeping your head still and breathing out. Same way I like me G&T: in a proper straight glass, not like that stuff they served me on holiday in Marbella that looked like a big enough bowl for a goldfish to live in! (Trev says I can drink like a goldfish, mind, but he can talk!)" },
+      { who: 'bev',  mood: 'cheer', holdMs: 4400, clipId: 'bev_voice_marbella_gt', txt: "Move over Trevor, you're giving them palpitations! Finishing's all about breathing out and keeping steady — just like my G&T in a straight glass, not that Marbella goldfish bowl!" },
       { who: 'trev', mood: 'wince', holdMs: 2600, clipId: 'trev_reply_sangria', txt: "Oi! That sangria pitcher in Marbella was for the whole table, Bev, and you know it!" },
       { who: 'bev',  mood: 'cheer', holdMs: 3600, clipId: 'bev_reply_straw', txt: "Was it, treacle? Funny, I didn't see anyone else holding a straw! Now come on love, breathe out, nice and steady — let's pin this double." },
     ], { allowInGhost: true });
@@ -916,7 +938,7 @@ export class CoachTrev {
     const routines = [
       [
         { who: 'trev', mood: 'wince', holdMs: 2600, clipId: 'trev_handover_nervous', txt: "Right mate, you're on the finishing doubles now — whatever you do, don't twitch, don't drop your elbow, don't look at the wire!" },
-        { who: 'bev',  mood: 'tease', holdMs: 5000, clipId: 'bev_voice_marbella_gt', txt: "Oh, move over Trevor, you're giving the poor soul palpitations! Finishing's all about keeping your head still and breathing out — same way I like me G&T: in a proper straight glass, not like that Marbella goldfish bowl! Trev says I can drink like a goldfish, mind, but he can talk!" },
+        { who: 'bev',  mood: 'tease', holdMs: 4400, clipId: 'bev_voice_marbella_gt', txt: "Move over Trevor, you're giving them palpitations! Finishing's all about breathing out and keeping steady — just like my G&T in a straight glass, not that Marbella goldfish bowl!" },
         { who: 'trev', mood: 'wince', holdMs: 2600, clipId: 'trev_reply_sangria', txt: "Oi! That sangria pitcher in Marbella was for the whole table, Bev, and you know it!" },
         { who: 'bev',  mood: 'proud', holdMs: 3200, clipId: 'bev_reply_straw', txt: "Was it, treacle? Funny, I didn't see anyone else holding a straw! Now come on love, breathe out, nice and steady — let's pin this double." },
       ],
@@ -924,14 +946,14 @@ export class CoachTrev {
         { who: 'bev',  mood: 'hype', holdMs: 3600, clipId: 'bev_voice_streak', txt: "Look at you flying now! Even my gin's rattling on the table — keep that streak rolling, love!" },
       ],
       [
-        { who: 'bev',  mood: 'tease', holdMs: 4200, clipId: 'bev_voice_kev_frosties', txt: "Listen to me little boffin, love — sits at the kitchen table with his glasses slipping down his nose muttering 'Rule of 25' into his Frosties! Definitely gets his brains from my side of the family — Trevor still has to take his shoes off to count past ten!" },
+        { who: 'bev',  mood: 'tease', holdMs: 4200, clipId: 'bev_voice_kev_frosties', txt: "Listen to my little boffin, love — muttering Rule of 25 into his Frosties! Gets his brains from my side; Trevor takes his shoes off to count past ten!" },
       ],
       [
         { who: 'bev',  mood: 'proud', holdMs: 3200, clipId: 'bev_voice_kev_jumper', txt: "Go on Kev, darling, show 'em the clever bridge — and zip your jumper up, it's brass monkeys by that dartboard!" },
         { who: 'kev',  mood: 'tease', holdMs: 3000, clipId: 'kev_reply_mum_regulars', txt: "Muuuum, not in front of the regulars! I'm doing the maths demonstration! Right, back to the board!" },
       ],
       [
-        { who: 'bev',  mood: 'tease', holdMs: 4000, clipId: 'bev_voice_kev_t14', txt: "Bless him, he's eleven going on forty-five! Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain what treble fourteen was to his dad last Tuesday!" },
+        { who: 'bev',  mood: 'tease', holdMs: 3800, clipId: 'bev_voice_kev_t14', txt: "Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain Treble 14 to his dad last Tuesday!" },
       ],
       [
         { who: 'bev',  mood: 'neutral', holdMs: 3200, clipId: 'bev_voice_tap', txt: "Alright sweetheart? Bev's keeping an eye on Trevor for you — make sure you listen to Kev's maths tricks, he's cleverer than the pair of us!" },
@@ -1260,7 +1282,7 @@ export class CoachTrev {
     this.unlockCast('kev');
     this.sayExchange([
       { who: 'trev', mood: 'proud', holdMs: 4000, clipId: 'trev_downstairs_t19', txt: "Straight downstairs to treble nineteen! Proper pro cover shot — I always do that when me first two block the wire." },
-      { who: 'kev',  mood: 'tease', holdMs: 3400, clipId: 'kev_downstairs_roast', txt: "Dad, your first two are usually in single five and the surround." },
+      { who: 'kev',  mood: 'tease', holdMs: 3400, clipId: 'kev_downstairs_roast', txt: "Dad, your first two darts are usually in single five and the surround." },
     ]);
     return true;
   }
@@ -1344,10 +1366,10 @@ export class CoachTrev {
       return;
     }
     if (ch) {
-      // Short, board-accurate Kev reminder (with optional Watch & Try With Kev demo chip!)
-      const kevTip = this.getKevMethodTipForChallenge(ch);
+      // Short, board-accurate Kev reminder only once Kev has joined the pub cast (Level 3+ or unlocked)!
+      const kevTip = this.canUseKev() ? this.getKevMethodTipForChallenge(ch) : null;
       if (kevTip) {
-        this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: kevTip.clipId, demoId: kevTip.demoId || null });
+        this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: false, allowInGhost: true, demoId: kevTip.demoId || null });
         return;
       }
       if (ch.kind === 'match501') {
@@ -1367,8 +1389,14 @@ export class CoachTrev {
     // Check if we should gently recommend slowing down the countdown!
     if (this.maybeSuggestPace()) return;
 
-    // When a player hits a rough 3-miss slump, Trev calls Bev over — and Bev immediately flips it, takes the player's side, and calms the room!
+    // On a 3-miss slump: Bev takes the player's side once unlocked (Level 5+ / Match Night); on Levels 0-4 Coach Trev stays warm & solo!
     if (this.missStreak >= 3 && this.missStreak % 3 === 0) {
+      if (!this.canUseBev()) {
+        this.say("Steady up, mate — three clips off the wire happens to the best of us! Take a breath, glance at the yellow cue, and stick the next one in!", {
+          speaker: 'trev', mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'trev_slump_calm',
+        });
+        return;
+      }
       this.unlockCast('bev');
       if (this.missStreak === 3) {
         this.sayExchange([
@@ -1380,7 +1408,6 @@ export class CoachTrev {
       }
       const bevLine = this.pickFresh('bev_scold');
       if (bevLine) {
-        // Pair "Too right he will!" (bev_voice_scold_1) strictly with Trev's "sticking the missus on ya!" setup!
         const trevSetup = bevLine.cid === 'bev_voice_scold_1'
           ? { who: 'trev', mood: 'wince', holdMs: 2200, clipId: 'trev_stick_bev_1', txt: "Oi, that one's not sticking yet, mate — miss one more and I'm sticking the missus on ya!" }
           : { who: 'trev', mood: 'wince', holdMs: 2100, clipId: 'trev_call_bev_calm', txt: "Oi Bev! Come 'ave a word, love — they've clipped the wire three times on the trot!" };
@@ -1406,11 +1433,11 @@ export class CoachTrev {
       return;
     }
 
-    // Short, board-accurate Kev reminder (never a 20–31s demo lecture!), with opt-in Watch/Try chips after 2 misses!
-    const kevMethodTip = this.getKevMethodTipForChallenge(ch);
+    // Short, board-accurate Kev reminder ONLY once Kev has joined (Level 3+ or unlocked); kept visual-silent so audio never mismatches custom formula text!
+    const kevMethodTip = this.canUseKev() ? this.getKevMethodTipForChallenge(ch) : null;
     if (kevMethodTip) {
-      const isCoreMethod = ch && ['board_basics', 'miss_rule', 'fdi_pair', 'g44', 'below60', 'sods', 'marking', 'sector_combo', 'countdown301', 'board_audit', 'tonplus', 'gauntlet170', 'bogey'].includes(ch.kind);
-      if (isCoreMethod || this.missStreak >= 1) {
+      const isCoreMethod = ch && ['miss_rule', 'fdi_pair', 'g44', 'below60', 'sods', 'marking', 'sector_combo', 'countdown301', 'board_audit', 'tonplus', 'gauntlet170', 'bogey'].includes(ch.kind);
+      if (isCoreMethod || this.missStreak >= 2) {
         const demoId = (kevMethodTip.demoId && KEV_BOARD_DEMOS[kevMethodTip.demoId])
           ? kevMethodTip.demoId
           : null;
@@ -1431,14 +1458,15 @@ export class CoachTrev {
             onClick: () => { _castDeps.claimPlayerControl(); _castDeps.startKevBoardDemo(demoId); },
           });
         }
-        this.say(kevMethodTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3000, forceOpen: true, speak: true, clipId: kevMethodTip.clipId, demoId, actions });
+        this.say(kevMethodTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: false, demoId, actions });
         return;
       }
     }
 
     const m = this.pickFresh('miss');
     const displayTxt = r ? `${m.txt} (${r})` : m.txt;
-    this.say(displayTxt, { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true, clipId: m.cid });
+    const speakNow = this._canFireRoutineChatter(6200);
+    this.say(displayTxt, { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: speakNow, clipId: speakNow ? m.cid : null });
   }
 
   onBellTimeout() {
@@ -1447,16 +1475,17 @@ export class CoachTrev {
     this.recent.push({ ok: false, fast: false, bell: true });
     if (this.recent.length > 6) this.recent.shift();
     if (this.maybeSuggestPace()) return;
-    if (this.missStreak >= 3 && mastery.data.metBev) {
+    if (this.missStreak >= 3 && this.canUseBev()) {
       this.say("Honestly, if I can count a round of gins at closing time, you can nail this bed, sweetheart! Deep breath, look at the yellow cue, and go again!", { speaker: 'bev', mood: 'cheer', holdMs: 3200, speak: true, clipId: 'bev_voice_scold_3' });
       return;
     }
-    const kevTip = mastery.data.metKev ? this.getKevMethodTipForChallenge(_state().challenge) : null;
+    const kevTip = this.canUseKev() ? this.getKevMethodTipForChallenge(_state().challenge) : null;
     if (kevTip && Math.random() < 0.65) {
-      this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3000, forceOpen: true, speak: true, clipId: kevTip.clipId, demoId: kevTip.demoId || null });
+      this.say(kevTip.txt, { speaker: 'kev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: false, demoId: kevTip.demoId || null });
       return;
     }
-    this.sayDeck('bell', { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true });
+    const speakNow = this._canFireRoutineChatter(6200);
+    this.sayDeck('bell', { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: speakNow });
   }
 
   onCorrect(ms, ch, { rankedUp = null, stageCleared = false } = {}) {
@@ -1478,7 +1507,7 @@ export class CoachTrev {
 
     // 2. Crown Legend Celebration on Streak 8, 12, 16...
     if (streak >= 8 && streak % 4 === 0) {
-      if (streak === 8 && mastery.data.metBev && Math.random() < 0.5) {
+      if (streak === 8 && this.canUseBev() && Math.random() < 0.5) {
         this.sayDeck('bev_praise', { mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true });
       } else {
         this.sayDeck('streak8', { speaker: 'trev', mood: 'crown', holdMs: 7500, forceOpen: true, speak: true });
@@ -1491,7 +1520,7 @@ export class CoachTrev {
 
     // 4. Streak 3 Cheeky Pub Toast / Family Banter (Trev boasts FIRST -> Kev cuts in -> Bev chimes in!)
     if (streak === 3) {
-      if (mastery.data.metBev && mastery.data.metKev && Math.random() < 0.45) {
+      if (this.canUseBev() && this.canUseKev() && Math.random() < 0.45) {
         this.sayExchange([
           { who: 'trev', mood: 'toast', holdMs: 2800, clipId: 'streak_3b', txt: "Three in a row, mate! Starting to make me look like a proper darts coach now!" },
           { who: 'kev',  mood: 'tease', holdMs: 3200, clipId: 'kev_roast_dad_1', txt: "Actually Dad, you missed double 8 three times on Tuesday because you forgot 64 splits into T16 and D8!" },
@@ -1503,28 +1532,32 @@ export class CoachTrev {
       return;
     }
 
-    // 5. Kev & Bev contextual Golden 44 / FDI / Board Audit / Bogey / Ton-Plus praise (always short, board-matched clips!)
+    // 5. Kev & Bev contextual Golden 44 / FDI / Board Audit / Bogey / Ton-Plus praise (throttled so pub breathes!)
     if (ch && (ch.kind === 'g44' || ch.kind === 'fdi_pair') && (streak % 2 === 1 || fast)) {
+      if (!this._canFireRoutineChatter(6500)) return;
       const sc = ch.score || (ch.item && ch.item.score);
       const isRule25Score = sc >= 61 && sc <= 70;
-      if (Math.random() < 0.65) {
+      if (Math.random() < 0.65 || !this.canUseBev()) {
         this.sayDeck('kev_g44', { mood: 'cheer', holdMs: 2800, speak: true });
       } else if (isRule25Score && Math.random() < 0.5) {
-        this.say("Listen to me little boffin, love — sits at the kitchen table with his glasses slipping down his nose muttering 'Rule of 25' into his Frosties! Definitely gets his brains from my side of the family — Trevor still has to take his shoes off to count past ten!", { speaker: 'bev', mood: 'cheer', holdMs: 4200, speak: true, clipId: 'bev_voice_kev_frosties' });
+        this.say("Listen to my little boffin, love — muttering Rule of 25 into his Frosties! Gets his brains from my side; Trevor takes his shoes off to count past ten!", { speaker: 'bev', mood: 'cheer', holdMs: 4200, speak: true, clipId: 'bev_voice_kev_frosties' });
       } else {
         this.say("Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love — he's got more brains in his little finger than his dad's got in his whole head!", { speaker: 'bev', mood: 'cheer', holdMs: 3200, speak: true, clipId: 'bev_voice_g44' });
       }
       return;
     }
     if (ch && ch.kind === 'board_audit') {
+      if (!this._canFireRoutineChatter(6500)) return;
       this.say("Brilliant board management! Dodging those stray-wire splash traps on 101–109 statistically saves you an entire extra visit!", { speaker: 'kev', mood: 'cheer', holdMs: 2800, speak: true, clipId: 'kev_trap_dodge' });
       return;
     }
     if (ch && ch.kind === 'bogey') {
+      if (!this._canFireRoutineChatter(6500)) return;
       this.say("Textbook maths! Cleanest bogey dodge on the board — I'm putting that one straight in my notebook!", { speaker: 'kev', mood: 'proud', holdMs: 2600, speak: true, clipId: 'kev_praise_1' });
       return;
     }
     if (ch && (ch.kind === 'tonplus' || ch.kind === 'gauntlet170')) {
+      if (!this._canFireRoutineChatter(6500)) return;
       if (Math.random() < 0.50) {
         this.say("Bang on! Fast recall keeps your throw rhythm locked in — Dad, take notes!", { speaker: 'kev', mood: 'proud', holdMs: 2400, speak: true, clipId: 'kev_praise_2' });
       } else {
@@ -1533,12 +1566,12 @@ export class CoachTrev {
       return;
     }
 
-    // 6. Fast Doubles/Trebles/Adding praise — weave Kev's memorisation stat & Bev's cheers only once unlocked!
-    if (streak <= 2 || streak % 2 === 1) {
+    // 6. Routine praise — paced with 7.2s cooldown so comedy & milestones land with real punch!
+    if ((streak <= 2 || streak % 3 === 0) && this._canFireRoutineChatter(7200)) {
       const roll = Math.random();
-      if (mastery.data.metKev && fast && roll < 0.30) {
+      if (this.canUseKev() && fast && roll < 0.30) {
         this.sayDeck('kev_praise', { mood: 'cheer', holdMs: 2200, speak: true });
-      } else if (mastery.data.metBev && roll < 0.48) {
+      } else if (this.canUseBev() && roll < 0.48) {
         this.sayDeck('bev_praise', { mood: 'cheer', holdMs: 2200, speak: true });
       } else {
         this.sayDeck('praise', { speaker: 'trev', mood: 'cheer', holdMs: 1400, speak: true });
@@ -1564,9 +1597,9 @@ export class CoachTrev {
       const slower = _state().difficulty === 'pro' ? 'league' : 'relaxed';
       const slowerName = DIFFICULTY_PROFILES[slower].label;
       this.say(
-        `Easy tiger, mate — no shame knocking the clock back while it beds in. Reckon we drop the pace to ${slowerName} for a bit?`,
+        `Easy tiger, mate — no shame easing the clock back while it beds in. Fancy dropping down to ${slowerName} for a bit?`,
         {
-          mood: 'wince', holdMs: 1400, forceOpen: true, speak: true, clipId: 'bell_1',
+          mood: 'wince', holdMs: 1400, forceOpen: true, speak: true, clipId: 'trev_suggest_slower',
           actions: [
             { label: `Slow Down -> ${slowerName}`, onClick: () => { _castDeps.setDifficulty(slower, true); this.say(`Smart move, mate — ${slowerName} clock's on. Take your time and build that rhythm!`, { mood: 'cheer', holdMs: 1500, clipId: 'trev_pace_slow_done' }); } },
             { label: 'Nah, I Got This', ghost: true, onClick: () => this.say("Fair play, pal — love the bottle! Let's have it then!", { mood: 'toast', holdMs: 2000, clipId: 'pace_decline_slow' }) },
@@ -1582,11 +1615,11 @@ export class CoachTrev {
       const faster = _state().difficulty === 'relaxed' ? 'league' : 'pro';
       const fasterName = DIFFICULTY_PROFILES[faster].label;
       this.say(
-        `Blimey, you're flying through these, mate! Reckon it's time to crank the clock up to ${fasterName} for a proper match test?`,
+        `Blimey, you're flying through these, mate! Reckon it's time to crank the clock up to ${fasterName}?`,
         {
-          mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'streak_3a',
+          mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'trev_suggest_faster',
           actions: [
-            { label: `Speed Up -> ${fasterName}`, onClick: () => { _castDeps.setDifficulty(faster, true); this.say(`Yes mate! ${fasterName} pace is live — show 'em what you're made of!`, { mood: 'cheer', holdMs: 1800, clipId: 'trev_pace_fast_done' }); } },
+            { label: `Speed Up -> ${fasterName}`, onClick: () => { _castDeps.setDifficulty(faster, true); this.say(`Yes mate! Faster pace is live — show 'em what you're made of!`, { mood: 'cheer', holdMs: 1800, clipId: 'trev_pace_fast_done' }); } },
             { label: 'Stay Here For Now', ghost: true, onClick: () => this.say("No rush, mate — lock it in nice and steady at your own pace.", { mood: 'cheer', holdMs: 1200, clipId: 'pace_decline_fast' }) },
           ],
         }

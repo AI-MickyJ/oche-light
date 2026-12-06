@@ -836,7 +836,10 @@ export class PubAudio {
       if (onEnd) onEnd();
       return false;
     }
+    this._voicePlaySeq = (this._voicePlaySeq || 0) + 1;
+    const mySeq = this._voicePlaySeq;
     const startPlayback = () => {
+      if (mySeq !== this._voicePlaySeq) return;
       if (!this.enabled || !this.ctx) {
         if (onEnd) onEnd();
         return;
@@ -860,7 +863,7 @@ export class PubAudio {
       src.start(0);
     };
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume().then(startPlayback).catch(() => { if (onEnd) onEnd(); });
+      this.ctx.resume().then(startPlayback).catch(() => { if (mySeq === this._voicePlaySeq && onEnd) onEnd(); });
       return true;
     }
     startPlayback();

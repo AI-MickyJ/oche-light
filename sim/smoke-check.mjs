@@ -457,6 +457,7 @@ async function run() {
     ...Object.values(engine.TREV_THEATER_LESSONS).map(l => l.clipId),
     ...Object.values(engine.TREV_THEATER_LESSONS).filter(l => l.banter?.clipId).map(l => l.banter.clipId),
     ...Object.values(engine.KEV_BOARD_DEMOS).map(d => d.clipId),
+    ...Object.values(engine.KEV_BOARD_DEMOS).flatMap(d => (d.beats || []).filter(b => b.clipId).map(b => b.clipId)),
     ...engine.TREV_TUTORIAL_STEPS.map(s => s.clipId),
     ...engine.TREV_TUTORIAL_STEPS.filter(s => s.bounceClipId).map(s => s.bounceClipId),
   ];
@@ -522,11 +523,11 @@ async function run() {
   assert(engine.getKevDemoForContext({ kind: 'below60', item: { score: 49 } }, 'LEVEL_5', 'D18') === 'kev_below60_d18', '49 (D18) -> kev_below60_d18 demo');
   assert(engine.getKevDemoForContext({ kind: 'below60', item: { score: 49 } }, 'LEVEL_5', 'D16') === 'kev_tip_below60', '49 (D16) -> kev_tip_below60 demo');
   assert(engine.getKevDemoForContext({ kind: 'below60', item: { score: 46 } }, 'LEVEL_5') === 'kev_tip_safe_wedge', '46 -> kev_tip_safe_wedge demo');
-  assert(voiceManifest.clips.kev_rule_25.text.includes('Zero-Ending Rule'), 'kev_rule_25 must explain the Zero-Ending Rule for 70');
-  assert(voiceManifest.clips.kev_rule_35.text.includes('Zero-Ending Rule'), 'kev_rule_35 must explain the Zero-Ending Rule for 90');
-  assert(voiceManifest.clips.kev_rule_30.text.includes('seventy-seven'), 'kev_rule_30 must flag 71/73/77 as non-FDIs');
-  assert(voiceManifest.clips.kev_tip_below60.text.toLowerCase().includes('lower half') && voiceManifest.clips.kev_tip_below60.text.toLowerCase().includes('upper half'), 'kev_tip_below60 must explain lower/upper half');
-  assert(voiceManifest.clips.kev_memorise_trebles_heart.text.toLowerCase().includes('ten essential trebles'), 'kev_memorise_trebles_heart must highlight 10 essential trebles');
+  assert(voiceManifest.clips.kev_demo_r25_3.text.includes('Zero-Ending Rule'), 'kev_demo_r25_3 must explain the Zero-Ending Rule for 70');
+  assert(voiceManifest.clips.kev_demo_r35_3.text.includes('Zero-Ending Rule'), 'kev_demo_r35_3 must explain the Zero-Ending Rule for 90');
+  assert(voiceManifest.clips.kev_demo_r30_0.text.includes('77'), 'kev_demo_r30_0 must flag 71/73/77 as non-FDIs');
+  assert(voiceManifest.clips.kev_demo_b60_1.text.toLowerCase().includes('lower half') && voiceManifest.clips.kev_demo_b60_2.text.toLowerCase().includes('upper half'), 'kev_demo_b60_1/2 must explain lower/upper half');
+  assert(voiceManifest.clips.kev_demo_treb_0.text.toLowerCase().includes('10 essential trebles'), 'kev_demo_treb_0 must highlight 10 essential trebles');
   for (const tryCid of ['kev_below60_d20', 'kev_below60_d18', 'kev_try_prompt_bed', 'kev_try_prompt_num', 'kev_try_ok', 'kev_try_nudge']) {
     assert(tryCid in voiceManifest.clips, `Phase 16 clip "${tryCid}" missing from manifest`);
   }
@@ -566,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=55'), 'Audio/module cache-buster must be bumped to ?v=55');
+  assert(allAppSource.includes('?v=56'), 'Audio/module cache-buster must be bumped to ?v=56');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -778,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=55'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=55');
+    assert(swTxt.includes("CACHE_TAG = 'v=56'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=56');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1158,6 +1159,40 @@ async function run() {
     assert(mainSrc.includes('function start3BeatClinic(') && mainSrc.includes('function finish3BeatClinic(') && mainSrc.includes('function stop3BeatClinic('), 'main.mjs must implement start/finish/stop 3-Beat Clinic lifecycle');
     assert(mainSrc.includes('data-arcade="clinic3beat"') && mainSrc.includes('id="ht-clinic3beat"'), '3-Beat Clinic replay must be wired in Challenges, Settings & How to Play');
     console.log('PASS: Coach Trev 3-Beat Aiming Clinic (Intro Theater, 20·19·18·Bull throws, 6 MP3s, grading & persistence ?v=55) verified');
+  }
+
+  // Phase B (?v=56): Cast Pacing, Staggered Unlocks, Zero Audio/Text Mismatches & Per-Beat Kev Demos
+  {
+    // 1. Only LEVEL_3 plays Trev's Proud-Dad introLead (never repeated 6 times!)
+    const introLeads = Object.entries(engine.TREV_THEATER_LESSONS).filter(([, l]) => Boolean(l.introLead)).map(([k]) => k);
+    assert(JSON.stringify(introLeads) === JSON.stringify(['LEVEL_3']), `Only LEVEL_3 should have Trev introLead (got ${introLeads.join(', ')})`);
+    assert(!engine.TREV_THEATER_LESSONS.LEVEL_1.banter && !engine.TREV_THEATER_LESSONS.LEVEL_2.banter, 'Levels 1-2 Theater must stay solo Coach Trev with no premature Kev pile-up');
+    assert(!engine.KEV_DEMO_GROUPS.LEVEL_4.some(d => d.id === 'kev_bogey_stat'), 'Bogey demo must live in LEVEL_8, not LEVEL_4');
+
+    // 2. All 12 long Kev demos have per-beat short clips wired cleanly
+    const splitIds = Object.keys(engine.KEV_DEMO_BEAT_CLIPS);
+    assert(splitIds.length === 12, `Expected 12 per-beat Kev demos (got ${splitIds.length})`);
+    for (const did of splitIds) {
+      const demo = engine.KEV_BOARD_DEMOS[did];
+      assert(demo && demo.perBeatAudio === true, `Demo ${did} must set perBeatAudio=true`);
+      for (const beat of demo.beats) {
+        assert(beat.clipId && beat.clipId in voiceManifest.clips, `Per-beat clip "${beat.clipId}" for ${did} missing in manifest.json`);
+        assert(typeof beat.sayText === 'string' && beat.sayText.length > 8, `Per-beat sayText missing on ${did}/${beat.clipId}`);
+      }
+    }
+
+    // 3. New Trev pace/slump clips & cast pacing / audio guards wired cleanly
+    for (const cid of ['trev_suggest_slower', 'trev_suggest_faster', 'trev_slump_calm']) {
+      assert(cid in voiceManifest.clips, `Missing Phase B Trev clip "${cid}" in manifest.json`);
+    }
+    const castSrc = fs.readFileSync(path.join(ROOT, 'src/ui/cast.mjs'), 'utf8');
+    const mixSrc = fs.readFileSync(path.join(ROOT, 'src/audio/mix.mjs'), 'utf8');
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.mjs'), 'utf8');
+    assert(castSrc.includes('canUseKev()') && castSrc.includes('canUseBev()') && castSrc.includes('_canFireRoutineChatter('), 'cast.mjs must implement staggered cast gates & routine chatter cooldown');
+    assert(castSrc.includes("clipId: 'trev_suggest_slower'") && castSrc.includes("clipId: 'trev_suggest_faster'") && castSrc.includes("clipId: 'trev_slump_calm'"), 'cast.mjs must wire exact pace & L0-L4 slump clips (no bell_1/streak_3a mismatch)');
+    assert(mixSrc.includes('this._voicePlaySeq'), 'mix.mjs playVoiceBuffer must guard against cold-unlock double playback');
+    assert(mainSrc.includes('function playKevDemoBeatAudio(') && mainSrc.includes('demo.perBeatAudio'), 'main.mjs must implement per-beat Kev demo audio sequencing');
+    console.log('PASS: Phase B Cast Pacing, Staggered Debuts, Per-Beat Kev Demos & Whisper-Verified Voice Pack (?v=56) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

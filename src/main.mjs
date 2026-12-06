@@ -33,33 +33,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=55';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=55';
+} from './engine.mjs?v=56';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=56';
 import {
   STAGES, LEVEL_FLOW_ORDER, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=55';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=55';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=55';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=55';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=55';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=55';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=55';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=55';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=55';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=55';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=55';
+} from './game/config.mjs?v=56';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=56';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=56';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=56';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=56';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=56';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=56';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=56';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=56';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=56';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=56';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=55';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=55';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=55';
-import { createDartRig } from './render/dart-rig.mjs?v=55';
+} from './render/textures.mjs?v=56';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=56';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=56';
+import { createDartRig } from './render/dart-rig.mjs?v=56';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2832,11 +2832,17 @@ function applyFlowEvent(event, { silent = false } = {}) {
     spawnBurst(0, 0.28, 'gold');
     triggerHaptic([18, 30, 30]);
     spawnCallout(`🍸 BEV BANKED! (${res.bevTokens}/${MAX_BEV_BANK})`, { x: 0, y: 0.56, style: 'gold' });
-    trev.unlockCast('bev');
     if (!silent && !state.theaterOpen && !state.kevDemoActive && !state.tutorialActive) {
-      trev.say("Ooh, full flow, darling! You've banked a Bev — call me over in Match Night or a Pub Trial whenever you want a steady hand on a big double!", {
-        speaker: 'bev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'bev_voice_banked',
-      });
+      if (trev.canUseBev()) {
+        trev.unlockCast('bev');
+        trev.say("Ooh, full flow, darling! You've banked a Bev — call me over in Match Night or a Pub Trial whenever you want a steady hand on a big double!", {
+          speaker: 'bev', mood: 'cheer', holdMs: 4200, forceOpen: true, speak: true, clipId: 'bev_voice_banked',
+        });
+      } else {
+        trev.say("Full Flow, mate! Bev's put one behind the bar for your Pub Trial — keeps your arm steady when the pressure's on!", {
+          speaker: 'trev', mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'flow_hot_1',
+        });
+      }
     }
   } else if (!silent && res.crossedZone) {
     audio.playFlowTierUp('in_flow');
@@ -3555,8 +3561,8 @@ function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = fals
   state.theaterClosing = false;
   state.theaterCtx = { lessonId, onGo, onSkip, isReview, lesson };
 
-  // Progressive Family Cast Unlocks as the player reaches Kev (Level 1+) and Bev (Level 5+)!
-  if (['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(lessonId)) {
+  // Progressive Family Cast Unlocks: Trev solo on L0–L2, Kev joins at L3+, Bev joins at L5+!
+  if (['LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(lessonId)) {
     trev.unlockCast('kev');
   }
   if (['LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(lessonId)) {
@@ -3788,10 +3794,74 @@ function applyKevDemoBeat(demo, idx) {
   syncKevDemoNavButtons();
 }
 
+function playKevDemoBeatAudio(kd, idx, { autoAdvance = true } = {}) {
+  if (!state.kevDemoActive || !kd || !kd.demo || kd.inPractice) return;
+  const beats = kd.demo.beats || [];
+  const beat = beats[idx];
+  if (!beat || !beat.clipId) return;
+  if (kd.beatTimer) { clearTimeout(kd.beatTimer); kd.beatTimer = null; }
+  const seq = kd.seq;
+  const beatDur = beat.durSec || 4.8;
+  const willSpeak = Boolean(trev.voiceOn && audio.enabled && trev.voiceMode === 'cockney');
+  kd.beatStartedAt = performance.now();
+  kd.beatDurMs = beatDur * 1000;
+  kd.audioPlaying = willSpeak;
+  kd.audioEnded = !willSpeak;
+
+  const advanceNext = () => {
+    if (!state.kevDemoActive || !state.kevDemo || state.kevDemo.seq !== seq || state.kevDemo.inPractice) return;
+    if (state.kevDemo.manualPaused || !autoAdvance) return;
+    const nextIdx = idx + 1;
+    if (nextIdx < beats.length) {
+      state.kevDemo.beatTimer = setTimeout(() => {
+        if (!state.kevDemoActive || !state.kevDemo || state.kevDemo.seq !== seq || state.kevDemo.inPractice || state.kevDemo.manualPaused) return;
+        state.kevDemo.beatTimer = null;
+        state.kevDemo.lastBeatIdx = nextIdx;
+        applyKevDemoBeat(state.kevDemo.demo, nextIdx);
+        playKevDemoBeatAudio(state.kevDemo, nextIdx, { autoAdvance: true });
+      }, 360);
+    } else {
+      state.kevDemo.audioEnded = true;
+      state.kevDemo.finishedAt = performance.now();
+      if (elKevDemoFill) elKevDemoFill.style.transform = 'scaleX(1)';
+      syncKevDemoNavButtons();
+      if (state.kevDemo.demo.practice) {
+        state.kevDemo.beatTimer = setTimeout(() => {
+          if (state.kevDemoActive && state.kevDemo && state.kevDemo.seq === seq && !state.kevDemo.inPractice && !state.kevDemo.manualPaused) {
+            enterKevDemoPractice();
+          }
+        }, 780);
+      } else if (elKevDemoDone) {
+        elKevDemoDone.classList.add('pulse');
+      }
+    }
+  };
+
+  trev.say(beat.sayText || beat.headline || kd.demo.title, {
+    speaker: 'kev',
+    mood: idx === beats.length - 1 ? 'proud' : 'cheer',
+    holdMs: Math.ceil(beatDur * 1000) + 1800,
+    forceOpen: true,
+    speak: true,
+    allowInGhost: true,
+    clipId: beat.clipId,
+    onAudioMeta: (durSec) => {
+      if (!state.kevDemoActive || !state.kevDemo || state.kevDemo.seq !== seq) return;
+      if (Number.isFinite(durSec) && durSec > 0.8) state.kevDemo.beatDurMs = durSec * 1000;
+    },
+    onClipEnded: willSpeak ? advanceNext : null,
+  });
+
+  if (!willSpeak && autoAdvance && !kd.manualPaused) {
+    kd.beatTimer = setTimeout(advanceNext, Math.max(2600, Math.round(beatDur * 900)));
+  }
+}
+
 function jumpKevDemoBeat(idx, { manual = true } = {}) {
   const kd = state.kevDemo;
   if (!state.kevDemoActive || !kd || !kd.demo) return;
   const beats = kd.demo.beats || [];
+  if (kd.beatTimer) { clearTimeout(kd.beatTimer); kd.beatTimer = null; }
   if (kd.inPractice) {
     if (kd.practiceTimer) { clearTimeout(kd.practiceTimer); kd.practiceTimer = null; }
     kd.inPractice = false;
@@ -3839,6 +3909,9 @@ function jumpKevDemoBeat(idx, { manual = true } = {}) {
     });
   }
   applyKevDemoBeat(kd.demo, clamped);
+  if (kd.demo.perBeatAudio && beats[clamped] && beats[clamped].clipId) {
+    playKevDemoBeatAudio(kd, clamped, { autoAdvance: false });
+  }
 }
 
 function getActiveKevNumStep(kd = state.kevDemo) {
@@ -3908,6 +3981,7 @@ function enterKevDemoPractice() {
   if (!state.kevDemoActive || !kd || !kd.demo || !kd.demo.practice) return false;
   const p = kd.demo.practice;
   if (kd.practiceTimer) { clearTimeout(kd.practiceTimer); kd.practiceTimer = null; }
+  if (kd.beatTimer) { clearTimeout(kd.beatTimer); kd.beatTimer = null; }
   trevClips.cancelPending();
   kokoro.cancelPending();
   if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
@@ -4146,6 +4220,10 @@ function startKevBoardDemo(demoId, { onDone = null, startInPractice = false } = 
     clearTimeout(state.kevDemo.practiceTimer);
     state.kevDemo.practiceTimer = null;
   }
+  if (state.kevDemo && state.kevDemo.beatTimer) {
+    clearTimeout(state.kevDemo.beatTimer);
+    state.kevDemo.beatTimer = null;
+  }
   cancelAimGauge();
   clearVisitDartReadout();
   dismissWelcome();
@@ -4205,6 +4283,12 @@ function startKevBoardDemo(demoId, { onDone = null, startInPractice = false } = 
   applyKevDemoBeat(demo, 0);
   setFeedback(`Kev is showing ${demo.title} live — tap ◀/▶ to step, 🎯 Try It anytime, or Play [Esc]!`, 'cue');
 
+  if (demo.perBeatAudio && demo.beats && demo.beats[0] && demo.beats[0].clipId) {
+    playKevDemoBeatAudio(state.kevDemo, 0, { autoAdvance: true });
+    updateRelockPill();
+    return true;
+  }
+
   const willUseClip = Boolean(trev.voiceOn && audio.enabled && trev.voiceMode === 'cockney' && demo.clipId);
   state.kevDemo.audioPlaying = willUseClip;
   trev.say(demo.captionText || demo.title, {
@@ -4245,12 +4329,20 @@ function tickKevBoardDemo(now) {
   const kd = state.kevDemo;
   if (!state.kevDemoActive || !kd || !kd.demo) return;
   if (kd.inPractice || kd.manualPaused) return;
+  const beats = kd.demo.beats || [];
+  if (kd.demo.perBeatAudio) {
+    const total = Math.max(1, beats.length);
+    const beatElapsed = Math.max(0, now - (kd.beatStartedAt || kd.startedAt));
+    const beatFrac = Math.min(1, beatElapsed / Math.max(1500, kd.beatDurMs || 4500));
+    const overall = kd.finishedAt ? 1 : Math.min(1, ((kd.lastBeatIdx || 0) + beatFrac) / total);
+    if (elKevDemoFill) elKevDemoFill.style.transform = `scaleX(${overall.toFixed(4)})`;
+    return;
+  }
   const durMs = Math.max(3000, (kd.durationSec || 16) * 1000);
   const elapsed = Math.max(0, now - kd.startedAt);
   const progress = Math.min(1, elapsed / durMs);
   if (elKevDemoFill) elKevDemoFill.style.transform = `scaleX(${progress.toFixed(4)})`;
 
-  const beats = kd.demo.beats || [];
   while (kd.lastBeatIdx + 1 < beats.length && progress >= (beats[kd.lastBeatIdx + 1].at ?? 1)) {
     kd.lastBeatIdx++;
     applyKevDemoBeat(kd.demo, kd.lastBeatIdx);
@@ -4271,6 +4363,7 @@ function stopKevBoardDemo({ restoreChallenge = true } = {}) {
   if (!state.kevDemoActive) return;
   const kd = state.kevDemo;
   if (kd && kd.practiceTimer) { clearTimeout(kd.practiceTimer); kd.practiceTimer = null; }
+  if (kd && kd.beatTimer) { clearTimeout(kd.beatTimer); kd.beatTimer = null; }
   state.kevDemoActive = false;
   state.kevDemo = null;
   document.body.classList.remove('kev-demo-active', 'kev-demo-practice');
@@ -4786,7 +4879,7 @@ function finish3BeatClinic() {
   spawnCallout('🏆 3-BEAT RHYTHM DIALLED IN!', { center: true, style: 'big' });
   render3BeatClinicRightSlate();
   trev.say(
-    "Cracking work at the oche, mate! You've got the 3-beat rhythm in your arm now — Focus, Line, Height! Build your Flow bar to widen those green zones, or switch to quick 2-Beat anytime. Let's play proper darts!",
+    "Cracking work at the oche, mate! You've got the 3-beat rhythm now: Focus, Line, Height! Let's play proper darts!",
     { speaker: 'trev', mood: 'toast', holdMs: 7500, forceOpen: true, speak: true, clipId: 'trev_3beat_done' }
   );
   const pending = state.clinicPendingThrow;
@@ -5830,7 +5923,7 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
     mastery.data.lastStage = stageId;
     mastery.save();
   }
-  if (['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(stageId)) {
+  if (['LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(stageId)) {
     trev.unlockCast('kev');
   }
   if (['LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(stageId)) {
@@ -8379,7 +8472,7 @@ function finishCalibration() {
   const rec = pl.placedStage || 'LEVEL_0';
   const passedStages = pl.passedStages || [];
   mastery.applyPlacementResult({ placedStage: rec, passedStages });
-  if (LEVEL_FLOW_ORDER.indexOf(rec) >= 1) trev.unlockCast('kev');
+  if (LEVEL_FLOW_ORDER.indexOf(rec) >= 3) trev.unlockCast('kev');
   if (LEVEL_FLOW_ORDER.indexOf(rec) >= 5) trev.unlockCast('bev');
 
   const recSt = STAGES.find(s => s.id === rec);
@@ -9972,16 +10065,15 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
       const rewardTxt = getStageUnlockReward(state.stage);
       const lvlCopy = state.stage;
       const isComeback = periodicTrialNudge === 'comeback';
+      const nudgePool = [
+        { speaker: 'trev', mood: 'toast', text: `You're walking this on 8/8, mate! Stop bullying the practice board — take the Pub Trial and unlock ${rewardTxt}!` },
+      ];
+      if (trev.canUseBev()) nudgePool.push({ speaker: 'bev', mood: 'cheer', text: `Look at you cruising on 8/8, love! Step up to the Pub Trial and claim your Brass Stars — I'll pour a celebratory one when you pass!` });
+      if (trev.canUseKev()) nudgePool.push({ speaker: 'kev', mood: 'proud', text: `You've got this level completely wired — 8/8 Pips done! Smash the Pub Trial right now to unlock ${rewardTxt}!` });
       const nudgeLines = isComeback
         ? [{ speaker: 'trev', mood: 'cheer', text: `Back on the wire, sunshine! Two crisp warm-ups in a row — fancy another crack at that Pub Trial to unlock ${rewardTxt}?` }]
-        : [
-            { speaker: 'trev', mood: 'toast', text: `You're walking this on 8/8, mate! Stop bullying the practice board — take the Pub Trial and unlock ${rewardTxt}!` },
-            { speaker: 'bev', mood: 'cheer', text: `Look at you cruising on 8/8, love! Step up to the Pub Trial and claim your Brass Stars — I'll pour a celebratory one when you pass!` },
-            { speaker: 'kev', mood: 'proud', text: `You've got this level completely wired — 8/8 Pips done! Smash the Pub Trial right now to unlock ${rewardTxt}!` },
-          ];
+        : nudgePool;
       const pickNudge = nudgeLines[Math.floor((state.postReadyReps[lvlCopy] || 0) / 4) % nudgeLines.length];
-      if (pickNudge.speaker === 'bev') trev.unlockCast('bev');
-      if (pickNudge.speaker === 'kev') trev.unlockCast('kev');
       trev.say(pickNudge.text, { speaker: pickNudge.speaker, mood: pickNudge.mood, holdMs: 4400, forceOpen: true, speak: false });
       setFeedback(
         isComeback ? `Back in rhythm! Ready to retry the Pub Trial and unlock ${rewardTxt}?` : `Cruising at 8/8! Pass the Pub Trial to unlock ${rewardTxt}`,
