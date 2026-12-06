@@ -1,7 +1,7 @@
 import {
   CHALKER_FORMATS, getChalkerFormat, getChalkerGrade,
-} from '../engine.mjs?v=56';
-import { BOT_PROFILES } from '../bots.mjs?v=56';
+} from '../engine.mjs?v=57';
+import { BOT_PROFILES } from '../bots.mjs?v=57';
 
 const CHALKER_RIVAL_ORDER = ['big_dave', 'steady_eddie', 'nervy_nigel', 'treble_hunter', 'pub_shark'];
 
@@ -186,7 +186,7 @@ export function openChalkerSetupModal({ stats = null, initialConfig = null, onSt
   _elBackdrop.classList.add('open');
 }
 
-export function openChalkerReportModal({ matchState, savedStats = null, onRematch = null, onChangeSetup = null, onExit = null } = {}) {
+export function openChalkerReportModal({ matchState, savedStats = null, careerMeta = null, onRematch = null, onChangeSetup = null, onAttackBottleneck = null, onExit = null } = {}) {
   if (!ensureDom() || !matchState) return;
   _onDismiss = typeof onExit === 'function' ? onExit : null;
   const st = matchState;
@@ -201,12 +201,16 @@ export function openChalkerReportModal({ matchState, savedStats = null, onRematc
     accuracyPct: accPct,
     avgMs,
     booted: st.booted,
-    finishesMissed: st.finishesMissed,
+    finishesMissed: st.enforceFinishCalls === false ? 0 : st.finishesMissed,
     totalCalls,
   });
 
   if (_elTitle) {
-    _elTitle.textContent = st.booted ? '🚫 BOOTED OFF THE CHALKS!' : '📝 CHALKER SHIFT REPORT CARD';
+    _elTitle.textContent = st.booted
+      ? '🚫 BOOTED OFF THE CHALKS!'
+      : (careerMeta && careerMeta.shiftTitle)
+        ? `🏆 ${careerMeta.shiftTitle.toUpperCase()} — CERTIFIED!`
+        : '📝 CHALKER SHIFT REPORT CARD';
   }
 
   const outcomeLine = st.booted
@@ -230,6 +234,16 @@ export function openChalkerReportModal({ matchState, savedStats = null, onRematc
        </div>`
     : `<div class="chk-clean-note">✨ Flawless shift! Not a single moan from either player — proper East End head marker!</div>`;
 
+  const careerBadgeHtml = (careerMeta && !st.booted && careerMeta.starsEarned > 0)
+    ? `<div class="chk-clean-note" style="margin-top:8px;border-color:rgba(243,204,125,0.55);color:#ffe7a8">
+         <strong>${'★'.repeat(careerMeta.starsEarned)}${'☆'.repeat(Math.max(0, 3 - careerMeta.starsEarned))} CAREER MILESTONE CERTIFIED!</strong>
+         ${careerMeta.unlockedLabel ? ` · 🔓 Unlocked: <strong>${esc(careerMeta.unlockedLabel)}</strong>` : ''}
+       </div>`
+    : '';
+  const finishStatHtml = st.enforceFinishCalls === false
+    ? `<div><span>Rules</span><strong>L1–L4 (No Bogeys)</strong></div>`
+    : `<div><span>Finishes Called</span><strong>${st.finishesCalled}/${st.finishesCalled + st.finishesMissed}</strong></div>`;
+
   _elBody.innerHTML = `
     <div class="dsc-hero">
       <div class="chk-rep-matchup">
@@ -248,26 +262,50 @@ export function openChalkerReportModal({ matchState, savedStats = null, onRematc
       <div class="dsc-stats-strip">
         <div><span>Accuracy</span><strong>${accPct}%</strong></div>
         <div><span>Avg Chalk</span><strong>${avgMs > 0 ? (avgMs / 1000).toFixed(1) + 's' : '—'}</strong></div>
-        <div><span>Finishes Called</span><strong>${st.finishesCalled}/${st.finishesCalled + st.finishesMissed}</strong></div>
+        ${finishStatHtml}
         <div><span>Busts Caught</span><strong>${st.bustsCaught}/${st.bustsCaught + st.bustsMissed}</strong></div>
         <div><span>Best Streak</span><strong>🔥 ${st.bestSharpStreak}</strong></div>
       </div>
     </div>
 
+    ${careerBadgeHtml}
     ${slipsHtml}
 
     ${savedStats ? `<div class="chk-prev-stats"><span>Career Shifts: <strong>${savedStats.shiftsWon}</strong></span><span>Best Acc: <strong>${savedStats.bestAcc}%</strong></span><span>Pints Earned: <strong>🍺 ${savedStats.pintsEarned}</strong></span></div>` : ''}
 
     <div class="dsc-actions">
-      <button type="button" id="chk-rematch-btn" class="chip-btn dsc-copy-btn">📝 Take the Chalks Again (${st.game} · ${esc(st.format.short)})</button>
-      <button type="button" id="chk-change-btn" class="chip-btn ghost">⚙ Change Format / Rivals</button>
+      ${(careerMeta && !st.booted && careerMeta.nextActionLabel)
+        ? `<button type="button" id="chk-career-next-btn" class="chip-btn dsc-copy-btn">${esc(careerMeta.nextActionLabel)}</button>`
+        : ''}
+      ${(st.mistakeLogs && st.mistakeLogs.length > 0 && typeof onAttackBottleneck === 'function')
+        ? `<button type="button" id="chk-drill-slips-btn" class="chip-btn ghost">🎯 Attack Weak Spots (5 Arrows)</button>`
+        : ''}
+      <button type="button" id="chk-rematch-btn" class="chip-btn ${careerMeta && !st.booted && careerMeta.nextActionLabel ? 'ghost' : 'dsc-copy-btn'}">📝 Take the Chalks Again (${st.game} · ${esc(st.format.short)})</button>
+      ${!careerMeta ? `<button type="button" id="chk-change-btn" class="chip-btn ghost">⚙ Change Format / Rivals</button>` : ''}
       <button type="button" id="chk-exit-btn" class="chip-btn ghost">Back to Pub</button>
     </div>
   `;
 
+  document.getElementById('chk-career-next-btn')?.addEventListener('click', () => {
+    closeChalkerModal();
+    if (careerMeta && typeof careerMeta.onNextAction === 'function') careerMeta.onNextAction();
+  });
+  document.getElementById('chk-drill-slips-btn')?.addEventListener('click', () => {
+    closeChalkerModal();
+    if (onAttackBottleneck) onAttackBottleneck();
+  });
   document.getElementById('chk-rematch-btn')?.addEventListener('click', () => {
     closeChalkerModal();
-    if (onRematch) onRematch({ game: st.game, formatId: st.formatId, rivalAId: st.rivalAId, rivalBId: st.rivalBId });
+    if (onRematch) {
+      onRematch({
+        game: st.game,
+        formatId: st.formatId,
+        rivalAId: st.rivalAId,
+        rivalBId: st.rivalBId,
+        careerShiftId: st.careerShiftId || null,
+        enforceFinishCalls: st.enforceFinishCalls !== false,
+      });
+    }
   });
   document.getElementById('chk-change-btn')?.addEventListener('click', () => {
     closeChalkerModal();

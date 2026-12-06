@@ -3711,32 +3711,32 @@ const PIP_ACT_META = {
   LEVEL_3: [
     { act: 1, tag: 'PART 1/3 · 2-DART ANCHORS', short: 'T+S & 2T Anchor Pairs First', focus: '2 darts only: T20+S20=80, T19+S19=76, T18+S18=72, T17+S17=68' },
     { act: 2, tag: 'PART 2/3 · ANCHOR + 3RD DART', short: '2-Step: Anchor → Add 3rd', focus: 'All 3 darts: call the 2-dart anchor first, then count on!' },
-    { act: 3, tag: 'PART 3/3 · FULL 3-DART FLOW', short: '3-Dart Visits, Strays & Bull', focus: 'Single-call 3-dart totals at match pace before Trial' },
+    { act: 3, tag: 'PART 3/3 · 3-DART & MINI-CHALK', short: 'Full Visits + Pub Mini-Chalk', focus: 'Single-call visits + live Big Dave/Eddie Mini-Chalk calls!' },
   ],
   LEVEL_4: [
     { act: 1, tag: 'PART 1/3 · 3-STEP BRIDGE TO 100', short: 'Carry-Over → −100 → Add Back', focus: 'Chalk each step: 100−scored, drop 100, then add carry-over!' },
     { act: 2, tag: 'PART 2/3 · THROW + FAST HOP', short: 'Your Throw + Single-Call Hop', focus: 'Throw 3 darts + 1-call Bridge-to-100 & Bogey Watch' },
-    { act: 3, tag: 'PART 3/3 · LIVE 260 COUNTDOWN', short: 'Full Countdown Rhythm', focus: 'Full throw-and-chalk speed before Pub Trial' },
+    { act: 3, tag: 'PART 3/3 · RIVAL COLUMN PREP', short: 'Live Countdown & Column Chalk', focus: 'Full countdown + live Big Dave column prep for Chalker Shift I!' },
   ],
   LEVEL_5: [
     { act: 1, tag: 'PART 1/3 · CORE FORMULAS', short: 'D20, D16 (−2) & D18 (+4)', focus: 'Last-digit setups + lower/upper-half split' },
     { act: 2, tag: 'PART 2/3 · 50 PLAYBOOK & WEDGES', short: '50 Playbook, 46/48 & Aim High', focus: 'T10 D10, 10/6 & 16/8 wedges + Bull bust traps' },
-    { act: 3, tag: 'PART 3/3 · ALL BELOW-60', short: 'D14/D4 (+2), D12 (+6) & Cold Mix', focus: 'All below-60 setups cold before Trial' },
+    { act: 3, tag: 'PART 3/3 · BELOW-60 + MISS RULE', short: 'All Below-60 & −20 Add-Back', focus: 'D14/D12 + early single-miss −20 recovery before Trial!' },
   ],
   LEVEL_6: [
     { act: 1, tag: 'PART 1/3 · RULE 25 → RED 5', short: '60s FDIs First, Then 5 Red Outlaws', focus: 'Rule of 25 (T+D=25) first, then 73/81/83/86/93' },
     { act: 2, tag: 'PART 2/3 · RULES 30 & 35', short: '70s (Comp-10) & 80s FDIs', focus: 'Rule of 30 / 10−d + Rule of 35 + 95 FDI' },
-    { act: 3, tag: 'PART 3/3 · GOLDEN 44 MIX', short: 'Green Quick Wins & Full 44', focus: 'Say-60, Bull Staircase & full Golden 44 cold' },
+    { act: 3, tag: 'PART 3/3 · UNLABELLED COLD MIX', short: 'Golden 44 Cold Discrimination', focus: 'Rule labels OFF — identify FDI, Red Outlaw or Green yourself!' },
   ],
   LEVEL_7: [
-    { act: 1, tag: 'PART 1/3 · THE MISS RULE', short: '−20 Add-Back & 90–95 Bull/25', focus: 'Instant single-miss leaves & center-board math' },
-    { act: 2, tag: 'PART 2/3 · +40 & +43 BRIDGES', short: 'Rule of 40 & Rule of 43', focus: 'Drop the 1: T20 (+40) & T19 (+43) into Golden 44' },
-    { act: 3, tag: 'PART 3/3 · TWO-T19 & 170', short: 'Two-T19 (−14) & T18 Starts', focus: '114/−14 double finder, 122/128 & full 101–170' },
+    { act: 1, tag: 'PART 1/3 · RULE OF 40 & 90–95', short: '+40 Bridge & 90–95 Bull/25', focus: 'Drop the 1, add +40 for T20 (101–170) + 90–95 center leaves' },
+    { act: 2, tag: 'PART 2/3 · +43 & TWO-T19 (−14)', short: 'Rule of 43 & 114 (−14) Bridge', focus: 'T19 (+40,+3) bridges + Two-T19 (−14) instant double finder' },
+    { act: 3, tag: 'PART 3/3 · FULL 101–170 COLD', short: 'T18 Starts & Mixed 101–170', focus: '122/128/108 T18 starts + full 101–170 cold mix before Trial' },
   ],
   LEVEL_8: [
     { act: 1, tag: 'PART 1/3 · SOD\'S LAW', short: '1-Dart T10 Hub & <70 Safety', focus: '1-dart T10 hub, <70 rule & 76/64 bottom-wire' },
     { act: 2, tag: 'PART 2/3 · 5-TREBLE AUDITS', short: 'Splash Traps (101–129)', focus: 'Check both wire neighbors on 101–109 & 119–129' },
-    { act: 3, tag: 'PART 3/3 · BOGEY WARFARE', short: '7 Bogeys & Teen Covers', focus: '147 snooker trick + 220s/260s/300s (no 25 on *8!)' },
+    { act: 3, tag: 'PART 3/3 · BOGEYS & CHALK SPOT', short: '7 Bogeys & Finish-or-Bogey Prep', focus: '147 snooker trick, Teen Covers & League 501 Chalker Shift prep!' },
   ],
 };
 
@@ -4112,15 +4112,15 @@ export const TREV_THEATER_LESSONS = {
     id: 'LEVEL_5',
     speaker: 'kev',
     boardDemoId: 'kev_tip_below60',
-    tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 SETUPS',
-    title: 'Below-60 Double Setups, 50 Playbook & Safe Wedges',
+    tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 & SINGLE-MISS (−20)',
+    title: 'Below-60 Double Setups, Safe Wedges & Single-Miss (−20)',
     clipId: 'kev_lesson_l5_below60',
-    quote: "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — zero messy subtracting! Hit Watch Kev to see it live!",
-    purpose: 'Turn any score below 60 straight into your favourite double in one glance — then practise it hands-on with Kev on the 3D board.',
+    quote: "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — plus the drop-20 single-miss rescue so one stray dart never stalls your visit!",
+    purpose: 'Turn any score below 60 straight into your favourite double in one glance, and master the instant −20 add-back single-miss rescue right as checkouts begin.',
     cards: [
-      { icon: '🔧', title: 'One Simple Last-Digit Trick Per Double', body: 'D20: read straight off 40 (57 → S17 D20) · D16: −2 (Lower Half 33–41 → 1–9; Upper Half 42–51 → stick 1 in front, max 52!) · D18: +4 (watch 42 → S6, NOT S16!) · D14: +2 · D12: +6.' },
-      { icon: '🍕', title: 'Safe Wedges (46 / 48) & The 50 Playbook', body: '46: aim the 10/6 wire (S10→D18, S6→D20) · 48: aim 16/8 (S16→D16, S8→D20) · 50 (2–3 darts): T10 D10 (S10 leaves Tops!) or Aim High S18 above T18.' },
-      { icon: '⚠️', title: 'Aim High & Dodge Bull Traps', body: 'On 60, 56, 52 (S20) & 50 (S18), aim HIGH above the treble wire so you never bust! Never aim 25 on 41, 45, or 49 — hitting Bull busts.' },
+      { icon: '🔧', title: '1. One Last-Digit Trick Per Double', body: 'D20: straight off 40 (57→S17) · D16: −2 (Lower 33–41 → 1–9; Upper 42–51 → stick 1 in front, cap 52!) · D18/D8: +4 · D14/D4: +2 · D12: +6.' },
+      { icon: '🍕', title: '2. Safe Wedges (46 / 48) & 50 Playbook', body: '46: aim 10/6 wire (S10→D18, S6→D20) · 48: aim 16/8 (S16→D16, S8→D20) · 50 (2–3 darts): T10 D10 or Aim High S18. Never aim 25 on 41/45/49!' },
+      { icon: '🎯', title: '3. Early Single-Miss Rescue (−20 Add-Back)', body: 'Slipped off T19 into S19? Drop 20, add +1! Hit S18? Drop 20, add +2! Hit S17? Drop 20, add +3! Instant recovery right inside Act 3!' },
     ],
     banter: {
       who: 'bev',
@@ -4128,7 +4128,7 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'bev_voice_marbella_gt',
       text: "Move over Trevor, you're giving them palpitations! Finishing's all about breathing out and keeping steady — just like my G&T in a straight glass, not that Marbella goldfish bowl!",
     },
-    ctaLabel: 'Step Up to Below-60 Setups →',
+    ctaLabel: 'Step Up to Below-60 & Miss Rule →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_6: {
@@ -4158,15 +4158,15 @@ export const TREV_THEATER_LESSONS = {
     id: 'LEVEL_7',
     speaker: 'kev',
     boardDemoId: 'kev_rule40_43',
-    tag: 'LEVEL 7 · KEV EXPLAINS MISS SHORTCUTS & 101–170 BRIDGES',
-    title: 'Miss Rule (−20 Add-Back) & 3-Digit Bridges (101–170)',
+    tag: 'LEVEL 7 · KEV EXPLAINS 101–170 TON-PLUS BRIDGES',
+    title: 'Ton-Plus Bridges (101–170): +40, +43, Two-T19 (−14) & T18',
     clipId: 'kev_lesson_l7_bridges',
-    quote: "Level 7 makes 3-digit checkouts easy! First nail the single-miss shortcut, then shrink any score from 101 to 170 straight into a 2-dart finish!",
-    purpose: 'Recover fast from single misses and turn any 3-digit checkout (101–170) straight into a familiar Golden 44 finish in 1 second.',
+    quote: "Level 7 makes every three-digit checkout from 101 to 170 dead simple! Drop the leading 1, add 40 for Treble 20 or 43 for Treble 19, and land straight on a Golden 44 finish!",
+    purpose: 'Turn any 3-digit checkout (101–170) straight into a familiar Golden 44 2-dart finish in 1 second with zero heavy subtraction.',
     cards: [
-      { icon: '🎯', title: '1. Single-Miss Shortcut (−20 + Add Back)', body: 'Missed T19 into S19? Drop 20, add +1! Missed S18? Drop 20, add +2! On 90–95: Bull keeps the last digit (93→43), Outer 25 adds +5 (93→68)!' },
-      { icon: '🌉', title: '2. Shrink 101–170 With +40 & +43', body: 'Drop the leading 1! Hit T20 → add +40 (147 → 87)! Hit T19 → add +40 then +3 (126 → 69)! Drops straight into a 2-dart finish!' },
-      { icon: '⚡', title: '3. Two T19s = 114 (−14 Shortcut)', body: 'Landed two T19s (114)? Just subtract 14 from the last two digits for your double (146 − 14 = 32 → D16)! T18 starts: 122, 128, 108.' },
+      { icon: '🌉', title: '1. Rule of 40 (+40) & 90–95 Center', body: 'Hit T20 on 101–170? Drop the leading 1 and add +40 (147→87, 124→64)! On 90–95: Bull keeps the last digit (93→43), Outer 25 adds +5 (93→68)!' },
+      { icon: '⚡', title: '2. Rule of 43 (+43) & Two-T19 (−14)', body: 'Hit T19? Drop the 1 and add +40, +3 (126→69, 129→72)! Landed two T19s (114)? Subtract 14 from the last two digits for your double (146−14 = D16)!' },
+      { icon: '🎯', title: '3. T18 Starts & Full 101–170 Cold Mix', body: 'Know the key T18 openers (122, 128, 108) and test all 101–170 bridges cold with 2-dart recovery!' },
     ],
     banter: {
       who: 'bev',
@@ -4179,7 +4179,7 @@ export const TREV_THEATER_LESSONS = {
         text: "Muuuum, not in front of the regulars! I'm doing the maths demonstration! Right, back to the board!",
       },
     },
-    ctaLabel: 'Step Up to Miss Rules & 101–170 →',
+    ctaLabel: 'Step Up to 101–170 Bridges →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_8: {
@@ -6195,7 +6195,7 @@ export const KEV_BOARD_DEMOS = {
   },
 };
 
-// Phase B (?v=56): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
+// Phase B (?v=57): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
 // so Kev speaks one crisp sentence per step with exact board sync & full Prev/Next beat audio!
 export const KEV_DEMO_BEAT_CLIPS = {
   kev_tip_croupier: [
@@ -7062,7 +7062,7 @@ export function getChalkerFormat(formatId = 'bo3') {
   return CHALKER_FORMATS.find(f => f.id === formatId) || CHALKER_FORMATS[1];
 }
 
-export function createChalkerMatchState({ game = 301, formatId = 'bo3', rivalAId = 'big_dave', rivalBId = 'pub_shark' } = {}) {
+export function createChalkerMatchState({ game = 301, formatId = 'bo3', rivalAId = 'big_dave', rivalBId = 'pub_shark', careerShiftId = null, enforceFinishCalls = true } = {}) {
   const startScore = game === 501 ? 501 : 301;
   const fmt = getChalkerFormat(formatId);
   const safeA = rivalAId || 'big_dave';
@@ -7071,6 +7071,8 @@ export function createChalkerMatchState({ game = 301, formatId = 'bo3', rivalAId
     game: startScore,
     formatId: fmt.id,
     format: fmt,
+    careerShiftId: careerShiftId || null,
+    enforceFinishCalls: enforceFinishCalls !== false,
     rivalAId: safeA,
     rivalBId: safeB,
     legsA: 0,
@@ -7122,8 +7124,12 @@ export function isChalkerMatchComplete(st) {
 
 const CHALKER_BOGEY_SET = new Set([169, 168, 166, 165, 163, 162, 159]);
 
-export function evalChalkerFinishCall(newRem, calledFinish = false) {
+export function evalChalkerFinishCall(newRem, calledFinish = false, { enforceFinishCalls = true } = {}) {
   const onFinish = Number.isFinite(newRem) && newRem >= 2 && newRem <= 170 && isCheckoutable3Dart(newRem);
+  if (!enforceFinishCalls) {
+    // Chalker Shift I (L1–L4 Career Marker): zero bogey/finish-call penalties — Trev circles & previews finishes gently!
+    return { ok: true, kind: onFinish ? 'preview_finish' : 'ok_normal', onFinish };
+  }
   if (onFinish && calledFinish) return { ok: true, kind: 'ok_finish', onFinish: true };
   if (onFinish && !calledFinish) return { ok: false, kind: 'missed_finish', onFinish: true };
   if (!onFinish && calledFinish) {
@@ -7131,6 +7137,32 @@ export function evalChalkerFinishCall(newRem, calledFinish = false) {
     return { ok: false, kind: 'false_high', onFinish: false };
   }
   return { ok: true, kind: 'ok_normal', onFinish: false };
+}
+
+export function chalkerGradeToStars(grade) {
+  const g = typeof grade === 'string' ? grade : (grade && grade.grade);
+  if (g === 'S') return 3;
+  if (g === 'A') return 2;
+  if (g === 'B' || g === 'C') return 1;
+  return 0;
+}
+
+export const LEITNER_INTERVAL_DAYS = Object.freeze([0, 1, 3, 7, 21]);
+
+// Positive-only Leitner calendar spacing: schedules overdue/due review arrows without EVER decaying earned Brass Stars!
+export function advanceLeitnerBox(curBox = 0, { correct = true, usedHint = false, slow = false } = {}, nowMs = Date.now()) {
+  const b = Number.isFinite(curBox) ? Math.max(0, Math.min(4, Math.floor(curBox))) : 0;
+  let nextBox = b;
+  if (!correct) {
+    nextBox = 0;
+  } else if (usedHint || slow) {
+    nextBox = Math.max(1, b);
+  } else {
+    nextBox = Math.min(4, b + 1);
+  }
+  const intervalDays = LEITNER_INTERVAL_DAYS[nextBox] || 0;
+  const nextReviewAt = intervalDays > 0 ? (nowMs + intervalDays * 86400000) : nowMs;
+  return { box: nextBox, intervalDays, nextReviewAt };
 }
 
 export function getChalkerGrade({ accuracyPct = 0, avgMs = 0, booted = false, finishesMissed = 0, totalCalls = 0 } = {}) {
@@ -7272,11 +7304,13 @@ export function getStageUnlockReward(stageId) {
     LEVEL_1: "Level 2 · Trebles + Bob's 27 Challenge",
     LEVEL_2: 'Level 3 · Croupier 3-Dart Adding',
     LEVEL_3: 'Level 4 · 301 Countdown',
-    LEVEL_4: 'Level 5 · Below-60 + Match Night 301 vs Big Dave',
+    LEVEL_4: 'Chalker Shift I (301 Marker) + Match Night 301 vs Big Dave',
+    CHALKER_301: 'Level 5 · Below-60 & Miss Rule + Match Night 301',
     LEVEL_5: 'Level 6 · Golden 44 + 301 Double In vs Steady Eddie',
     LEVEL_6: 'Level 7 · 101–170 Bridges + 501 vs Nervy Nigel + Catch 40',
     LEVEL_7: "Level 8 · Board Management + The Guv'nor + 121 Climb",
-    LEVEL_8: 'Level 9 · Ally Pally Finals vs "Razor" Rita',
+    LEVEL_8: 'Chalker Shift II (League 501) + Ally Pally Finals vs "Razor" Rita',
+    CHALKER_501: 'League Head Marker Badge + Championship 501 Finals',
   };
   return map[stageId] || 'Next Pub Level';
 }

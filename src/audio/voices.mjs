@@ -1,4 +1,4 @@
-import { audio } from './mix.mjs?v=56';
+import { audio } from './mix.mjs?v=57';
 
 // Zero-latency Qwen3-TTS East End Pub Family Voice Pack (159 Trev, Bev & Kev MP3s in assets/trev_voice/*.mp3)
 export class StudioClipEngine {
@@ -18,7 +18,7 @@ export class StudioClipEngine {
       try {
         if (!audio.ctx && audio.enabled) audio.unlock();
         if (!audio.ctx) return null;
-        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=56`);
+        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=57`);
         if (!resp.ok) return null;
         const ab = await resp.arrayBuffer();
         const buf = await audio.ctx.decodeAudioData(ab.slice(0));

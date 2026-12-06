@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v2-cast-pacing-and-voice-qa` (branched cleanly off `main` `3ed2adb`; `main` untouched at `origin/main`)
-- **Current Stage:** **Phase A+B Whisper Voice Audit, Staggered Cast Pacing & Per-Beat Kev Board Demos (`?v=56`) COMPLETE & LIVE-PLAYTESTED** → Ready to Merge!
-- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `303` Whisper-verified studio MP3s + `sw.js` (`?v=56` unified, `0` build step)
+- **Active Branch:** `exp/v3-learning-ladder-and-chalker-career` (branched cleanly off `exp/v2-cast-pacing-and-voice-qa` `a40f1c4`; `main` untouched at `3ed2adb`)
+- **Current Stage:** **Phase C Learning Ladder, Career Chalker Shifts I/II, Progressive Mini-Chalking & Leitner First Pint Warm-Up (`?v=57`) COMPLETE & LIVE-PLAYTESTED** → Ready to Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `306` Whisper-verified studio MP3s + `sw.js` (`?v=57` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture
@@ -16,7 +16,27 @@
   - **Procedural `PubPMREM` IBL, PBR Surface Maps & 4 Venue Moods (`src/render/lighting.mjs`, `src/render/textures.mjs`):** Consolidated `9` real-time lights → `4` purposeful lights + per-mood cached procedural `PubPMREM` cubemaps, upgraded `postRT` to `HalfFloatType`, added waxed mahogany, soot-brick mortar, brushed-brass, and Welsh slate PBR bump/roughness maps + glowing Victorian diamond leaded-glass windows, and wired **4 Venue Moods** (`Auto`, `East End Boozer`, `Sunday Local` with golden sunbeams, `County League Night`, `Ally Pally Finals`) in **☰ Menu → Settings**.
   - **12-Expression Harmonized Cast (`assets/cast/*.webp`, `src/ui/cast.mjs`, `src/ui/trev-portrait.mjs`):** Preserved the beloved chunky East End pub-cartoon style across **Coach Trev**, **Auntie Bev**, and **Cousin Kev** with **4 live expressions each** (`neutral`, `proud`, `tease`, `hype`, `38–66KB` transparent `512×512` WebPs), retired the `55KB` inline base64 Trev blob and duplicate floating SVG pint overlays, and synced Welcome Modal & 6-Step Tutorial Step 2 copy to match the Stage 1.4/1.5 HUD.
 
-## Verified Latest Metrics (`?v=56`)
+## Verified Latest Metrics (`?v=57`)
+- **Phase C — Learning Ladder Overhaul, Main-Ladder Chalker Shifts I/II, Progressive Mini-Chalking & Positive-Only Leitner Retention Engine (`exp/v3-learning-ladder-and-chalker-career`, `?v=57`):**
+  1. **Progressive Chalker Integration & Main-Ladder Chalker Shifts I/II (`src/game/config.mjs`, `src/game/mastery.mjs`, `src/engine.mjs`, `src/ui/chalker.mjs`, `src/main.mjs`):**
+     - **Early-Level Micro-Chalking Ramp:** `Level 3 Act 3` weaves in live **Pub Mini-Chalk** visits for Big Dave & Steady Eddie (`miniChalkRival`); `Level 4 Act 3` frames live countdown reps as **Chalker Shift I Column Previews**; `Level 8 Act 3` adds **Finish-or-Bogey League Chalker Spotter** framing.
+     - **4-Chapter Career Ladder (Zero Renumbering, Zero Broken Saves, `36★` Max):**
+       - **1 · Board & Beds:** `L0` → `L1` → `L2`
+       - **2 · Counting & Chalking:** `L3` → `L4` → **`📝 Chalker Shift I · Pub Marker Duty (301)`** (`1` leg, Big Dave vs Steady Eddie, `enforceFinishCalls: false` — tests L1–L4 adding, subtracting & Busts with zero unfair bogey penalties while Trev circles & previews finishes; awards `1–3★` and unlocks `Level 5`!)
+       - **3 · Checkouts & Board IQ:** `L5` → `L6` → `L7` → `L8` → **`📝 Chalker Shift II · League Head Marker (501)`** (`1` leg, The Guv'nor vs "Razor" Rita, `enforceFinishCalls: true` — full `📣 CALL + FINISH!` & 7 Bogey discipline; awards `1–3★`!)
+       - **4 · Championship Match Night:** `L9` (`301` / `301 DI` / `501`, 5-Rival Pub Circuit)
+  2. **Earlier Single-Miss `−20` Rescue & `"Learn Clean → Mix Fast → Test Cold"` (`src/engine.mjs`, `src/main.mjs`):**
+     - Pulled **Single-Miss `−20` Add-Back** earlier from `L7` into **`Level 5` Act 3 & Trial**, freeing **`Level 7`** for pure `101–170` Ton-Plus Bridges (`+40`, `90–95` Bull/25, `+43`, Two-T19 `−14`, `T18` starts).
+     - Added **`25%` Spaced Pub Curveballs (`pickPubCurveballForStage`)** on Pips `4–7` of `L2–L8` (keeping Pips `0–3` 100% pure to current level), **Unlabelled Cold Discrimination (`isColdDiscrimination`)** on `L6` Act 3 & Trials (hiding `"Rule of 25"` / `"Red Outlaw"` giveaways), and **`2.5s` Delayed-Hint Retrieval (`delayedHintMs`)** on `Auto-Fade` (Pips `>= 2`) with Kev's transparent desirable-difficulty coaching tip (`kev_desirable_diff`).
+  3. **Positive-Only Leitner Spaced Review (`1d → 3d → 7d → 21d`), `🍺 First Pint Warm-Up`, Bottleneck CTAs & 2-Shelf Challenges Tab:**
+     - Added `advanceLeitnerBox()` (`1d → 3d → 7d → 21d`, **zero** Brass Star decay!) and 5-arrow **`🍺 First Pint Warm-Up`** (`2× XP` + `+50 XP` daily bonus + instant **`55%` Flow Boost**).
+     - Added 1-click **`🎯 Attack Your Bottleneck (5 Arrows · 60s)`** CTAs onto Post-Match (`301`/`501` Win & Loss), Post-Trial, and Post-Chalker report cards, and reorganized Challenges into 2 tidy shelves (**`1 · Pub Games & Real-Board Modes`** vs. **`2 · Targeted Skill Drills`**).
+  4. **5 Whisper-Verified Phase C Studio Voice Clips (`assets/trev_voice/*.mp3` + `manifest.json`):** `kev_lesson_l5_below60` (`11.9s`, `wer=0.00`), `kev_lesson_l7_bridges` (`13.2s`, `wer=0.00`), `trev_chalker_301_intro` (`8.9s`, `wer=0.03`), `trev_chalker_501_intro` (`9.8s`, `wer=0.09`), `kev_desirable_diff` (`7.7s`, `wer=0.04`).
+- `node tools/audiocheck.mjs`: **`306/306 PASS`** (`mean -16.66 LUFS`, `max peak -1.1 dBTP`, `0` peak violations across `181` Trev, `95` Kev, `30` Bev clips).
+- `node sim/smoke-check.mjs`, `run-matches.mjs`, `run-human-sim.mjs`: **ALL PASS** (`index.html === oche_light.html` `512` lines, `18` ES modules, `291` named imports, `306` MP3 clips / `470` wired refs, `sw.js` `?v=57`, `2,000` bot matches `0%` D1 slog, `7,200` human-timing legs).
+- Live Chrome QA (`1280×700` desktop & `390×844` mobile portrait on `http://localhost:8766/index.html?v=57`): **`0` console/page/HTTP errors**, **`75.2 FPS`**, `19–21` draw calls, `0px` mobile overflow; verified 4-Chapter Career Drawer + Chalker Shift I (`#np-finish-btn` hidden on Step 2) + Chalker Shift II (`#np-finish-btn` visible on Step 2) + `🍺 First Pint (1/5)` + live L6 Act 3 `COLD MIX · IDENTIFY RULE` (`leaksRule25OrOutlaw: false`) + 2-Shelf Challenges Tab (`final_step_1619.png`).
+
+### Previous Phase A + B Cast Pacing & Voice QA (`?v=56`)
 - **Phase A + B — Whisper Voice Quality Audit, Staggered Cast Pacing & Per-Beat Kev Demos (`exp/v2-cast-pacing-and-voice-qa`, `?v=56`):**
   1. **Automated Local Whisper Voice Auditor (`tools/voice_audit.py`):** Transcribed all `290` legacy MP3s locally with `mlx-community/whisper-large-v3-turbo`, flagging pronunciation slurs/mangles (`praise_05`, `trev_reply_sangria`, `trev_spec_miss`, `rival_miss_dbl_2`, `trev_audit_warn`, `nerve_wire_gasp`, `bev_voice_scold_1`, `bev_bell`, `trev_tops_debate`, `bust_2`, `bev_darts_unlock`, `"hockey"`/`"Osh"` for `"oche"`, `"team cover"`, `"5.01"`, `"two dark finishes"`), pruning `22` dead legacy/wrong-level MP3s, and re-rendering `97` clips through a **Whisper Best-of-3 QA gate** (`repetition_penalty=1.18`, phonetic `"ocky"`/`"trebble"`, `-16.4 LUFS` normalization).
   2. **Per-Beat Short Clips for All 12 Long Kev 3D Board Demos (`KEV_DEMO_BEAT_CLIPS` in `src/engine.mjs`, `playKevDemoBeatAudio` in `src/main.mjs`):** Replaced `12` breathless `18–30.7s` monolith MP3s (`kev_tip_croupier`, `kev_tip_roundhop`, `kev_rule_25/30/35`, `kev_tip_below60`, `kev_tip_miss20`, `kev_rule40_43`, `kev_bogey_stat`, `kev_tip_board_audit`, `kev_tip_red5`, `kev_memorise_trebles_heart`) with `43` bite-sized per-beat clips (`3–9s` each) synchronized cleanly to each 3D board highlight, including live synced audio when stepping `◀ Prev` / `▶ Next`, and tightened medium demos & all Theater/Tutorial intros (`<= 10.6s`).

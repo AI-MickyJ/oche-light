@@ -966,7 +966,7 @@
     "kev_lesson_l5_below60": {
       "file": "kev_lesson_l5_below60.mp3",
       "speaker": "kev",
-      "text": "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — zero messy subtracting! Hit Watch Kev to see it live!"
+      "text": "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — plus the drop-20 single-miss rescue so one stray dart never stalls your visit!"
     },
     "kev_lesson_l6_g44": {
       "file": "kev_lesson_l6_g44.mp3",
@@ -976,7 +976,7 @@
     "kev_lesson_l7_bridges": {
       "file": "kev_lesson_l7_bridges.mp3",
       "speaker": "kev",
-      "text": "Level 7 makes 3-digit checkouts easy! First nail the single-miss shortcut, then shrink any score from 101 to 170 straight into a 2-dart finish!"
+      "text": "Level 7 makes every three-digit checkout from 101 to 170 dead simple! Drop the leading 1, add 40 for Treble 20 or 43 for Treble 19, and land straight on a Golden 44 finish!"
     },
     "kev_lesson_l8_tactics": {
       "file": "kev_lesson_l8_tactics.mp3",
@@ -1727,6 +1727,21 @@
       "file": "kev_demo_treb_2.mp3",
       "speaker": "kev",
       "text": "Watch the number-one tripwire: Treble 14 equals 42 — crucial for 74 and 82!"
+    },
+    "trev_chalker_301_intro": {
+      "file": "trev_chalker_301_intro.mp3",
+      "speaker": "trev",
+      "text": "Welcome to Chalker Shift One, mate! Big Dave versus Steady Eddie in a snappy 301 leg! Add their visits, subtract their columns, and spot any Busts — I'll circle the finishes for ya this time!"
+    },
+    "trev_chalker_501_intro": {
+      "file": "trev_chalker_501_intro.mp3",
+      "speaker": "trev",
+      "text": "League Head Marker Shift, sunshine! The Guv'nor versus Razor Rita in full 501! Add, subtract, catch Busts, and shout CALL PLUS FINISH from 170 down — but NEVER call a dead bogey!"
+    },
+    "kev_desirable_diff": {
+      "file": "kev_desirable_diff.mp3",
+      "speaker": "kev",
+      "text": "Quick tip — no instant glow for two seconds now! Pulling it out of your own head first is what actually makes it stick at the real oche!"
     }
   },
   "cast": {

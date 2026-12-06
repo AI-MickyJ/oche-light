@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS } from '../engine.mjs?v=56';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=56';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox } from '../engine.mjs?v=57';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=57';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -68,7 +68,8 @@ export class MasteryEngine {
       autoCall: true, dartSet: 'pub_brass', matchFinishThrow: false, venueMood: 'auto',
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0,
-      seen3BeatClinic: false,
+      seen3BeatClinic: false, seenDesirableDiffTip: false,
+      firstPintLastDate: null, firstPintCompletedCount: 0,
       records: createDefaultRecords(),
       daily: createDefaultDaily(),
     };
@@ -89,6 +90,9 @@ export class MasteryEngine {
           matchFinishThrow: parsed.matchFinishThrow !== undefined ? !!parsed.matchFinishThrow : false,
           careerMode: parsed.careerMode === 'free_roam' ? 'free_roam' : 'progressive',
           seen3BeatClinic: !!parsed.seen3BeatClinic,
+          seenDesirableDiffTip: !!parsed.seenDesirableDiffTip,
+          firstPintLastDate: parsed.firstPintLastDate || null,
+          firstPintCompletedCount: Number(parsed.firstPintCompletedCount) || 0,
           placedLevels: { ...(parsed.placedLevels || {}) },
           seenIntros: { ...base.seenIntros, ...(parsed.seenIntros || {}) },
           seenLessons: { ...base.seenLessons, ...(parsed.seenLessons || {}) },
@@ -160,7 +164,8 @@ export class MasteryEngine {
       autoCall: this.data.autoCall !== false, dartSet: 'pub_brass', matchFinishThrow: false,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0, migratedProgressiveV1: true,
-      seen3BeatClinic: false,
+      seen3BeatClinic: false, seenDesirableDiffTip: false,
+      firstPintLastDate: null, firstPintCompletedCount: 0,
       records: createDefaultRecords(),
       daily: createDefaultDaily(),
     };
@@ -192,7 +197,12 @@ export class MasteryEngine {
     return this.data.records;
   }
   totalStars() {
-    return LEVEL_FLOW_ORDER.reduce((sum, id) => sum + this.getStars(id), 0);
+    const lvlStars = LEVEL_FLOW_ORDER.reduce((sum, id) => sum + this.getStars(id), 0);
+    const chkStars = CAREER_CHALKER_IDS.reduce((sum, id) => sum + this.getStars(id), 0);
+    return lvlStars + chkStars;
+  }
+  maxCareerStars() {
+    return (LEVEL_FLOW_ORDER.length + CAREER_CHALKER_IDS.length) * 3;
   }
   getAdaptive(stageId) {
     this.data.adaptive = this.data.adaptive || {};
@@ -356,11 +366,21 @@ export class MasteryEngine {
     this.data.levelStars = this.data.levelStars || {};
     this.data.levelStars[lvlId] = Math.max(this.data.levelStars[lvlId] || 0, stars);
     if (stars >= 1) {
-      // Clearing a level's Pub Trial automatically unlocks the next Career level!
-      const idx = LEVEL_FLOW_ORDER.indexOf(lvlId);
-      if (idx >= 0) {
-        const nextIdx = Math.min(LEVEL_FLOW_ORDER.length - 1, idx + 1);
-        this.data.unlockedMaxIdx = Math.max(this.data.unlockedMaxIdx || 0, nextIdx);
+      if (lvlId === 'CHALKER_301') {
+        // Clearing Chalker Shift I (301) unlocks Chapter 3 (Level 5 · Below-60 & Miss Rule)!
+        this.data.unlockedMaxIdx = Math.max(this.data.unlockedMaxIdx || 0, LEVEL_FLOW_ORDER.indexOf('LEVEL_5'));
+      } else if (lvlId === 'CHALKER_501') {
+        this.data.unlockedMaxIdx = Math.max(this.data.unlockedMaxIdx || 0, LEVEL_FLOW_ORDER.indexOf('LEVEL_9'));
+      } else if (lvlId === 'LEVEL_4') {
+        // Level 4 unlocks Chalker Shift I (301) + Match Night 301! (Level 5 opens once Chalker Shift I is cleared or tested out.)
+        this.data.unlockedMaxIdx = Math.max(this.data.unlockedMaxIdx || 0, LEVEL_FLOW_ORDER.indexOf('LEVEL_4'));
+      } else {
+        // Clearing a level's Pub Trial automatically unlocks the next Career level!
+        const idx = LEVEL_FLOW_ORDER.indexOf(lvlId);
+        if (idx >= 0) {
+          const nextIdx = Math.min(LEVEL_FLOW_ORDER.length - 1, idx + 1);
+          this.data.unlockedMaxIdx = Math.max(this.data.unlockedMaxIdx || 0, nextIdx);
+        }
       }
       // If they upgraded a previously Placed level via real Trial (>= 2★), clear the Placed tag
       if (stars >= 2 && this.data.placedLevels && this.data.placedLevels[lvlId]) {
@@ -386,12 +406,27 @@ export class MasteryEngine {
     this.data.unlockedMaxIdx = Math.max(this.data.unlockedMaxIdx || 0, idx);
     this.save();
   }
+  isChalkerShiftUnlocked(shiftId) {
+    const spec = CAREER_CHALKER_SHIFTS[shiftId];
+    if (!spec) return true;
+    if (this.isFreeRoam()) return true;
+    if (this.getStars(shiftId) >= 1) return true;
+    const reqIdx = LEVEL_FLOW_ORDER.indexOf(spec.prereqStage);
+    if (reqIdx >= 0 && (this.data.unlockedMaxIdx || 0) > reqIdx) return true;
+    return this.getStars(spec.prereqStage) >= 1;
+  }
   isStageUnlocked(stageId) {
     if (!stageId || stageId === 'CALIBRATION' || stageId === 'LEVEL_0') return true;
     if (this.isFreeRoam()) return true;
+    if (CAREER_CHALKER_SHIFTS[stageId]) return this.isChalkerShiftUnlocked(stageId);
     if (stageId === 'LEVEL_9') {
-      // Tiered Pub Circuit: Match Night Tier 1 (301 vs Big Dave) unlocks right after clearing Level 4!
-      return this.getStars('LEVEL_4') >= 1 || (this.data.unlockedMaxIdx || 0) >= 9;
+      // Tiered Pub Circuit: Match Night Tier 1 (301 vs Big Dave) unlocks right after clearing Level 4 or Chalker Shift I!
+      return this.getStars('LEVEL_4') >= 1 || this.getStars('CHALKER_301') >= 1 || (this.data.unlockedMaxIdx || 0) >= 9;
+    }
+    if (stageId === 'LEVEL_5') {
+      // Progressive Career: Chalker Shift I (301) is the Chapter 2 capstone right before Level 5 (legacy saves with L5 activity stay unlocked!)
+      if (this.getStars('LEVEL_5') >= 1 || this.getStars('CHALKER_301') >= 1) return true;
+      return (this.data.unlockedMaxIdx || 0) >= LEVEL_FLOW_ORDER.indexOf('LEVEL_5');
     }
     const idx = LEVEL_FLOW_ORDER.indexOf(stageId);
     if (idx <= 0) return true;
@@ -403,6 +438,23 @@ export class MasteryEngine {
   getStageLockInfo(stageId) {
     if (this.isStageUnlocked(stageId)) {
       return { locked: false, prereqStageId: null, prereqShort: null, reason: '' };
+    }
+    if (CAREER_CHALKER_SHIFTS[stageId]) {
+      const spec = CAREER_CHALKER_SHIFTS[stageId];
+      const st = STAGES.find(s => s.id === spec.prereqStage);
+      const prereqShort = st ? st.short : spec.prereqStage;
+      return { locked: true, prereqStageId: spec.prereqStage, prereqShort, reason: `Pass ${prereqShort} Trial` };
+    }
+    if (stageId === 'LEVEL_5') {
+      const hasL4 = this.getStars('LEVEL_4') >= 1;
+      if (hasL4) {
+        return {
+          locked: true,
+          prereqStageId: 'CHALKER_301',
+          prereqShort: CAREER_CHALKER_SHIFTS.CHALKER_301.short,
+          reason: 'Complete Chalker Shift I (301)',
+        };
+      }
     }
     const prereqId = stageId === 'LEVEL_9'
       ? 'LEVEL_4'
@@ -471,7 +523,40 @@ export class MasteryEngine {
     return { cur, next };
   }
   get(id) {
-    return this.data.items[id] || { ok: 0, miss: 0, streak: 0, bestMs: 99999, lastMs: 0, dueTurn: 0 };
+    return this.data.items[id] || { ok: 0, miss: 0, streak: 0, bestMs: 99999, lastMs: 0, dueTurn: 0, box: 0, nextReviewAt: 0, lastReviewedAt: 0 };
+  }
+  getDueReviewItems(nowMs = Date.now()) {
+    const entries = Object.entries(this.data.items || {});
+    const due = [];
+    for (const [id, st] of entries) {
+      if (!st || (st.ok === 0 && st.miss === 0)) continue;
+      const isCalendarDue = Number.isFinite(st.nextReviewAt) && st.nextReviewAt > 0 && st.nextReviewAt <= nowMs;
+      const isBoxZeroStumper = (st.box || 0) === 0 && (st.miss || 0) > 0;
+      const isSlowBed = st.ok > 0 && st.bestMs >= 2900 && st.bestMs < 90000;
+      if (isCalendarDue || isBoxZeroStumper || isSlowBed) {
+        const overdueDays = isCalendarDue ? Math.max(0, (nowMs - st.nextReviewAt) / 86400000) : 0;
+        const weight = (isBoxZeroStumper ? 12 : 0) + (st.miss || 0) * 4 + (isCalendarDue ? 6 + Math.min(10, overdueDays) : 0) + (isSlowBed ? (st.bestMs / 1200) : 0);
+        due.push({ id, st, weight, isCalendarDue, isBoxZeroStumper, isSlowBed });
+      }
+    }
+    due.sort((a, b) => b.weight - a.weight);
+    return due;
+  }
+  getDueReviewCount(nowMs = Date.now()) {
+    return this.getDueReviewItems(nowMs).length;
+  }
+  hasCompletedFirstPintToday(dateKey) {
+    return Boolean(dateKey && this.data.firstPintLastDate === dateKey);
+  }
+  recordFirstPintWarmUp(dateKey, { bonusXp = 50 } = {}) {
+    const firstToday = Boolean(dateKey && this.data.firstPintLastDate !== dateKey);
+    if (firstToday) {
+      this.data.firstPintLastDate = dateKey;
+      this.data.firstPintCompletedCount = (this.data.firstPintCompletedCount || 0) + 1;
+      this.data.xp = (this.data.xp || 0) + bonusXp;
+      this.save();
+    }
+    return { firstToday, xpBonus: firstToday ? bonusXp : 0 };
   }
   // Tier 1 = Guided, Tier 2 = Hint-on-Hesitation, Tier 3 = Match-Speed Rolodex
   tier(id, speedTargetMs = 3000) {
@@ -542,6 +627,13 @@ export class MasteryEngine {
       s.conquered = false;
       s.dueTurn = this.turn + 2; // Leitner: return in 2 turns!
     }
+    // Positive-only Leitner calendar spacing (1d -> 3d -> 7d -> 21d) — never decays Brass Stars!
+    const nowMs = Date.now();
+    const slowCall = correct && ms > gateMs * 1.2;
+    const leit = advanceLeitnerBox(s.box || 0, { correct, usedHint, slow: slowCall }, nowMs);
+    s.box = leit.box;
+    s.nextReviewAt = leit.nextReviewAt;
+    s.lastReviewedAt = nowMs;
     this.data.items[id] = s;
     const newBadge = this.badge(id, speedTargetMs);
     if (correct && prevBadge !== 'brass' && newBadge === 'brass') xpGain += 20;

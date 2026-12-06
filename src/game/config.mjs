@@ -10,21 +10,55 @@ export const STAGES = [
     desc: 'Two-way Doubles recall (Hit Double ↔ Call Value) + Halving Escapes. 20–15 & neighbors appear 1.4× more often!' },
   { id: 'LEVEL_2', chapter: 'basics', short: 'Level 2 · Trebles', title: 'Level 2 · Trebles by Heart', tag: '10 Essential + All',
     desc: 'Two-way Trebles recall — 10 Essential Trebles (T10, T12–T20) first, then wire neighbors & full clock T1–T20!' },
-  { id: 'LEVEL_3', chapter: 'method', short: 'Level 3 · Croupier Adding', title: 'Level 3 · Croupier 3-Dart Adding & Shapes', tag: 'Croupier Chalk',
-    desc: '4×–9× Core Four shapes (19/18/17), the 4 Cross-Segment batches (54–57, 117/114/111, 97/95/93), stray misses & Bull/25!' },
-  { id: 'LEVEL_4', chapter: 'method', short: 'Level 4 · 301 Countdown', title: 'Level 4 · 301 / 260 Chalk & Subtract', tag: 'Round-Hop Flow',
-    desc: 'Throw 3 darts, chalk the visit total, then subtract using −100 / −60 round hops to earn ⚡ IN FLOW wider aim sweet spots!' },
-  { id: 'LEVEL_5', chapter: 'method', short: 'Level 5 · Below-60 Setups', title: 'Level 5 · Below-60 Double Smiths', tag: 'Single → Double',
-    desc: 'Last-digit formulas (D20, D16 −2, D18/D8 +4, D14/D4 +2, D12 +6), 50 Playbook (T10 D10), 46/48 safe wedges & Aim High!' },
-  { id: 'LEVEL_6', chapter: 'method', short: 'Level 6 · Golden 44 & FDIs', title: 'Level 6 · The Golden 44 & 25 / 30 / 35 FDIs', tag: '44 Outs · No-Peek',
-    desc: '5 Red Outlaws first (73/81/83/86/93), Rule of 25 (60s), Rule of 30 / Complement-to-10 (70s), Rule of 35 (80s), 95 FDI & visual links!' },
-  { id: 'LEVEL_7', chapter: 'method', short: 'Level 7 · Miss Rule & 101–170', title: 'Level 7 · The Miss Rule & 101–170 Bridges', tag: '+40 / +43 / −14',
-    desc: 'Single-miss −20 add-back & 90–95 Bull/25 shortcuts, Rule of 40 (+40), Rule of 43 (+43), Two-T19 (114/−14) & T18 starts!' },
-  { id: 'LEVEL_8', chapter: 'method', short: 'Level 8 · Board Management', title: 'Level 8 · Board Management & Bogey Warfare', tag: 'Tactics · Boss Prep',
-    desc: 'Sod\'s Law 1-dart switches (T10 hub, <70 rule, 76/64 bottom-wire), 5-Treble Splash Audits (101–129) & 7 Bogeys Teen Cover!' },
+  { id: 'LEVEL_3', chapter: 'counting', short: 'Level 3 · Croupier Adding', title: 'Level 3 · Croupier 3-Dart Adding & Mini-Chalk', tag: 'Croupier Chalk',
+    desc: '2-dart anchors → 3-dart visits, cover switches & Act 3 Pub Mini-Chalk calls for Big Dave & Steady Eddie!' },
+  { id: 'LEVEL_4', chapter: 'counting', short: 'Level 4 · 301 Countdown', title: 'Level 4 · 301 Bridge-to-100 & Column Chalk', tag: 'Round-Hop Flow',
+    desc: 'Throw 3 darts, chalk the visit, subtract with Bridge-to-100 hops & preview live rival-column marking!' },
+  { id: 'LEVEL_5', chapter: 'checkouts', short: 'Level 5 · Below-60 & Miss Rule', title: 'Level 5 · Below-60 Setups & Single-Miss (−20)', tag: 'Single → Double',
+    desc: 'Last-digit double formulas (D20, D16 −2, D18/D8 +4, D14/D4 +2, D12 +6), 50 Playbook, 46/48 wedges & early Single-Miss −20 add-back!' },
+  { id: 'LEVEL_6', chapter: 'checkouts', short: 'Level 6 · Golden 44 & FDIs', title: 'Level 6 · The Golden 44 & 25 / 30 / 35 FDIs', tag: '44 Outs · Cold Mix',
+    desc: 'Rule of 25 (60s), 5 Red Outlaws (73/81/83/86/93), Rules 30 & 35 — finishing with unlabelled cold discrimination!' },
+  { id: 'LEVEL_7', chapter: 'checkouts', short: 'Level 7 · 101–170 Bridges', title: 'Level 7 · 101–170 Ton-Plus Bridges (+40 / +43 / −14)', tag: '+40 / +43 / −14',
+    desc: 'Shrink any 3-digit checkout into the Golden 44: Rule of 40 (+40), 90–95 Bull/25, Rule of 43 (+43), Two-T19 (114/−14) & T18 starts!' },
+  { id: 'LEVEL_8', chapter: 'checkouts', short: 'Level 8 · Board Management', title: 'Level 8 · Board Management, Bogeys & Chalker Spot', tag: 'Tactics · Boss Prep',
+    desc: 'Sod\'s Law 1-dart switches (T10 hub, <70 rule), 5-Treble Splash Audits (101–129) & 7 Bogeys Finish-or-Bogey chalker prep!' },
   { id: 'LEVEL_9', chapter: 'match', short: 'Level 9 · Match Night', title: 'Level 9 · Championship Match Night (301 / 301 DI / 501)', tag: '5 Rivals · Bo3',
     desc: 'Play 301, 301 Double In, or Championship 501 (Single Leg or Best of 3) against the 5-Rival Pub Ladder — or watch Bot vs Bot live in 3D!' },
 ];
+
+export const CAREER_CHALKER_SHIFTS = Object.freeze({
+  CHALKER_301: {
+    id: 'CHALKER_301',
+    chapter: 'counting',
+    short: 'Chalker Shift I · 301',
+    title: '📝 Chalker Shift I · Pub Marker Duty (301)',
+    tag: '1 Leg · L1–L4 Rules',
+    prereqStage: 'LEVEL_4',
+    unlocksStage: 'LEVEL_5',
+    game: 301,
+    formatId: 'single',
+    rivalAId: 'big_dave',
+    rivalBId: 'steady_eddie',
+    enforceFinishCalls: false,
+    desc: 'Hold the chalk for 1 live 301 leg (Big Dave vs Steady Eddie)! Add visits, subtract columns & spot Busts — zero bogey penalties yet (Trev previews finishes)! Earns 1–3★ & unlocks Level 5.',
+  },
+  CHALKER_501: {
+    id: 'CHALKER_501',
+    chapter: 'checkouts',
+    short: 'Chalker Shift II · 501',
+    title: '📝 Chalker Shift II · League Head Marker (501)',
+    tag: '1 Leg · Finishes & Bogeys',
+    prereqStage: 'LEVEL_8',
+    unlocksStage: 'LEVEL_9',
+    game: 501,
+    formatId: 'single',
+    rivalAId: 'treble_hunter',
+    rivalBId: 'pub_shark',
+    enforceFinishCalls: true,
+    desc: 'Mark 1 full League 501 leg (The Guv\'nor vs "Razor" Rita)! Full pub-league marker rules: add, subtract, Busts, 📣 CALL + FINISH! (2–170) & 7 Bogey discipline! Earns 1–3★ Head Marker badge.',
+  },
+});
+export const CAREER_CHALKER_IDS = Object.freeze(['CHALKER_301', 'CHALKER_501']);
 
 export const LEVEL_FLOW_ORDER = ['LEVEL_0', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'];
 export const PRACTICE_PIPS_NEEDED = 8;
@@ -183,10 +217,10 @@ export const STAGE_BRIEFS = {
   LEVEL_2: 'Level 2 (Trebles by Heart): Lock in the 10 Essential Trebles (T10, T12–T20) & full T1–T20 both ways!',
   LEVEL_3: 'Level 3 (Croupier Adding): 4×–9× Core Four shapes, 4 tiny Cross-Segment batches (54–57, 117/114/111, 97/95/93), misses & Bull/25!',
   LEVEL_4: 'Level 4 (301/260 Countdown): Throw 3 darts, enter the visit total, then subtract using −100 / −60 round hops for ⚡ IN FLOW aim!',
-  LEVEL_5: 'Level 5 (Below-60 Double Smiths): Last-digit setups (D20, D16 −2, D18/D8 +4, D14/D4 +2, D12 +6), 50 Playbook & 46/48 safe wedges!',
-  LEVEL_6: 'Level 6 (The Golden 44 & FDIs): Knock out the 5 Red Outlaws first, then Rule of 25 (60s), Rule of 30 / Comp-10 (70s), Rule of 35 (80s) & 95 FDI!',
-  LEVEL_7: 'Level 7 (Miss Rule & 101–170 Bridges): −20 add-back single misses, 90–95 Bull/25, Rule of 40 (+40), Rule of 43 (+43) & Two-T19 (−14)!',
-  LEVEL_8: 'Level 8 (Board Management & Bogeys): 1-dart Sod\'s Law switches (T10 hub, <70 rule), 5-Treble Splash Audits (101–129) & Bogey Teen Covers!',
+  LEVEL_5: 'Level 5 (Below-60 & Single-Miss): Last-digit setups (D20, D16 −2, D18/D8 +4, D14/D4 +2, D12 +6), 50 Playbook, 46/48 wedges & early −20 single-miss add-back!',
+  LEVEL_6: 'Level 6 (The Golden 44 & FDIs): Rule of 25 (60s), 5 Red Outlaws (73/81/83/86/93), Rules 30 & 35 — building up to unlabelled cold recall!',
+  LEVEL_7: 'Level 7 (101–170 Ton-Plus Bridges): Rule of 40 (+40), 90–95 Bull/25, Rule of 43 (+43), Two-T19 (114/−14) & T18 starts straight into the Golden 44!',
+  LEVEL_8: 'Level 8 (Board Management & Bogeys): 1-dart Sod\'s Law switches (T10 hub, <70 rule), 5-Treble Splash Audits (101–129) & 7 Bogeys Finish-or-Bogey prep!',
   LEVEL_9: 'Level 9 (Championship 501): Full Double-Out leg vs. Big Dave! Chalk & subtract every visit while Trev grades every board-management choice!',
 };
 
@@ -245,30 +279,29 @@ export const STAGE_BRIEFING_CARDS = {
       &bull; <strong>Scaffolded Flow:</strong> Act 1 tests each part on the Welsh chalkboard before Acts 2&ndash;3 fade to full-speed throws &amp; 1-call hops!`,
   },
   LEVEL_5: {
-    tag: 'LEVEL 5 · BELOW-60 DOUBLE SMITHS', title: 'Below-60 Setup Formulas, 50 Playbook & Safe Wedges',
-    goal: 'Stop counting up from a double! Wire the last-digit formulas, lower/upper-half split, 50 Playbook, 46/48 safe wedges & Aim High anti-bust.',
-    html: `<strong>Last-Digit Formulas (Lower half = 1–9 · Upper half = 10–19):</strong><br/>
-      &bull; <code>D20 (40)</code> / <code>D10 (20)</code>: read straight off 40 / 20 &nbsp;|&nbsp; <code>D16 (-2)</code>: cap 52!<br/>
-      &bull; <strong>All the 8s (<code>D18 &amp; D8</code>): <code>+4</code></strong> (<code>42&rarr;S6</code>, NOT S16!) &nbsp;|&nbsp; <strong>All the 4s (<code>D14 &amp; D4</code>): <code>+2</code></strong> &nbsp;|&nbsp; <code>D12: +6</code>.<br/>
-      &bull; <strong>50 Playbook &amp; Safe Wedges:</strong> <code>50 (2-3d) &rarr; T10 D10</code> · <code>46 &rarr; 10/6 pizza slice</code> · <code>48 &rarr; 16/8 real estate</code> · NEVER aim <code>25</code> on <code>41/45/49</code>!`,
+    tag: 'LEVEL 5 · BELOW-60 & SINGLE-MISS (−20)', title: 'Below-60 Setups, 50 Playbook & Single-Miss Add-Back',
+    goal: 'Wire the last-digit double formulas, 50 Playbook, 46/48 safe wedges & instant −20 add-back recovery when a checkout treble slips into the single!',
+    html: `<strong>Acts 1–2 (Last-Digit Double Formulas &amp; Safe Wedges):</strong><br/>
+      &bull; <code>D20 (40)</code>: straight off 40 &nbsp;|&nbsp; <code>D16 (-2)</code>: cap 52 &nbsp;|&nbsp; <strong>All 8s (<code>D18/D8</code>): <code>+4</code></strong> &nbsp;|&nbsp; <strong>All 4s (<code>D14/D4</code>): <code>+2</code></strong> &nbsp;|&nbsp; <code>D12: +6</code>.<br/>
+      &bull; <strong>50 Playbook &amp; Safe Wedges:</strong> <code>50 (2-3d) &rarr; T10 D10</code> · <code>46 &rarr; 10/6</code> · <code>48 &rarr; 16/8</code> · NEVER aim <code>25</code> on <code>41/45/49</code>!<br/>
+      <strong>Act 3 (Early Single-Miss −20 Add-Back):</strong> Missed T19 into S19? <code>-20, +1</code>! Missed S18? <code>-20, +2</code>! Missed S17? <code>-20, +3</code> — recover live before your next arrow!`,
   },
   LEVEL_6: {
-    tag: 'LEVEL 6 · THE GOLDEN 44 & FDIS', title: 'The Golden 44: Rule of 25 → 5 Red Outlaws → Rules 30 & 35',
-    goal: 'Lock in the magic Rule of 25 first, then spot the 5 patternless Red Outlaws, then climb into Rules 30 & 35 and the full Golden 44!',
-    html: `<strong>Step-by-Step Golden 44 Staircase (No Chalkboard Peek!):</strong>
+    tag: 'LEVEL 6 · THE GOLDEN 44 & FDIS', title: 'The Golden 44: Rule of 25 → 5 Red Outlaws → Cold Mix',
+    goal: 'Learn each pattern cleanly in Acts 1–2, then identify every finish COLD in Act 3 & Trial with rule labels turned OFF!',
+    html: `<strong>Step-by-Step Golden 44 Staircase (Learn Clean &rarr; Mix Cold!):</strong>
       <div class="briefing-grid" style="grid-template-columns:1fr">
         <div class="b-chip" style="text-align:left"><b>Part 1A · Rule of 25 (60s + 70):</b> Last digit + 10 = Treble, partner adds to <b>25</b> · Miss leaves <b>50 (Bull)</b>!</div>
         <div class="b-chip" style="text-align:left"><b>Part 1B · 5 Red Outlaws:</b> <code>73 (T19 D8)</code> · <code>81 (T19 D12)</code> · <code>83 (T17 D16)</code> · <code>86 (T18 D16)</code> · <code>93 (T19 D18)</code></div>
-        <div class="b-chip" style="text-align:left"><b>Part 2 · Rules 30 &amp; 35 (70s &amp; 80s):</b> 70s add to <b>30</b> (or <code>10&minus;d</code>) · 80s add to <b>35</b> · + <code>95 (T15 Bull)</code></div>
+        <div class="b-chip" style="text-align:left"><b>Part 2 &rarr; 3 · Rules 30 &amp; 35 &rarr; Unlabelled Cold Mix:</b> 70s add to <b>30</b> · 80s add to <b>35</b> · Act 3 hides family tags so you spot the rule yourself!</div>
       </div>`,
   },
   LEVEL_7: {
-    tag: 'LEVEL 7 · MISS RULE & 101–170 BRIDGES', title: 'Single-Miss (−20 Add-Back) & 3-Digit Bridges (+40/+43/−14)',
-    goal: 'Master instant single-miss leaves (−20 add-back & 90–95 Bull/25), then bridge every 101–170 checkout straight into the Golden 44!',
-    html: `<strong>Act 1 (Miss Rule):</strong> <code>-19 = -20,+1</code> · <code>-18 = -20,+2</code> · <code>-17 = -20,+3</code> · <code>-16 = -20,+4</code> · <code>-15 = -20,+5</code> · <code>90–95</code> Bull/25!<br/>
-      <strong>Act 2–3 (3-Digit Reductions — drop the leading 1):</strong><br/>
-      &bull; <strong>Rule of 40 (T20):</strong> <code>+40</code> (works on ALL <code>101–170</code>, e.g. <code>147&rarr;87</code>, <code>115&rarr;55</code>)!<br/>
-      &bull; <strong>Rule of 43 (T19):</strong> <code>+40, +3</code> (<code>126&rarr;69</code>, <code>129&rarr;72</code>) &nbsp;|&nbsp; <strong>Two-T19 (114):</strong> <code>-14</code> double finder (<code>130..154, 164</code>) &nbsp;|&nbsp; <strong>T18 starts:</strong> <code>122, 128, 108</code>!`,
+    tag: 'LEVEL 7 · 101–170 TON-PLUS BRIDGES', title: '3-Digit Bridges: Rule of 40 (+40), Rule of 43 (+43) & Two-T19 (−14)',
+    goal: 'Drop the leading 1 and shrink every 3-digit checkout (101–170) straight into a familiar 2-dart Golden 44 finish in one glance!',
+    html: `<strong>Act 1 (Rule of 40 + 90–95 Center):</strong> Drop the leading 1 &amp; add <code>+40</code> for T20 (<code>147&rarr;87</code>, <code>124&rarr;64</code>) + <code>90–95</code> Bull/25 shortcuts!<br/>
+      <strong>Act 2 (Rule of 43 &amp; Two-T19):</strong> T19 start? Drop the 1 &amp; add <code>+40, +3</code> (<code>126&rarr;69</code>, <code>129&rarr;72</code>)! Two T19s = <code>114</code> &rarr; subtract <code>14</code> from last two digits for your double!<br/>
+      <strong>Act 3 (Full 101–170 Cold Mix):</strong> T18 starts (<code>122, 128, 108</code>) + mixed 101–170 bridges &amp; live miss-rule curveballs!`,
   },
   LEVEL_8: {
     tag: 'LEVEL 8 · BOARD MANAGEMENT & BOGEYS', title: 'Darts-in-Hand, 5-Treble Splash Audits & Bogey Warfare',

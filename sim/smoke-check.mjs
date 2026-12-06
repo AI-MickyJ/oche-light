@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=56'), 'Audio/module cache-buster must be bumped to ?v=56');
+  assert(allAppSource.includes('?v=57'), 'Audio/module cache-buster must be bumped to ?v=57');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=56'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=56');
+    assert(swTxt.includes("CACHE_TAG = 'v=57'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=57');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1193,6 +1193,77 @@ async function run() {
     assert(mixSrc.includes('this._voicePlaySeq'), 'mix.mjs playVoiceBuffer must guard against cold-unlock double playback');
     assert(mainSrc.includes('function playKevDemoBeatAudio(') && mainSrc.includes('demo.perBeatAudio'), 'main.mjs must implement per-beat Kev demo audio sequencing');
     console.log('PASS: Phase B Cast Pacing, Staggered Debuts, Per-Beat Kev Demos & Whisper-Verified Voice Pack (?v=56) verified');
+  }
+
+  // Phase C (?v=57): Learning Ladder, Main-Ladder Chalker Shifts I/II, Progressive Mini-Chalking, Leitner First Pint & Cold Retrieval
+  {
+    const { CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS } = await import('../src/game/config.mjs');
+    const { MasteryEngine } = await import('../src/game/mastery.mjs');
+
+    // 1. Chalker Shift I (L1-L4: no bogey/finish penalties) vs Chalker Shift II (League 501: full finish & bogey rules)
+    assert(CAREER_CHALKER_IDS.length === 2 && CAREER_CHALKER_SHIFTS.CHALKER_301 && CAREER_CHALKER_SHIFTS.CHALKER_501, 'CAREER_CHALKER_SHIFTS must define CHALKER_301 and CHALKER_501');
+    assert(CAREER_CHALKER_SHIFTS.CHALKER_301.enforceFinishCalls === false && CAREER_CHALKER_SHIFTS.CHALKER_501.enforceFinishCalls === true, 'Shift I must disable bogey/finish penalties; Shift II must enforce them');
+    const s1Fin = engine.evalChalkerFinishCall(84, false, { enforceFinishCalls: false });
+    assert(s1Fin.ok === true && s1Fin.kind === 'preview_finish', 'Shift I must preview finishes without penalizing');
+    const s1Bogey = engine.evalChalkerFinishCall(168, false, { enforceFinishCalls: false });
+    assert(s1Bogey.ok === true && s1Bogey.kind === 'ok_normal', 'Shift I must not penalize on bogeys');
+    const s2Miss = engine.evalChalkerFinishCall(84, false, { enforceFinishCalls: true });
+    assert(s2Miss.ok === false && s2Miss.kind === 'missed_finish', 'Shift II must catch uncalled live finishes');
+    const s2Bogey = engine.evalChalkerFinishCall(168, true, { enforceFinishCalls: true });
+    assert(s2Bogey.ok === false && s2Bogey.kind === 'false_bogey', 'Shift II must catch false bogey calls');
+    assert(engine.chalkerGradeToStars('S') === 3 && engine.chalkerGradeToStars('A') === 2 && engine.chalkerGradeToStars('B') === 1 && engine.chalkerGradeToStars('F') === 0, 'chalkerGradeToStars mapping check');
+
+    // 2. Positive-only Leitner calendar spacing (1d -> 3d -> 7d -> 21d)
+    const t0 = 1700000000000;
+    const b1 = engine.advanceLeitnerBox(0, { correct: true }, t0);
+    const b2 = engine.advanceLeitnerBox(b1.box, { correct: true }, t0);
+    const b3 = engine.advanceLeitnerBox(b2.box, { correct: true }, t0);
+    const b4 = engine.advanceLeitnerBox(b3.box, { correct: true }, t0);
+    const bMiss = engine.advanceLeitnerBox(b4.box, { correct: false }, t0);
+    assert(b1.intervalDays === 1 && b2.intervalDays === 3 && b3.intervalDays === 7 && b4.intervalDays === 21 && bMiss.box === 0, 'Leitner calendar intervals must be 1d -> 3d -> 7d -> 21d (miss -> box 0)');
+
+    // 3. MasteryEngine career chalker unlock chain + zero star decay + First Pint Warm-Up
+    const prevLS = globalThis.localStorage;
+    const store = {};
+    globalThis.localStorage = {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+    };
+    try {
+      const m = new MasteryEngine();
+      assert(m.maxCareerStars() === 36, `maxCareerStars() must be 36 (got ${m.maxCareerStars()})`);
+      assert(!m.isChalkerShiftUnlocked('CHALKER_301'), 'CHALKER_301 should start locked in progressive mode');
+      m.awardStars('LEVEL_0', 1); m.awardStars('LEVEL_1', 1); m.awardStars('LEVEL_2', 1); m.awardStars('LEVEL_3', 1); m.awardStars('LEVEL_4', 2);
+      assert(m.isChalkerShiftUnlocked('CHALKER_301'), 'Clearing LEVEL_4 must unlock CHALKER_301');
+      assert(m.isStageUnlocked('LEVEL_9'), 'Clearing LEVEL_4 must unlock Match Night 301');
+      assert(!m.isStageUnlocked('LEVEL_5'), 'LEVEL_5 should wait for CHALKER_301 (or Test Out) in fresh progressive mode');
+      m.awardStars('CHALKER_301', 3);
+      assert(m.isStageUnlocked('LEVEL_5'), 'Clearing CHALKER_301 must unlock LEVEL_5');
+      const starsBeforeMiss = m.totalStars();
+      m.record('T14', false, 4500, false, 3000);
+      assert(m.totalStars() === starsBeforeMiss, 'Missing a review item must NEVER decay earned Brass Stars');
+      assert(m.getDueReviewCount() >= 1, 'Missed item must enter positive-only Leitner due queue');
+      const fp1 = m.recordFirstPintWarmUp('2026-12-06', { bonusXp: 50 });
+      const fp2 = m.recordFirstPintWarmUp('2026-12-06', { bonusXp: 50 });
+      assert(fp1.firstToday === true && fp1.xpBonus === 50 && fp2.firstToday === false && fp2.xpBonus === 0, 'First Pint bonus must fire once per calendar day');
+    } finally {
+      if (prevLS === undefined) delete globalThis.localStorage;
+      else globalThis.localStorage = prevLS;
+    }
+
+    // 4. Phase C studio voice clips & UK English manifest hygiene + main.mjs hooks
+    for (const cid of ['trev_chalker_301_intro', 'trev_chalker_501_intro', 'kev_desirable_diff', 'kev_lesson_l5_below60', 'kev_lesson_l7_bridges']) {
+      assert(cid in voiceManifest.clips, `Missing Phase C clip "${cid}" in manifest.json`);
+      const txt = voiceManifest.clips[cid].text || '';
+      assert(!/\btrebble\b|\bocky\b/i.test(txt), `Manifest subtitle for ${cid} must use UK English spelling (not phonetic): ${txt}`);
+    }
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.mjs'), 'utf8');
+    assert(mainSrc.includes('startCareerChalkerShift(') && mainSrc.includes('data-careerchalk='), 'Career Drawer must render and wire Chalker Shifts I & II');
+    assert(mainSrc.includes('miniChalkRival') && mainSrc.includes('pickPubCurveballForStage('), 'main.mjs must wire progressive mini-chalking & 25% Pub Curveballs');
+    assert(mainSrc.includes('isColdDiscrimination') && mainSrc.includes('delayedHintMs'), 'main.mjs must wire L6 unlabelled cold discrimination & 2.5s delayed retrieval');
+    assert(mainSrc.includes('function finishWarmUpRun(') && mainSrc.includes('Attack Your Bottleneck'), 'main.mjs must wire First Pint Warm-Up & Post-Match/Trial Bottleneck CTA');
+    console.log('PASS: Phase C Learning Ladder, Career Chalker Shifts I/II, Leitner First Pint & Cold Retrieval (?v=57) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }
