@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=57'), 'Audio/module cache-buster must be bumped to ?v=57');
+  assert(allAppSource.includes('?v=58'), 'Audio/module cache-buster must be bumped to ?v=58');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=57'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=57');
+    assert(swTxt.includes("CACHE_TAG = 'v=58'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=58');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1263,7 +1263,8 @@ async function run() {
     assert(mainSrc.includes('miniChalkRival') && mainSrc.includes('pickPubCurveballForStage('), 'main.mjs must wire progressive mini-chalking & 25% Pub Curveballs');
     assert(mainSrc.includes('isColdDiscrimination') && mainSrc.includes('delayedHintMs'), 'main.mjs must wire L6 unlabelled cold discrimination & 2.5s delayed retrieval');
     assert(mainSrc.includes('function finishWarmUpRun(') && mainSrc.includes('Attack Your Bottleneck'), 'main.mjs must wire First Pint Warm-Up & Post-Match/Trial Bottleneck CTA');
-    console.log('PASS: Phase C Learning Ladder, Career Chalker Shifts I/II, Leitner First Pint & Cold Retrieval (?v=57) verified');
+    assert(mainSrc.includes('const enforceChalkFinish = !state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false;') && mainSrc.includes("'FIRST PINT WARM-UP'"), 'main.mjs must keep Auto-Call active below 179 in Shift I and render 5-pip First Pint slate');
+    console.log('PASS: Phase C Learning Ladder, Career Chalker Shifts I/II, Leitner First Pint & Cold Retrieval (?v=58) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

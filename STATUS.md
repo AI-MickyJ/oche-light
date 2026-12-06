@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v3-learning-ladder-and-chalker-career` (branched cleanly off `exp/v2-cast-pacing-and-voice-qa` `a40f1c4`; `main` untouched at `3ed2adb`)
-- **Current Stage:** **Phase C Learning Ladder, Career Chalker Shifts I/II, Progressive Mini-Chalking & Leitner First Pint Warm-Up (`?v=57`) COMPLETE & LIVE-PLAYTESTED** → Ready to Merge!
-- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `306` Whisper-verified studio MP3s + `sw.js` (`?v=57` unified, `0` build step)
+- **Active Branch:** `exp/v3-phase-c-polish-and-e2e` (branched cleanly off `main` `fe385c6`)
+- **Current Stage:** **Phase C Polish & Full End-to-End Live Playthrough (`?v=58`) COMPLETE & VERIFIED** → Ready to Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `306` Whisper-verified studio MP3s + `sw.js` (`?v=58` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture
@@ -16,7 +16,20 @@
   - **Procedural `PubPMREM` IBL, PBR Surface Maps & 4 Venue Moods (`src/render/lighting.mjs`, `src/render/textures.mjs`):** Consolidated `9` real-time lights → `4` purposeful lights + per-mood cached procedural `PubPMREM` cubemaps, upgraded `postRT` to `HalfFloatType`, added waxed mahogany, soot-brick mortar, brushed-brass, and Welsh slate PBR bump/roughness maps + glowing Victorian diamond leaded-glass windows, and wired **4 Venue Moods** (`Auto`, `East End Boozer`, `Sunday Local` with golden sunbeams, `County League Night`, `Ally Pally Finals`) in **☰ Menu → Settings**.
   - **12-Expression Harmonized Cast (`assets/cast/*.webp`, `src/ui/cast.mjs`, `src/ui/trev-portrait.mjs`):** Preserved the beloved chunky East End pub-cartoon style across **Coach Trev**, **Auntie Bev**, and **Cousin Kev** with **4 live expressions each** (`neutral`, `proud`, `tease`, `hype`, `38–66KB` transparent `512×512` WebPs), retired the `55KB` inline base64 Trev blob and duplicate floating SVG pint overlays, and synced Welcome Modal & 6-Step Tutorial Step 2 copy to match the Stage 1.4/1.5 HUD.
 
-## Verified Latest Metrics (`?v=57`)
+## Verified Latest Metrics (`?v=58`)
+- **Phase C Polish & Full End-to-End Live Verification (`exp/v3-phase-c-polish-and-e2e`, `?v=58`):**
+  1. **Edge-Case Fixes Caught via Audit & E2E Playtest (`src/main.mjs`):**
+     - Kept **Smart Auto-Call** (both Pub Till numpad and Chalk Pad) snapping cleanly below `179` during **Chalker Shift I (`CHALKER_301`, `enforceFinishCalls: false`)** and disabled Chalk Pad circle-finish triggers when finish-calling is off.
+     - Added clean `showNumpad(false)` lockout on miss transitions in **`First Pint Warm-Up`** / **`Bottleneck Drill`** and added a dedicated **5-pip Brass Progress Slate** (`FIRST PINT WARM-UP · X/5 ARROWS · 2× XP + 55% FLOW`) on the 3D right Welsh chalkboard.
+     - Fixed the remaining hardcoded `STARS X/30 ★` engraving on the 3D brass **Pub Records plaque** (`src/main.mjs` line 1383) to read `mastery.maxCareerStars()` (**`36 ★`**) dynamically, and refreshed HUD immediately on Chalker Shift certification.
+  2. **True End-to-End Live Chrome Playthrough (`1280×700` Desktop & `390×844` Mobile Portrait, Sound & Voices ON, `0` console/page/HTTP errors, `75.2 FPS`, `0px` mobile overflow):**
+     - **Chalker Shift I (`301`):** Played entire 301 leg to `GAME SHOT` (`Grade A · 100% · Best Streak 15 · ★★☆ Certified`, `#np-finish-btn` hidden, `trev_chalker_301_intro.mp3?v=58` HTTP `200`).
+     - **Chalker Shift II (`501`):** Played entire 501 leg to `GAME SHOT` (`Grade S · 100% · 5/5 Finishes Called · 1/1 Bust Caught · Best Streak 28 · ★★★ Certified`, live finish gold-circling verified + bogey `168` left uncircled, `trev_chalker_501_intro.mp3?v=58` HTTP `200`).
+     - **First Pint Warm-Up:** Played all `5/5` shots to completion (`+50 XP Bonus · ⚡ Flow Boosted to 55%`).
+     - **Levels 5, 6, 7 & Match Night 501:** Played Level 5 `0/8 → 8/8` (incl. early `−20` Miss Rescue `83−S17=66`) + passed 5-shot Level 5 Pub Trial; played Level 6 Act 3 `COLD MIX · IDENTIFY RULE` (zero rule badge leaks) + passed 4-shot Level 6 Pub Trial; verified Level 7 `kev_lesson_l7_bridges.mp3?v=58` + `94−25` & `139 Rule of 40`; played Match Night 501 visit + Big Dave marker (`final_step_1689.png`).
+- `node tools/audiocheck.mjs` (`306/306 PASS`), `node sim/smoke-check.mjs` (ALL PASS `?v=58`), `node sim/run-matches.mjs` (`2,000` matches), `node sim/run-human-sim.mjs` (`7,200` legs).
+
+### Previous Phase C Initial Release (`?v=57`)
 - **Phase C — Learning Ladder Overhaul, Main-Ladder Chalker Shifts I/II, Progressive Mini-Chalking & Positive-Only Leitner Retention Engine (`exp/v3-learning-ladder-and-chalker-career`, `?v=57`):**
   1. **Progressive Chalker Integration & Main-Ladder Chalker Shifts I/II (`src/game/config.mjs`, `src/game/mastery.mjs`, `src/engine.mjs`, `src/ui/chalker.mjs`, `src/main.mjs`):**
      - **Early-Level Micro-Chalking Ramp:** `Level 3 Act 3` weaves in live **Pub Mini-Chalk** visits for Big Dave & Steady Eddie (`miniChalkRival`); `Level 4 Act 3` frames live countdown reps as **Chalker Shift I Column Previews**; `Level 8 Act 3` adds **Finish-or-Bogey League Chalker Spotter** framing.

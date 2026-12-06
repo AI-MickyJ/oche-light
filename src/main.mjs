@@ -33,33 +33,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=57';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=57';
+} from './engine.mjs?v=58';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=58';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=57';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=57';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=57';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=57';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=57';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=57';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=57';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=57';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=57';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=57';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=57';
+} from './game/config.mjs?v=58';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=58';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=58';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=58';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=58';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=58';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=58';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=58';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=58';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=58';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=58';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=57';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=57';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=57';
-import { createDartRig } from './render/dart-rig.mjs?v=57';
+} from './render/textures.mjs?v=58';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=58';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=58';
+import { createDartRig } from './render/dart-rig.mjs?v=58';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -572,7 +572,9 @@ function renderProgressSlate() {
   const isDaily = typeof state !== 'undefined' && Boolean(state.dailyRun);
   const isCal = typeof state !== 'undefined' && state.stage === 'CALIBRATION';
   const isG170 = typeof state !== 'undefined' && state.stage === 'LEVEL_7' && state.gauntlet170Mode;
+  const isWarmUp = typeof state !== 'undefined' && Boolean(state.warmUpRun);
   const hdr = isDaily ? `DAILY #${state.dailyRun.dayNumber}`
+    : isWarmUp ? (state.warmUpRun.mode === 'first_pint' ? 'FIRST PINT WARM-UP' : 'BOTTLENECK DRILL')
     : isTrial ? 'PUB TRIAL SCORE'
     : isCal ? 'PLACEMENT CHECK'
     : isG170 ? '170 DOWN GAUNTLET'
@@ -594,8 +596,38 @@ function renderProgressSlate() {
   const avgMs = hasData ? mastery.avgMs() : 0;
   const rk = hasData ? mastery.getRank() : { cur: { title: 'Pub Regular' } };
 
-  // Hand-Chalked Progress Bar (8 Brass Pips OR Trial Shots OR Adaptive Placement OR 170-Down Progress)
-  if (isTrial) {
+  // Hand-Chalked Progress Bar (5-Arrow Warm-Up OR 8 Brass Pips OR Trial Shots OR Adaptive Placement OR 170-Down Progress)
+  if (isWarmUp) {
+    const wr = state.warmUpRun;
+    const totalPips = Math.max(1, wr.total || 5);
+    const donePips = Math.min(totalPips, wr.done || 0);
+    const startX = 256 - ((totalPips - 1) * 56) / 2;
+    for (let i = 0; i < totalPips; i++) {
+      const cx = startX + i * 56;
+      const cy = 132;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+      if (i < donePips) {
+        ctx.fillStyle = '#f2cf7e';
+        ctx.fill();
+        ctx.strokeStyle = '#fff5d4';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(236, 224, 196, 0.44)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+    }
+    ctx.font = `700 15px ${SLATE_MONO}`;
+    drawChalkText(
+      ctx,
+      wr.mode === 'first_pint' ? `${donePips}/${totalPips} ARROWS · 2× XP + 55% FLOW` : `${donePips}/${totalPips} BOTTLENECK ARROWS`,
+      256, 174, '#ffe48f', 0.22
+    );
+    ctx.font = `600 12.5px ${SLATE_MONO}`;
+    drawChalkText(ctx, `${wr.ok || 0} CLEAN SO FAR · ZERO STAR DECAY`, 256, 195, 'rgba(236, 224, 196, 0.72)', 0.14);
+  } else if (isTrial) {
     ctx.font = `700 58px ${CHALK_FONT}`;
     drawChalkText(ctx, `${state.trialStep} / ${state.trialTotal}`, 256, 146, '#a5f0be', 0.26);
     ctx.font = `600 14.5px ${SLATE_MONO}`;
@@ -1338,6 +1370,7 @@ function renderRecordsPlaque() {
   // 5. Crisp Single-Row Embossed Champagne-Gold Serif Engraving (high-legibility even on phones!)
   const rec = (typeof mastery !== 'undefined' && mastery.data && mastery.data.records) ? mastery.data.records : { bestVisit: 0, count180: 0, legsWon501: 0 };
   const stars = (typeof mastery !== 'undefined' && typeof mastery.totalStars === 'function') ? mastery.totalStars() : 0;
+  const maxStars = (typeof mastery !== 'undefined' && typeof mastery.maxCareerStars === 'function') ? mastery.maxCareerStars() : 36;
   const segments = [
     { txt: 'PUB RECORDS', font: '700 50px Georgia, "Times New Roman", serif', color: '#ebd08a' },
     { txt: '   ◆   ', font: '700 34px Georgia, serif', color: '#ba944c' },
@@ -1348,7 +1381,7 @@ function renderRecordsPlaque() {
     { txt: `${rec.count180 || 0}`, font: '700 60px Georgia, "Times New Roman", serif', color: '#fff1c8' },
     { txt: '   ·   ', font: '700 42px Georgia, serif', color: '#ba944c' },
     { txt: 'STARS ', font: '700 46px Georgia, "Times New Roman", serif', color: '#dfc07c' },
-    { txt: `${stars}/30 ★`, font: '700 58px Georgia, "Times New Roman", serif', color: '#fff1c8' },
+    { txt: `${stars}/${maxStars} ★`, font: '700 58px Georgia, "Times New Roman", serif', color: '#fff1c8' },
   ];
 
   ctx.textBaseline = 'middle';
@@ -6641,10 +6674,11 @@ function appendNumpadDigit(digit) {
   // Smart Auto-Call: snap-accept exact right numeric answer in 135ms (wrong digits NEVER auto-fail!)
   // In Chalker Mode, pause Auto-Call when rival busted OR when remaining score <= 179 so player deliberately chooses CALL vs CALL + FINISH / BUST!
   const chNow = state.challenge;
+  const enforceChalkFinish = !state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false;
   const pauseAutoCallForChalker = Boolean(
     chNow && chNow.kind === 'chalker' && (
       (chNow.phase === 'chalk_visit' && chNow.busted) ||
-      (chNow.phase === 'chalk_rem' && chNow.expectedRem <= 179)
+      (chNow.phase === 'chalk_rem' && enforceChalkFinish && chNow.expectedRem <= 179)
     )
   );
   if (state.autoCall && !state.ghostMode && !pauseAutoCallForChalker) {
@@ -9654,6 +9688,7 @@ function finishChalkerShift() {
       mastery.awardStars(spec.id, starsEarned);
       mastery.data.xp = (mastery.data.xp || 0) + 55;
       mastery.save();
+      updateHudStats();
     }
     const nextStageId = spec.id === 'CHALKER_301' ? 'LEVEL_5' : 'LEVEL_9';
     careerMeta = {
@@ -10260,6 +10295,7 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
         mastery.save();
       }
       updateHudStats();
+      renderProgressSlate();
       if (wr.done >= wr.total) {
         state.busy = true;
         state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; finishWarmUpRun(); }, 760);
@@ -10417,7 +10453,9 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
     if (!state.ghostMode && state.warmUpRun) {
       const wr = state.warmUpRun;
       wr.done += 1;
+      showNumpad(false);
       updateHudStats();
+      renderProgressSlate();
       trev.onMistake(customMsg, ch);
       if (wr.done >= wr.total) {
         state.busy = true;
@@ -13398,7 +13436,10 @@ if (elChalkPadCanvas) {
     canvas: elChalkPadCanvas,
     chipsEl: elChalkPadChips,
     hintEl: elChalkPadHint,
-    canDetectCircle: () => Boolean(state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_rem'),
+    canDetectCircle: () => Boolean(
+      state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_rem'
+      && (!state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false)
+    ),
     onFinishCircle: (text) => {
       if (!elNumpad.classList.contains('visible') || state.busy || !text) return;
       if (state.autoCallTimer) { clearTimeout(state.autoCallTimer); state.autoCallTimer = null; }
@@ -13427,10 +13468,11 @@ if (elChalkPadCanvas) {
       state.numInput = String(text || '').slice(0, 3);
       renderNumpadDisplay();
       const chNow = state.challenge;
+      const enforceChalkFinish = !state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false;
       const pauseAutoCallForChalker = Boolean(
         chNow && chNow.kind === 'chalker' && (
           (chNow.phase === 'chalk_visit' && chNow.busted) ||
-          (chNow.phase === 'chalk_rem' && chNow.expectedRem <= 179)
+          (chNow.phase === 'chalk_rem' && enforceChalkFinish && chNow.expectedRem <= 179)
         )
       );
       if (state.autoCall && !state.ghostMode && !pauseAutoCallForChalker && state.numInput) {
