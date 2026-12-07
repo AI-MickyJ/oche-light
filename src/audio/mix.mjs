@@ -798,25 +798,18 @@ export class PubAudio {
     if (!this.ctx) return null;
     if (this.voiceBus) return this.voiceBus;
     const ctx = this.ctx;
-    // Warm "Pub Oche" vocal EQ + faint slapback so Kokoro-82M Trev sits right inside the boozer!
+    // Clean, intimate studio vocal bus for Qwen3-TTS cast (Trev, Bev & Kev) — zero boxy slapback/comb-filter!
     const input = ctx.createGain();
-    input.gain.value = 1.05;
+    input.gain.value = 1.04;
     const warm = ctx.createBiquadFilter();
-    warm.type = 'peaking'; warm.frequency.value = 230; warm.Q.value = 1.0; warm.gain.value = 3.5;
+    warm.type = 'peaking'; warm.frequency.value = 210; warm.Q.value = 0.9; warm.gain.value = 0.8;
     const pres = ctx.createBiquadFilter();
-    pres.type = 'peaking'; pres.frequency.value = 2750; pres.Q.value = 1.2; pres.gain.value = 2.4;
+    pres.type = 'peaking'; pres.frequency.value = 3000; pres.Q.value = 1.1; pres.gain.value = 1.4;
     const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 7400;
-    const dry = ctx.createGain(); dry.gain.value = 0.96;
-    const slap = ctx.createDelay(0.1); slap.delayTime.value = 0.026;
-    const slapLP = ctx.createBiquadFilter(); slapLP.type = 'lowpass'; slapLP.frequency.value = 2200;
-    const slapG = ctx.createGain(); slapG.gain.value = 0.10;
+    lp.type = 'lowpass'; lp.frequency.value = 11200;
     const out = ctx.createGain(); out.gain.value = 0.98;
 
-    input.connect(warm).connect(pres).connect(lp);
-    lp.connect(dry).connect(out);
-    lp.connect(slap).connect(slapLP).connect(slapG).connect(out);
-    out.connect(ctx.destination);
+    input.connect(warm).connect(pres).connect(lp).connect(out).connect(ctx.destination);
     this.voiceBus = input;
     return input;
   }

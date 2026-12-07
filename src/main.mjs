@@ -33,33 +33,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=60';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=60';
+} from './engine.mjs?v=61';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=61';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=60';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=60';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=60';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=60';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=60';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=60';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=60';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=60';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=60';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=60';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=60';
+} from './game/config.mjs?v=61';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=61';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=61';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=61';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=61';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=61';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=61';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=61';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=61';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=61';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=61';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=60';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=60';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=60';
-import { createDartRig } from './render/dart-rig.mjs?v=60';
+} from './render/textures.mjs?v=61';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=61';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=61';
+import { createDartRig } from './render/dart-rig.mjs?v=61';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -3365,11 +3365,13 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
       state.lastNerveVoiceAt = now;
       if (onMatchDart && strugglingDoubles) {
         trev.unlockCast('bev');
-        const bevTxt = bankedBevs > 0
-          ? `Three missed doubles on the trot, darling — you've got ${bankedBevs} Bev in the Bank! Hit Call Bev [V] and I'll steady your arm right now!`
+        const hasBankedBev = bankedBevs > 0;
+        const bevTxt = hasBankedBev
+          ? "Right on the wire, darling — you've got Bev in the Bank! Hit Call Bev [V] and I'll steady your arm right now!"
           : "Deep breath, darling! Ignore the noisy lot at the bar — steady hand, pin that double, and the next gin's on Trevor!";
         trev.say(bevTxt, {
-          speaker: 'bev', mood: 'cheer', holdMs: 3200, speak: true, clipId: 'bev_voice_nerves',
+          speaker: 'bev', mood: 'cheer', holdMs: 3200, speak: true,
+          clipId: hasBankedBev ? 'bev_voice_banked_nudge' : 'bev_voice_nerves',
         });
       } else {
         trev.say("Shhh, whole boozer's gone quiet, mate — Match Dart! Hit Deep Breath [S] to steady those knees and pin that double!", {
@@ -9425,10 +9427,11 @@ function applyChalkerPatienceHit(ch, kind, { expected = null, got = null, start 
   setFeedback(`${ch.rivalShort}: "${rivalLine}"${oppLaugh}`, 'warn');
 
   if (st.patience === 1) {
+    if (trevHint) setFeedback(`${ch.rivalShort}: "${rivalLine}" · Tip: ${trevHint}`, 'warn');
     trev.unlockCast('bev');
     trev.say(
-      `OI! Leave the poor soul alone — one more slip and I'm taking the chalk myself! ${trevHint || 'Deep breath, sweetheart, you got this!'}`,
-      { speaker: 'bev', mood: 'tease', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_scold_3' }
+      "Oi! Leave the poor soul alone — one more slip and I'm taking the chalk myself! Deep breath, sweetheart, you've got this!",
+      { speaker: 'bev', mood: 'tease', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_chalker_warn' }
     );
   } else if (st.patience === 2 && (ch.rivalId === 'big_dave' || Math.random() < 0.65)) {
     trev.onBevDefendChalker();
@@ -10568,7 +10571,7 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
           setFeedback(`🍸 Auntie Bev stepped in & absorbed that slip! (1 slip left — bring those Brass Stars home!)`, 'ok');
           trev.unlockCast('bev');
           trev.say("Hold on love, Bev's got your back! That slip's on the house — steady your hand and grab those Brass Stars!", {
-            speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_match_call',
+            speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_trial_shield',
           });
           return;
         }
@@ -10698,7 +10701,7 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
         trev.triggerBevFinishingHandover();
       } else {
         trev.unlockCast('bev');
-        trev.say("Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Straight glass, steady hand — go again!", {
+        trev.say("Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Hit Deep Breath, straight glass, steady hand — go again!", {
           speaker: 'bev', mood: 'cheer', holdMs: 3400, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
         });
       }
@@ -11169,11 +11172,16 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
         trev.triggerBevFinishingHandover();
       } else {
         trev.unlockCast('bev');
-        const bevTxt = (bankedBevs > 0 && !state.bevMatchVisitActive)
-          ? `Right on the wire, love — you've missed ${state.missedDoubleStreak} doubles on the trot, and you've got ${bankedBevs} Bev in the Bank! Hit Call Bev [V] on your next dart and I'll steady your arm!`
-          : "Right on the wire, love — don't snatch at it! Hit Deep Breath, straight glass, steady hand — go again!";
+        const useBankedNudge = bankedBevs > 0 && !state.bevMatchVisitActive;
+        const hasDartLeft = state.dartsLeft > 0;
+        const bevTxt = useBankedNudge
+          ? "Right on the wire, darling — you've got Bev in the Bank! Hit Call Bev [V] and I'll steady your arm right now!"
+          : hasDartLeft
+            ? "Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Hit Deep Breath, straight glass, steady hand — go again!"
+            : "Deep breath, darling! Ignore the noisy lot at the bar — steady hand, pin that double, and the next gin's on Trevor!";
+        const bevCid = useBankedNudge ? 'bev_voice_banked_nudge' : (hasDartLeft ? 'bev_voice_wire_dart3' : 'bev_voice_nerves');
         trev.say(bevTxt, {
-          speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: 'bev_voice_wire_dart3',
+          speaker: 'bev', mood: 'cheer', holdMs: 3600, forceOpen: true, speak: true, clipId: bevCid,
         });
       }
     } else {

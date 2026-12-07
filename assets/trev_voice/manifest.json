@@ -58,7 +58,8 @@
     "stage_1": {
       "file": "stage_1.mp3",
       "speaker": "trev",
-      "text": "Level 1 — gotta know your doubles in your sleep, mate! Hit the double I call, or call what a glowing double's worth!"
+      "text": "Level 1 — gotta know your doubles in your sleep, mate! Hit the double I call, or call what a glowing double's worth!",
+      "bytes": 44204
     },
     "stage_2": {
       "file": "assets/trev_voice/stage_2.mp3",
@@ -81,7 +82,8 @@
     "praise_01": {
       "file": "praise_01.mp3",
       "speaker": "trev",
-      "text": "Oh, that's filthy — right in the lipstick, mate!"
+      "text": "Oh, that's filthy — right in the lipstick, mate!",
+      "bytes": 15212
     },
     "praise_02": {
       "file": "assets/trev_voice/praise_02.mp3",
@@ -104,7 +106,8 @@
     "praise_05": {
       "file": "praise_05.mp3",
       "speaker": "trev",
-      "text": "Look at that grouping — proper pub league darts, pal!"
+      "text": "Look at that grouping — proper pub league darts, pal!",
+      "bytes": 22892
     },
     "praise_06": {
       "file": "assets/trev_voice/praise_06.mp3",
@@ -313,7 +316,8 @@
     "breakfast_3": {
       "file": "breakfast_3.mp3",
       "speaker": "trev",
-      "text": "Twenty-six! Classic five, twenty, and one — at least you're near the top of the board, mate!"
+      "text": "Twenty-six! Classic five, twenty, and one — at least you're near the top of the board, mate!",
+      "bytes": 29420
     },
     "breakfast_4": {
       "file": "assets/trev_voice/breakfast_4.mp3",
@@ -378,7 +382,8 @@
     "bust_2": {
       "file": "bust_2.mp3",
       "speaker": "trev",
-      "text": "Bust! Bit too much mustard on that dart, mate — no drama, you'll get another crack!"
+      "text": "Bust! Bit too much mustard on that dart, mate — no drama, you'll get another crack!",
+      "bytes": 26540
     },
     "bust_3": {
       "file": "assets/trev_voice/bust_3.mp3",
@@ -515,7 +520,8 @@
     "rival_bust_2": {
       "file": "rival_bust_2.mp3",
       "speaker": "trev",
-      "text": "Oh, they've bottled it and busted! Step up and take the leg, mate!"
+      "text": "Oh, they've bottled it and busted! Step up and take the leg, mate!",
+      "bytes": 21740
     },
     "rival_miss_dbl_1": {
       "file": "assets/trev_voice/rival_miss_dbl_1.mp3",
@@ -526,7 +532,8 @@
     "rival_miss_dbl_2": {
       "file": "rival_miss_dbl_2.mp3",
       "speaker": "trev",
-      "text": "They've left the double begging, mate! Stay cool and put this leg to bed!"
+      "text": "They've left the double begging, mate! Stay cool and put this leg to bed!",
+      "bytes": 24236
     },
     "rival_low": {
       "file": "assets/trev_voice/rival_low.mp3",
@@ -621,7 +628,8 @@
     "bev_bell": {
       "file": "bev_bell.mp3",
       "speaker": "trev",
-      "text": "Bell beat ya, pal! Faster than Bev ringing my mobile at ten past nine — she's got a sixth sense for last orders!"
+      "text": "Bell beat ya, pal! Faster than Bev ringing my mobile at ten past nine — she's got a sixth sense for last orders!",
+      "bytes": 49964
     },
     "bev_madhouse": {
       "file": "assets/trev_voice/bev_madhouse.mp3",
@@ -650,17 +658,20 @@
     "lesson_l1": {
       "file": "lesson_l1.mp3",
       "speaker": "trev",
-      "text": "Level 1 — Doubles by Heart! I'll test ya both ways: tap the double for a score, or type what a glowing double's worth. Wrong beds bounce out!"
+      "text": "Level 1 — Doubles by Heart! I'll test ya both ways: tap the double for a score, or type what a glowing double's worth. Wrong beds bounce out!",
+      "bytes": 63404
     },
     "lesson_l2": {
       "file": "lesson_l2.mp3",
       "speaker": "trev",
-      "text": "Level 2 — Trebles by Heart! Start with the 10 big scoring trebles both ways, and don't let Treble 14 being 42 mug you off!"
+      "text": "Level 2 — Trebles by Heart! Start with the 10 big scoring trebles both ways, and don't let Treble 14 being 42 mug you off!",
+      "bytes": 50540
     },
     "lesson_l7": {
       "file": "lesson_l7.mp3",
       "speaker": "trev",
-      "text": "Match night at the oche, mate! Chalk your throws, mark your rival, hit Deep Breath on winning doubles — me, Bev, and Kev are all watching!"
+      "text": "Match night at the oche, mate! Chalk your throws, mark your rival, hit Deep Breath on winning doubles — me, Bev, and Kev are all watching!",
+      "bytes": 52076
     },
     "nerve_breathe": {
       "file": "assets/trev_voice/nerve_breathe.mp3",
@@ -671,7 +682,8 @@
     "nerve_wire_gasp": {
       "file": "nerve_wire_gasp.mp3",
       "speaker": "trev",
-      "text": "Ooh, kissed the wire! Knees knocking a bit, pal? Deep breath, next arrow's in!"
+      "text": "Ooh, kissed the wire! Knees knocking a bit, pal? Deep breath, next arrow's in!",
+      "bytes": 30956
     },
     "trev_stick_bev_1": {
       "file": "assets/trev_voice/trev_stick_bev_1.mp3",
@@ -700,7 +712,8 @@
     "kev_lesson_l4": {
       "file": "kev_lesson_l4.mp3",
       "speaker": "kev",
-      "text": "Never borrow digits in your head! For big subtractions, work out what's left to 100, drop 100 off your score, then add the carry-over back!"
+      "text": "Never borrow digits in your head! For big subtractions, work out what's left to 100, drop 100 off your score, then add the carry-over back!",
+      "bytes": 63980
     },
     "kev_g44_glint": {
       "file": "assets/trev_voice/kev_g44_glint.mp3",
@@ -748,89 +761,91 @@
       "file": "bev_voice_scold_1.mp3",
       "speaker": "bev",
       "text": "Too right he will! Step aside, Trevor. Alright sweetheart, take a breath, stop rushing the sums, and stick the next arrow straight in!",
-      "bytes": 70124
+      "bytes": 62828
     },
     "bev_voice_scold_2": {
-      "file": "assets/trev_voice/bev_voice_scold_2.mp3",
+      "file": "bev_voice_scold_2.mp3",
       "text": "Trevor sent me over, love! Don't let that wire bounce wind you up, listen to Kev's trick, trust your head, and show me husband how it's done!",
       "speaker": "bev",
-      "bytes": 52844
+      "bytes": 62060
     },
     "bev_voice_scold_3": {
-      "file": "assets/trev_voice/bev_voice_scold_3.mp3",
+      "file": "bev_voice_scold_3.mp3",
       "text": "Honestly, if I can count a round of gins at closing time, you can nail this bed, sweetheart! Deep breath, look at the yellow cue, and go again!",
       "speaker": "bev",
-      "bytes": 56300
+      "bytes": 61484
     },
     "bev_voice_bust": {
-      "file": "assets/trev_voice/bev_voice_bust.mp3",
+      "file": "bev_voice_bust.mp3",
       "text": "Oh, busted! Don't look at Trevor, love, he busted forty-two on our anniversary! Shake it off and smash the next visit!",
       "speaker": "bev",
-      "bytes": 48236
+      "bytes": 54380
     },
     "bev_voice_cardigan": {
-      "file": "assets/trev_voice/bev_voice_cardigan.mp3",
+      "file": "bev_voice_cardigan.mp3",
       "text": "Oi Trevor! I heard that from the bar! You nicked me favourite leopard-print cardigan for dart flights? Lucky for you they look fabulous on the board!",
       "speaker": "bev",
-      "bytes": 55724
+      "bytes": 67052
     },
     "bev_voice_roast_trev_2": {
-      "file": "assets/trev_voice/bev_voice_roast_trev_2.mp3",
+      "file": "bev_voice_roast_trev_2.mp3",
       "text": "Leave your dad alone, Kevin! Although the boy's not wrong, Trevor, you still owe me a gin and tonic from Tuesday night!",
       "speaker": "bev",
-      "bytes": 45740
+      "bytes": 47468
     },
     "bev_voice_praise_1": {
-      "file": "assets/trev_voice/bev_voice_praise_1.mp3",
+      "file": "bev_voice_praise_1.mp3",
       "text": "Ooh, lovely arrow, darling! Neat as you like! Trevor, get them a drink!",
       "speaker": "bev",
-      "bytes": 32684
+      "bytes": 30764
     },
     "bev_voice_praise_2": {
-      "file": "assets/trev_voice/bev_voice_praise_2.mp3",
+      "file": "bev_voice_praise_2.mp3",
       "text": "That's the way, sweetheart! Put me husband to shame, proper tidy finishing!",
       "speaker": "bev",
-      "bytes": 31916
+      "bytes": 32300
     },
     "bev_voice_g44": {
-      "file": "assets/trev_voice/bev_voice_g44.mp3",
+      "file": "bev_voice_g44.mp3",
       "text": "Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love, he's got more brains in his little finger than his dad's got in his whole head!",
       "speaker": "bev",
-      "bytes": 59756
+      "bytes": 70316
     },
     "bev_voice_rival_miss": {
-      "file": "assets/trev_voice/bev_voice_rival_miss.mp3",
+      "file": "bev_voice_rival_miss.mp3",
       "text": "Ha! Look at your rival missing that double, door's wide open, sweetheart, go put them out of their misery!",
       "speaker": "bev",
-      "bytes": 43052
+      "bytes": 49004
     },
     "bev_voice_streak": {
-      "file": "assets/trev_voice/bev_voice_streak.mp3",
+      "file": "bev_voice_streak.mp3",
       "text": "Look at you flying now! Even me gin's rattling on the table, keep that streak rolling, love!",
       "speaker": "bev",
-      "bytes": 37868
+      "bytes": 42860
     },
     "bev_voice_nerves": {
-      "file": "assets/trev_voice/bev_voice_nerves.mp3",
+      "file": "bev_voice_nerves.mp3",
       "text": "Deep breath, darling! Ignore the noisy lot at the bar, steady hand, pin that double, and the next gin's on Trevor!",
       "speaker": "bev",
-      "bytes": 52652
+      "bytes": 48812
     },
     "bev_voice_tap": {
-      "file": "assets/trev_voice/bev_voice_tap.mp3",
+      "file": "bev_voice_tap.mp3",
       "text": "Alright sweetheart? Bev's keeping an eye on Trevor for you! Make sure you listen to Kev's maths tricks, he's cleverer than the pair of us!",
       "speaker": "bev",
-      "bytes": 52844
+      "bytes": 62828
     },
     "trev_intro_kev_proud": {
       "file": "trev_intro_kev_proud.mp3",
       "speaker": "trev",
-      "text": "Right mate, meet our boy Kev! Eleven years old, proper darts boffin — and between you and me, I taught him everything he knows! Go on, son!"
+      "text": "Right mate, meet our boy Kev! Eleven years old, proper darts boffin — and between you and me, I taught him everything he knows! Go on, son!",
+      "bytes": 56684
     },
     "trev_intro_kev_proud_2": {
       "file": "trev_intro_kev_proud_2.mp3",
       "speaker": "trev",
-      "text": "Drop a hundred, add the spare back on — easy! Even I can manage that after two pints, Kev!"
+      "text": "Drop a hundred, add the spare back on — easy! Even I can manage that after two pints, Kev!",
+      "bytes": 34988
     },
     "trev_trial_start": {
       "file": "assets/trev_voice/trev_trial_start.mp3",
@@ -847,7 +862,8 @@
     "trev_pace_fast_done": {
       "file": "trev_pace_fast_done.mp3",
       "speaker": "trev",
-      "text": "Yes mate! Faster pace is live — show 'em what you're made of!"
+      "text": "Yes mate! Faster pace is live — show 'em what you're made of!",
+      "bytes": 30380
     },
     "trev_match_leg_win": {
       "file": "assets/trev_voice/trev_match_leg_win.mp3",
@@ -858,7 +874,8 @@
     "trev_match_leg_loss": {
       "file": "trev_match_leg_loss.mp3",
       "speaker": "trev",
-      "text": "Rival nicked that leg, mate! Dust yourself off and grab the next one, sunshine!"
+      "text": "Rival nicked that leg, mate! Dust yourself off and grab the next one, sunshine!",
+      "bytes": 29036
     },
     "trev_match_loss": {
       "file": "assets/trev_voice/trev_match_loss.mp3",
@@ -881,7 +898,8 @@
     "trev_spec_miss": {
       "file": "trev_spec_miss.mp3",
       "speaker": "trev",
-      "text": "Ooh! Missed the match dart at double — proper drama at the oche!"
+      "text": "Ooh! Missed the match dart at double — proper drama at the oche!",
+      "bytes": 23660
     },
     "trev_spec_win": {
       "file": "assets/trev_voice/trev_spec_win.mp3",
@@ -898,22 +916,26 @@
     "trev_audit_warn": {
       "file": "trev_audit_warn.mp3",
       "speaker": "trev",
-      "text": "Oi! Board management check, mate — look at the smarter route on the slate!"
+      "text": "Oi! Board management check, mate — look at the smarter route on the slate!",
+      "bytes": 25388
     },
     "trev_audit_good": {
       "file": "trev_audit_good.mp3",
       "speaker": "trev",
-      "text": "Lovely jubbly, proper match brain! Smartest route on the board, mate!"
+      "text": "Lovely jubbly, proper match brain! Smartest route on the board, mate!",
+      "bytes": 31148
     },
     "trev_bogey_watch_cue": {
       "file": "trev_bogey_watch_cue.mp3",
       "speaker": "trev",
-      "text": "Oi, Bogey Watch, mate! Hit the safe cover single to leave 170 and dodge the dead bogey!"
+      "text": "Oi, Bogey Watch, mate! Hit the safe cover single to leave 170 and dodge the dead bogey!",
+      "bytes": 35756
     },
     "trev_bogey_hit_warn": {
       "file": "trev_bogey_hit_warn.mp3",
       "speaker": "trev",
-      "text": "Ooh, left a dead bogey there, mate! Take the safe cover single to stay on 170!"
+      "text": "Ooh, left a dead bogey there, mate! Take the safe cover single to stay on 170!",
+      "bytes": 37100
     },
     "trev_bogey_hit_good": {
       "file": "assets/trev_voice/trev_bogey_hit_good.mp3",
@@ -930,7 +952,8 @@
     "kev_memorise_doubles_heart": {
       "file": "kev_memorise_doubles_heart.mp3",
       "speaker": "kev",
-      "text": "Memorise every double cold — D18 is 36, D14 is 28, D16 is 32! Miss inside on D16? Just halve straight down: D8, D4, D2, D1!"
+      "text": "Memorise every double cold — D18 is 36, D14 is 28, D16 is 32! Miss inside on D16? Just halve straight down: D8, D4, D2, D1!",
+      "bytes": 116396
     },
     "kev_tip_sods": {
       "file": "assets/trev_voice/kev_tip_sods.mp3",
@@ -941,12 +964,14 @@
     "lesson_l0": {
       "file": "lesson_l0.mp3",
       "speaker": "trev",
-      "text": "Brand new to the oche, mate? Pull up a stool! Learn the 4 rings, where the numbers live, and odd-to-even double-out — or hit Skip for Level 1!"
+      "text": "Brand new to the oche, mate? Pull up a stool! Learn the 4 rings, where the numbers live, and odd-to-even double-out — or hit Skip for Level 1!",
+      "bytes": 52844
     },
     "stage_0": {
       "file": "stage_0.mp3",
       "speaker": "trev",
-      "text": "Level 0, Meet the Board! Outer thin ring is Double, inner thin ring is Treble, green is 25, red bull is 50!"
+      "text": "Level 0, Meet the Board! Outer thin ring is Double, inner thin ring is Treble, green is 25, red bull is 50!",
+      "bytes": 50924
     },
     "stage_8": {
       "file": "assets/trev_voice/stage_8.mp3",
@@ -963,37 +988,44 @@
     "kev_lesson_l3_croupier": {
       "file": "kev_lesson_l3_croupier.mp3",
       "speaker": "kev",
-      "text": "Cheers Dad — though Mum knows I learnt this myself! Never add three darts one by one: lock the 2-dart anchor pair first, then count on!"
+      "text": "Cheers Dad — though Mum knows I learnt this myself! Never add three darts one by one: lock the 2-dart anchor pair first, then count on!",
+      "bytes": 73388
     },
     "kev_lesson_l5_below60": {
       "file": "kev_lesson_l5_below60.mp3",
       "speaker": "kev",
-      "text": "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — plus the drop-20 single-miss rescue so one stray dart never stalls your visit!"
+      "text": "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — plus the drop-20 single-miss rescue so one stray dart never stalls your visit!",
+      "bytes": 96044
     },
     "kev_lesson_l6_g44": {
       "file": "kev_lesson_l6_g44.mp3",
       "speaker": "kev",
-      "text": "Level 6 is the Golden 44: forty-four two-dart finishes from 60 to 110! Knock out 5 rule-breakers first, then 3 dead-easy patterns do the rest!"
+      "text": "Level 6 is the Golden 44: forty-four two-dart finishes from 60 to 110! Knock out 5 rule-breakers first, then 3 dead-easy patterns do the rest!",
+      "bytes": 85100
     },
     "kev_lesson_l7_bridges": {
       "file": "kev_lesson_l7_bridges.mp3",
       "speaker": "kev",
-      "text": "Level 7 makes every three-digit checkout from 101 to 170 dead simple! Drop the leading 1, add 40 for Treble 20 or 43 for Treble 19, and land straight on a Golden 44 finish!"
+      "text": "Level 7 makes every three-digit checkout from 101 to 170 dead simple! Drop the leading 1, add 40 for Treble 20 or 43 for Treble 19, and land straight on a Golden 44 finish!",
+      "bytes": 106604
     },
     "kev_lesson_l8_tactics": {
       "file": "kev_lesson_l8_tactics.mp3",
       "speaker": "kev",
-      "text": "Boss prep before 501! Three pro habits: count your darts left in hand, dodge stray-wire traps on 101 to 109, and steer clear of the 7 bogeys!"
+      "text": "Boss prep before 501! Three pro habits: count your darts left in hand, dodge stray-wire traps on 101 to 109, and steer clear of the 7 bogeys!",
+      "bytes": 79916
     },
     "kev_tip_safe_wedge": {
       "file": "kev_tip_safe_wedge.mp3",
       "speaker": "kev",
-      "text": "Three below-60 gems! On 46, aim the wire between 10 and 6. On 48, aim between 16 and 8. On 50 with two darts, go Treble 10, Double 10 so a single still leaves Tops!"
+      "text": "Three below-60 gems! On 46, aim the wire between 10 and 6. On 48, aim between 16 and 8. On 50 with two darts, go Treble 10, Double 10 so a single still leaves Tops!",
+      "bytes": 94892
     },
     "kev_tip_two_t19": {
       "file": "kev_tip_two_t19.mp3",
       "speaker": "kev",
-      "text": "Big shortcut on high outs: two Treble 19s always equal 114! Drop the 1 and take 14 off for your double. On 146: 46 minus 14 is 32, straight to Double 16!"
+      "text": "Big shortcut on high outs: two Treble 19s always equal 114! Drop the 1 and take 14 off for your double. On 146: 46 minus 14 is 32, straight to Double 16!",
+      "bytes": 100076
     },
     "kev_tip_board0": {
       "file": "assets/trev_voice/kev_tip_board0.mp3",
@@ -1011,18 +1043,19 @@
       "file": "bev_voice_marbella_gt.mp3",
       "speaker": "bev",
       "text": "Move over Trevor, you're giving them palpitations! Finishing's all about breathing out and keeping steady — just like my G&T in a straight glass, not that Marbella goldfish bowl!",
-      "bytes": 79340
+      "bytes": 84524
     },
     "trev_reply_sangria": {
       "file": "trev_reply_sangria.mp3",
       "speaker": "trev",
-      "text": "Oi! That sangria pitcher in Marbella was for the whole table, Bev, and you know it!"
+      "text": "Oi! That sangria pitcher in Marbella was for the whole table, Bev, and you know it!",
+      "bytes": 30572
     },
     "bev_reply_straw": {
-      "file": "assets/trev_voice/bev_reply_straw.mp3",
+      "file": "bev_reply_straw.mp3",
       "text": "Was it, treacle? Funny, I didn't see anyone else holding a straw! Now come on love, breathe out, nice and steady — let's pin this double.",
       "speaker": "bev",
-      "bytes": 57836
+      "bytes": 65132
     },
     "trev_call_bev_calm": {
       "file": "assets/trev_voice/trev_call_bev_calm.mp3",
@@ -1031,10 +1064,10 @@
       "bytes": 26924
     },
     "bev_voice_tilt_seagull": {
-      "file": "assets/trev_voice/bev_voice_tilt_seagull.mp3",
+      "file": "bev_voice_tilt_seagull.mp3",
       "text": "Leave 'em alone, Trevor, you're hovering over their shoulder like a seagull over a chip shop! You're doing lovely, darling — forget the last dart, drop your shoulders, and let your arm swing through.",
       "speaker": "bev",
-      "bytes": 70316
+      "bytes": 83180
     },
     "trev_reply_back_bar": {
       "file": "assets/trev_voice/trev_reply_back_bar.mp3",
@@ -1043,46 +1076,46 @@
       "bytes": 24620
     },
     "bev_voice_wire_dart3": {
-      "file": "assets/trev_voice/bev_voice_wire_dart3.mp3",
+      "file": "bev_voice_wire_dart3.mp3",
       "text": "Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Hit Deep Breath, straight glass, steady hand — go again!",
       "speaker": "bev",
-      "bytes": 56492
+      "bytes": 58988
     },
     "bev_voice_inside_halve": {
-      "file": "assets/trev_voice/bev_voice_inside_halve.mp3",
+      "file": "bev_voice_inside_halve.mp3",
       "text": "Dropped inside, no drama at all, sweetheart! Half it cleanly — you've still got your third dart in hand to pin the new double!",
       "speaker": "bev",
-      "bytes": 52076
+      "bytes": 52460
     },
     "bev_voice_odd_leave": {
-      "file": "assets/trev_voice/bev_voice_odd_leave.mp3",
+      "file": "bev_voice_odd_leave.mp3",
       "text": "Ooh, dropped inside to an odd number — no panic, love! Tap an odd single with your last dart to leave a lovely fat double for when you come back!",
       "speaker": "bev",
-      "bytes": 56684
+      "bytes": 68012
     },
     "bev_voice_miss_honest": {
-      "file": "assets/trev_voice/bev_voice_miss_honest.mp3",
+      "file": "bev_voice_miss_honest.mp3",
       "text": "Unlucky, love — your maths route was spot-on, the wire just didn't play fair this visit. Shake it off, next one's yours!",
       "speaker": "bev",
-      "bytes": 63404
+      "bytes": 63788
     },
     "bev_voice_breath_pin": {
-      "file": "assets/trev_voice/bev_voice_breath_pin.mp3",
+      "file": "bev_voice_breath_pin.mp3",
       "text": "Yes! Look at that — cool as a cucumber! See, Trevor? Calm and steady — not waving your arms about like a man directing traffic at Heathrow!",
       "speaker": "bev",
-      "bytes": 67436
+      "bytes": 63596
     },
     "bev_voice_kev_frosties": {
       "file": "bev_voice_kev_frosties.mp3",
       "speaker": "bev",
       "text": "Listen to my little boffin, love — muttering Rule of 25 into his Frosties! Gets his brains from my side; Trevor takes his shoes off to count past ten!",
-      "bytes": 70892
+      "bytes": 71084
     },
     "bev_voice_kev_jumper": {
-      "file": "assets/trev_voice/bev_voice_kev_jumper.mp3",
+      "file": "bev_voice_kev_jumper.mp3",
       "text": "Go on Kev, darling, show 'em the clever bridge — and zip your jumper up, it's brass monkeys by that dartboard!",
       "speaker": "bev",
-      "bytes": 48812
+      "bytes": 46508
     },
     "kev_reply_mum_regulars": {
       "file": "assets/trev_voice/kev_reply_mum_regulars.mp3",
@@ -1094,12 +1127,13 @@
       "file": "bev_voice_kev_t14.mp3",
       "speaker": "bev",
       "text": "Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain Treble 14 to his dad last Tuesday!",
-      "bytes": 61676
+      "bytes": 63212
     },
     "kev_sector_combos": {
       "file": "kev_sector_combos.mp3",
       "speaker": "kev",
-      "text": "Target-sector combos! Follow the gold ring around 20 down to 15. Group two familiar darts first, then add the third — watch for doubles, 25, Bull, and misses!"
+      "text": "Target-sector combos! Follow the gold ring around 20 down to 15. Group two familiar darts first, then add the third — watch for doubles, 25, Bull, and misses!",
+      "bytes": 88940
     },
     "trev_sector_combos": {
       "file": "assets/trev_voice/trev_sector_combos.mp3",
@@ -1110,7 +1144,8 @@
     "kev_switch_combos": {
       "file": "kev_switch_combos.mp3",
       "speaker": "kev",
-      "text": "Cover-shot switches: 20 down to 19, then 18 or 17! Snap the two biggest darts first: Treble 20 plus Treble 19 is 117. Then add 18 by going plus 20, minus 2 for 135!"
+      "text": "Cover-shot switches: 20 down to 19, then 18 or 17! Snap the two biggest darts first: Treble 20 plus Treble 19 is 117. Then add 18 by going plus 20, minus 2 for 135!",
+      "bytes": 113324
     },
     "trev_switch_champagne": {
       "file": "assets/trev_voice/trev_switch_champagne.mp3",
@@ -1121,7 +1156,8 @@
     "tut_step1_cabinet": {
       "file": "tut_step1_cabinet.mp3",
       "speaker": "trev",
-      "text": "Get your bearings round the cabinet, mate! Left slate shows the trick, right slate tracks your 8 brass pips, and your 3 darts sit bottom-right!"
+      "text": "Get your bearings round the cabinet, mate! Left slate shows the trick, right slate tracks your 8 brass pips, and your 3 darts sit bottom-right!",
+      "bytes": 64940
     },
     "tut_step2_controls": {
       "file": "tut_step2_controls.mp3",
@@ -1156,17 +1192,20 @@
     "tut_step6_ready": {
       "file": "tut_step6_ready.mp3",
       "speaker": "trev",
-      "text": "Proper darts player already, mate! Pick where to kick off: Level 0 Meet the Board, Level 1 Doubles, or the 60-second Skill Check!"
+      "text": "Proper darts player already, mate! Pick where to kick off: Level 0 Meet the Board, Level 1 Doubles, or the 60-second Skill Check!",
+      "bytes": 50348
     },
     "kev_below60_d20": {
       "file": "kev_below60_d20.mp3",
       "speaker": "kev",
-      "text": "Want Tops from below 60? Just read how far above 40 you are! 57 is 17 above 40, so Single 17 then Tops. On 52 or 56, aim high above the treble wire!"
+      "text": "Want Tops from below 60? Just read how far above 40 you are! 57 is 17 above 40, so Single 17 then Tops. On 52 or 56, aim high above the treble wire!",
+      "bytes": 99884
     },
     "kev_below60_d18": {
       "file": "kev_below60_d18.mp3",
       "speaker": "kev",
-      "text": "Want Double 18 from below 60? Add 4 to the last digit! On 51, 1 plus 4 is 5, stick 1 in front for Single 15. Watch 42 in the lower half: 2 plus 4 is Single 6!"
+      "text": "Want Double 18 from below 60? Add 4 to the last digit! On 51, 1 plus 4 is 5, stick 1 in front for Single 15. Watch 42 in the lower half: 2 plus 4 is Single 6!",
+      "bytes": 104492
     },
     "kev_try_prompt_bed": {
       "file": "assets/trev_voice/kev_try_prompt_bed.mp3",
@@ -1183,7 +1222,8 @@
     "kev_try_ok": {
       "file": "kev_try_ok.mp3",
       "speaker": "kev",
-      "text": "Bang on! See how fast that clicked on the board? You're ready for the real oche!"
+      "text": "Bang on! See how fast that clicked on the board? You're ready for the real oche!",
+      "bytes": 40940
     },
     "kev_try_nudge": {
       "file": "assets/trev_voice/kev_try_nudge.mp3",
@@ -1192,16 +1232,16 @@
       "bytes": 41708
     },
     "bev_voice_banked": {
-      "file": "assets/trev_voice/bev_voice_banked.mp3",
-      "text": "Ooh, full flow, darling! You've banked a Bev — call me over in Match Night whenever you want a steady hand on a big double!",
+      "file": "bev_voice_banked.mp3",
+      "text": "Ooh, full flow, darling! You've banked a Bev — call me over in Match Night or a Pub Trial whenever you want a steady hand on a big double!",
       "speaker": "bev",
-      "bytes": 46508
+      "bytes": 63020
     },
     "bev_voice_match_call": {
-      "file": "assets/trev_voice/bev_voice_match_call.mp3",
+      "file": "bev_voice_match_call.mp3",
       "text": "Right, move aside Trevor, I've got this! Quiet at the bar, everybody — drop your shoulders, steady arm, and stick this double straight in!",
       "speaker": "bev",
-      "bytes": 59756
+      "bytes": 62444
     },
     "kev_l3_step_2t": {
       "file": "kev_l3_step_2t.mp3",
@@ -1296,7 +1336,7 @@
     "bev_voice_big_fish": {
       "file": "bev_voice_big_fish.mp3",
       "speaker": "bev",
-      "bytes": 12140,
+      "bytes": 12908,
       "text": "Here fishy, fishy!"
     },
     "trev_weymouth_1": {
@@ -1380,7 +1420,7 @@
     "bev_voice_141_taxi": {
       "file": "bev_voice_141_taxi.mp3",
       "speaker": "bev",
-      "bytes": 41900,
+      "bytes": 44780,
       "text": "Forget Sky Sports, Trevor — if they hit 141 you're ringing a cab, 'cos I'm having two large gins!"
     },
     "trev_snakebite": {
@@ -1410,7 +1450,7 @@
     "bev_voice_madhouse_kettle": {
       "file": "bev_voice_madhouse_kettle.mp3",
       "speaker": "bev",
-      "bytes": 36140,
+      "bytes": 26156,
       "text": "Thank goodness for that, love — I was about to put the kettle on while we waited!"
     },
     "trev_downstairs_t19": {
@@ -1422,12 +1462,14 @@
     "kev_downstairs_roast": {
       "file": "kev_downstairs_roast.mp3",
       "speaker": "kev",
-      "text": "Dad, your first two darts are usually in single five and the surround."
+      "text": "Dad, your first two darts are usually in single five and the surround.",
+      "bytes": 33068
     },
     "trev_tops_debate": {
       "file": "trev_tops_debate.mp3",
       "speaker": "trev",
-      "text": "Tops! Double twenty — proper dart player's double, none of this hiding down on double sixteen!"
+      "text": "Tops! Double twenty — proper dart player's double, none of this hiding down on double sixteen!",
+      "bytes": 35756
     },
     "kev_tops_stats": {
       "file": "kev_tops_stats.mp3",
@@ -1456,7 +1498,7 @@
     "bev_voice_chalker_defend": {
       "file": "bev_voice_chalker_defend.mp3",
       "speaker": "bev",
-      "bytes": 26540,
+      "bytes": 30572,
       "text": "Give 'em a break, Dave — you couldn't add up your own bar tab last Friday!"
     },
     "kev_g44_greens_demo": {
@@ -1486,7 +1528,8 @@
     "trev_3beat_t18": {
       "file": "trev_3beat_t18.mp3",
       "speaker": "trev",
-      "text": "Nice rhythm, sunshine! Target three is Treble 18 at 1 o'clock — keep your Line between 1 and 4, then drop Beat 3 Height cleanly in!"
+      "text": "Nice rhythm, sunshine! Target three is Treble 18 at 1 o'clock — keep your Line between 1 and 4, then drop Beat 3 Height cleanly in!",
+      "bytes": 58028
     },
     "trev_3beat_bull": {
       "file": "trev_3beat_bull.mp3",
@@ -1497,262 +1540,332 @@
     "trev_3beat_done": {
       "file": "trev_3beat_done.mp3",
       "speaker": "trev",
-      "text": "Cracking work at the oche, mate! You've got the 3-beat rhythm now: Focus, Line, Height! Let's play proper darts!"
+      "text": "Cracking work at the oche, mate! You've got the 3-beat rhythm now: Focus, Line, Height! Let's play proper darts!",
+      "bytes": 39596
     },
     "trev_suggest_slower": {
       "file": "trev_suggest_slower.mp3",
       "speaker": "trev",
-      "text": "Easy tiger, mate — no shame easing the clock back while it beds in. Fancy dropping down a pace for a bit?"
+      "text": "Easy tiger, mate — no shame easing the clock back while it beds in. Fancy dropping down a pace for a bit?",
+      "bytes": 45548
     },
     "trev_suggest_faster": {
       "file": "trev_suggest_faster.mp3",
       "speaker": "trev",
-      "text": "Blimey, you're flying through these, mate! Reckon it's time to crank the clock up a gear?"
+      "text": "Blimey, you're flying through these, mate! Reckon it's time to crank the clock up a gear?",
+      "bytes": 33452
     },
     "trev_slump_calm": {
       "file": "trev_slump_calm.mp3",
       "speaker": "trev",
-      "text": "Steady up, mate — three clips off the wire happens to the best of us! Take a breath, glance at the yellow cue, and stick the next one in!"
+      "text": "Steady up, mate — three clips off the wire happens to the best of us! Take a breath, glance at the yellow cue, and stick the next one in!",
+      "bytes": 49964
     },
     "kev_demo_croupier_0": {
       "file": "kev_demo_croupier_0.mp3",
       "speaker": "kev",
-      "text": "Never add three darts one by one! First lock the 2-dart anchors: T20+S20 is 80, T19+S19 is 76, T18+S18 is 72!"
+      "text": "Never add three darts one by one! First lock the 2-dart anchors: T20+S20 is 80, T19+S19 is 76, T18+S18 is 72!",
+      "bytes": 97388
     },
     "kev_demo_croupier_1": {
       "file": "kev_demo_croupier_1.mp3",
       "speaker": "kev",
-      "text": "See Treble 19 and Single 19 stuck together? Don't think 57 plus 19 — snap straight to 76!"
+      "text": "See Treble 19 and Single 19 stuck together? Don't think 57 plus 19 — snap straight to 76!",
+      "bytes": 68204
     },
     "kev_demo_croupier_2": {
       "file": "kev_demo_croupier_2.mp3",
       "speaker": "kev",
-      "text": "Now just count on with the third dart: 76 plus Single 7 equals 83!"
+      "text": "Now just count on with the third dart: 76 plus Single 7 equals 83!",
+      "bytes": 46124
     },
     "kev_demo_croupier_3": {
       "file": "kev_demo_croupier_3.mp3",
       "speaker": "kev",
-      "text": "Same trick on 18s: Treble 18 plus Single 18 is 72, slap Single 4 on top for 76!"
+      "text": "Same trick on 18s: Treble 18 plus Single 18 is 72, slap Single 4 on top for 76!",
+      "bytes": 57452
     },
     "kev_demo_roundhop_0": {
       "file": "kev_demo_roundhop_0.mp3",
       "speaker": "kev",
-      "text": "Left on 217 and scored 63? Step 1: how much is left to reach 100? 100 minus 63 is 37!"
+      "text": "Left on 217 and scored 63? Step 1: how much is left to reach 100? 100 minus 63 is 37!",
+      "bytes": 68588
     },
     "kev_demo_roundhop_1": {
       "file": "kev_demo_roundhop_1.mp3",
       "speaker": "kev",
-      "text": "Step 2 is dead easy: drop 100 straight off 217 to get 117!"
+      "text": "Step 2 is dead easy: drop 100 straight off 217 to get 117!",
+      "bytes": 45548
     },
     "kev_demo_roundhop_2": {
       "file": "kev_demo_roundhop_2.mp3",
       "speaker": "kev",
-      "text": "Step 3: add your 37 carry-over onto 117 — 117 plus 37 equals 154!"
+      "text": "Step 3: add your 37 carry-over onto 117 — 117 plus 37 equals 154!",
+      "bytes": 59372
     },
     "kev_demo_r25_0": {
       "file": "kev_demo_r25_0.mp3",
       "speaker": "kev",
-      "text": "Rule of 25 makes the 60s take two seconds! Put a 1 in front of the last digit for your treble, then add to 25 for your double!"
+      "text": "Rule of 25 makes the 60s take two seconds! Put a 1 in front of the last digit for your treble, then add to 25 for your double!",
+      "bytes": 65324
     },
     "kev_demo_r25_1": {
       "file": "kev_demo_r25_1.mp3",
       "speaker": "kev",
-      "text": "Try 68: take the 8, stick a 1 in front for Treble 18!"
+      "text": "Try 68: take the 8, stick a 1 in front for Treble 18!",
+      "bytes": 36524
     },
     "kev_demo_r25_2": {
       "file": "kev_demo_r25_2.mp3",
       "speaker": "kev",
-      "text": "What adds to 18 to make 25? Seven! Double 7 sits right across the wheel spoke!"
+      "text": "What adds to 18 to make 25? Seven! Double 7 sits right across the wheel spoke!",
+      "bytes": 48812
     },
     "kev_demo_r25_3": {
       "file": "kev_demo_r25_3.mp3",
       "speaker": "kev",
-      "text": "On 70, the Zero-Ending Rule kicks in: always start on Treble 20, then Double 5!"
+      "text": "On 70, the Zero-Ending Rule kicks in: always start on Treble 20, then Double 5!",
+      "bytes": 46124
     },
     "kev_demo_r25_4": {
       "file": "kev_demo_r25_4.mp3",
       "speaker": "kev",
-      "text": "Best bit: miss into the single on 61 to 70 and you always leave 50 for the Bull!"
+      "text": "Best bit: miss into the single on 61 to 70 and you always leave 50 for the Bull!",
+      "bytes": 46124
     },
     "kev_demo_r30_0": {
       "file": "kev_demo_r30_0.mp3",
       "speaker": "kev",
-      "text": "Rule of 30 covers the even 70s plus 75 and 79 — just skip 71, 73, and 77!"
+      "text": "Rule of 30 covers the even 70s plus 75 and 79 — just skip 71, 73, and 77!",
+      "bytes": 61292
     },
     "kev_demo_r30_1": {
       "file": "kev_demo_r30_1.mp3",
       "speaker": "kev",
-      "text": "Need 74? Put a 1 in front of the 4 for Treble 14!"
+      "text": "Need 74? Put a 1 in front of the 4 for Treble 14!",
+      "bytes": 37868
     },
     "kev_demo_r30_2": {
       "file": "kev_demo_r30_2.mp3",
       "speaker": "kev",
-      "text": "Now ask what 4 needs to make 10: six! Stick a 1 in front for Double 16 — 14 plus 16 is 30!"
+      "text": "Now ask what 4 needs to make 10: six! Stick a 1 in front for Double 16 — 14 plus 16 is 30!",
+      "bytes": 62828
     },
     "kev_demo_r30_3": {
       "file": "kev_demo_r30_3.mp3",
       "speaker": "kev",
-      "text": "75 is all the fifteens: Treble 15, Double 15 — 15 plus 15 makes 30!"
+      "text": "75 is all the fifteens: Treble 15, Double 15 — 15 plus 15 makes 30!",
+      "bytes": 50732
     },
     "kev_demo_r30_4": {
       "file": "kev_demo_r30_4.mp3",
       "speaker": "kev",
-      "text": "And if you miss into the single, you always leave exact 60 — Single 20, Tops!"
+      "text": "And if you miss into the single, you always leave exact 60 — Single 20, Tops!",
+      "bytes": 45164
     },
     "kev_demo_r35_0": {
       "file": "kev_demo_r35_0.mp3",
       "speaker": "kev",
-      "text": "Rule of 35 handles 85, 87, 89, and 90 — treble plus double adds to 35!"
+      "text": "Rule of 35 handles 85, 87, 89, and 90 — treble plus double adds to 35!",
+      "bytes": 57068
     },
     "kev_demo_r35_1": {
       "file": "kev_demo_r35_1.mp3",
       "speaker": "kev",
-      "text": "Need 87? Stick a 1 in front of the 7 for Treble 17!"
+      "text": "Need 87? Stick a 1 in front of the 7 for Treble 17!",
+      "bytes": 41324
     },
     "kev_demo_r35_2": {
       "file": "kev_demo_r35_2.mp3",
       "speaker": "kev",
-      "text": "17 plus 18 equals 35 — just step straight up to Double 18!"
+      "text": "17 plus 18 equals 35 — just step straight up to Double 18!",
+      "bytes": 44012
     },
     "kev_demo_r35_3": {
       "file": "kev_demo_r35_3.mp3",
       "speaker": "kev",
-      "text": "On 90, Zero-Ending Rule again: start on Treble 20, then Double 15!"
+      "text": "On 90, Zero-Ending Rule again: start on Treble 20, then Double 15!",
+      "bytes": 41708
     },
     "kev_demo_r35_4": {
       "file": "kev_demo_r35_4.mp3",
       "speaker": "kev",
-      "text": "Miss into the single and you always leave 70 — still a clean finish!"
+      "text": "Miss into the single and you always leave 70 — still a clean finish!",
+      "bytes": 35756
     },
     "kev_demo_b60_0": {
       "file": "kev_demo_b60_0.mp3",
       "speaker": "kev",
-      "text": "Want Double 16 from below 60? Easy — just take 2 off the last digit!"
+      "text": "Want Double 16 from below 60? Easy — just take 2 off the last digit!",
+      "bytes": 41516
     },
     "kev_demo_b60_1": {
       "file": "kev_demo_b60_1.mp3",
       "speaker": "kev",
-      "text": "Lower half, 33 to 41: on 38, 8 minus 2 is 6 — hit Single 6, Double 16!"
+      "text": "Lower half, 33 to 41: on 38, 8 minus 2 is 6 — hit Single 6, Double 16!",
+      "bytes": 57644
     },
     "kev_demo_b60_2": {
       "file": "kev_demo_b60_2.mp3",
       "speaker": "kev",
-      "text": "Upper half, 42 to 51: on 49, 9 minus 2 is 7 — stick a 1 in front for Single 17, Double 16!"
+      "text": "Upper half, 42 to 51: on 49, 9 minus 2 is 7 — stick a 1 in front for Single 17, Double 16!",
+      "bytes": 71660
     },
     "kev_demo_miss20_0": {
       "file": "kev_demo_miss20_0.mp3",
       "speaker": "kev",
-      "text": "Miss Rule shortcut: to subtract a big single fast, drop 20 and add back! 116 minus 19: drop 20 to 96, add 1 for 97!"
+      "text": "Miss Rule shortcut: to subtract a big single fast, drop 20 and add back! 116 minus 19: drop 20 to 96, add 1 for 97!",
+      "bytes": 78764
     },
     "kev_demo_miss20_1": {
       "file": "kev_demo_miss20_1.mp3",
       "speaker": "kev",
-      "text": "Same on 18: 104 minus 18 — drop 20 to 84, add 2 back for 86!"
+      "text": "Same on 18: 104 minus 18 — drop 20 to 84, add 2 back for 86!",
+      "bytes": 53804
     },
     "kev_demo_miss20_2": {
       "file": "kev_demo_miss20_2.mp3",
       "speaker": "kev",
-      "text": "On 90 to 95: Bull keeps the last digit, so 93 leaves 43. Outer 25 adds 5 to drop into the 60s, leaving 68!"
+      "text": "On 90 to 95: Bull keeps the last digit, so 93 leaves 43. Outer 25 adds 5 to drop into the 60s, leaving 68!",
+      "bytes": 92396
     },
     "kev_demo_r4043_0": {
       "file": "kev_demo_r4043_0.mp3",
       "speaker": "kev",
-      "text": "Rule of 40 for Treble 20: drop the leading 1 and add 40! On 147: 47 plus 40 is 87 — straight to T17, D18!"
+      "text": "Rule of 40 for Treble 20: drop the leading 1 and add 40! On 147: 47 plus 40 is 87 — straight to T17, D18!",
+      "bytes": 83564
     },
     "kev_demo_r4043_1": {
       "file": "kev_demo_r4043_1.mp3",
       "speaker": "kev",
-      "text": "Rule of 43 for Treble 19: drop the 1, add 40, then add 3! On 126: 26 plus 43 is 69 — T19, D6!"
+      "text": "Rule of 43 for Treble 19: drop the 1, add 40, then add 3! On 126: 26 plus 43 is 69 — T19, D6!",
+      "bytes": 87020
     },
     "kev_demo_bogey_0": {
       "file": "kev_demo_bogey_0.mp3",
       "speaker": "kev",
-      "text": "Remember the 147 snooker break! In the 160s, only 161, 164, 167, 160, and 170 finish — the other six plus 159 are impossible bogeys!"
+      "text": "Remember the 147 snooker break! In the 160s, only 161, 164, 167, 160, and 170 finish — the other six plus 159 are impossible bogeys!",
+      "bytes": 107564
     },
     "kev_demo_bogey_1": {
       "file": "kev_demo_bogey_1.mp3",
       "speaker": "kev",
-      "text": "Dodge them with Teen Cover! On 189, Single 19 leaves 170. On 179, Single 19 leaves 160 instead of bogey 159!"
+      "text": "Dodge them with Teen Cover! On 189, Single 19 leaves 170. On 179, Single 19 leaves 160 instead of bogey 159!",
+      "bytes": 84524
     },
     "kev_demo_bogey_2": {
       "file": "kev_demo_bogey_2.mp3",
       "speaker": "kev",
-      "text": "Golden warning: never throw 25 on 228, 268, or 308 — that leaves dead bogey 163!"
+      "text": "Golden warning: never throw 25 on 228, 268, or 308 — that leaves dead bogey 163!",
+      "bytes": 60140
     },
     "kev_demo_audit_0": {
       "file": "kev_demo_audit_0.mp3",
       "speaker": "kev",
-      "text": "Look at 104 with three darts! Treble 18 is a trap because a stray Single 1 leaves dead 103!"
+      "text": "Look at 104 with three darts! Treble 18 is a trap because a stray Single 1 leaves dead 103!",
+      "bytes": 53612
     },
     "kev_demo_audit_1": {
       "file": "kev_demo_audit_1.mp3",
       "speaker": "kev",
-      "text": "Switch to Treble 19 instead: Single 3 leaves 101 and Single 7 leaves 97 — zero dead wires on either side!"
+      "text": "Switch to Treble 19 instead: Single 3 leaves 101 and Single 7 leaves 97 — zero dead wires on either side!",
+      "bytes": 65324
     },
     "kev_demo_red5_0": {
       "file": "kev_demo_red5_0.mp3",
       "speaker": "kev",
-      "text": "Five Golden 44 scores break every rule — knock these 5 Red Outlaws out first and the rest feel dead easy!"
+      "text": "Five Golden 44 scores break every rule — knock these 5 Red Outlaws out first and the rest feel dead easy!",
+      "bytes": 57644
     },
     "kev_demo_red5_1": {
       "file": "kev_demo_red5_1.mp3",
       "speaker": "kev",
-      "text": "First outlaw: 73 is Treble 19, Double 8!"
+      "text": "First outlaw: 73 is Treble 19, Double 8!",
+      "bytes": 32108
     },
     "kev_demo_red5_2": {
       "file": "kev_demo_red5_2.mp3",
       "speaker": "kev",
-      "text": "Number 2: 81 is Treble 19, Double 12!"
+      "text": "Number 2: 81 is Treble 19, Double 12!",
+      "bytes": 34604
     },
     "kev_demo_red5_3": {
       "file": "kev_demo_red5_3.mp3",
       "speaker": "kev",
-      "text": "Number 3: 83 is Treble 17, Double 16!"
+      "text": "Number 3: 83 is Treble 17, Double 16!",
+      "bytes": 35948
     },
     "kev_demo_red5_4": {
       "file": "kev_demo_red5_4.mp3",
       "speaker": "kev",
-      "text": "Number 4: 86 is Treble 18, Double 16!"
+      "text": "Number 4: 86 is Treble 18, Double 16!",
+      "bytes": 33836
     },
     "kev_demo_red5_5": {
       "file": "kev_demo_red5_5.mp3",
       "speaker": "kev",
-      "text": "Number 5: 93 is Treble 19, Double 18 — step right down from 19 to 18!"
+      "text": "Number 5: 93 is Treble 19, Double 18 — step right down from 19 to 18!",
+      "bytes": 50156
     },
     "kev_demo_treb_0": {
       "file": "kev_demo_treb_0.mp3",
       "speaker": "kev",
-      "text": "Don't panic about all 20 trebles on day one! Lock in the 10 essential trebles first: T10 and T12 right up to T20!"
+      "text": "Don't panic about all 20 trebles on day one! Lock in the 10 essential trebles first: T10 and T12 right up to T20!",
+      "bytes": 73580
     },
     "kev_demo_treb_1": {
       "file": "kev_demo_treb_1.mp3",
       "speaker": "kev",
-      "text": "Know them both ways in under two seconds: hear T17, snap 51 — hear 51, snap T17!"
+      "text": "Know them both ways in under two seconds: hear T17, snap 51 — hear 51, snap T17!",
+      "bytes": 58988
     },
     "kev_demo_treb_2": {
       "file": "kev_demo_treb_2.mp3",
       "speaker": "kev",
-      "text": "Watch the number-one tripwire: Treble 14 equals 42 — crucial for 74 and 82!"
+      "text": "Watch the number-one tripwire: Treble 14 equals 42 — crucial for 74 and 82!",
+      "bytes": 59756
     },
     "trev_chalker_301_intro": {
       "file": "trev_chalker_301_intro.mp3",
       "speaker": "trev",
-      "text": "Welcome to Chalker Shift One, mate! Big Dave versus Steady Eddie in a snappy 301 leg! Add their visits, subtract their columns, and spot any Busts — I'll circle the finishes for ya this time!"
+      "text": "Welcome to Chalker Shift One, mate! Big Dave versus Steady Eddie in a snappy 301 leg! Add their visits, subtract their columns, and spot any Busts — I'll circle the finishes for ya this time!",
+      "bytes": 71660
     },
     "trev_chalker_501_intro": {
       "file": "trev_chalker_501_intro.mp3",
       "speaker": "trev",
-      "text": "League Head Marker Shift, sunshine! The Guv'nor versus Razor Rita in full 501! Add, subtract, catch Busts, and shout CALL PLUS FINISH from 170 down — but NEVER call a dead bogey!"
+      "text": "League Head Marker Shift, sunshine! The Guv'nor versus Razor Rita in full 501! Add, subtract, catch Busts, and shout CALL PLUS FINISH from 170 down — but NEVER call a dead bogey!",
+      "bytes": 79340
     },
     "kev_desirable_diff": {
       "file": "kev_desirable_diff.mp3",
       "speaker": "kev",
-      "text": "Quick tip — no instant glow for two seconds now! Pulling it out of your own head first is what actually makes it stick at the real oche!"
+      "text": "Quick tip — no instant glow for two seconds now! Pulling it out of your own head first is what actually makes it stick at the real oche!",
+      "bytes": 62444
+    },
+    "bev_voice_chalker_warn": {
+      "file": "bev_voice_chalker_warn.mp3",
+      "speaker": "bev",
+      "text": "Oi! Leave the poor soul alone — one more slip and I'm taking the chalk myself! Deep breath, sweetheart, you've got this!",
+      "bytes": 54956
+    },
+    "bev_voice_trial_shield": {
+      "file": "bev_voice_trial_shield.mp3",
+      "speaker": "bev",
+      "text": "Hold on love, Bev's got your back! That slip's on the house — steady your hand and grab those Brass Stars!",
+      "bytes": 44972
+    },
+    "bev_voice_banked_nudge": {
+      "file": "bev_voice_banked_nudge.mp3",
+      "speaker": "bev",
+      "text": "Right on the wire, darling — you've got Bev in the Bank! Hit Call Bev and I'll steady your arm right now!",
+      "bytes": 46700
     }
   },
   "cast": {
     "trev": "Archival East London Cockney Male (13.15s)",
     "bev": "Genuine Essex / East London Female (Billericay/Romford, 11.45s)",
     "kev": "Archival East London Pre-Teen Boy (9.84s)"
-  }
+  },
+  "count": 309
 }

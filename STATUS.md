@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
 - **Active Branch:** `exp/v3-cabinet-chalk-and-wiper` (branched cleanly off `main` `8a86051`)
-- **Current Stage:** **Voice QA, Chalkboard Slate Hardening & Realistic 3D Cabinet Chalk/Wiper (`?v=60`) COMPLETE & LIVE-VERIFIED** → Ready to Merge!
-- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `306` Whisper-verified studio MP3s + `sw.js` (`?v=60` unified, `0` build step)
+- **Current Stage:** **Studio-Dry Cockney Bev Voice Overhaul, Sentence-Sync Fixes & Realistic 3D Cabinet Chalk/Wiper (`?v=61`) COMPLETE & LIVE-VERIFIED** → Ready to Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `309` Whisper-verified studio MP3s + `sw.js` (`?v=61` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture
@@ -16,7 +16,12 @@
   - **Procedural `PubPMREM` IBL, PBR Surface Maps & 4 Venue Moods (`src/render/lighting.mjs`, `src/render/textures.mjs`):** Consolidated `9` real-time lights → `4` purposeful lights + per-mood cached procedural `PubPMREM` cubemaps, upgraded `postRT` to `HalfFloatType`, added waxed mahogany, soot-brick mortar, brushed-brass, and Welsh slate PBR bump/roughness maps + glowing Victorian diamond leaded-glass windows, and wired **4 Venue Moods** (`Auto`, `East End Boozer`, `Sunday Local` with golden sunbeams, `County League Night`, `Ally Pally Finals`) in **☰ Menu → Settings**.
   - **12-Expression Harmonized Cast (`assets/cast/*.webp`, `src/ui/cast.mjs`, `src/ui/trev-portrait.mjs`):** Preserved the beloved chunky East End pub-cartoon style across **Coach Trev**, **Auntie Bev**, and **Cousin Kev** with **4 live expressions each** (`neutral`, `proud`, `tease`, `hype`, `38–66KB` transparent `512×512` WebPs), retired the `55KB` inline base64 Trev blob and duplicate floating SVG pint overlays, and synced Welcome Modal & 6-Step Tutorial Step 2 copy to match the Stage 1.4/1.5 HUD.
 
-## Verified Latest Metrics (`?v=60`)
+## Verified Latest Metrics (`?v=61`)
+- **Studio-Dry Cockney Bev Voice Overhaul, Clean Vocal Bus & Zero Sentence-Mixing (`exp/v3-cabinet-chalk-and-wiper`, `?v=61`):**
+  - **Root-Cause Fix for "Toilet Reverb" Audio:** Replaced the reverberant field-recorded Essex room reference (`ref_eng90_essex.wav`) with a verified studio vocal-booth authentic East London Cockney female reference (auditioned across 5 dry studio/SM7B candidates and verified ear-to-ear against the Kat Slater vocal archetype + Trev & Kev), AND removed the legacy Kokoro-82M `26ms` mono comb-filter slapback delay & heavy `+3.5dB @ 230Hz` boxy EQ from `PubAudio.ensureVoiceBus()` ([mix.mjs](src/audio/mix.mjs)).
+  - **100% Consistent Single Voice Across All `33` Bev Clips:** Re-rendered all `30` existing Bev clips + `3` brand-new dedicated clips (`bev_voice_chalker_warn`, `bev_voice_trial_shield`, `bev_voice_banked_nudge`) from the single winning dry studio reference with Whisper Best-of-3 QA (`0` duplicate stutters, `0` extra hallucinated words, `90–100%` recall) + exact `-16.4 LUFS` normalization + `10ms` anti-click onset fades; spot-checked `12` clips directly by ear.
+  - **Eliminated All `6` Bev Sentence Mismatches (`src/main.mjs`, `src/ui/cast.mjs`):** Wired dedicated matching audio for Chalker patience warning (`bev_voice_chalker_warn`), Bev Trial Shield (`bev_voice_trial_shield`), and 3-missed-double Banked Bev nudge (`bev_voice_banked_nudge`), aligned `bev_voice_banked` & `bev_voice_wire_dart3` display copy word-for-word, and added `bev_reply_` to `inferSpeaker()`.
+  - **Verification (`?v=61`):** `node tools/audiocheck.mjs --strict` (**`309/309 PASS`**, Bev `33/33` mean `-17.12 LUFS`, max peak `-1.6 dBTP`, `0` peak violations), `node sim/smoke-check.mjs` (ALL PASS), `node sim/run-matches.mjs` (`2,000` matches), `node sim/run-human-sim.mjs` (`7,200` legs), and live Chrome QA (`1280×700`, `http://localhost:8766/index.html?v=61`, `0` console/page/HTTP errors, `50/50` HTTP `200`, `75.2 FPS`, **`22` draw calls**, verified Level 5 Theater banter + Bev dock + Chalker `PAT 1/5` firing `bev_voice_chalker_warn.mp3?v=61` with exact subtitle match in `final_step_1748.png`).
 - **Realistic 3D Cabinet Chalk Tray, Hand-Chalk & Heirloom Mahogany Felt Wiper (`exp/v3-cabinet-chalk-and-wiper`, `?v=60`):**
   - Replaced the primitive white cylinder and bright yellow-orange sponge on the right cabinet ledge with a cohesive Victorian mahogany pub set ([textures.mjs](src/render/textures.mjs), [main.mjs](src/main.mjs)):
     - Carved mahogany front chalk-retainer lips + hairline brushed-brass front edge beads on both cabinet trays (`0` extra draw calls, merged into `woodStaticParts` / `brassStaticParts`).
