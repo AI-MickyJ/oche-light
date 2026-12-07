@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v3-voice-and-chalkpad-fix` (branched cleanly off `main` `c0ee0cf`)
-- **Current Stage:** **Voice QA (Trev Leading-Word Stutter Fix + Younger East London/Essex Bev) & Player Chalkboard Slate Hardening (`?v=59`) COMPLETE & LIVE-VERIFIED** → Ready to Merge!
-- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `306` Whisper-verified studio MP3s + `sw.js` (`?v=59` unified, `0` build step)
+- **Active Branch:** `exp/v3-cabinet-chalk-and-wiper` (branched cleanly off `main` `8a86051`)
+- **Current Stage:** **Voice QA, Chalkboard Slate Hardening & Realistic 3D Cabinet Chalk/Wiper (`?v=60`) COMPLETE & LIVE-VERIFIED** → Ready to Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `306` Whisper-verified studio MP3s + `sw.js` (`?v=60` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture
@@ -16,7 +16,13 @@
   - **Procedural `PubPMREM` IBL, PBR Surface Maps & 4 Venue Moods (`src/render/lighting.mjs`, `src/render/textures.mjs`):** Consolidated `9` real-time lights → `4` purposeful lights + per-mood cached procedural `PubPMREM` cubemaps, upgraded `postRT` to `HalfFloatType`, added waxed mahogany, soot-brick mortar, brushed-brass, and Welsh slate PBR bump/roughness maps + glowing Victorian diamond leaded-glass windows, and wired **4 Venue Moods** (`Auto`, `East End Boozer`, `Sunday Local` with golden sunbeams, `County League Night`, `Ally Pally Finals`) in **☰ Menu → Settings**.
   - **12-Expression Harmonized Cast (`assets/cast/*.webp`, `src/ui/cast.mjs`, `src/ui/trev-portrait.mjs`):** Preserved the beloved chunky East End pub-cartoon style across **Coach Trev**, **Auntie Bev**, and **Cousin Kev** with **4 live expressions each** (`neutral`, `proud`, `tease`, `hype`, `38–66KB` transparent `512×512` WebPs), retired the `55KB` inline base64 Trev blob and duplicate floating SVG pint overlays, and synced Welcome Modal & 6-Step Tutorial Step 2 copy to match the Stage 1.4/1.5 HUD.
 
-## Verified Latest Metrics (`?v=59`)
+## Verified Latest Metrics (`?v=60`)
+- **Realistic 3D Cabinet Chalk Tray, Hand-Chalk & Heirloom Mahogany Felt Wiper (`exp/v3-cabinet-chalk-and-wiper`, `?v=60`):**
+  - Replaced the primitive white cylinder and bright yellow-orange sponge on the right cabinet ledge with a cohesive Victorian mahogany pub set ([textures.mjs](src/render/textures.mjs), [main.mjs](src/main.mjs)):
+    - Carved mahogany front chalk-retainer lips + hairline brushed-brass front edge beads on both cabinet trays (`0` extra draw calls, merged into `woodStaticParts` / `brassStaticParts`).
+    - Two realistic matte plaster-textured hand-chalk sticks (a 16-segment tapered stick with rounded worn tip & vintage oxblood-and-brass paper grip sleeve + a worn broken stub, merged into `1` draw call via `makeChalkStickTexture()`).
+    - Heirloom 3-tier carved waxed-mahogany finger-grip chalkboard wiper/duster with inlaid brushed-brass top spine & rivets (`0` extra draw calls) over a ribbed chalk-dusted charcoal-taupe wool-felt wiping pad (`makeSpongeTexture()`, `1` draw call), grounded with a soft chalk-dust smear & contact-AO shadow plane (`makeChalkTrayDustTexture()`).
+  - Live Chrome QA (`1280×700`, `http://localhost:8766/index.html?v=60`): `0` console/page/HTTP errors (`45/45` HTTP `200`), `75.2 FPS`, **`22` draw calls** (`<= 55` gate), visually inspected at 1× and 3× zoom (`final_step_1734.png`).
 - **Voice QA (Trev Leading-Word Repeat Cure + Younger Bev) & Player Chalkboard Hardening (`exp/v3-voice-and-chalkpad-fix`, `?v=59`):**
   1. **Trev Leading-Word Repeats Eliminated (Audio Source + Runtime Guard):**
      - Audited all `181` Trev MP3s via 3 orthogonal passes (Verbatim Disfluency Whisper, MFCC off-diagonal onset self-similarity, and Whisper word-0 probability/duration) + 70+ direct listens.

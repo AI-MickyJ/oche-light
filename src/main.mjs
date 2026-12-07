@@ -33,33 +33,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=59';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=59';
+} from './engine.mjs?v=60';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=60';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=59';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=59';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=59';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=59';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=59';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=59';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=59';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=59';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=59';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=59';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=59';
+} from './game/config.mjs?v=60';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=60';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=60';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=60';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=60';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=60';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=60';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=60';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=60';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=60';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=60';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
-  getFlightPatternTexture, makeSpongeTexture,
+  getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=59';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=59';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=59';
-import { createDartRig } from './render/dart-rig.mjs?v=59';
+} from './render/textures.mjs?v=60';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=60';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=60';
+import { createDartRig } from './render/dart-rig.mjs?v=60';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -1218,8 +1218,12 @@ cabinetGroup.add(leftDoorPivot);
 const leftDoorMat4 = makeTransformMatrix([-2.72, 0, 0.02], [0, 0.36, 0]);
 const _doorGeo = new THREE.BoxGeometry(2.65, 5.15, 0.16);
 const _ledgeGeo = new THREE.BoxGeometry(2.14, 0.12, 0.26);
+const _ledgeLipGeo = new THREE.BoxGeometry(2.14, 0.044, 0.032);
+const _ledgeBeadGeo = new THREE.BoxGeometry(2.12, 0.015, 0.014);
 pushStatic(woodStaticParts, _doorGeo, [-1.32, 0, 0], [0, 0, 0], leftDoorMat4);
 pushStatic(woodStaticParts, _ledgeGeo, [-1.32, -2.26, 0.16], [0, 0, 0], leftDoorMat4);
+pushStatic(woodStaticParts, _ledgeLipGeo, [-1.32, -2.182, 0.274], [0, 0, 0], leftDoorMat4);
+pushStatic(brassStaticParts, _ledgeBeadGeo, [-1.32, -2.202, 0.292], [0, 0, 0], leftDoorMat4);
 
 const leftSlateMesh = new THREE.Mesh(
   new THREE.PlaneGeometry(2.26, 4.32),
@@ -1517,7 +1521,9 @@ cabinetGroup.add(rightDoorPivot);
 const rightDoorMat4 = makeTransformMatrix([2.72, 0, 0.02], [0, -0.36, 0]);
 pushStatic(woodStaticParts, _doorGeo, [1.32, 0, 0], [0, 0, 0], rightDoorMat4);
 pushStatic(woodStaticParts, _ledgeGeo, [1.32, -2.26, 0.16], [0, 0, 0], rightDoorMat4);
-_doorGeo.dispose(); _ledgeGeo.dispose();
+pushStatic(woodStaticParts, _ledgeLipGeo, [1.32, -2.182, 0.274], [0, 0, 0], rightDoorMat4);
+pushStatic(brassStaticParts, _ledgeBeadGeo, [1.32, -2.202, 0.292], [0, 0, 0], rightDoorMat4);
+_doorGeo.dispose(); _ledgeGeo.dispose(); _ledgeLipGeo.dispose(); _ledgeBeadGeo.dispose();
 
 const slateMesh = new THREE.Mesh(
   new THREE.PlaneGeometry(2.26, 4.32),
@@ -1534,21 +1540,80 @@ slateMesh.position.set(1.32, 0.04, 0.095);
 slateMesh.receiveShadow = true;
 rightDoorPivot.add(slateMesh);
 
+// Realistic Pub Chalk Sticks (tapered wrapped stick + worn broken stub merged into 1 draw call!)
+const chalkParts = [];
+const _mainChalkGeo = new THREE.CylinderGeometry(0.023, 0.030, 0.34, 16);
+const _mainChalkTip = new THREE.SphereGeometry(0.023, 12, 8);
+const _stubChalkGeo = new THREE.CylinderGeometry(0.022, 0.026, 0.15, 14);
+const _mainChalkMat = makeTransformMatrix([0.88, -2.172, 0.188], [0, 0.08, Math.PI / 2]);
+pushStatic(chalkParts, _mainChalkGeo, [0, 0, 0], [0, 0, 0], _mainChalkMat);
+pushStatic(chalkParts, _mainChalkTip, [0, 0.17, 0], [0, 0, 0], _mainChalkMat);
+pushStatic(chalkParts, _stubChalkGeo, [1.24, -2.174, 0.214], [0, -0.32, Math.PI / 2]);
 const chalkStick = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8),
-  new THREE.MeshStandardMaterial({ color: 0xf0e9d6, roughness: 0.95 })
+  mergeStaticGeometries(chalkParts),
+  new THREE.MeshStandardMaterial({
+    map: makeChalkStickTexture(),
+    bumpMap: slateBumpMap,
+    bumpScale: 0.003,
+    roughness: 0.97,
+    metalness: 0.0,
+    envMapIntensity: 0.26,
+  })
 );
-chalkStick.rotation.z = Math.PI / 2 - 0.08;
-chalkStick.position.set(1.06, -2.18, 0.21);
 rightDoorPivot.add(chalkStick);
+_mainChalkGeo.dispose(); _mainChalkTip.dispose(); _stubChalkGeo.dispose();
 
+// Heirloom Mahogany & Ribbed Wool-Felt Chalkboard Wiper/Duster (seated squarely inside tray lip; handle + brass inlay merged at 0 extra draw calls!)
+const wiperLocalPos = [1.74, -2.20, 0.172];
+const wiperLocalRot = [0, -0.05, 0];
+const wiperWorldMat4 = rightDoorMat4.clone().multiply(makeTransformMatrix(wiperLocalPos, wiperLocalRot));
+
+// 1. Ribbed chalk-dusted wool-felt wiping pad (1 draw call)
 const chalkSponge = new THREE.Mesh(
-  new THREE.BoxGeometry(0.36, 0.13, 0.19),
-  new THREE.MeshStandardMaterial({ map: makeSpongeTexture(), roughness: 0.96, metalness: 0.0 })
+  new THREE.BoxGeometry(0.44, 0.082, 0.146),
+  new THREE.MeshStandardMaterial({
+    map: makeSpongeTexture(),
+    bumpMap: slateBumpMap,
+    bumpScale: 0.005,
+    roughness: 0.97,
+    metalness: 0.0,
+    envMapIntensity: 0.28,
+  })
 );
-chalkSponge.position.set(1.76, -2.135, 0.20);
-chalkSponge.rotation.y = 0.15;
+chalkSponge.position.set(wiperLocalPos[0], wiperLocalPos[1] + 0.041, wiperLocalPos[2]);
+chalkSponge.rotation.y = wiperLocalRot[1];
 rightDoorPivot.add(chalkSponge);
+
+// 2. Carved 3-tier waxed-mahogany finger-grip handle (merged into woodStaticParts -> 0 extra draw calls!)
+const _wBaseGeo = new THREE.BoxGeometry(0.452, 0.032, 0.152);
+const _wWaistGeo = new THREE.BoxGeometry(0.430, 0.026, 0.118);
+const _wCrownGeo = new THREE.BoxGeometry(0.448, 0.034, 0.146);
+pushStatic(woodStaticParts, _wBaseGeo, [0, 0.098, 0], [0, 0, 0], wiperWorldMat4);
+pushStatic(woodStaticParts, _wWaistGeo, [0, 0.127, 0], [0, 0, 0], wiperWorldMat4);
+pushStatic(woodStaticParts, _wCrownGeo, [0, 0.156, 0], [0, 0, 0], wiperWorldMat4);
+_wBaseGeo.dispose(); _wWaistGeo.dispose(); _wCrownGeo.dispose();
+
+// 3. Inlaid brushed-brass spine bar & twin rivets on top of handle (merged into brassStaticParts -> 0 extra draw calls!)
+const _wBrassSpine = new THREE.BoxGeometry(0.24, 0.009, 0.042);
+const _wBrassRivet = new THREE.CylinderGeometry(0.011, 0.011, 0.010, 10);
+pushStatic(brassStaticParts, _wBrassSpine, [0, 0.176, 0], [0, 0, 0], wiperWorldMat4);
+pushStatic(brassStaticParts, _wBrassRivet, [-0.172, 0.176, 0], [0, 0, 0], wiperWorldMat4);
+pushStatic(brassStaticParts, _wBrassRivet, [0.172, 0.176, 0], [0, 0, 0], wiperWorldMat4);
+_wBrassSpine.dispose(); _wBrassRivet.dispose();
+
+// 4. Grounded chalk-dust smear & soft contact AO shadow on the right mahogany tray (1 draw call)
+const trayDustMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.78, 0.18),
+  new THREE.MeshBasicMaterial({
+    map: makeChalkTrayDustTexture(),
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.92,
+  })
+);
+trayDustMesh.rotation.x = -Math.PI / 2;
+trayDustMesh.position.set(1.36, -2.196, 0.184);
+rightDoorPivot.add(trayDustMesh);
 
 // Brass Cabinet Hinges (pushed into single merged brass hardware mesh!)
 const _hingeGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.38, 12);

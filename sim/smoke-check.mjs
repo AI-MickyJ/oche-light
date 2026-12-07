@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=59'), 'Audio/module cache-buster must be bumped to ?v=59');
+  assert(allAppSource.includes('?v=60'), 'Audio/module cache-buster must be bumped to ?v=60');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=59'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=59');
+    assert(swTxt.includes("CACHE_TAG = 'v=60'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=60');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1265,7 +1265,7 @@ async function run() {
     assert(mainSrc.includes('function finishWarmUpRun(') && mainSrc.includes('Attack Your Bottleneck'), 'main.mjs must wire First Pint Warm-Up & Post-Match/Trial Bottleneck CTA');
     assert(mainSrc.includes('const enforceChalkFinish = !state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false;') && mainSrc.includes("'FIRST PINT WARM-UP'"), 'main.mjs must keep Auto-Call active below 179 in Shift I and render 5-pip First Pint slate');
 
-    // 5. ?v=59 Voice QA (Trev stutter dedupe + younger Bev) & Chalkboard Input Hardening
+    // 5. ?v=60 Voice QA (Trev stutter dedupe + younger Bev) & Chalkboard Input Hardening
     const voicesSrc = fs.readFileSync(path.join(ROOT, 'src/audio/voices.mjs'), 'utf8');
     assert(voicesSrc.includes('lastPlayedId') && voicesSrc.includes('forceReplay'), 'StudioClipEngine must guard rapid duplicate clipId re-triggers while supporting explicit forceReplay');
     const cpMod = await import('../src/ui/chalkpad.mjs');
@@ -1285,7 +1285,7 @@ async function run() {
     const tenRes = cpMod.recognizeChalkNumber(speckAndTen, { maxDigits: 3, detectCircle: true });
     assert(tenRes.text === '10' && !tenRes.finishCircled, `Stray speck + narrow 10 must read "10" with finishCircled=false (got ${tenRes.text}, circled=${tenRes.finishCircled})`);
     assert(mainSrc.includes('chalkPadDrillMode') && mainSrc.includes('if (chalkPad && chalkPad.hasStrokes()) chalkPad.clear({ silent: true });'), 'main.mjs must clear stale canvas strokes on keyboard typing and support optional Chalk Slate toggle across numeric inputs');
-    console.log('PASS: Phase C Learning Ladder, Younger Bev, Trev Stutter Guard & ChalkPad Hardening (?v=59) verified');
+    console.log('PASS: Phase C Learning Ladder, Younger Bev, Trev Stutter Guard & ChalkPad Hardening (?v=60) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

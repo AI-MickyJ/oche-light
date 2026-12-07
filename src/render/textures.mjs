@@ -2,7 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import {
   SECTORS,
   R_INNER_BULL, R_OUTER_BULL, R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT, R_NUM_RING, R_BOARD_EDGE,
-} from '../engine.mjs?v=59';
+} from '../engine.mjs?v=60';
 
 // Mobile-safe CPU-backed 2D canvas context: avoids Android Chrome GPU Skia surface eviction
 // (which silently wipes hardware-accelerated 2D canvases to transparent black on memory trim or resume!).
@@ -710,27 +710,183 @@ export function getFlightPatternTexture(pattern, flightHex, trimHex = 0xe6c47a) 
   return tex;
 }
 
+// Realistic ribbed charcoal wool-felt chalkboard duster pad with powdery white chalk residue
+// (Export name preserved as makeSpongeTexture for backward compatibility!)
 export function makeSpongeTexture() {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = 256;
+  c.height = 128;
   const draw = () => {
     const ctx = getSafe2DContext(c);
-    ctx.fillStyle = '#c89b38';
-    ctx.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 160; i++) {
-      const sx = (i * 47 + 13) % 128;
-      const sy = (i * 83 + 29) % 128;
-      const sr = 1.5 + ((i * 19) % 40) * 0.1;
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(92, 62, 16, 0.45)' : 'rgba(232, 200, 108, 0.32)';
+    // Classic British pub charcoal-taupe wool felt heavily dusted with powdery white chalk
+    const baseGrad = ctx.createLinearGradient(0, 0, 0, 128);
+    baseGrad.addColorStop(0.0, '#464742');
+    baseGrad.addColorStop(0.35, '#66665d');
+    baseGrad.addColorStop(0.72, '#969386');
+    baseGrad.addColorStop(1.0, '#bdb7a6'); // powdery chalk-loaded bottom wiping face
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 256, 128);
+
+    // 7 thick stitched wool-felt pleats / lamellae running vertically
+    const pleats = 7;
+    for (let p = 0; p < pleats; p++) {
+      const px = (p / pleats) * 256;
+      const pw = 256 / pleats;
+      // Subtle highlight along each felt strip crown
+      const stripG = ctx.createLinearGradient(px, 0, px + pw, 0);
+      stripG.addColorStop(0.0, 'rgba(10, 12, 10, 0.58)');
+      stripG.addColorStop(0.14, 'rgba(255, 250, 240, 0.07)');
+      stripG.addColorStop(0.55, 'rgba(255, 252, 245, 0.03)');
+      stripG.addColorStop(0.88, 'rgba(12, 14, 12, 0.42)');
+      stripG.addColorStop(1.0, 'rgba(6, 8, 6, 0.72)');
+      ctx.fillStyle = stripG;
+      ctx.fillRect(px, 0, pw, 128);
+    }
+
+    // Fine woven wool-felt fibre speckle (deterministic, zero flicker on recovery)
+    for (let i = 0; i < 620; i++) {
+      const fx = (i * 73 + 17) % 256;
+      const fy = (i * 41 + 29) % 128;
+      const fw = 1.2 + (i % 4) * 0.7;
+      const fh = 0.9 + ((i * 3) % 3) * 0.5;
+      ctx.fillStyle = i % 3 === 0
+        ? 'rgba(18, 20, 18, 0.34)'
+        : i % 5 === 0
+          ? 'rgba(232, 226, 212, 0.16)'
+          : 'rgba(110, 112, 104, 0.18)';
+      ctx.fillRect(fx, fy, fw, fh);
+    }
+
+    // Organic powdery chalk-dust smears rubbed into the felt edge & lower corners
+    [
+      [54, 104, 58, 0.48],
+      [136, 110, 74, 0.54],
+      [212, 98, 52, 0.42],
+      [96, 76, 44, 0.22],
+      [178, 72, 46, 0.20],
+    ].forEach(([cx, cy, r, a]) => {
+      const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+      g.addColorStop(0, `rgba(242, 236, 222, ${a})`);
+      g.addColorStop(0.55, `rgba(226, 220, 206, ${(a * 0.42).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(226, 220, 206, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 128);
+    });
+
+    // Subtle dark adhesive seam line where felt bonds to the mahogany handle above
+    ctx.fillStyle = 'rgba(24, 14, 8, 0.62)';
+    ctx.fillRect(0, 0, 256, 7);
+    ctx.fillStyle = 'rgba(165, 118, 66, 0.24)';
+    ctx.fillRect(0, 7, 256, 2);
+  };
+  draw();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return registerProceduralTexture(tex, c, draw);
+}
+
+// Realistic matte pub hand-chalk stick texture (warm plaster grain + vintage oxblood/brass paper grip sleeve)
+export function makeChalkStickTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const draw = () => {
+    const ctx = getSafe2DContext(c);
+    // Warm matte calcium-carbonate chalk body (never harsh pure white)
+    const g = ctx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0.0, '#e3ddd0'); // worn writing tip (brighter fresh chalk)
+    g.addColorStop(0.35, '#d5cebe');
+    g.addColorStop(0.72, '#c8c0af'); // slightly finger-smudged grip zone
+    g.addColorStop(1.0, '#d2cbb9');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 128);
+
+    // Powdery matte plaster pores & longitudinal chalk wear streaks
+    for (let i = 0; i < 420; i++) {
+      const px = (i * 59 + 11) % 256;
+      const py = (i * 37 + 19) % 128;
+      const r = 0.8 + (i % 3) * 0.6;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(92, 84, 70, 0.14)' : 'rgba(255, 252, 244, 0.22)';
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Vintage British pub oxblood-and-gold paper wrapper sleeve around the back grip third
+    ctx.fillStyle = '#5c1f1c';
+    ctx.fillRect(0, 82, 256, 30);
+    // Hairline antique brass ink stripes on the paper sleeve
+    ctx.fillStyle = '#c9a050';
+    ctx.fillRect(0, 85, 256, 2.5);
+    ctx.fillRect(0, 107, 256, 2.5);
+    // Soft chalk dust rubbed over the paper sleeve edge so it looks genuinely handled
+    const dust = ctx.createLinearGradient(0, 78, 0, 96);
+    dust.addColorStop(0, 'rgba(232, 226, 212, 0.45)');
+    dust.addColorStop(1, 'rgba(232, 226, 212, 0)');
+    ctx.fillStyle = dust;
+    ctx.fillRect(0, 78, 256, 18);
+  };
+  draw();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return registerProceduralTexture(tex, c, draw);
+}
+
+// Grounded chalk-dust smear & soft contact-AO shadow strip for the right mahogany chalk tray
+export function makeChalkTrayDustTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const draw = () => {
+    const ctx = getSafe2DContext(c);
+    ctx.clearRect(0, 0, 256, 64);
+
+    // Subtle wispy chalk-powder dust clouds settled in the wooden tray groove
+    [
+      [62, 32, 54, 0.22],
+      [104, 38, 42, 0.16],
+      [182, 34, 62, 0.26],
+      [148, 30, 38, 0.14],
+    ].forEach(([cx, cy, r, a]) => {
+      const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+      g.addColorStop(0, `rgba(236, 230, 216, ${a})`);
+      g.addColorStop(0.55, `rgba(224, 216, 198, ${(a * 0.45).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(224, 216, 198, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 64);
+    });
+
+    // Scattered fine chalk crumbs along the tray
+    for (let i = 0; i < 65; i++) {
+      const sx = 22 + ((i * 43 + 17) % 212);
+      const sy = 14 + ((i * 29 + 7) % 36);
+      const sr = 0.7 + (i % 3) * 0.45;
+      ctx.fillStyle = `rgba(244, 238, 224, ${(0.22 + (i % 4) * 0.09).toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(sx, sy, sr, 0, Math.PI * 2);
       ctx.fill();
     }
-    const sm = ctx.createRadialGradient(34, 34, 4, 34, 34, 58);
-    sm.addColorStop(0, 'rgba(244, 240, 228, 0.55)');
-    sm.addColorStop(1, 'rgba(244, 240, 228, 0)');
-    ctx.fillStyle = sm;
-    ctx.fillRect(0, 0, 128, 128);
+
+    // Soft dark contact AO shadows right underneath the main chalk stick, stub, and mahogany duster
+    const drawAO = (cx, cy, rx, ry, alpha) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, ry / rx);
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, rx);
+      g.addColorStop(0, `rgba(6, 4, 2, ${alpha})`);
+      g.addColorStop(0.7, `rgba(6, 4, 2, ${(alpha * 0.42).toFixed(2)})`);
+      g.addColorStop(1, 'rgba(6, 4, 2, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawAO(72, 34, 34, 10, 0.56);   // main chalk stick shadow
+    drawAO(114, 42, 18, 9, 0.48);   // broken chalk stub shadow
+    drawAO(188, 35, 48, 20, 0.64);  // mahogany-and-felt wiper shadow
   };
   draw();
   const tex = new THREE.CanvasTexture(c);
