@@ -10,6 +10,7 @@ import {
   HALVING_CHAINS, BELOW_60_ITEMS, SODS_LAW_ITEMS, TON_PLUS_ITEMS, TON_PLUS_BY_SCORE, BOGEY_ITEMS, MARKING_ITEMS, getMarkingPairInfo,
   subtractionShortcut, subtractionMethodInfo, buildSubtractionChunk, buildCroupierSnap, buildVisitCue, slipRecoveryInfo, generatePub3DartVisit, generateBridge100Visit, applyPubScatter,
   aimConfigForDifficulty as engineAimConfigForDifficulty, getScreenSideNeighbors, getScreenAxisLabels, computeAimDrop,
+  sampleAimWave, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, getAdaptiveAimLabel, sampleDartGrouping,
   multiAxisConfigForDifficulty, evaluateFocusBeat, getEffectiveCorridorBounds, applyBedAimProfile, computeMultiAxisDrop,
   DEFAULT_MATH_FLOW, computeMathFlowModifier, applyMathFlowToConfig,
   DEFAULT_FLOW_METER, MAX_BEV_BANK, BEV_STEADY_HAND_BUFF, createDefaultFlowBank, flowStateFromMeter, updateFlowMeter,
@@ -33,33 +34,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=61';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=61';
+} from './engine.mjs?v=62';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=62';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=61';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=61';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=61';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=61';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=61';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=61';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=61';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=61';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=61';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=61';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=61';
+} from './game/config.mjs?v=62';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=62';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=62';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=62';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=62';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=62';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=62';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=62';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=62';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=62';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=62';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=61';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=61';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=61';
-import { createDartRig } from './render/dart-rig.mjs?v=61';
+} from './render/textures.mjs?v=62';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=62';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=62';
+import { createDartRig } from './render/dart-rig.mjs?v=62';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -1961,15 +1962,23 @@ aimGroup.position.z = 0.032;
 aimGroup.visible = false;
 scene.add(aimGroup);
 
+const aimAnchorMat = new THREE.MeshBasicMaterial({ color: 0xf3cc7d, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false });
 const aimAnchorRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.115, 0.135, 32),
-  new THREE.MeshBasicMaterial({ color: 0xf3cc7d, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false })
+  new THREE.RingGeometry(0.115, 0.138, 32),
+  aimAnchorMat
 );
 aimGroup.add(aimAnchorRing);
 
-// 3D radial spoke guide line showing locked horizontal line while timing vertical release height!
+// 3D horizontal sight-rail across the aimed bed while locking Horizontal Line (keeps eyes on the 3D sisal!)
+const aimHorizGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.65, 0, 0), new THREE.Vector3(0.65, 0, 0)]);
+const aimHorizMat = new THREE.LineBasicMaterial({ color: 0xf3cc7d, transparent: true, opacity: 0.48 });
+const aimHorizGuide = new THREE.Line(aimHorizGeo, aimHorizMat);
+aimHorizGuide.visible = false;
+aimGroup.add(aimHorizGuide);
+
+// 3D vertical plumb guide line showing locked horizontal X while timing vertical release height!
 const aimLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1.75, 0)]);
-const aimLineMat = new THREE.LineBasicMaterial({ color: 0xf3cc7d, transparent: true, opacity: 0.52 });
+const aimLineMat = new THREE.LineBasicMaterial({ color: 0xf3cc7d, transparent: true, opacity: 0.56 });
 const aimLineGuide = new THREE.Line(aimLineGeo, aimLineMat);
 aimLineGuide.visible = false;
 aimGroup.add(aimLineGuide);
@@ -2260,8 +2269,8 @@ const state = {
   sessionTotal: 0,
   sessionLog: [],
   rivalPressure: false,
-  aimMode: '3beat', // '3beat' | '2beat' | 'scatter'
-  useAimGauge: true,
+  aimMode: mastery.data.aimMode || '2beat', // '2beat' (default smooth) | '3beat' | 'scatter'
+  useAimGauge: (mastery.data.aimMode || '2beat') !== 'scatter',
   flowBank: { ...createDefaultFlowBank(), ...(mastery.data.flowBank || {}) },
   mathFlow: flowStateFromMeter((mastery.data.flowBank && Number.isFinite(mastery.data.flowBank.meter)) ? mastery.data.flowBank.meter : DEFAULT_FLOW_METER),
   bevMatchVisitActive: false,
@@ -2666,7 +2675,8 @@ bindMasteryHooks({
       state.matchFinishThrow = !!mastery.data.matchFinishThrow;
       state.autoCall = mastery.data.autoCall !== false;
       state.dartSet = mastery.data.dartSet || 'pub_brass';
-      state.aimMode = mastery.data.aimMode || '3beat';
+      state.aimMode = mastery.data.aimMode || '2beat';
+      state.useAimGauge = state.aimMode !== 'scatter';
       state.placement = null;
       state.trialReadyNotified = {};
       state.postReadyReps = {};
@@ -3155,6 +3165,29 @@ function recordMathFlowStep(ch, { isFinal = true, silent = false } = {}) {
   return mf;
 }
 
+function setAimHorizGuide3D(pt, zone = 'amber') {
+  if (!pt || !aimGauge.aimedBed) {
+    aimHorizGuide.visible = false;
+    return;
+  }
+  const cy = Math.max(-R_DOUBLE_OUT, Math.min(R_DOUBLE_OUT, pt.y));
+  const halfSpan = Math.max(0.45, Math.sqrt(Math.max(0.04, R_DOUBLE_OUT * R_DOUBLE_OUT - cy * cy)));
+  const xMin = Math.max(-halfSpan, pt.x - 0.78);
+  const xMax = Math.min( halfSpan, pt.x + 0.78);
+  const pos = aimHorizGuide.geometry.attributes.position;
+  pos.setXYZ(0, xMin, pt.y, 0);
+  pos.setXYZ(1, xMax, pt.y, 0);
+  pos.needsUpdate = true;
+  aimHorizMat.color.setHex(zone === 'green' ? 0x7ae09f : zone === 'amber' ? 0xf3cc7d : 0xf0685e);
+  aimHorizGuide.visible = true;
+}
+
+function setAimAnchorRing3D(zone = 'amber', activeSweet = false) {
+  aimAnchorMat.color.setHex(zone === 'green' ? 0x7ae09f : zone === 'amber' ? 0xf3cc7d : 0xf0685e);
+  aimAnchorMat.opacity = activeSweet ? 0.88 : 0.52;
+  aimAnchorRing.scale.setScalar(activeSweet ? 0.86 : zone === 'amber' ? 1.0 : 1.14);
+}
+
 function setAimLineGuide3D(drop) {
   if (!drop || !aimGauge.aimedBed) {
     aimLineGuide.visible = false;
@@ -3175,7 +3208,7 @@ function setAimLineGuide3D(drop) {
 }
 
 function applyAimCorridorBars() {
-  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty);
+  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty, 'match', mastery.getAdaptiveAim().skill);
   const { hSweet, hAmber, vSweet, vAmber } = getEffectiveCorridorBounds(cfg, aimGauge.focusRes);
 
   elAimFAmber.style.left = `${50 - cfg.focusAmber * 50}%`;
@@ -3201,6 +3234,10 @@ function syncAimRowClasses() {
     elAimBeatBtn.textContent = aimGauge.is2Beat ? '2-Beat ⇄' : '3-Beat ⇄';
     elAimBeatBtn.classList.toggle('is-2beat', Boolean(aimGauge.is2Beat));
   }
+  const hTag = elAimRowHoriz.querySelector('.aim-row-tag');
+  const vTag = elAimRowVert.querySelector('.aim-row-tag');
+  if (hTag) hTag.textContent = aimGauge.is2Beat ? '1·Line' : '2·Line';
+  if (vTag) vTag.textContent = aimGauge.is2Beat ? '2·Height' : '3·Height';
   if (aimGauge.is2Beat) {
     elAimRowFocus.className = 'aim-row hidden-row';
     if (aimGauge.step === 'horiz') {
@@ -3284,7 +3321,8 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   const isPracticePace = mode !== '501';
   const aimContext = isPracticePace ? 'practice' : 'match';
   const diffForAim = (mode === 'tutorial' || mode === 'clinic') ? 'relaxed' : state.difficulty;
-  const rawBaseCfg = multiAxisConfigForDifficulty(diffForAim, aimContext);
+  const adaptSkill = mastery.getAdaptiveAim().skill;
+  const rawBaseCfg = multiAxisConfigForDifficulty(diffForAim, aimContext, adaptSkill);
   const mf = (mode === 'tutorial' || mode === 'clinic')
     ? flowStateFromMeter(DEFAULT_FLOW_METER)
     : flowStateFromMeter((state.flowBank && Number.isFinite(state.flowBank.meter)) ? state.flowBank.meter : DEFAULT_FLOW_METER);
@@ -3344,7 +3382,7 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   aimGauge.startedAt = now;
   aimGauge.lastLockAt = now;
   aimGauge.focusU = 0;
-  aimGauge.focusRes = is2Beat ? { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056 } : null;
+  aimGauge.focusRes = is2Beat ? { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 } : null;
   aimGauge.horizU = 0;
   aimGauge.vertV = 0;
   aimGauge.curDrop = null;
@@ -3393,7 +3431,11 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
     elAimFlowPill.textContent = 'PRACTICE PACE';
     elAimFlowPill.className = 'aim-flow-pill visible practice';
   } else if (mode === '501') {
-    elAimFlowPill.textContent = bevActive ? '🍸 BEV STEADY' : 'MATCH 501';
+    elAimFlowPill.textContent = bevActive
+      ? '🍸 BEV STEADY'
+      : state.difficulty === 'adaptive'
+        ? getAdaptiveAimLabel(adaptSkill)
+        : 'MATCH 501';
     elAimFlowPill.className = 'aim-flow-pill visible ' + (bevActive ? 'flow-hot' : 'flow-warm');
   } else {
     elAimFlowPill.textContent = '';
@@ -3415,7 +3457,9 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   document.body.classList.add('aim-open');
 
   aimAnchorRing.position.set(pt.x, pt.y, 0);
+  aimAnchorRing.scale.setScalar(1.0);
   aimCrosshair.scale.setScalar(1.0);
+  aimHorizGuide.visible = false;
   aimLineGuide.visible = false;
   aimGroup.visible = true;
   updateHoverBed(null);
@@ -3462,7 +3506,9 @@ function cancelAimGauge() {
   aimGauge.nerves = null;
   aimGauge.nerveParams = null;
   aimGauge.breathUsed = false;
+  aimHorizGuide.visible = false;
   aimLineGuide.visible = false;
+  aimAnchorRing.scale.setScalar(1.0);
   aimCrosshair.scale.setScalar(1.0);
   aimGroup.visible = false;
   if (elAimTacRow) elAimTacRow.classList.remove('visible');
@@ -3472,7 +3518,7 @@ function cancelAimGauge() {
 
 function updateAimGauge(dt) {
   if (!aimGauge.active) return;
-  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty);
+  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty, 'match', mastery.getAdaptiveAim().skill);
   const allowMiss = aimModeAllowsOutsideMiss(aimGauge.mode);
   const biasU = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftU || 0) : 0;
   const biasV = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftV || 0) : 0;
@@ -3494,7 +3540,7 @@ function updateAimGauge(dt) {
 
   if (aimGauge.step === 'focus') {
     aimGauge.phase += dt * cfg.focusSpeed;
-    const u = Math.max(-1, Math.min(1, Math.sin(aimGauge.phase) + tremor));
+    const u = Math.max(-1, Math.min(1, sampleAimWave(aimGauge.phase) + tremor));
     aimGauge.focusU = u;
     elAimFNeedle.style.left = `${(u + 1) * 50}%`;
     const fPrev = evaluateFocusBeat(u, cfg);
@@ -3504,43 +3550,49 @@ function updateAimGauge(dt) {
     aimCrosshair.position.set(aimGauge.aimXY.x + tremor * 0.14, aimGauge.aimXY.y - tremor * 0.10, 0);
     aimCrosshair.scale.setScalar(fPrev.zone === 'green' ? 0.84 : fPrev.zone === 'amber' ? 1.18 : 1.56);
     aimCrossMat.color.setHex(fPrev.zone === 'green' ? 0x7ae09f : fPrev.zone === 'amber' ? 0xf3cc7d : 0xf0685e);
+    setAimAnchorRing3D(fPrev.zone, fPrev.zone === 'green');
+    aimHorizGuide.visible = false;
     aimLineGuide.visible = false;
     return;
   }
 
-  const f = aimGauge.focusRes || { zone: 'amber', speedMult: 1.0, zoneMult: 1.0, jitter: 0.035 };
+  const f = aimGauge.focusRes || { zone: 'amber', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 };
   const calcDrop = (u, v, jit = null) => aimGauge.mode === 'sector_combo'
     ? computeSectorComboThrowDrop(aimGauge.aimedBed, aimGauge.aimXY, f, u, v, cfg, jit)
     : computeMultiAxisDrop(aimGauge.aimedBed, aimGauge.aimXY, f, u, v, cfg, allowMiss, jit);
   if (aimGauge.step === 'horiz') {
     aimGauge.phase += dt * cfg.horizSpeed * f.speedMult;
-    const u = Math.max(-1, Math.min(1, Math.sin(aimGauge.phase) + tremor));
+    const u = Math.max(-1, Math.min(1, sampleAimWave(aimGauge.phase) + tremor));
     aimGauge.horizU = u;
     elAimHNeedle.style.left = `${(u + 1) * 50}%`;
     const effU = Math.max(-1, Math.min(1, u + biasU));
     const drop = calcDrop(effU, biasV);
     aimGauge.curDrop = drop;
-    aimCrosshair.scale.setScalar(1.0);
+    aimCrosshair.scale.setScalar(drop.horizZone === 'green' ? 0.92 : 1.06);
     aimCrosshair.position.set(drop.x, drop.y, 0);
     aimCrossMat.color.setHex(drop.horizZone === 'green' ? 0x7ae09f : drop.horizZone === 'amber' ? 0xf3cc7d : 0xf0685e);
-    setAimLineGuide3D(drop);
+    setAimHorizGuide3D(aimGauge.aimXY, drop.horizZone);
+    setAimAnchorRing3D(drop.horizZone, drop.horizZone === 'green');
+    aimLineGuide.visible = false;
     elAimLive.textContent = `LINE · ${drop.bed.code}`;
     elAimLive.className = 'aim-live-bed zone-' + drop.horizZone;
     return;
   }
 
-  // Step 3: Vertical Height release along the locked horizontal line!
+  // Step 3 (or 2/2 in 2-Beat): Vertical Height release along the locked horizontal plumb line!
   aimGauge.phase += dt * cfg.vertSpeed * f.speedMult;
-  const v = Math.max(-1, Math.min(1, Math.sin(aimGauge.phase) + tremor));
+  const v = Math.max(-1, Math.min(1, sampleAimWave(aimGauge.phase) + tremor));
   aimGauge.vertV = v;
   elAimVNeedle.style.left = `${(v + 1) * 50}%`;
   const effU = Math.max(-1, Math.min(1, aimGauge.horizU + biasU));
   const effV = Math.max(-1, Math.min(1, v + biasV));
   const drop = calcDrop(effU, effV);
   aimGauge.curDrop = drop;
-  aimCrosshair.scale.setScalar(1.0);
+  aimHorizGuide.visible = false;
+  aimCrosshair.scale.setScalar(drop.zone === 'green' ? 0.90 : 1.04);
   aimCrosshair.position.set(drop.x, drop.y, 0);
   aimCrossMat.color.setHex(drop.zone === 'green' ? 0x7ae09f : drop.zone === 'amber' ? 0xf3cc7d : 0xf0685e);
+  setAimAnchorRing3D(drop.zone, drop.zone === 'green');
   elAimLive.textContent = bedPretty(drop.bed.code);
   elAimLive.className = 'aim-live-bed zone-' + drop.zone;
 }
@@ -3551,7 +3603,7 @@ function releaseAimGauge() {
   // Ignore accidental double-click within 115ms of locking or advancing a beat
   if (now - aimGauge.lastLockAt < 115) return;
   aimGauge.lastLockAt = now;
-  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty);
+  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty, 'match', mastery.getAdaptiveAim().skill);
   const allowMiss = aimModeAllowsOutsideMiss(aimGauge.mode);
   const biasU = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftU || 0) : 0;
   const biasV = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftV || 0) : 0;
@@ -3572,13 +3624,14 @@ function releaseAimGauge() {
     return;
   }
 
-  // Beat 2: Lock Horizontal Line (stays visible as a 3D radial spoke!)
+  // Beat 2 (or 1/2 in 2-Beat): Lock Horizontal Line (hands off cleanly to 3D vertical plumb line!)
   if (aimGauge.step === 'horiz') {
     const effU = Math.max(-1, Math.min(1, aimGauge.horizU + biasU));
     const dropH = aimGauge.mode === 'sector_combo'
       ? computeSectorComboThrowDrop(aimGauge.aimedBed, aimGauge.aimXY, aimGauge.focusRes, effU, biasV, cfg)
       : computeMultiAxisDrop(aimGauge.aimedBed, aimGauge.aimXY, aimGauge.focusRes, effU, biasV, cfg, allowMiss);
     audio.playBeatLock(dropH.horizZone, 2);
+    aimHorizGuide.visible = false;
     setAimLineGuide3D(dropH);
     aimGauge.step = 'vert';
     aimGauge.phase = (Math.random() < 0.5 ? -1 : 1) * (0.90 + Math.random() * 0.35);
@@ -3590,7 +3643,7 @@ function releaseAimGauge() {
     return;
   }
 
-  // Beat 3: Final Vertical Height Release + Focus Grip & Maths-Flow Dispersion Jitter!
+  // Final Beat: Vertical Height Release + Anisotropic Real-Dart Flight Grouping!
   const mode = aimGauge.mode;
   const finishCtx = aimGauge.finishCtx;
   const aimedBed = aimGauge.aimedBed;
@@ -3599,16 +3652,17 @@ function releaseAimGauge() {
   const biasTag = aimGauge.wireBias ? aimGauge.wireBias.tag : null;
   const cleanCover = Boolean(aimGauge.cleanCoverSwitch);
   const lieSnap = aimGauge.bedLie;
-  const f = aimGauge.focusRes || { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056 };
-  const stability = f.zone === 'green' ? 0.98 : f.zone === 'amber' ? 0.68 : 0.25;
-  const ja = Math.random() * Math.PI * 2;
-  const jr = Math.random() * f.jitter * (cfg.jitterMult || 1.0);
-  const jitterXY = { x: Math.cos(ja) * jr, y: Math.sin(ja) * jr };
+  const f = aimGauge.focusRes || { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 };
+  const stability = f.zone === 'green' ? 0.98 : f.zone === 'amber' ? 0.72 : 0.25;
   const effU = Math.max(-1, Math.min(1, aimGauge.horizU + biasU));
   const effV = Math.max(-1, Math.min(1, aimGauge.vertV + biasV));
+  const jitterXY = sampleDartGrouping(aimedBed, f, cfg, effU, effV);
   const drop = mode === 'sector_combo'
     ? computeSectorComboThrowDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, jitterXY)
     : computeMultiAxisDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, allowMiss, jitterXY);
+  if (!state.ghostMode && mode !== 'tutorial' && mode !== 'clinic') {
+    mastery.recordAdaptiveThrow({ aimedBed, landedBed: drop.bed, zone: drop.zone });
+  }
   audio.playBeatLock(drop.zone, 3);
   cancelAimGauge();
   state.lastPlayerInputAt = now;
@@ -13827,7 +13881,7 @@ if (elAimBeatBtn) elAimBeatBtn.addEventListener('click', (e) => {
   if (aimGauge.active) {
     aimGauge.is2Beat = now2;
     if (now2 && aimGauge.step === 'focus') {
-      aimGauge.focusRes = { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056 };
+      aimGauge.focusRes = { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 };
       aimGauge.step = 'horiz';
       aimGauge.lastLockAt = performance.now();
       applyAimCorridorBars();
@@ -13839,6 +13893,9 @@ if (elAimBeatBtn) elAimBeatBtn.addEventListener('click', (e) => {
       applyAimCorridorBars();
     }
     syncAimRowClasses();
+  }
+  if (state.challenge && (state.challenge.kind === 'match501' || state.challenge.kind === 'countdown301')) {
+    syncX01LeftSlate(state.challenge.kind === 'countdown301' ? '301' : '501');
   }
   setFeedback(now2
     ? '2-Beat Fast Throw ON (Line + Height) — tap again anytime for 3-Beat Focus!'
@@ -14830,14 +14887,16 @@ function renderDrawer() {
           <div>
             <div><span>Throw Aim Style (301 / 501 / Challenges)</span></div>
             <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
-              state.aimMode === '3beat' ? '1·Focus/Grip → 2·Line → 3·Height'
-              : state.aimMode === '2beat' ? 'Quick 2-Beat: 1·Line → 2·Height'
-              : 'Instant throw with pub scatter'
+              state.aimMode === '2beat'
+                ? `Smooth 2-Beat: 1·Line → 2·Height${state.difficulty === 'adaptive' ? ` (${getAdaptiveAimLabel(mastery.getAdaptiveAim().skill)})` : ''}`
+                : state.aimMode === '3beat'
+                  ? `3-Beat Focus: 1·Focus → 2·Line → 3·Height${state.difficulty === 'adaptive' ? ` (${getAdaptiveAimLabel(mastery.getAdaptiveAim().skill)})` : ''}`
+                  : 'Instant throw with pub scatter'
             }</div>
           </div>
           <div class="seg-group" style="flex-wrap:wrap">
-            <button class="seg-btn ${state.aimMode === '3beat' ? 'active' : ''}" data-aimmode="3beat">3-Beat</button>
             <button class="seg-btn ${state.aimMode === '2beat' ? 'active' : ''}" data-aimmode="2beat">2-Beat</button>
+            <button class="seg-btn ${state.aimMode === '3beat' ? 'active' : ''}" data-aimmode="3beat">3-Beat</button>
             <button class="seg-btn ${state.aimMode === 'scatter' ? 'active' : ''}" data-aimmode="scatter">Instant</button>
             <button class="seg-btn" data-arcade="clinic3beat" type="button">🎯 Clinic</button>
           </div>
@@ -15207,6 +15266,8 @@ function renderDrawer() {
     }));
     elDrawerBody.querySelectorAll('[data-aimmode]').forEach(b => b.addEventListener('click', () => {
       state.aimMode = b.dataset.aimmode;
+      mastery.data.aimMode = state.aimMode;
+      mastery.save();
       state.useAimGauge = state.aimMode !== 'scatter';
       if (!state.useAimGauge) cancelAimGauge();
       renderDrawer();

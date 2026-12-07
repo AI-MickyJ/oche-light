@@ -1348,36 +1348,104 @@ export function computeAimDrop(aimBed, aimXY, u, v, cfg, allowOutsideMiss = fals
   return { x, y, bed: landed, zone };
 }
 
-// 3-Beat / 2-Beat Multi-Axis Aiming Configuration
-// Practice/learning modes run noticeably calmer & wider; Match 501 runs sharper with real stakes!
-export function multiAxisConfigForDifficulty(diff = 'league', context = 'match') {
+// Smooth Constant-Glide Aim Waveform:
+// Eliminates raw Math.sin()'s 1.57x center-velocity acceleration spike across the green sweet spot,
+// gliding at a steady readable pace (slope 0.636 at u=0) with zero-velocity C-infinity edge turnarounds!
+export function sampleAimWave(phase) {
+  return (Math.sin(phase) - 0.10 * Math.sin(3 * phase)) / 1.10;
+}
+
+// True Adaptive Aiming Skill Tracker (0.0 = Relaxed Pub -> 0.5 = League -> 1.0 = Pro Stage)
+export const DEFAULT_ADAPTIVE_AIM = Object.freeze({
+  skill: 0.35,
+  throws: 0,
+  streak: 0,
+});
+
+export function getAdaptiveAimLabel(skill = DEFAULT_ADAPTIVE_AIM.skill) {
+  const s = Math.max(0, Math.min(1, Number.isFinite(skill) ? skill : DEFAULT_ADAPTIVE_AIM.skill));
+  if (s < 0.25) return 'AUTO · PUB';
+  if (s < 0.72) return 'AUTO · LEAGUE';
+  return 'AUTO · PRO';
+}
+
+export function updateAdaptiveAim(prev = null, { aimedBed = null, landedBed = null, zone = 'amber' } = {}) {
+  const cur = { ...DEFAULT_ADAPTIVE_AIM, ...(prev || {}) };
+  let skill = Math.max(0, Math.min(1, Number.isFinite(cur.skill) ? cur.skill : DEFAULT_ADAPTIVE_AIM.skill));
+  let throws = Math.max(0, Math.round(cur.throws || 0));
+  let streak = Math.max(0, Math.round(cur.streak || 0));
+  // Calibrate primarily on precision rings (Trebles, Doubles & Bull) so fat-single setup darts don't inflate speed!
+  if (aimedBed && (aimedBed.ring === 'T' || aimedBed.ring === 'D' || aimedBed.code === 'BULL')) {
+    throws += 1;
+    const hit = Boolean(landedBed && landedBed.code === aimedBed.code);
+    const wide = Boolean(
+      zone === 'red' ||
+      !landedBed ||
+      landedBed.code === 'MISS' ||
+      (aimedBed.sector !== 25 && landedBed.sector !== aimedBed.sector)
+    );
+    if (hit) {
+      streak += 1;
+      skill = Math.min(1, skill + (streak >= 3 ? 0.028 : 0.024));
+    } else if (wide) {
+      streak = 0;
+      skill = Math.max(0, skill - 0.022);
+    } else {
+      streak = 0;
+      skill = Math.max(0, skill - 0.008);
+    }
+  }
+  return { skill: +skill.toFixed(4), throws, streak };
+}
+
+const MULTI_AXIS_TIERS = Object.freeze({
+  relaxed: Object.freeze({
+    focusSpeed: 3.68, horizSpeed: 4.05, vertSpeed: 3.85,
+    focusSweet: 0.144, focusAmber: 0.44,
+    horizSweet: 0.116, horizAmber: 0.35,
+    vertSweet:  0.124, vertAmber:  0.43,
+    groupSigma: 0.106,
+  }),
+  league: Object.freeze({
+    focusSpeed: 4.72, horizSpeed: 5.20, vertSpeed: 4.94,
+    focusSweet: 0.120, focusAmber: 0.39,
+    horizSweet: 0.096, horizAmber: 0.30,
+    vertSweet:  0.104, vertAmber:  0.38,
+    groupSigma: 0.104,
+  }),
+  pro: Object.freeze({
+    focusSpeed: 5.75, horizSpeed: 6.32, vertSpeed: 6.02,
+    focusSweet: 0.100, focusAmber: 0.34,
+    horizSweet: 0.080, horizAmber: 0.25,
+    vertSweet:  0.086, vertAmber:  0.32,
+    groupSigma: 0.102,
+  }),
+});
+
+// 2-Beat / 3-Beat Multi-Axis Aiming Configuration (calibrated against 7,200+ human-timing 501 legs)
+// Practice/learning modes run calmer & wider; Match 501 & Adaptive (Auto) scale smoothly to the player's arm!
+export function multiAxisConfigForDifficulty(diff = 'league', context = 'match', adaptiveSkill = DEFAULT_ADAPTIVE_AIM.skill) {
   let cfg;
-  if (diff === 'relaxed') {
-    cfg = {
-      focusSpeed: 2.74, horizSpeed: 3.02, vertSpeed: 2.88,
-      focusSweet: 0.188, focusAmber: 0.49,
-      horizSweet: 0.146, horizAmber: 0.36,
-      vertSweet:  0.166, vertAmber:  0.46,
-    };
+  if (diff === 'adaptive') {
+    const s = Math.max(0, Math.min(1, Number.isFinite(adaptiveSkill) ? adaptiveSkill : DEFAULT_ADAPTIVE_AIM.skill));
+    const [a, b, t] = s <= 0.5
+      ? [MULTI_AXIS_TIERS.relaxed, MULTI_AXIS_TIERS.league, s * 2]
+      : [MULTI_AXIS_TIERS.league, MULTI_AXIS_TIERS.pro, (s - 0.5) * 2];
+    cfg = {};
+    for (const k of Object.keys(a)) {
+      cfg[k] = +(a[k] + (b[k] - a[k]) * t).toFixed(4);
+    }
+  } else if (diff === 'relaxed') {
+    cfg = { ...MULTI_AXIS_TIERS.relaxed };
   } else if (diff === 'pro') {
-    cfg = {
-      focusSpeed: 4.82, horizSpeed: 5.32, vertSpeed: 5.06,
-      focusSweet: 0.104, focusAmber: 0.35,
-      horizSweet: 0.085, horizAmber: 0.23,
-      vertSweet:  0.095, vertAmber:  0.31,
-    };
+    cfg = { ...MULTI_AXIS_TIERS.pro };
   } else {
-    cfg = {
-      focusSpeed: 3.68, horizSpeed: 4.08, vertSpeed: 3.88,
-      focusSweet: 0.138, focusAmber: 0.415,
-      horizSweet: 0.112, horizAmber: 0.292,
-      vertSweet:  0.126, vertAmber:  0.38,
-    };
+    cfg = { ...MULTI_AXIS_TIERS.league };
   }
   if (context === 'practice') {
-    const sp = 0.74;
-    const sw = 1.28;
-    const am = 1.16;
+    const sp = 0.78;
+    const sw = 1.24;
+    const am = 1.15;
     return {
       focusSpeed: +(cfg.focusSpeed * sp).toFixed(3),
       horizSpeed: +(cfg.horizSpeed * sp).toFixed(3),
@@ -1388,21 +1456,51 @@ export function multiAxisConfigForDifficulty(diff = 'league', context = 'match')
       horizAmber: +Math.min(0.62, cfg.horizAmber * am).toFixed(3),
       vertSweet:  +Math.min(0.36, cfg.vertSweet  * sw).toFixed(3),
       vertAmber:  +Math.min(0.66, cfg.vertAmber  * am).toFixed(3),
+      groupSigma: +(cfg.groupSigma * 0.78).toFixed(4),
     };
   }
   return cfg;
 }
 
-// Beat 1: Overall Focus / Grip Steadiness — scales speed, corridor width & organic oche dispersion on Beats 2 & 3!
+// Beat 1 (3-Beat Mode): Overall Focus / Grip Steadiness — scales speed, corridor width & organic flight grouping!
 export function evaluateFocusBeat(focusU, cfg) {
   const af = Math.abs(focusU);
   if (af <= cfg.focusSweet) {
-    return { zone: 'green', label: 'LOCKED IN', speedMult: 0.88, zoneMult: 1.12, jitter: 0.036 };
+    return { zone: 'green', label: 'LOCKED IN', speedMult: 0.90, zoneMult: 1.09, jitter: 0.042, sigmaMult: 0.85 };
   }
   if (af <= cfg.focusAmber) {
-    return { zone: 'amber', label: 'LOOSE GRIP', speedMult: 1.09, zoneMult: 0.92, jitter: 0.072 };
+    return { zone: 'amber', label: 'LOOSE GRIP', speedMult: 1.07, zoneMult: 0.94, jitter: 0.072, sigmaMult: 1.08 };
   }
-  return { zone: 'red', label: 'SNATCHED!', speedMult: 1.24, zoneMult: 0.78, jitter: 0.125 };
+  return { zone: 'red', label: 'SNATCHED!', speedMult: 1.22, zoneMult: 0.80, jitter: 0.118, sigmaMult: 1.35 };
+}
+
+// Anisotropic Real-Dart Flight Grouping (tight horizontal line, natural vertical elevation arc):
+// Rewards dead-center green locks with 28% tighter grouping; Maths Flow, 3-Beat Green & Bev's Steady Hand tighten spread!
+export function sampleDartGrouping(aimBed, focusRes, cfg, horizU = 0, vertV = 0, rng = Math.random) {
+  const { hSweet, vSweet } = getEffectiveCorridorBounds(cfg, focusRes);
+  const centerFrac = Math.min(1.2, Math.hypot(horizU / Math.max(0.01, hSweet), vertV / Math.max(0.01, vSweet)) * 0.72);
+  const centerBonus = 0.72 + 0.32 * Math.min(1, centerFrac);
+  const bedMult = !aimBed ? 1.0
+    : aimBed.ring === 'S' ? 0.52
+    : aimBed.code === '25' ? 0.48
+    : aimBed.code === 'BULL' ? 0.60
+    : 1.0;
+  const baseSig = (cfg.groupSigma || 0.104) * (focusRes?.sigmaMult ?? 1.0) * (cfg.jitterMult || 1.0) * centerBonus * bedMult;
+  const gauss = () => {
+    let u1 = 0;
+    while (u1 <= 1e-7) u1 = rng();
+    const g = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * rng());
+    return g < -2.0 ? -2.0 : g > 2.0 ? 2.0 : g;
+  };
+  const gx = gauss() * baseSig * 0.44;
+  const gy = gauss() * baseSig * 1.02;
+  if (aimBed && (aimBed.ring === 'T' || aimBed.ring === 'D')) {
+    const theta = (SECTOR_INDEX[aimBed.sector] ?? 0) * (Math.PI / 10);
+    const rx = Math.sin(theta), ry = Math.cos(theta);
+    const tx = Math.cos(theta), ty = -Math.sin(theta);
+    return { x: rx * gy + tx * gx, y: ry * gy + ty * gx };
+  }
+  return { x: gx, y: gy };
 }
 
 // Cumulative Oche Flow Meter (0..100) + Bev in the Bank (0..3)
@@ -1747,12 +1845,13 @@ export function applyMathFlowToConfig(cfg, flow = DEFAULT_MATH_FLOW, { nerves = 
     horizSweet, horizAmber,
     vertSweet,  vertAmber,
     jitterMult: +jm.toFixed(3),
+    groupSigma: cfg.groupSigma ?? 0.104,
   };
 }
 
 // Shared single-source-of-truth corridor clamps for BOTH visual gauge bars and drop physics
 export function getEffectiveCorridorBounds(cfg, focusRes = null) {
-  const mult = focusRes ? focusRes.zoneMult : 1.0;
+  const mult = (focusRes && Number.isFinite(focusRes.zoneMult)) ? focusRes.zoneMult : 1.0;
   return {
     hSweet: Math.min(0.45, cfg.horizSweet * mult),
     hAmber: Math.min(0.72, cfg.horizAmber * mult),
@@ -1945,27 +2044,27 @@ export function computeMultiAxisDrop(aimBed, aimXY, focusRes, horizU, vertV, cfg
       const a = Math.abs(val);
       const s = val < 0 ? -1 : 1;
       if (a <= sw) {
-        // Safely inside bed even at diagonal Green+Green corners (0.58 * sqrt(2) = 0.82 < 1.0)!
+        // Safely inside bed even at diagonal 18-deg D1/D5 Green+Green corners!
         return (val / Math.max(0.01, sw)) * (edge * 0.58);
       }
-      const secAmberTop = hitsRing ? (edge * (0.96 + diagAmt * 0.42) + diagAmt * 0.05) : (edge * 0.95);
+      const secAmberTop = hitsRing ? (edge * (0.96 + diagAmt * 0.40) + diagAmt * 0.05) : (edge * 0.96);
       if (a <= am) {
         const t = (a - sw) / Math.max(0.01, am - sw);
         if (isPrimaryRing) {
-          // Primary radial wire axis (Vertical on T20/D20, Horizontal on D6/D11/D16): amber slips cleanly across wire!
-          return s * (edge * 1.18 + t * 0.17);
+          // Primary radial wire axis (Vertical on T20/D20, Horizontal on D6/D11/D16): kisses just past the wire then ramps cleanly into single/outside!
+          return s * (edge * 1.05 + 0.042 + t * 0.16);
         }
         if (hitsRing) {
           // Diagonal secondary axis (e.g. Vertical on D16, Horizontal on D18): smooth ramp — early amber stays tight inside, late amber crosses wire!
           return s * (edge * 0.58 + t * (secAmberTop - edge * 0.58));
         }
-        // Sector-wire or Single axis: amber hugs comfortably inside the wire
-        return s * (edge * (0.58 + t * 0.37));
+        // Sector-wire or Single axis: smooth ramp hugging comfortably inside the wire
+        return s * (edge * (0.58 + t * 0.38));
       }
       // Red zone: strictly monotonic continuation across spider wire into neighboring sector or outside wire!
-      const amberEnd = isPrimaryRing ? (edge * 1.18 + 0.17) : secAmberTop;
+      const amberEnd = isPrimaryRing ? (edge * 1.05 + 0.042 + 0.16) : secAmberTop;
       const t = (a - am) / Math.max(0.01, 1 - am);
-      const redStart = Math.max(amberEnd + 0.02, edge * 1.16, 0.16);
+      const redStart = Math.max(amberEnd + 0.02, edge * 1.14, 0.15);
       const redSpan = (!hitsRing && aimBed.ring === 'D') ? 0.20 : 0.32;
       return s * (redStart + t * redSpan);
     };
@@ -6195,7 +6294,7 @@ export const KEV_BOARD_DEMOS = {
   },
 };
 
-// Phase B (?v=61): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
+// Phase B (?v=62): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
 // so Kev speaks one crisp sentence per step with exact board sync & full Prev/Next beat audio!
 export const KEV_DEMO_BEAT_CLIPS = {
   kev_tip_croupier: [

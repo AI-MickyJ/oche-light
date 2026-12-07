@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=61'), 'Audio/module cache-buster must be bumped to ?v=61');
+  assert(allAppSource.includes('?v=62'), 'Audio/module cache-buster must be bumped to ?v=62');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=61'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=61');
+    assert(swTxt.includes("CACHE_TAG = 'v=62'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=62');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1265,7 +1265,7 @@ async function run() {
     assert(mainSrc.includes('function finishWarmUpRun(') && mainSrc.includes('Attack Your Bottleneck'), 'main.mjs must wire First Pint Warm-Up & Post-Match/Trial Bottleneck CTA');
     assert(mainSrc.includes('const enforceChalkFinish = !state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false;') && mainSrc.includes("'FIRST PINT WARM-UP'"), 'main.mjs must keep Auto-Call active below 179 in Shift I and render 5-pip First Pint slate');
 
-    // 5. ?v=61 Voice QA (Trev stutter dedupe + younger Bev) & Chalkboard Input Hardening
+    // 5. ?v=62 Voice QA (Trev stutter dedupe + younger Bev) & Chalkboard Input Hardening
     const voicesSrc = fs.readFileSync(path.join(ROOT, 'src/audio/voices.mjs'), 'utf8');
     assert(voicesSrc.includes('lastPlayedId') && voicesSrc.includes('forceReplay'), 'StudioClipEngine must guard rapid duplicate clipId re-triggers while supporting explicit forceReplay');
     const cpMod = await import('../src/ui/chalkpad.mjs');
@@ -1286,13 +1286,35 @@ async function run() {
     assert(tenRes.text === '10' && !tenRes.finishCircled, `Stray speck + narrow 10 must read "10" with finishCircled=false (got ${tenRes.text}, circled=${tenRes.finishCircled})`);
     assert(mainSrc.includes('chalkPadDrillMode') && mainSrc.includes('if (chalkPad && chalkPad.hasStrokes()) chalkPad.clear({ silent: true });'), 'main.mjs must clear stale canvas strokes on keyboard typing and support optional Chalk Slate toggle across numeric inputs');
 
-    // 6. ?v=61 Studio-Dry Cockney Bev Overhaul, Zero Sentence-Mixing & Clean Vocal Bus
+    // 6. ?v=62 Studio-Dry Cockney Bev Overhaul, Zero Sentence-Mixing & Clean Vocal Bus
     const mixSrc = fs.readFileSync(path.join(ROOT, 'src/audio/mix.mjs'), 'utf8');
     assert(!mixSrc.includes('slap.delayTime.value = 0.026'), 'ensureVoiceBus must NOT apply legacy 26ms comb-filter slapback delay to studio voices');
     const castSrc = fs.readFileSync(path.join(ROOT, 'src/ui/cast.mjs'), 'utf8');
     assert(castSrc.includes("clipId.startsWith('bev_reply_')"), 'inferSpeaker must recognize bev_reply_* clips as Bev');
     assert(mainSrc.includes("clipId: 'bev_voice_chalker_warn'") && mainSrc.includes("clipId: 'bev_voice_trial_shield'") && mainSrc.includes("bev_voice_banked_nudge"), 'main.mjs must wire dedicated Bev clips for Chalker patience warning, Trial Shield, and Banked Bev nudge (zero mismatched sentences)');
-    console.log('PASS: Phase C Learning Ladder, Studio Cockney Bev, Trev Stutter Guard & ChalkPad Hardening (?v=61) verified');
+
+    // 7. ?v=62 Smooth Constant-Glide Aiming, Anisotropic Grouping, True Adaptive Aim & On-Board 3D Sight-Rail
+    assert(Math.abs(engine.sampleAimWave(0)) < 1e-9 && Math.abs(engine.sampleAimWave(Math.PI / 2) - 1) < 1e-6, 'sampleAimWave must map 0->0 and pi/2->1');
+    const centerSlope = (engine.sampleAimWave(0.01) - engine.sampleAimWave(-0.01)) / 0.02;
+    assert(centerSlope > 0.55 && centerSlope < 0.70, `sampleAimWave must glide steadily across center sweet spot without sin() velocity spike (slope=${centerSlope.toFixed(3)})`);
+    const adaptLow = engine.multiAxisConfigForDifficulty('adaptive', 'match', 0.0);
+    const adaptMid = engine.multiAxisConfigForDifficulty('adaptive', 'match', 0.5);
+    const adaptHi  = engine.multiAxisConfigForDifficulty('adaptive', 'match', 1.0);
+    assert(adaptLow.horizSpeed < adaptMid.horizSpeed && adaptMid.horizSpeed < adaptHi.horizSpeed, 'Adaptive aiming must interpolate speeds continuously from Relaxed -> League -> Pro');
+    assert(adaptLow.horizSweet > adaptMid.horizSweet && adaptMid.horizSweet > adaptHi.horizSweet, 'Adaptive aiming must interpolate sweet-spot width continuously across skill [0,1]');
+    const upAim = engine.updateAdaptiveAim(engine.DEFAULT_ADAPTIVE_AIM, { aimedBed: engine.parseBedCode('T20'), landedBed: engine.parseBedCode('T20'), zone: 'green' });
+    const dnAim = engine.updateAdaptiveAim(engine.DEFAULT_ADAPTIVE_AIM, { aimedBed: engine.parseBedCode('T20'), landedBed: engine.parseBedCode('S5'), zone: 'red' });
+    assert(upAim.skill > engine.DEFAULT_ADAPTIVE_AIM.skill && dnAim.skill < engine.DEFAULT_ADAPTIVE_AIM.skill, 'updateAdaptiveAim must nudge skill up on treble hits and down on wide misses');
+    const rngAim = engine.createSeededRng(42);
+    const t20b = engine.parseBedCode('T20');
+    let sumAbsX = 0, sumAbsY = 0;
+    for (let i = 0; i < 400; i++) {
+      const g = engine.sampleDartGrouping(t20b, { sigmaMult: 1.0 }, adaptMid, 0, 0, rngAim);
+      sumAbsX += Math.abs(g.x); sumAbsY += Math.abs(g.y);
+    }
+    assert(sumAbsX < sumAbsY * 0.65, `Anisotropic grouping on T20 must hold horizontal line tighter than vertical release arc (|dx|=${(sumAbsX/400).toFixed(4)}, |dy|=${(sumAbsY/400).toFixed(4)})`);
+    assert(mainSrc.includes('sampleAimWave(aimGauge.phase)') && mainSrc.includes('aimHorizGuide') && mainSrc.includes('mastery.recordAdaptiveThrow('), 'main.mjs must wire sampleAimWave, 3D on-board aimHorizGuide sight-rail & adaptive throw tracking');
+    console.log('PASS: Phase C Learning Ladder, Studio Cockney Bev, Smooth Adaptive Aiming (?v=62) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

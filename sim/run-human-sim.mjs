@@ -25,6 +25,10 @@ import {
   isCheckoutable2Dart,
   resolve501Dart,
   multiAxisConfigForDifficulty,
+  sampleAimWave,
+  sampleDartGrouping,
+  DEFAULT_ADAPTIVE_AIM,
+  updateAdaptiveAim,
   evaluateFocusBeat,
   applyBedAimProfile,
   computeMultiAxisDrop,
@@ -119,21 +123,21 @@ function chooseHumanTarget(rem, dartsLeft, iq, rng) {
   return 'T20';
 }
 
-function throwHumanDart({ aimedCode, difficulty, aimMode, mathFlow, profile, rng }) {
+function throwHumanDart({ aimedCode, difficulty, aimMode, mathFlow, profile, adaptiveSkill = DEFAULT_ADAPTIVE_AIM.skill, rng }) {
   const aimedBed = parseBedCode(aimedCode);
   const aimXY = bedToXY(aimedCode);
-  const baseCfg = multiAxisConfigForDifficulty(difficulty);
+  const baseCfg = multiAxisConfigForDifficulty(difficulty, 'match', adaptiveSkill);
   const cfg = applyBedAimProfile(applyMathFlowToConfig(baseCfg, mathFlow), aimedBed, aimXY);
 
   let focusRes;
   let presses = 0;
 
   if (aimMode === '2beat') {
-    focusRes = { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056 };
+    focusRes = { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 };
   } else {
     // Beat 1: Focus / Grip
     const dtF = sampleNormal(rng) * profile.sigmaTimeSec;
-    const focusU = clamp(Math.sin(cfg.focusSpeed * dtF), -1, 1);
+    const focusU = clamp(sampleAimWave(cfg.focusSpeed * dtF), -1, 1);
     focusRes = evaluateFocusBeat(focusU, cfg);
     presses += 1;
   }
@@ -141,28 +145,27 @@ function throwHumanDart({ aimedCode, difficulty, aimMode, mathFlow, profile, rng
   // Beat 2: Horizontal Line
   const hSpd = cfg.horizSpeed * focusRes.speedMult;
   const dtH = sampleNormal(rng) * profile.sigmaTimeSec;
-  const horizU = clamp(Math.sin(hSpd * dtH), -1, 1);
+  const horizU = clamp(sampleAimWave(hSpd * dtH), -1, 1);
   presses += 1;
 
   // Beat 3: Vertical Height
   const vSpd = cfg.vertSpeed * focusRes.speedMult;
   const dtV = sampleNormal(rng) * profile.sigmaTimeSec;
-  const vertV = clamp(Math.sin(vSpd * dtV), -1, 1);
+  const vertV = clamp(sampleAimWave(vSpd * dtV), -1, 1);
   presses += 1;
 
-  const ja = rng() * Math.PI * 2;
-  const jr = rng() * focusRes.jitter * (cfg.jitterMult || 1.0);
-  const jitterXY = { x: Math.cos(ja) * jr, y: Math.sin(ja) * jr };
+  const jitterXY = sampleDartGrouping(aimedBed, focusRes, cfg, horizU, vertV, rng);
 
   const drop = computeMultiAxisDrop(aimedBed, aimXY, focusRes, horizU, vertV, cfg, true, jitterXY);
   return { aimedBed, drop, focusZone: focusRes.zone, presses };
 }
 
-function simulateHumanVsBotLeg({ profile, rivalBot, difficulty, aimMode, humanFirst, rng }) {
+function simulateHumanVsBotLeg({ profile, rivalBot, difficulty, aimMode, humanFirst, adaptiveState = null, rng }) {
   let humanScore = 501;
   let rivalScore = 501;
   let rivalD1Darts = 0;
   let mathFlow = { ...DEFAULT_MATH_FLOW };
+  let adapt = adaptiveState ? { ...adaptiveState } : { ...DEFAULT_ADAPTIVE_AIM };
 
   let humanDarts = 0;
   let humanScored = 0;
@@ -196,8 +199,11 @@ function simulateHumanVsBotLeg({ profile, rivalBot, difficulty, aimMode, humanFi
         const dartsLeft = 3 - d;
         const aimedCode = chooseHumanTarget(liveRem, dartsLeft, profile.checkoutIQ, rng);
         const { aimedBed, drop, focusZone, presses } = throwHumanDart({
-          aimedCode, difficulty, aimMode, mathFlow, profile, rng,
+          aimedCode, difficulty, aimMode, mathFlow, profile, adaptiveSkill: adapt.skill, rng,
         });
+        if (difficulty === 'adaptive') {
+          adapt = updateAdaptiveAim(adapt, { aimedBed, landedBed: drop.bed, zone: drop.zone });
+        }
         humanDarts++;
         humanPresses += presses;
         if (aimMode !== '2beat') {
@@ -278,12 +284,12 @@ function simulateHumanVsBotLeg({ profile, rivalBot, difficulty, aimMode, humanFi
     focusGreens,
     focusTotal,
     busts,
+    adaptiveState: adapt,
   };
 }
 
-function runSuite({ legsPerCell = 200, seed = 20261125, aimMode = '3beat' } = {}) {
+function runSuite({ legsPerCell = 200, seed = 20261125, aimMode = '3beat', diffs = ['relaxed', 'league', 'pro', 'adaptive'] } = {}) {
   const rng = createSeededRng(seed);
-  const diffs = ['relaxed', 'league', 'pro'];
   const rivals = [BOT_PROFILES.big_dave, BOT_PROFILES.steady_eddie];
   const rows = [];
 
@@ -292,6 +298,7 @@ function runSuite({ legsPerCell = 200, seed = 20261125, aimMode = '3beat' } = {}
       for (const rival of rivals) {
         let wins = 0, slogs = 0, darts = 0, scored = 0, presses = 0;
         let t20A = 0, t20H = 0, t20S = 0, dA = 0, dH = 0, flV = 0, totV = 0, fg = 0, ft = 0, busts = 0;
+        let adapt = { ...DEFAULT_ADAPTIVE_AIM };
         for (let i = 0; i < legsPerCell; i++) {
           const r = simulateHumanVsBotLeg({
             profile: prof,
@@ -299,8 +306,10 @@ function runSuite({ legsPerCell = 200, seed = 20261125, aimMode = '3beat' } = {}
             difficulty: diff,
             aimMode,
             humanFirst: i % 2 === 0,
+            adaptiveState: adapt,
             rng,
           });
+          adapt = r.adaptiveState;
           if (r.winner === 'human') wins++;
           if (r.isSlog) slogs++;
           darts += r.humanDarts;
@@ -377,13 +386,12 @@ function runNervesComparison({ trialsPerCell = 1200, seed = 20261127 } = {}) {
       const trF = (rng() * 2 - 1) * nv.tremorAmp;
       const trH = (rng() * 2 - 1) * nv.tremorAmp;
       const trV = (rng() * 2 - 1) * nv.tremorAmp;
-      const focusU = clamp(Math.sin(cfg.focusSpeed * sampleNormal(rng) * prof.sigmaTimeSec) + trF, -1, 1);
+      const focusU = clamp(sampleAimWave(cfg.focusSpeed * sampleNormal(rng) * prof.sigmaTimeSec) + trF, -1, 1);
       const focusRes = evaluateFocusBeat(focusU, cfg);
-      const horizU = clamp(Math.sin(cfg.horizSpeed * focusRes.speedMult * sampleNormal(rng) * prof.sigmaTimeSec) + trH, -1, 1);
-      const vertV  = clamp(Math.sin(cfg.vertSpeed  * focusRes.speedMult * sampleNormal(rng) * prof.sigmaTimeSec) + trV, -1, 1);
-      const ja = rng() * Math.PI * 2;
-      const jr = rng() * focusRes.jitter;
-      const dr = computeMultiAxisDrop(d16, d16xy, focusRes, horizU, vertV, cfg, true, { x: Math.cos(ja) * jr, y: Math.sin(ja) * jr });
+      const horizU = clamp(sampleAimWave(cfg.horizSpeed * focusRes.speedMult * sampleNormal(rng) * prof.sigmaTimeSec) + trH, -1, 1);
+      const vertV  = clamp(sampleAimWave(cfg.vertSpeed  * focusRes.speedMult * sampleNormal(rng) * prof.sigmaTimeSec) + trV, -1, 1);
+      const jit = sampleDartGrouping(d16, focusRes, cfg, horizU, vertV, rng);
+      const dr = computeMultiAxisDrop(d16, d16xy, focusRes, horizU, vertV, cfg, true, jit);
       if (dr.bed.code === 'D16') hits++;
       else if (dr.bed.code === 'MISS') outsideWire++;
     }

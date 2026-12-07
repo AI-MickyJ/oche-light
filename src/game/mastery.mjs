@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox } from '../engine.mjs?v=61';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=61';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox } from '../engine.mjs?v=62';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=62';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -65,6 +65,7 @@ export class MasteryEngine {
       items: {}, streak: 0, bestStreak: 0, totalCorrect: 0, totalAttempts: 0,
       xp: 0, difficulty: 'adaptive', welcomed: false, promotedStages: {},
       levelPips: {}, levelStars: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
+      adaptiveAim: { ...DEFAULT_ADAPTIVE_AIM }, aimMode: '2beat',
       autoCall: true, dartSet: 'pub_brass', matchFinishThrow: false, venueMood: 'auto',
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0,
@@ -97,6 +98,8 @@ export class MasteryEngine {
           seenIntros: { ...base.seenIntros, ...(parsed.seenIntros || {}) },
           seenLessons: { ...base.seenLessons, ...(parsed.seenLessons || {}) },
           adaptive: { ...base.adaptive, ...(parsed.adaptive || {}) },
+          adaptiveAim: { ...DEFAULT_ADAPTIVE_AIM, ...(parsed.adaptiveAim || {}) },
+          aimMode: parsed.aimMode || '2beat',
           records: {
             ...base.records,
             ...parsedRec,
@@ -161,6 +164,7 @@ export class MasteryEngine {
       items: {}, streak: 0, bestStreak: 0, totalCorrect: 0, totalAttempts: 0,
       xp: 0, difficulty: diff, welcomed: false, promotedStages: {},
       levelPips: {}, levelStars: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
+      adaptiveAim: { ...DEFAULT_ADAPTIVE_AIM }, aimMode: this.data.aimMode || '2beat',
       autoCall: this.data.autoCall !== false, dartSet: 'pub_brass', matchFinishThrow: false,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0, migratedProgressiveV1: true,
@@ -213,6 +217,15 @@ export class MasteryEngine {
     this.data.adaptive = this.data.adaptive || {};
     const next = updateAdaptiveStage(this.data.adaptive[stageId], payload);
     this.data.adaptive[stageId] = next;
+    this.save();
+    return next;
+  }
+  getAdaptiveAim() {
+    return { ...DEFAULT_ADAPTIVE_AIM, ...(this.data.adaptiveAim || {}) };
+  }
+  recordAdaptiveThrow(payload) {
+    const next = updateAdaptiveAim(this.data.adaptiveAim, payload);
+    this.data.adaptiveAim = next;
     this.save();
     return next;
   }
