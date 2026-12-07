@@ -638,7 +638,8 @@
     "bev_darts_unlock": {
       "file": "bev_darts_unlock.mp3",
       "speaker": "trev",
-      "text": "Wahey! You've unlocked Bev's leopard-print flights, mate — love her to bits, don't tell her I nicked the pattern off her cardigan!"
+      "text": "Wahey! You've unlocked Bev's leopard-print flights, mate — love her to bits, don't tell her I nicked the pattern off her cardigan!",
+      "bytes": 43052
     },
     "intro_menu_tour": {
       "file": "assets/trev_voice/intro_menu_tour.mp3",
@@ -746,79 +747,80 @@
     "bev_voice_scold_1": {
       "file": "bev_voice_scold_1.mp3",
       "speaker": "bev",
-      "text": "Too right he will! Step aside, Trevor. Alright sweetheart, take a breath, stop rushing the sums, and stick the next arrow straight in!"
+      "text": "Too right he will! Step aside, Trevor. Alright sweetheart, take a breath, stop rushing the sums, and stick the next arrow straight in!",
+      "bytes": 70124
     },
     "bev_voice_scold_2": {
       "file": "assets/trev_voice/bev_voice_scold_2.mp3",
       "text": "Trevor sent me over, love! Don't let that wire bounce wind you up, listen to Kev's trick, trust your head, and show me husband how it's done!",
       "speaker": "bev",
-      "bytes": 62828
+      "bytes": 52844
     },
     "bev_voice_scold_3": {
       "file": "assets/trev_voice/bev_voice_scold_3.mp3",
       "text": "Honestly, if I can count a round of gins at closing time, you can nail this bed, sweetheart! Deep breath, look at the yellow cue, and go again!",
       "speaker": "bev",
-      "bytes": 69164
+      "bytes": 56300
     },
     "bev_voice_bust": {
       "file": "assets/trev_voice/bev_voice_bust.mp3",
       "text": "Oh, busted! Don't look at Trevor, love, he busted forty-two on our anniversary! Shake it off and smash the next visit!",
       "speaker": "bev",
-      "bytes": 62828
+      "bytes": 48236
     },
     "bev_voice_cardigan": {
       "file": "assets/trev_voice/bev_voice_cardigan.mp3",
       "text": "Oi Trevor! I heard that from the bar! You nicked me favourite leopard-print cardigan for dart flights? Lucky for you they look fabulous on the board!",
       "speaker": "bev",
-      "bytes": 67244
+      "bytes": 55724
     },
     "bev_voice_roast_trev_2": {
       "file": "assets/trev_voice/bev_voice_roast_trev_2.mp3",
       "text": "Leave your dad alone, Kevin! Although the boy's not wrong, Trevor, you still owe me a gin and tonic from Tuesday night!",
       "speaker": "bev",
-      "bytes": 49964
+      "bytes": 45740
     },
     "bev_voice_praise_1": {
       "file": "assets/trev_voice/bev_voice_praise_1.mp3",
       "text": "Ooh, lovely arrow, darling! Neat as you like! Trevor, get them a drink!",
       "speaker": "bev",
-      "bytes": 30188
+      "bytes": 32684
     },
     "bev_voice_praise_2": {
       "file": "assets/trev_voice/bev_voice_praise_2.mp3",
       "text": "That's the way, sweetheart! Put me husband to shame, proper tidy finishing!",
       "speaker": "bev",
-      "bytes": 44396
+      "bytes": 31916
     },
     "bev_voice_g44": {
       "file": "assets/trev_voice/bev_voice_g44.mp3",
       "text": "Ooh, one of Kev's Golden 44 finishes! Listen to me little boffin, love, he's got more brains in his little finger than his dad's got in his whole head!",
       "speaker": "bev",
-      "bytes": 71468
+      "bytes": 59756
     },
     "bev_voice_rival_miss": {
       "file": "assets/trev_voice/bev_voice_rival_miss.mp3",
       "text": "Ha! Look at your rival missing that double, door's wide open, sweetheart, go put them out of their misery!",
       "speaker": "bev",
-      "bytes": 50924
+      "bytes": 43052
     },
     "bev_voice_streak": {
       "file": "assets/trev_voice/bev_voice_streak.mp3",
       "text": "Look at you flying now! Even me gin's rattling on the table, keep that streak rolling, love!",
       "speaker": "bev",
-      "bytes": 34604
+      "bytes": 37868
     },
     "bev_voice_nerves": {
       "file": "assets/trev_voice/bev_voice_nerves.mp3",
       "text": "Deep breath, darling! Ignore the noisy lot at the bar, steady hand, pin that double, and the next gin's on Trevor!",
       "speaker": "bev",
-      "bytes": 48620
+      "bytes": 52652
     },
     "bev_voice_tap": {
       "file": "assets/trev_voice/bev_voice_tap.mp3",
       "text": "Alright sweetheart? Bev's keeping an eye on Trevor for you! Make sure you listen to Kev's maths tricks, he's cleverer than the pair of us!",
       "speaker": "bev",
-      "bytes": 67244
+      "bytes": 52844
     },
     "trev_intro_kev_proud": {
       "file": "trev_intro_kev_proud.mp3",
@@ -1008,7 +1010,8 @@
     "bev_voice_marbella_gt": {
       "file": "bev_voice_marbella_gt.mp3",
       "speaker": "bev",
-      "text": "Move over Trevor, you're giving them palpitations! Finishing's all about breathing out and keeping steady — just like my G&T in a straight glass, not that Marbella goldfish bowl!"
+      "text": "Move over Trevor, you're giving them palpitations! Finishing's all about breathing out and keeping steady — just like my G&T in a straight glass, not that Marbella goldfish bowl!",
+      "bytes": 79340
     },
     "trev_reply_sangria": {
       "file": "trev_reply_sangria.mp3",
@@ -1019,7 +1022,7 @@
       "file": "assets/trev_voice/bev_reply_straw.mp3",
       "text": "Was it, treacle? Funny, I didn't see anyone else holding a straw! Now come on love, breathe out, nice and steady — let's pin this double.",
       "speaker": "bev",
-      "bytes": 66668
+      "bytes": 57836
     },
     "trev_call_bev_calm": {
       "file": "assets/trev_voice/trev_call_bev_calm.mp3",
@@ -1031,54 +1034,55 @@
       "file": "assets/trev_voice/bev_voice_tilt_seagull.mp3",
       "text": "Leave 'em alone, Trevor, you're hovering over their shoulder like a seagull over a chip shop! You're doing lovely, darling — forget the last dart, drop your shoulders, and let your arm swing through.",
       "speaker": "bev",
-      "bytes": 87788
+      "bytes": 70316
     },
     "trev_reply_back_bar": {
       "file": "assets/trev_voice/trev_reply_back_bar.mp3",
-      "text": "Alright, alright, fair play — I'm going back to the bar to finish me pint!",
+      "text": "Fair play, alright — I'm going back to the bar to finish me pint!",
       "speaker": "trev",
-      "bytes": 33836
+      "bytes": 24620
     },
     "bev_voice_wire_dart3": {
       "file": "assets/trev_voice/bev_voice_wire_dart3.mp3",
       "text": "Right on the wire, love — don't snatch at it! You've still got a dart in your hand. Hit Deep Breath, straight glass, steady hand — go again!",
       "speaker": "bev",
-      "bytes": 73580
+      "bytes": 56492
     },
     "bev_voice_inside_halve": {
       "file": "assets/trev_voice/bev_voice_inside_halve.mp3",
       "text": "Dropped inside, no drama at all, sweetheart! Half it cleanly — you've still got your third dart in hand to pin the new double!",
       "speaker": "bev",
-      "bytes": 62060
+      "bytes": 52076
     },
     "bev_voice_odd_leave": {
       "file": "assets/trev_voice/bev_voice_odd_leave.mp3",
       "text": "Ooh, dropped inside to an odd number — no panic, love! Tap an odd single with your last dart to leave a lovely fat double for when you come back!",
       "speaker": "bev",
-      "bytes": 80684
+      "bytes": 56684
     },
     "bev_voice_miss_honest": {
       "file": "assets/trev_voice/bev_voice_miss_honest.mp3",
       "text": "Unlucky, love — your maths route was spot-on, the wire just didn't play fair this visit. Shake it off, next one's yours!",
       "speaker": "bev",
-      "bytes": 59948
+      "bytes": 63404
     },
     "bev_voice_breath_pin": {
       "file": "assets/trev_voice/bev_voice_breath_pin.mp3",
       "text": "Yes! Look at that — cool as a cucumber! See, Trevor? Calm and steady — not waving your arms about like a man directing traffic at Heathrow!",
       "speaker": "bev",
-      "bytes": 72236
+      "bytes": 67436
     },
     "bev_voice_kev_frosties": {
       "file": "bev_voice_kev_frosties.mp3",
       "speaker": "bev",
-      "text": "Listen to my little boffin, love — muttering Rule of 25 into his Frosties! Gets his brains from my side; Trevor takes his shoes off to count past ten!"
+      "text": "Listen to my little boffin, love — muttering Rule of 25 into his Frosties! Gets his brains from my side; Trevor takes his shoes off to count past ten!",
+      "bytes": 70892
     },
     "bev_voice_kev_jumper": {
       "file": "assets/trev_voice/bev_voice_kev_jumper.mp3",
       "text": "Go on Kev, darling, show 'em the clever bridge — and zip your jumper up, it's brass monkeys by that dartboard!",
       "speaker": "bev",
-      "bytes": 47084
+      "bytes": 48812
     },
     "kev_reply_mum_regulars": {
       "file": "assets/trev_voice/kev_reply_mum_regulars.mp3",
@@ -1089,7 +1093,8 @@
     "bev_voice_kev_t14": {
       "file": "bev_voice_kev_t14.mp3",
       "speaker": "bev",
-      "text": "Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain Treble 14 to his dad last Tuesday!"
+      "text": "Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain Treble 14 to his dad last Tuesday!",
+      "bytes": 61676
     },
     "kev_sector_combos": {
       "file": "kev_sector_combos.mp3",
@@ -1121,7 +1126,8 @@
     "tut_step2_controls": {
       "file": "tut_step2_controls.mp3",
       "speaker": "trev",
-      "text": "Look up top! Top-left is your level switcher. Top-right has Cue for a live hint, Menu for Challenges and Settings, and your Flow bar!"
+      "text": "Check the top bar! Left side is your level switcher. Right side has Cue for a live hint, Menu for Challenges and Settings, and your Flow bar!",
+      "bytes": 58796
     },
     "tut_step3_board": {
       "file": "assets/trev_voice/tut_step3_board.mp3",
@@ -1189,13 +1195,13 @@
       "file": "assets/trev_voice/bev_voice_banked.mp3",
       "text": "Ooh, full flow, darling! You've banked a Bev — call me over in Match Night whenever you want a steady hand on a big double!",
       "speaker": "bev",
-      "bytes": 48044
+      "bytes": 46508
     },
     "bev_voice_match_call": {
       "file": "assets/trev_voice/bev_voice_match_call.mp3",
       "text": "Right, move aside Trevor, I've got this! Quiet at the bar, everybody — drop your shoulders, steady arm, and stick this double straight in!",
       "speaker": "bev",
-      "bytes": 65900
+      "bytes": 59756
     },
     "kev_l3_step_2t": {
       "file": "kev_l3_step_2t.mp3",
@@ -1290,7 +1296,7 @@
     "bev_voice_big_fish": {
       "file": "bev_voice_big_fish.mp3",
       "speaker": "bev",
-      "bytes": 10412,
+      "bytes": 12140,
       "text": "Here fishy, fishy!"
     },
     "trev_weymouth_1": {
@@ -1350,7 +1356,7 @@
     "trev_180_bray": {
       "file": "trev_180_bray.mp3",
       "speaker": "trev",
-      "bytes": 56300,
+      "bytes": 49772,
       "text": "ONE HUNDRED AND EIGHTY! Blimey, nearly blew me vocal cords doing me Russ Bray there, mate! Only one word for that — magic darts!"
     },
     "trev_cant_spake": {
@@ -1374,7 +1380,7 @@
     "bev_voice_141_taxi": {
       "file": "bev_voice_141_taxi.mp3",
       "speaker": "bev",
-      "bytes": 50540,
+      "bytes": 41900,
       "text": "Forget Sky Sports, Trevor — if they hit 141 you're ringing a cab, 'cos I'm having two large gins!"
     },
     "trev_snakebite": {
@@ -1404,7 +1410,7 @@
     "bev_voice_madhouse_kettle": {
       "file": "bev_voice_madhouse_kettle.mp3",
       "speaker": "bev",
-      "bytes": 34028,
+      "bytes": 36140,
       "text": "Thank goodness for that, love — I was about to put the kettle on while we waited!"
     },
     "trev_downstairs_t19": {
@@ -1450,7 +1456,7 @@
     "bev_voice_chalker_defend": {
       "file": "bev_voice_chalker_defend.mp3",
       "speaker": "bev",
-      "bytes": 32108,
+      "bytes": 26540,
       "text": "Give 'em a break, Dave — you couldn't add up your own bar tab last Friday!"
     },
     "kev_g44_greens_demo": {

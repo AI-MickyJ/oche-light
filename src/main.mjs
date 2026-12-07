@@ -33,33 +33,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=58';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=58';
+} from './engine.mjs?v=59';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=59';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=58';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=58';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=58';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=58';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=58';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=58';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=58';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=58';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=58';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=58';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=58';
+} from './game/config.mjs?v=59';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=59';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=59';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=59';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=59';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=59';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=59';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=59';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=59';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=59';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=59';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=58';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=58';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=58';
-import { createDartRig } from './render/dart-rig.mjs?v=58';
+} from './render/textures.mjs?v=59';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=59';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=59';
+import { createDartRig } from './render/dart-rig.mjs?v=59';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2186,7 +2186,8 @@ const state = {
   dailyRun: null,
   chalkerMatch: null,
   g44Exam: null,
-  chalkPadMode: true,
+  chalkPadMode: true, // Default Chalk Slate ON inside On the Chalks Shifts I & II
+  chalkPadDrillMode: false, // Default Pub Till ON in fast L1-L9 drills (1-click toggle to Chalk Slate!)
   rivalSkipFn: null,
   pwaInstallPrompt: null,
   pwaSwReady: false,
@@ -6668,6 +6669,9 @@ function appendNumpadDigit(digit) {
   if (!elNumpad.classList.contains('visible') || state.busy) return;
   if (state.numDeltaTimer) { clearTimeout(state.numDeltaTimer); state.numDeltaTimer = null; state.numDeltaText = ''; }
   if (state.autoCallTimer) { clearTimeout(state.autoCallTimer); state.autoCallTimer = null; }
+  // If switching from slate handwriting to physical keyboard typing, clear stale canvas strokes
+  // so Backspace trims state.numInput cleanly instead of restoring an older canvas cluster!
+  if (chalkPad && chalkPad.hasStrokes()) chalkPad.clear({ silent: true });
   if (state.numInput.length >= 3) return;
   state.numInput += String(digit);
   renderNumpadDisplay();
@@ -9018,25 +9022,26 @@ function syncChalkerHudStrip({ madSide = null } = {}) {
 function syncChalkerNumpadButtons() {
   if (!elNpChalkerRow) return;
   const ch = state.challenge;
-  const isChalker = Boolean(ch && ch.kind === 'chalker' && elNumpad && elNumpad.classList.contains('visible'));
-  if (!isChalker) {
-    elNpChalkerRow.classList.remove('visible');
-    if (elNpBustBtn) elNpBustBtn.classList.remove('show');
-    if (elNpFinishBtn) elNpFinishBtn.classList.remove('show');
-    if (elNpChalkPadBtn) elNpChalkPadBtn.classList.remove('show');
-    if (elNumpad) elNumpad.classList.remove('chalkpad-active');
-    if (elNpTitleLbl) elNpTitleLbl.textContent = 'PUB TILL';
-    return;
-  }
-  const usePad = Boolean(state.chalkPadMode && chalkPad);
+  const numVisible = Boolean(elNumpad && elNumpad.classList.contains('visible'));
+  const isChalker = Boolean(ch && ch.kind === 'chalker' && numVisible);
+  const canUsePadHere = Boolean(numVisible && chalkPad);
+  const usePad = Boolean(canUsePadHere && (isChalker ? state.chalkPadMode : state.chalkPadDrillMode));
+
   if (elNpChalkPadBtn) {
-    elNpChalkPadBtn.classList.add('show');
+    elNpChalkPadBtn.classList.toggle('show', canUsePadHere);
     elNpChalkPadBtn.classList.toggle('on', usePad);
     elNpChalkPadBtn.textContent = usePad ? '✍️ Chalk ✓' : '⌨️ Keys';
   }
   if (elNumpad) elNumpad.classList.toggle('chalkpad-active', usePad);
   if (elNpTitleLbl) elNpTitleLbl.textContent = usePad ? 'CHALK SLATE' : 'PUB TILL';
   if (usePad && chalkPad) requestAnimationFrame(() => chalkPad.resize());
+
+  if (!isChalker) {
+    elNpChalkerRow.classList.remove('visible');
+    if (elNpBustBtn) elNpBustBtn.classList.remove('show');
+    if (elNpFinishBtn) elNpFinishBtn.classList.remove('show');
+    return;
+  }
 
   const showBust = ch.phase === 'chalk_visit' && ch.startScore <= 180;
   const enforceFinish = !state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false;
@@ -13365,7 +13370,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     claimPlayerControl();
     submitNumericAnswer(state.numInput);
-  } else if (e.key.toLowerCase() === 'f' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_rem') {
+  } else if (e.key.toLowerCase() === 'f' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_rem' && (!state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false)) {
     e.preventDefault();
     claimPlayerControl();
     if (!state.numInput) {
@@ -13496,12 +13501,15 @@ if (elNpChalkPadBtn) {
   elNpChalkPadBtn.addEventListener('click', () => {
     elNpChalkPadBtn.blur();
     claimPlayerControl();
-    state.chalkPadMode = !state.chalkPadMode;
+    const isChalker = Boolean(state.challenge && state.challenge.kind === 'chalker');
+    if (isChalker) state.chalkPadMode = !state.chalkPadMode;
+    else state.chalkPadDrillMode = !state.chalkPadDrillMode;
+    const nowPad = isChalker ? state.chalkPadMode : state.chalkPadDrillMode;
     state.numInput = '';
     if (chalkPad) chalkPad.clear({ silent: true });
     syncChalkerNumpadButtons();
     renderNumpadDisplay();
-    setFeedback(state.chalkPadMode
+    setFeedback(nowPad
       ? '✍️ Chalkboard Slate ON — draw digits with your finger or mouse!'
       : '⌨️ Numeric Keypad ON — tap digits or type on your keyboard!', 'cue');
   });
@@ -13582,7 +13590,7 @@ if (elComboExitBtn) elComboExitBtn.addEventListener('click', () => {
 if (elBriefDemoBtn) elBriefDemoBtn.addEventListener('click', () => {
   const sid = elBriefDemoBtn.dataset.stageId || state.stage;
   closeStageBriefing();
-  startLevelIntro(sid);
+  startLevelIntro(sid, { silentIntro: true });
 });
 document.getElementById('briefing-start').addEventListener('click', closeStageBriefing);
 document.getElementById('briefing-x').addEventListener('click', closeStageBriefing);
@@ -13695,7 +13703,7 @@ if (elTheaterReplay) elTheaterReplay.addEventListener('click', () => {
   const ctx = state.theaterCtx;
   if (!ctx || !ctx.lesson) return;
   if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
-  trev.speakNow(ctx.lesson.quote, ctx.lesson.clipId);
+  trev.speakNow(ctx.lesson.quote, ctx.lesson.clipId, null, null, { forceReplay: true });
 });
 if (elTheaterBanterBtn) elTheaterBanterBtn.addEventListener('click', () => {
   const ctx = state.theaterCtx;

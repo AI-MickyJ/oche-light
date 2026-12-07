@@ -6195,7 +6195,7 @@ export const KEV_BOARD_DEMOS = {
   },
 };
 
-// Phase B (?v=58): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
+// Phase B (?v=59): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
 // so Kev speaks one crisp sentence per step with exact board sync & full Prev/Next beat audio!
 export const KEV_DEMO_BEAT_CLIPS = {
   kev_tip_croupier: [
@@ -6386,7 +6386,7 @@ export const TREV_TUTORIAL_STEPS = [
     tag: 'STEP 2/6 · LEVELS MENU & PUB TOOLS',
     headline: 'Top-Left = Change Levels (0–9 & 501) · Top-Right = 💡 Cue [H], ☰ Menu (Rules, Pace, Venue & Ledger) & FLOW!',
     clipId: 'tut_step2_controls',
-    trevText: "Look up top! Top-left is your level switcher. Top-right has Cue for a live hint, Menu for Challenges and Settings, and your Flow bar!",
+    trevText: "Check the top bar! Left side is your level switcher. Right side has Cue for a live hint, Menu for Challenges and Settings, and your Flow bar!",
     nextLabel: 'Next: Throw Your First Dart! →',
     spotlights: ['brand-plate', 'controls-row'],
     pins: ['levels', 'tools'],

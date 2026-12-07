@@ -2864,8 +2864,12 @@
   .cp-hint.hidden { opacity: 0; }
   .cp-chips {
     position: absolute; top: 5px; right: 6px; display: flex; gap: 4px; z-index: 2;
+    pointer-events: none; transition: opacity .14s;
   }
+  .cp-stage.is-drawing .cp-chips { opacity: 0.28; }
+  .cp-stage.is-drawing .cp-digit-chip { pointer-events: none; }
   .cp-digit-chip {
+    pointer-events: auto;
     min-width: 22px; height: 22px; padding: 0 5px; border-radius: 5px; cursor: pointer;
     font-family: var(--font-mono); font-size: 12px; font-weight: 900;
     background: rgba(18, 28, 22, 0.88); color: #ffe69e;

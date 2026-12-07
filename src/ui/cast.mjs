@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=58';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=58';
-import { mastery } from '../game/mastery.mjs?v=58';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=58';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=58';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=58';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=59';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=59';
+import { mastery } from '../game/mastery.mjs?v=59';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=59';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=59';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=59';
 
 const _castDeps = {
   getState: () => ({}),
@@ -490,7 +490,7 @@ export class CoachTrev {
       else runSpeak();
     } catch (_) {}
   }
-  speakNow(text, clipId = null, onClipEnded = null, onAudioMeta = null) {
+  speakNow(text, clipId = null, onClipEnded = null, onAudioMeta = null, { forceReplay = false } = {}) {
     if (!this.voiceOn || !audio.enabled) return;
     trevClips.cancelPending();
     if (this.voiceMode === 'cockney') {
@@ -504,6 +504,7 @@ export class CoachTrev {
         return;
       }
       trevClips.play(clipId, {
+        forceReplay,
         onAudioMeta,
         onStart: () => { this._setTalking(true); },
         onEnd: () => { this._setTalking(false); if (onClipEnded) onClipEnded(); },
@@ -1402,7 +1403,7 @@ export class CoachTrev {
         this.sayExchange([
           { who: 'trev', mood: 'wince', holdMs: 2200, clipId: 'trev_call_bev_calm', txt: "Oi Bev! Come 'ave a word, love — they've clipped the wire three times on the trot!" },
           { who: 'bev',  mood: 'cheer', holdMs: 4200, clipId: 'bev_voice_tilt_seagull', txt: "Leave 'em alone, Trevor, you're hovering over their shoulder like a seagull over a chip shop! You're doing lovely, darling — forget the last dart, drop your shoulders, and let your arm swing through." },
-          { who: 'trev', mood: 'wince', holdMs: 2400, clipId: 'trev_reply_back_bar', txt: "Alright, alright, fair play — I'm going back to the bar to finish me pint!" },
+          { who: 'trev', mood: 'wince', holdMs: 2400, clipId: 'trev_reply_back_bar', txt: "Fair play, alright — I'm going back to the bar to finish me pint!" },
         ]);
         return;
       }

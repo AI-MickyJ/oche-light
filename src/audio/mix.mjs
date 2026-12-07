@@ -860,7 +860,9 @@ export class PubAudio {
         }
         if (onEnd) onEnd();
       };
-      src.start(0);
+      // Schedule 18ms ahead so freshly resumed WebAudio contexts never glitch/double-attack syllable #1
+      const when = Math.max(this.ctx.currentTime + 0.018, 0.018);
+      src.start(when);
     };
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().then(startPlayback).catch(() => { if (mySeq === this._voicePlaySeq && onEnd) onEnd(); });

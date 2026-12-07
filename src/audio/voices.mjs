@@ -1,4 +1,4 @@
-import { audio } from './mix.mjs?v=58';
+import { audio } from './mix.mjs?v=59';
 
 // Zero-latency Qwen3-TTS East End Pub Family Voice Pack (159 Trev, Bev & Kev MP3s in assets/trev_voice/*.mp3)
 export class StudioClipEngine {
@@ -6,6 +6,8 @@ export class StudioClipEngine {
     this.cache = new Map(); // clipId -> AudioBuffer
     this.inFlight = new Map(); // clipId -> Promise<AudioBuffer|null>
     this.latestReqId = 0;
+    this.lastPlayedId = null;
+    this.lastPlayedAt = 0;
   }
   cancelPending() {
     this.latestReqId++;
@@ -18,7 +20,7 @@ export class StudioClipEngine {
       try {
         if (!audio.ctx && audio.enabled) audio.unlock();
         if (!audio.ctx) return null;
-        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=58`);
+        const resp = await fetch(`assets/trev_voice/${clipId}.mp3?v=59`);
         if (!resp.ok) return null;
         const ab = await resp.arrayBuffer();
         const buf = await audio.ctx.decodeAudioData(ab.slice(0));
@@ -36,8 +38,13 @@ export class StudioClipEngine {
   preload(ids = []) {
     ids.forEach(id => { this.loadClip(id); });
   }
-  async play(clipId, { onStart, onEnd, onFallback, onAudioMeta } = {}) {
+  async play(clipId, { onStart, onEnd, onFallback, onAudioMeta, forceReplay = false } = {}) {
     if (!clipId) { if (onFallback) onFallback(); return false; }
+    // Guard against rapid duplicate triggers of the exact same clip (which would chop word #1 and restart from 0ms)
+    const now = performance.now();
+    if (!forceReplay && audio.voiceSrc && this.lastPlayedId === clipId && (now - this.lastPlayedAt) < 900) {
+      return true;
+    }
     const reqId = ++this.latestReqId;
     const buf = await this.loadClip(clipId);
     if (reqId !== this.latestReqId) return true; // superseded by newer callout
@@ -46,6 +53,8 @@ export class StudioClipEngine {
       return false;
     }
     if (onAudioMeta) { try { onAudioMeta(buf.duration); } catch (_) {} }
+    this.lastPlayedId = clipId;
+    this.lastPlayedAt = performance.now();
     audio.playVoiceBuffer(buf, { rate: 1.0, onStart, onEnd });
     return true;
   }

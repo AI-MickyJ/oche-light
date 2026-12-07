@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v3-phase-c-polish-and-e2e` (branched cleanly off `main` `fe385c6`)
-- **Current Stage:** **Phase C Polish & Full End-to-End Live Playthrough (`?v=58`) COMPLETE & VERIFIED** → Ready to Merge!
-- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `306` Whisper-verified studio MP3s + `sw.js` (`?v=58` unified, `0` build step)
+- **Active Branch:** `exp/v3-voice-and-chalkpad-fix` (branched cleanly off `main` `c0ee0cf`)
+- **Current Stage:** **Voice QA (Trev Leading-Word Stutter Fix + Younger East London/Essex Bev) & Player Chalkboard Slate Hardening (`?v=59`) COMPLETE & LIVE-VERIFIED** → Ready to Merge!
+- **Zero-Build Sync:** `index.html === oche_light.html` (`512` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `306` Whisper-verified studio MP3s + `sw.js` (`?v=59` unified, `0` build step)
 
 ## Roadmap Checkpoints
 - [x] **Step 0:** Refresh `AGENTS.md` for real 10-level, 255-clip, Flow/Bev Bank architecture
@@ -16,7 +16,22 @@
   - **Procedural `PubPMREM` IBL, PBR Surface Maps & 4 Venue Moods (`src/render/lighting.mjs`, `src/render/textures.mjs`):** Consolidated `9` real-time lights → `4` purposeful lights + per-mood cached procedural `PubPMREM` cubemaps, upgraded `postRT` to `HalfFloatType`, added waxed mahogany, soot-brick mortar, brushed-brass, and Welsh slate PBR bump/roughness maps + glowing Victorian diamond leaded-glass windows, and wired **4 Venue Moods** (`Auto`, `East End Boozer`, `Sunday Local` with golden sunbeams, `County League Night`, `Ally Pally Finals`) in **☰ Menu → Settings**.
   - **12-Expression Harmonized Cast (`assets/cast/*.webp`, `src/ui/cast.mjs`, `src/ui/trev-portrait.mjs`):** Preserved the beloved chunky East End pub-cartoon style across **Coach Trev**, **Auntie Bev**, and **Cousin Kev** with **4 live expressions each** (`neutral`, `proud`, `tease`, `hype`, `38–66KB` transparent `512×512` WebPs), retired the `55KB` inline base64 Trev blob and duplicate floating SVG pint overlays, and synced Welcome Modal & 6-Step Tutorial Step 2 copy to match the Stage 1.4/1.5 HUD.
 
-## Verified Latest Metrics (`?v=58`)
+## Verified Latest Metrics (`?v=59`)
+- **Voice QA (Trev Leading-Word Repeat Cure + Younger Bev) & Player Chalkboard Hardening (`exp/v3-voice-and-chalkpad-fix`, `?v=59`):**
+  1. **Trev Leading-Word Repeats Eliminated (Audio Source + Runtime Guard):**
+     - Audited all `181` Trev MP3s via 3 orthogonal passes (Verbatim Disfluency Whisper, MFCC off-diagonal onset self-similarity, and Whisper word-0 probability/duration) + 70+ direct listens.
+     - Pinpointed root cause in Trev's cloning reference (`ref_real_cockney_clean.wav` literally started with `"He, he is!"`), trimmed a clean zero-stammer reference (`ref_trev_fluent_clean.wav`), and re-rendered the 4 affected clips (`trev_180_bray`, `trev_reply_back_bar`, `tut_step2_controls`, `bev_darts_unlock`) through Whisper Best-of-3 QA + `-16.4 LUFS` normalization + ear verification.
+     - Added a `900ms` same-`clipId` active-playback debounce in `StudioClipEngine.play()` (`src/audio/voices.mjs`, bypassed cleanly on explicit `{ forceReplay: true }` Replay clicks), `18ms` CoreAudio onset scheduling in `PubAudio.playVoiceBuffer()` (`src/audio/mix.mjs`), and `{ silentIntro: true }` on Stage Briefing → Demo transitions (`src/main.mjs`).
+  2. **Younger East London / Essex Bev Voice (All 30 Bev MP3s Re-Rendered):**
+     - Replaced elderly (~75yo) Ivy reference with authentic younger (~35–38yo) Romford/Essex East London reference (`ref_eng90_essex.wav`) so Bev sounds genuinely Trev's partner & 11-year-old Kev's mum.
+     - Re-rendered all `30` Bev clips through Whisper Best-of-3 QA (`90–100%` recall, `0` duplicate stutters), surgically de-clicked onsets, and 2-pass normalized to `-16.4 LUFS` (**`306/306 PASS`** in `tools/audiocheck.mjs`, mean `-16.70 LUFS`, `0` peak violations).
+  3. **Player Chalkboard Slate (`src/ui/chalkpad.mjs`, `src/main.mjs`, `assets/oche.css`) Hardened & Live-Tested:**
+     - Added path-length-to-height invariant (`isThinVerticalOne` vs `isClosedLoop`) so narrow hand-drawn `0`, `2`, `3`, `5`, `6`, `7`, `8`, `9` never collapse into `1`/`4` (**`72/72` multi-digit incl. narrow `0`s**, **`0/72` false finish circles**, **`5/5` true finish circles**, **`10/10` stray-speck resistance**, **`96.8%`** noisy/slanted/jittered single-digit accuracy across `340` trials).
+     - Fixed exact CSS-to-canvas bitmap sizing in `resizeCanvas()`, made `.cp-chips` non-blocking mid-stroke (`.cp-stage.is-drawing`), cleared stale canvas strokes cleanly on physical keyboard typing (`appendNumpadDigit`), gated `[F]` shortcut on `enforceFinishCalls !== false`, and enabled optional 1-click `✍️ Chalk ⇄ ⌨️ Keys` toggle across numeric drills (`Pub Till` default in L1–L9, `Chalk Slate` default in `On the Chalks`).
+  4. **Live Chrome E2E Verification (`1280×700` Desktop & `390×844` Mobile Portrait, `?v=59`):** `0` console/page/HTTP errors, `75.2 FPS`, `0px` mobile overflow; verified real mouse/pointer drawing on `#chalkpad-canvas` (narrow-oval `'60'`, `.cp-digit-chip` click-to-fix, `⌫ Undo`, `🧽 Wipe`, keyboard+canvas harmony, Shift I Phase 1 `'26'` → Phase 2 `'275'`, Level 3 optional Chalk Slate `'72'`, Mobile `'59'` → `'242'` in `final_step_1714.png`), plus HTTP `200` on updated Trev & Bev `?v=59` MP3s.
+- `node tools/audiocheck.mjs` (`306/306 PASS`), `node sim/smoke-check.mjs` (ALL PASS `?v=59`), `node sim/run-matches.mjs` (`2,000` matches), `node sim/run-human-sim.mjs` (`7,200` legs).
+
+### Previous Phase C Polish & E2E (`?v=58`)
 - **Phase C Polish & Full End-to-End Live Verification (`exp/v3-phase-c-polish-and-e2e`, `?v=58`):**
   1. **Edge-Case Fixes Caught via Audit & E2E Playtest (`src/main.mjs`):**
      - Kept **Smart Auto-Call** (both Pub Till numpad and Chalk Pad) snapping cleanly below `179` during **Chalker Shift I (`CHALKER_301`, `enforceFinishCalls: false`)** and disabled Chalk Pad circle-finish triggers when finish-calling is off.

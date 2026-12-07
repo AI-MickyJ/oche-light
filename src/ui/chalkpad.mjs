@@ -17,6 +17,8 @@ const RAW_DIGIT_TEMPLATES = {
     [[[0.50, 0.05], [0.24, 0.14], [0.12, 0.38], [0.12, 0.64], [0.24, 0.88], [0.50, 0.95], [0.76, 0.88], [0.88, 0.64], [0.88, 0.38], [0.76, 0.14], [0.50, 0.05]]],
     // Narrower upright oval
     [[[0.50, 0.06], [0.30, 0.18], [0.22, 0.50], [0.30, 0.84], [0.50, 0.94], [0.70, 0.84], [0.78, 0.50], [0.70, 0.18], [0.50, 0.06]]],
+    // Slim tall oval zero (common quick hand-drawn 0)
+    [[[0.50, 0.05], [0.35, 0.18], [0.30, 0.50], [0.35, 0.84], [0.50, 0.95], [0.65, 0.84], [0.70, 0.50], [0.65, 0.18], [0.50, 0.05]]],
     // Slightly tilted italic zero
     [[[0.56, 0.06], [0.28, 0.22], [0.16, 0.56], [0.26, 0.88], [0.52, 0.94], [0.78, 0.78], [0.86, 0.44], [0.76, 0.14], [0.56, 0.06]]],
   ],
@@ -164,11 +166,23 @@ function extractDigitFeatures(rawStrokes) {
   const box = computeBBox(strokes);
   const aspect = box.w / Math.max(box.h, 1e-3);
 
-  // Soft aspect normalization: keep thin '1' clearly narrow, while gently normalizing width on wider digits
-  // so naturally narrow/wide hand-drawn 0,2,3,4,5,6,7,8,9 align tightly with canonical templates!
+  // Distinguish a genuine thin vertical '1' (1 stroke, narrow aspect < 0.34, path/height < 1.48)
+  // from narrow hand-drawn 0, 2, 3, 5, 6, 7, 8, 9 (which bend/loop so path/height >= 1.48)!
+  const rawDiag = Math.max(Math.hypot(box.w, box.h), 1e-3);
+  const singlePathRatio = strokes.length === 1 ? strokeLength(strokes[0]) / Math.max(box.h, 1e-3) : 0;
+  const rawClosedRatio = strokes.length === 1
+    ? Math.hypot(strokes[0][0].x - strokes[0][strokes[0].length - 1].x, strokes[0][0].y - strokes[0][strokes[0].length - 1].y) / rawDiag
+    : 1.0;
+  const isClosedLoop = strokes.length === 1 && singlePathRatio >= 1.72 && rawClosedRatio < 0.38;
+  const isThinVerticalOne = strokes.length === 1 && aspect < 0.34 && singlePathRatio < 1.48;
+
+  // Soft aspect normalization: keep genuine thin '1' clearly narrow, while expanding narrow non-1 digits
+  // to their bounding width so narrow hand-drawn 0, 2, 3, 5, 6, 8, 9 never collapse into a vertical strip!
   const pad = 0.10;
   const span = 1 - pad * 2;
-  const effW = aspect < 0.34 ? Math.max(box.h, 1e-3) : Math.max(box.w, box.h * 0.56, 1e-3);
+  const effW = isThinVerticalOne
+    ? Math.max(box.h, 1e-3)
+    : Math.max(box.w, box.h * 0.22, 1e-3);
   const effH = Math.max(box.h, box.w * 0.56, 1e-3);
   const scaleX = span / effW;
   const scaleY = span / effH;
@@ -295,8 +309,10 @@ function extractDigitFeatures(rawStrokes) {
     hog,
     aspect,
     strokeCount: normStrokes.length,
-    closedSingle: normStrokes.length === 1 && closedDist < 0.24 && aspect >= 0.36,
-    emptyCenter: regCenter < 0.16 && (centerMass / normTotal) < 0.06,
+    isClosedLoop,
+    isThinVerticalOne,
+    closedSingle: normStrokes.length === 1 && closedDist < 0.28 && (aspect >= 0.36 || isClosedLoop),
+    emptyCenter: regCenter < 0.18 && (centerMass / normTotal) < 0.07,
     regCenter,
     regLeftMid,
     regRightTop,
@@ -344,7 +360,7 @@ export function recognizeDigitCluster(strokes) {
   }
 
   // Crisp topological & empty-zone priors
-  if (feat.aspect < 0.34 && feat.vertRatio > 0.65) {
+  if (feat.isThinVerticalOne && feat.vertRatio > 0.65) {
     bestByDigit[1] += 0.36;
     bestByDigit[0] -= 0.16;
     bestByDigit[7] -= 0.14;
@@ -352,10 +368,11 @@ export function recognizeDigitCluster(strokes) {
     bestByDigit[1] -= 0.16;
   }
 
-  // Empty center = strong 0, penalizes 8
-  if (feat.emptyCenter && feat.regLeftMid > 0.20 && feat.regTopMid > 0.22 && feat.regBotMid > 0.22) {
-    bestByDigit[0] += 0.16;
+  // Empty center = strong 0 (1-stroke only, including tall narrow oval 0s!), penalizes 8 & 1
+  if (feat.strokeCount === 1 && (feat.emptyCenter || feat.isClosedLoop) && feat.regCenter < 0.20 && feat.regTopMid > 0.20 && feat.regBotMid > 0.20) {
+    bestByDigit[0] += feat.isClosedLoop ? 0.22 : 0.16;
     bestByDigit[8] -= 0.14;
+    if (feat.isClosedLoop) bestByDigit[1] -= 0.14;
   } else if (feat.regCenter > 0.28) {
     bestByDigit[0] -= 0.18;
   }
@@ -413,7 +430,7 @@ export function clusterDigitStrokes(rawStrokes, { maxDigits = 3 } = {}) {
   for (const s of rawStrokes || []) {
     if (!Array.isArray(s) || s.length < 2) continue;
     const b = computeBBox([s]);
-    if (b.w < 5 && b.h < 5 && strokeLength(s) < 8) continue;
+    if (b.w < 7 && b.h < 9 && strokeLength(s) < 16) continue;
     valid.push({ pts: s, box: b });
   }
   if (!valid.length) return [];
@@ -476,6 +493,13 @@ export function clusterDigitStrokes(rawStrokes, { maxDigits = 3 } = {}) {
   }
 
   clusters.sort((a, b) => a.box.cx - b.box.cx);
+  // If stray tap dots pushed cluster count over maxDigits, drop tiny outlier specks before slicing
+  if (clusters.length > maxDigits) {
+    const heights = clusters.map(c => c.box.h).sort((a, b) => a - b);
+    const medH = heights[Math.floor(heights.length / 2)] || 24;
+    const filtered = clusters.filter(c => c.box.h >= medH * 0.30 || c.box.w >= medH * 0.40);
+    if (filtered.length >= 1) return filtered.slice(0, maxDigits);
+  }
   return clusters.slice(0, maxDigits);
 }
 
@@ -499,7 +523,9 @@ export function detectEnclosingFinishCircle(rawStrokes) {
     loopBox.minX <= priorBox.minX + padX &&
     loopBox.maxX >= priorBox.maxX - padX &&
     loopBox.minY <= priorBox.minY + padY &&
-    loopBox.maxY >= priorBox.maxY - padY
+    loopBox.maxY >= priorBox.maxY - padY &&
+    loopBox.minX < priorBox.cx - priorBox.w * 0.12 &&
+    loopBox.maxX > priorBox.cx + priorBox.w * 0.12
   );
   if (!wrapsPrior) return false;
 
@@ -574,8 +600,8 @@ export function createChalkPadController({
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
-    const cssW = Math.max(200, Math.round(rect.width || 276));
-    const cssH = Math.max(84, Math.round(rect.height || 110));
+    const cssW = rect.width > 20 ? Math.round(rect.width) : 276;
+    const cssH = rect.height > 20 ? Math.round(rect.height) : 110;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const targetW = Math.round(cssW * dpr);
     const targetH = Math.round(cssH * dpr);
@@ -754,11 +780,16 @@ export function createChalkPadController({
     };
   }
 
+  function setDrawingClass(on) {
+    if (canvas.parentElement) canvas.parentElement.classList.toggle('is-drawing', Boolean(on));
+  }
+
   function onPointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
     resizeCanvas();
     drawing = true;
+    setDrawingClass(true);
     activePointerId = e.pointerId;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     const pt = getPoint(e);
@@ -782,6 +813,7 @@ export function createChalkPadController({
   function finishStroke(e) {
     if (!drawing || (activePointerId !== null && e.pointerId !== activePointerId)) return;
     drawing = false;
+    setDrawingClass(false);
     activePointerId = null;
     if (activeStroke && activeStroke.length >= 2) {
       strokes.push(activeStroke);
