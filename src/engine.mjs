@@ -1355,6 +1355,104 @@ export function sampleAimWave(phase) {
   return (Math.sin(phase) - 0.10 * Math.sin(3 * phase)) / 1.10;
 }
 
+// ============================================================================
+// OCHE PULLBACK & RELEASE PHYSICS (Wayne Mardle + Straight to the Point Darts)
+// - Pull down in lower Oche Grip Pad -> STTP Gradual Deceleration Drawback Pause
+// - Gentle organic horizontal stance sway -> micro-steer straight alignment plane (5 <-> 20 <-> 1)
+// - Single top-to-bottom Mardle release arc: Early = HIGH (+1), Sweet Window = LEVEL (0), Late = LOW (-1)
+// - Continuous 3-dart Rhythm Groove rewards steady cadence across Darts 1 -> 2 -> 3
+// ============================================================================
+export const OCHE_DRAW_PAUSE_THRESHOLD = 0.62;
+export const OCHE_DRAW_CANCEL_THRESHOLD = 0.28;
+
+// Derives tactile Oche Pullback & Release timing/sway parameters from any effective multi-axis cfg
+// (automatically inherits Adaptive Auto, Practice Pace, Maths Flow, Nerves, Bev, Bed Lie & Bed Profile!)
+export function ocheConfigForDifficulty(cfg = null) {
+  const c = cfg || multiAxisConfigForDifficulty('adaptive', 'match', DEFAULT_ADAPTIVE_AIM.skill);
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const hSpd = Number.isFinite(c.horizSpeed) ? c.horizSpeed : 5.0;
+  const vSpd = Number.isFinite(c.vertSpeed)  ? c.vertSpeed  : 4.8;
+  return {
+    swayAmp: +clamp(0.36 + (hSpd - 3.6) * 0.115, 0.24, 0.68).toFixed(4),
+    swayFreq: +clamp(1.60 + (hSpd - 3.6) * 0.19, 1.32, 2.30).toFixed(4),
+    releaseArcSec: +clamp(0.74 - (vSpd - 3.6) * 0.092, 0.45, 0.92).toFixed(4),
+    pauseThreshold: OCHE_DRAW_PAUSE_THRESHOLD,
+    cancelThreshold: OCHE_DRAW_CANCEL_THRESHOLD,
+    steerGain: 0.68,
+  };
+}
+
+// Mardle Release Window curve: arcT in [0..1] -> vertV in [+1 (EARLY/HIGH) .. 0 (SWEET) .. -1 (LATE/LOW)]
+// Glides 26% calmer right through the sweet release window ("feels like a big window"), accelerating smoothly toward late-low!
+export function sampleOcheReleaseV(arcT) {
+  const t = Math.max(0, Math.min(1, Number.isFinite(arcT) ? arcT : 0));
+  const s = 1 - 2 * t;
+  return 0.74 * s + 0.26 * s * s * s;
+}
+
+// Organic dual-harmonic stance breathing sway along horizontal plane (u in [-1, 1])
+export function sampleOcheSway(elapsedSec, ocheCfg, rhythmMult = 1, seedPhase = 0) {
+  const t = Math.max(0, Number.isFinite(elapsedSec) ? elapsedSec : 0);
+  const f = (ocheCfg && Number.isFinite(ocheCfg.swayFreq)) ? ocheCfg.swayFreq : 1.75;
+  const amp = ((ocheCfg && Number.isFinite(ocheCfg.swayAmp)) ? ocheCfg.swayAmp : 0.42) * (Number.isFinite(rhythmMult) ? rhythmMult : 1);
+  return amp * (0.72 * Math.sin(t * f + seedPhase) + 0.28 * Math.sin(t * f * 1.73 + seedPhase * 1.9 + 0.8));
+}
+
+// STTP Drawback Pause quality at lift-off -> returns standard focusRes shape for grouping & corridor bounds
+export function evaluateOchePause(pullNorm, arcT, rhythmBonus = null) {
+  const p = Math.max(0, Math.min(1, Number.isFinite(pullNorm) ? pullNorm : 0));
+  const a = Number.isFinite(arcT) ? arcT : 0;
+  const rWin = (rhythmBonus && Number.isFinite(rhythmBonus.windowMult)) ? rhythmBonus.windowMult : 1.0;
+  const rSig = (rhythmBonus && Number.isFinite(rhythmBonus.sigmaMult)) ? rhythmBonus.sigmaMult : 1.0;
+  if (p >= OCHE_DRAW_PAUSE_THRESHOLD && a >= 0.06 && a <= 0.99) {
+    return {
+      zone: 'green',
+      label: rhythmBonus && rhythmBonus.streak >= 2 ? 'LOCKED GROOVE' : rhythmBonus && rhythmBonus.streak === 1 ? 'IN RHYTHM' : 'CLEAN PAUSE',
+      speedMult: 1.0,
+      zoneMult: +(1.00 * rWin).toFixed(3),
+      jitter: 0.052,
+      sigmaMult: +(0.96 * rSig).toFixed(3),
+    };
+  }
+  if (a > 0.99) {
+    return {
+      zone: 'red',
+      label: 'OVER-HELD!',
+      speedMult: 1.0,
+      zoneMult: 0.78,
+      jitter: 0.112,
+      sigmaMult: 1.35,
+    };
+  }
+  return {
+    zone: 'amber',
+    label: 'RUSHED DRAW',
+    speedMult: 1.0,
+    zoneMult: +(0.88 * rWin).toFixed(3),
+    jitter: 0.082,
+    sigmaMult: +(1.18 * rSig).toFixed(3),
+  };
+}
+
+// Mardle & STTP 3-Dart Rhythm Groove evaluator:
+// Rewards continuous comfortable tempo (620ms..3600ms between dart releases) without frantic mashing or stop-start pauses!
+export function evaluateOcheRhythm(prevThrowAtMs = 0, nowMs = 0, prevIntervalMs = 0) {
+  if (!prevThrowAtMs || !nowMs || nowMs <= prevThrowAtMs) {
+    return { streak: 0, label: null, swayMult: 1.0, windowMult: 1.0, sigmaMult: 1.0, intervalMs: 0 };
+  }
+  const intervalMs = Math.round(nowMs - prevThrowAtMs);
+  if (intervalMs < 620) {
+    return { streak: 0, label: 'RUSHED', swayMult: 1.14, windowMult: 0.94, sigmaMult: 1.12, intervalMs };
+  }
+  if (intervalMs <= 3600) {
+    if (prevIntervalMs >= 620 && prevIntervalMs <= 3600 && Math.abs(intervalMs - prevIntervalMs) <= 1250) {
+      return { streak: 2, label: 'LOCKED GROOVE', swayMult: 0.82, windowMult: 1.10, sigmaMult: 0.90, intervalMs };
+    }
+    return { streak: 1, label: 'IN RHYTHM', swayMult: 0.90, windowMult: 1.06, sigmaMult: 0.94, intervalMs };
+  }
+  return { streak: 0, label: null, swayMult: 1.0, windowMult: 1.0, sigmaMult: 1.0, intervalMs };
+}
+
 // True Adaptive Aiming Skill Tracker (0.0 = Relaxed Pub -> 0.5 = League -> 1.0 = Pro Stage)
 export const DEFAULT_ADAPTIVE_AIM = Object.freeze({
   skill: 0.35,
@@ -6294,7 +6392,7 @@ export const KEV_BOARD_DEMOS = {
   },
 };
 
-// Phase B (?v=62): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
+// Phase B (?v=63): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
 // so Kev speaks one crisp sentence per step with exact board sync & full Prev/Next beat audio!
 export const KEV_DEMO_BEAT_CLIPS = {
   kev_tip_croupier: [

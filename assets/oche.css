@@ -1274,6 +1274,143 @@
     color: var(--chalk-dim); font-family: var(--font-mono); font-size: 10px;
   }
   .aim-cancel-btn:hover { color: var(--chalk); border-color: var(--brass-bright); }
+
+  /* Tactile Mardle & STTP Oche Pullback & Release Grip Pad */
+  .aim-oche-wrap {
+    display: none; align-items: stretch; gap: 7px; margin: 2px 0;
+  }
+  .aim-gauge-panel.oche-mode .aim-row { display: none !important; }
+  .aim-gauge-panel.oche-mode .aim-oche-wrap { display: flex; }
+  .aim-gauge-panel.oche-mode .aim-throw-btn { display: none; }
+  .aim-oche-rhythm-pill {
+    display: none; flex: 1; align-items: center; justify-content: center; gap: 5px;
+    padding: 5.5px 8px; border-radius: 5px;
+    background: rgba(14, 10, 7, 0.72); border: 1px solid rgba(207, 162, 85, 0.36);
+    font-family: var(--font-mono); font-size: 9.8px; font-weight: 700; letter-spacing: 0.35px;
+    color: var(--chalk-dim); text-transform: uppercase; text-align: center;
+  }
+  .aim-gauge-panel.oche-mode .aim-oche-rhythm-pill { display: inline-flex; }
+  .aim-oche-rhythm-pill.in-rhythm {
+    background: rgba(28, 96, 56, 0.44); border-color: rgba(132, 236, 168, 0.76);
+    color: #d6ffea; box-shadow: 0 0 12px rgba(122, 224, 159, 0.28);
+  }
+  .aim-oche-rhythm-pill.locked-groove {
+    background: linear-gradient(180deg, rgba(168, 118, 36, 0.56), rgba(92, 62, 16, 0.68));
+    border-color: #ffe28e; color: #fff8de; box-shadow: 0 0 16px rgba(255, 214, 102, 0.42);
+  }
+  .aim-oche-pad {
+    position: relative; flex: 1; height: 118px; border-radius: 9px; overflow: hidden;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    cursor: grab;
+    background:
+      radial-gradient(ellipse at 50% 24%, rgba(214, 168, 86, 0.14), rgba(14, 10, 7, 0.94) 72%),
+      repeating-linear-gradient(180deg, rgba(255, 236, 188, 0.03) 0 1px, transparent 1px 10px),
+      linear-gradient(180deg, #1b130d 0%, #0e0a07 100%);
+    border: 1.5px solid rgba(224, 182, 102, 0.62);
+    box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.88), 0 1px 0 rgba(255, 236, 190, 0.16);
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+  .aim-oche-pad.pulling { cursor: grabbing; border-color: #f4d282; }
+  .aim-oche-pad.paused {
+    border-color: #82eea6;
+    box-shadow: inset 0 0 20px rgba(122, 224, 159, 0.24), 0 0 14px rgba(122, 224, 159, 0.34);
+  }
+  .aim-oche-pad.overheld {
+    border-color: #f0685e;
+    box-shadow: inset 0 0 20px rgba(240, 104, 94, 0.28), 0 0 12px rgba(240, 104, 94, 0.32);
+  }
+  .aim-oche-center-line {
+    position: absolute; top: 8px; bottom: 8px; left: 50%; width: 1.5px;
+    transform: translateX(-50%); pointer-events: none;
+    background: linear-gradient(180deg, rgba(242, 210, 139, 0.18), rgba(242, 210, 139, 0.56) 62%, rgba(132, 236, 168, 0.42));
+  }
+  .aim-oche-side {
+    position: absolute; top: 6px; padding: 1px 5px; border-radius: 3px; pointer-events: none;
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+    color: #f6b8b2; background: rgba(120, 28, 22, 0.42); border: 1px solid rgba(196, 72, 62, 0.48);
+  }
+  .aim-oche-side.left { left: 7px; }
+  .aim-oche-side.right { right: 7px; }
+  .aim-oche-hint {
+    position: absolute; bottom: 5px; left: 8px; right: 8px; text-align: center; pointer-events: none;
+    font-family: var(--font-mono); font-size: 9.2px; font-weight: 700; letter-spacing: 0.3px;
+    color: rgba(246, 232, 198, 0.84); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .aim-oche-pad.paused .aim-oche-hint { color: #c4ffd9; }
+  .aim-oche-pad.overheld .aim-oche-hint { color: #ffc5bf; }
+  .aim-oche-pause-line {
+    position: absolute; left: 10px; right: 10px; top: 64%; height: 0; pointer-events: none;
+    border-top: 1.5px dashed rgba(242, 210, 139, 0.52);
+    display: flex; justify-content: flex-end; align-items: center;
+  }
+  .aim-oche-pause-line span {
+    transform: translateY(-9px); padding: 0 4px; border-radius: 2px;
+    background: rgba(14, 10, 7, 0.86); font-family: var(--font-mono);
+    font-size: 8px; font-weight: 800; letter-spacing: 0.55px; color: rgba(242, 210, 139, 0.78);
+  }
+  .aim-oche-pad.paused .aim-oche-pause-line { border-top-color: #84eca8; }
+  .aim-oche-pad.paused .aim-oche-pause-line span { color: #b5ffd0; }
+  .aim-oche-puck {
+    position: absolute; left: 50%; top: 26%; width: 42px; height: 42px;
+    transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 34% 30%, #ffe9aa 0%, #c89138 56%, #6e4814 100%);
+    border: 2px solid #fff2c4;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.8), 0 0 14px rgba(242, 210, 139, 0.45), inset 0 2px 4px rgba(255, 250, 224, 0.42);
+    transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+    will-change: left, top;
+  }
+  .aim-oche-puck .puck-grip {
+    font-size: 14px; font-weight: 900; color: #2b1806; line-height: 1;
+    text-shadow: 0 1px 0 rgba(255, 244, 206, 0.55);
+  }
+  .aim-oche-pad.paused .aim-oche-puck {
+    background: radial-gradient(circle at 34% 30%, #d4ffe4 0%, #44c478 58%, #1c6b3b 100%);
+    border-color: #e6fff0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), 0 0 20px rgba(122, 224, 159, 0.82);
+  }
+  .aim-oche-pad.overheld .aim-oche-puck {
+    background: radial-gradient(circle at 34% 30%, #ffd0cc 0%, #d84c42 58%, #7a1d17 100%);
+    border-color: #ffe0dd;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85), 0 0 18px rgba(240, 104, 94, 0.78);
+  }
+  .aim-oche-arc-col {
+    width: 24px; display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0;
+  }
+  .aim-oche-arc-col .arc-edge {
+    font-family: var(--font-mono); font-size: 8.5px; font-weight: 800; color: var(--chalk-dim); line-height: 1;
+  }
+  .aim-oche-arc-rail {
+    position: relative; width: 16px; flex: 1; border-radius: 8px; overflow: hidden;
+    background: linear-gradient(90deg, #0b0806 0%, #16100c 100%);
+    border: 1.5px solid rgba(207, 162, 85, 0.58);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.88);
+  }
+  .aim-oche-arc-rail .arc-zone { position: absolute; left: 0; right: 0; }
+  .aim-oche-arc-rail .arc-zone.red { inset: 0; background: linear-gradient(180deg, rgba(162,40,32,0.78), rgba(140,34,28,0.34) 26%, rgba(140,34,28,0.34) 74%, rgba(162,40,32,0.78)); }
+  .aim-oche-arc-rail .arc-zone.amber { background: rgba(212, 146, 42, 0.55); border-top: 1px solid rgba(246,204,118,0.62); border-bottom: 1px solid rgba(246,204,118,0.62); top: 26%; height: 48%; }
+  .aim-oche-arc-rail .arc-zone.green { background: linear-gradient(180deg, rgba(38,144,78,0.72), rgba(98,218,142,0.96), rgba(38,144,78,0.72)); border-top: 1px solid #c2fcda; border-bottom: 1px solid #c2fcda; top: 41%; height: 18%; }
+  .aim-oche-arc-rail .arc-center-tick {
+    position: absolute; top: 50%; left: 0; right: 0; height: 2px;
+    transform: translateY(-50%); background: rgba(255, 248, 224, 0.85);
+  }
+  .aim-oche-arc-rail .arc-marker {
+    position: absolute; left: -2px; right: -2px; height: 6px; top: 0%;
+    transform: translateY(-50%); border-radius: 3px; opacity: 0.35;
+    background: linear-gradient(90deg, #fffdf0 0%, #f5cf7a 48%, #ad7320 100%);
+    box-shadow: 0 0 10px rgba(255, 226, 150, 0.96), 0 0 2px #000;
+    will-change: top;
+  }
+  .aim-oche-arc-rail.sweeping .arc-marker { opacity: 1; }
+  .aim-beat-btn.is-oche {
+    background: linear-gradient(180deg, rgba(44, 134, 82, 0.62), rgba(24, 82, 48, 0.78));
+    border-color: #9af2be; color: #ecfff3;
+  }
+  @media (max-width: 780px) {
+    .aim-oche-pad { height: 108px; }
+    .aim-oche-puck { width: 40px; height: 40px; }
+  }
   .aim-tac-row {
     display: none; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     margin-top: 1px;

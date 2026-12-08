@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=62'), 'Audio/module cache-buster must be bumped to ?v=62');
+  assert(allAppSource.includes('?v=63'), 'Audio/module cache-buster must be bumped to ?v=63');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=62'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=62');
+    assert(swTxt.includes("CACHE_TAG = 'v=63'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=63');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1314,7 +1314,32 @@ async function run() {
     }
     assert(sumAbsX < sumAbsY * 0.65, `Anisotropic grouping on T20 must hold horizontal line tighter than vertical release arc (|dx|=${(sumAbsX/400).toFixed(4)}, |dy|=${(sumAbsY/400).toFixed(4)})`);
     assert(mainSrc.includes('sampleAimWave(aimGauge.phase)') && mainSrc.includes('aimHorizGuide') && mainSrc.includes('mastery.recordAdaptiveThrow('), 'main.mjs must wire sampleAimWave, 3D on-board aimHorizGuide sight-rail & adaptive throw tracking');
-    console.log('PASS: Phase C Learning Ladder, Studio Cockney Bev, Smooth Adaptive Aiming (?v=62) verified');
+
+    // 8. ?v=63 Mardle & STTP Oche Pullback & Release Physics, 3-Dart Rhythm & Oche Pad DOM
+    assert(Math.abs(engine.sampleOcheReleaseV(0) - 1) < 1e-6, 'Oche early release (arcT=0) must fly HIGH (+1)');
+    assert(Math.abs(engine.sampleOcheReleaseV(0.5)) < 1e-6, 'Oche sweet release (arcT=0.5) must fly LEVEL (0)');
+    assert(Math.abs(engine.sampleOcheReleaseV(1) + 1) < 1e-6, 'Oche late release (arcT=1) must drop LOW (-1)');
+    assert(engine.sampleOcheReleaseV(0.25) > engine.sampleOcheReleaseV(0.5) && engine.sampleOcheReleaseV(0.5) > engine.sampleOcheReleaseV(0.75), 'Oche release curve must decrease monotonically from HIGH to LOW');
+    const ocheSlope = (engine.sampleOcheReleaseV(0.49) - engine.sampleOcheReleaseV(0.51)) / 0.02;
+    assert(ocheSlope > 1.38 && ocheSlope < 1.58, `Oche release window must glide 26% calmer at center sweet spot (slope=${ocheSlope.toFixed(3)})`);
+    const pClean = engine.evaluateOchePause(0.72, 0.50);
+    const pRush  = engine.evaluateOchePause(0.40, 0.04);
+    const pOver  = engine.evaluateOchePause(0.80, 1.05);
+    assert(pClean.zone === 'green' && pRush.zone === 'amber' && pOver.zone === 'red', 'STTP drawback pause must grade Clean=green, Rushed=amber, Over-held=red');
+    const r1 = engine.evaluateOcheRhythm(0, 1000, 0);
+    const r2 = engine.evaluateOcheRhythm(1000, 2400, 0);
+    const r3 = engine.evaluateOcheRhythm(2400, 3850, r2.intervalMs);
+    const rFast = engine.evaluateOcheRhythm(1000, 1350, 0);
+    const rStop = engine.evaluateOcheRhythm(1000, 6200, 1400);
+    assert(r1.streak === 0 && r2.streak === 1 && r2.label === 'IN RHYTHM' && r2.swayMult < 1 && r2.windowMult > 1, 'Dart 2 in natural tempo must grant IN RHYTHM bonus');
+    assert(r3.streak === 2 && r3.label === 'LOCKED GROOVE' && r3.swayMult < r2.swayMult && r3.windowMult > r2.windowMult, 'Dart 3 matching cadence must upgrade to LOCKED GROOVE');
+    assert(rFast.streak === 0 && rFast.label === 'RUSHED' && rStop.streak === 0, 'Frantic mash (<620ms) or stop-start pause (>3600ms) must not grant rhythm bonus');
+    const ocLow = engine.ocheConfigForDifficulty(adaptLow);
+    const ocHi  = engine.ocheConfigForDifficulty(adaptHi);
+    assert(ocLow.swayAmp < ocHi.swayAmp && ocLow.releaseArcSec > ocHi.releaseArcSec, 'ocheConfigForDifficulty must scale sway up and arc duration faster from Relaxed -> Pro');
+    assert(idxHtml.includes('id="aim-oche-pad"') && idxHtml.includes('id="aim-oche-puck"') && idxHtml.includes('id="aim-oche-arc-rail"') && idxHtml.includes('id="aim-oche-rhythm-pill"'), 'index.html must include Oche Grip Pad, puck, vertical release rail & rhythm pill');
+    assert(mainSrc.includes('aimOcheBracket') && mainSrc.includes('commitOcheRelease(') && mainSrc.includes('scheduleOcheAutoRelock('), 'main.mjs must wire 3D aimOcheBracket, commitOcheRelease & auto-anchored Darts 2-3');
+    console.log('PASS: Phase C Learning Ladder, Studio Cockney Bev, Smooth Adaptive Aiming & Oche Pullback (?v=63) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

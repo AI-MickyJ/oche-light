@@ -11,6 +11,8 @@ import {
   subtractionShortcut, subtractionMethodInfo, buildSubtractionChunk, buildCroupierSnap, buildVisitCue, slipRecoveryInfo, generatePub3DartVisit, generateBridge100Visit, applyPubScatter,
   aimConfigForDifficulty as engineAimConfigForDifficulty, getScreenSideNeighbors, getScreenAxisLabels, computeAimDrop,
   sampleAimWave, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, getAdaptiveAimLabel, sampleDartGrouping,
+  OCHE_DRAW_PAUSE_THRESHOLD, OCHE_DRAW_CANCEL_THRESHOLD,
+  ocheConfigForDifficulty, sampleOcheReleaseV, sampleOcheSway, evaluateOchePause, evaluateOcheRhythm,
   multiAxisConfigForDifficulty, evaluateFocusBeat, getEffectiveCorridorBounds, applyBedAimProfile, computeMultiAxisDrop,
   DEFAULT_MATH_FLOW, computeMathFlowModifier, applyMathFlowToConfig,
   DEFAULT_FLOW_METER, MAX_BEV_BANK, BEV_STEADY_HAND_BUFF, createDefaultFlowBank, flowStateFromMeter, updateFlowMeter,
@@ -34,33 +36,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=62';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=62';
+} from './engine.mjs?v=63';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=63';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=62';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=62';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=62';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=62';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=62';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=62';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=62';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=62';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=62';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=62';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=62';
+} from './game/config.mjs?v=63';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=63';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=63';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=63';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=63';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=63';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=63';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=63';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=63';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=63';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=63';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=62';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=62';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=62';
-import { createDartRig } from './render/dart-rig.mjs?v=62';
+} from './render/textures.mjs?v=63';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=63';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=63';
+import { createDartRig } from './render/dart-rig.mjs?v=63';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -1983,6 +1985,16 @@ const aimLineGuide = new THREE.Line(aimLineGeo, aimLineMat);
 aimLineGuide.visible = false;
 aimGroup.add(aimLineGuide);
 
+// 3D Oche Sweet-Window Bracket ticks framing Mardle's exact Early(High) <-> Late(Low) green release zone on-board!
+const aimOcheBracketGeo = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(-0.14, 0.12, 0), new THREE.Vector3(0.14, 0.12, 0),
+  new THREE.Vector3(-0.14, -0.12, 0), new THREE.Vector3(0.14, -0.12, 0),
+]);
+const aimOcheBracketMat = new THREE.LineBasicMaterial({ color: 0x7ae09f, transparent: true, opacity: 0.84 });
+const aimOcheBracket = new THREE.LineSegments(aimOcheBracketGeo, aimOcheBracketMat);
+aimOcheBracket.visible = false;
+aimGroup.add(aimOcheBracket);
+
 const aimCrosshair = new THREE.Group();
 const aimCrossMat = new THREE.MeshBasicMaterial({ color: 0x7ae09f, transparent: true, opacity: 0.94, side: THREE.DoubleSide, depthWrite: false });
 const _aimCrossParts = [
@@ -2269,8 +2281,10 @@ const state = {
   sessionTotal: 0,
   sessionLog: [],
   rivalPressure: false,
-  aimMode: mastery.data.aimMode || '2beat', // '2beat' (default smooth) | '3beat' | 'scatter'
-  useAimGauge: (mastery.data.aimMode || '2beat') !== 'scatter',
+  aimMode: mastery.data.aimMode || 'oche', // 'oche' (Pullback & Release) | '2beat' | '3beat' | 'scatter'
+  useAimGauge: (mastery.data.aimMode || 'oche') !== 'scatter',
+  visitRhythm: { lastThrowAt: 0, lastIntervalMs: 0, streak: 0, label: null },
+  ocheRelockTimerId: null,
   flowBank: { ...createDefaultFlowBank(), ...(mastery.data.flowBank || {}) },
   mathFlow: flowStateFromMeter((mastery.data.flowBank && Number.isFinite(mastery.data.flowBank.meter)) ? mastery.data.flowBank.meter : DEFAULT_FLOW_METER),
   bevMatchVisitActive: false,
@@ -2675,8 +2689,10 @@ bindMasteryHooks({
       state.matchFinishThrow = !!mastery.data.matchFinishThrow;
       state.autoCall = mastery.data.autoCall !== false;
       state.dartSet = mastery.data.dartSet || 'pub_brass';
-      state.aimMode = mastery.data.aimMode || '2beat';
+      state.aimMode = mastery.data.aimMode || 'oche';
       state.useAimGauge = state.aimMode !== 'scatter';
+      state.visitRhythm = { lastThrowAt: 0, lastIntervalMs: 0, streak: 0, label: null };
+      if (state.ocheRelockTimerId) { clearTimeout(state.ocheRelockTimerId); state.ocheRelockTimerId = null; }
       state.placement = null;
       state.trialReadyNotified = {};
       state.postReadyReps = {};
@@ -2777,6 +2793,18 @@ const elAimBiasBtn   = document.getElementById('aim-bias-btn');
 const elAimNervePill = document.getElementById('aim-nerve-pill');
 const elAimBreathBtn = document.getElementById('aim-breath-btn');
 const elAimBevBtn    = document.getElementById('aim-bev-btn');
+const elAimOcheWrap       = document.getElementById('aim-oche-wrap');
+const elAimOchePad        = document.getElementById('aim-oche-pad');
+const elAimOcheLeft       = document.getElementById('aim-oche-left');
+const elAimOcheRight      = document.getElementById('aim-oche-right');
+const elAimOcheHint       = document.getElementById('aim-oche-hint');
+const elAimOchePauseLine  = document.getElementById('aim-oche-pause-line');
+const elAimOchePuck       = document.getElementById('aim-oche-puck');
+const elAimOcheArcRail    = document.getElementById('aim-oche-arc-rail');
+const elAimOcheArcAmber   = document.getElementById('aim-oche-arc-amber');
+const elAimOcheArcGreen   = document.getElementById('aim-oche-arc-green');
+const elAimOcheArcMarker  = document.getElementById('aim-oche-arc-marker');
+const elAimOcheRhythmPill = document.getElementById('aim-oche-rhythm-pill');
 const elMFinishPill  = document.getElementById('mfinish-pill');
 const elTheater       = document.getElementById('trev-theater');
 const elTheaterBadge  = document.getElementById('theater-hero-badge');
@@ -2813,16 +2841,17 @@ const elTutHeadline     = document.getElementById('tut-headline');
 const elTutFoot         = document.getElementById('tut-foot');
 const elTutSkip         = document.getElementById('tut-skip');
 
-/* ---------- 3-Beat / 2-Beat Oche Rhythm Multi-Axis Aiming Engine ---------- */
+/* ---------- Oche Pullback & Release + 2-Beat / 3-Beat Multi-Axis Aiming Engine ---------- */
 const aimGauge = {
   active: false,
-  mode: null, // '301' | '501' | 'finish'
+  mode: null, // '301' | '501' | 'finish' | 'sector_combo' | 'extra_challenge' | 'tutorial' | 'clinic'
   aimedBed: null,
   aimXY: null,
   baseAimXY: null,
   baseCfg: null,
   cfg: null,
-  step: 'focus', // 'focus' | 'horiz' | 'vert'
+  step: 'focus', // 'oche' | 'focus' | 'horiz' | 'vert'
+  isOche: false,
   is2Beat: false,
   startedAt: 0,
   lastLockAt: 0,
@@ -2839,6 +2868,25 @@ const aimGauge = {
   nerves: null,
   nerveParams: null,
   breathUsed: false,
+  oche: {
+    state: 'armed', // 'armed' | 'pulling' | 'paused'
+    pointerId: null,
+    viaSpace: false,
+    spaceDownAt: 0,
+    keySteerDir: 0,
+    startX: 0,
+    startY: 0,
+    pullNorm: 0,
+    maxPullNorm: 0,
+    steerU: 0,
+    swayElapsed: 0,
+    swaySeed: 0,
+    arcT: 0,
+    overheldSec: 0,
+    pauseChimed: false,
+    ocheCfg: null,
+    rhythmPreview: null,
+  },
 };
 
 function isThrowFlowActive() {
@@ -3194,7 +3242,7 @@ function setAimLineGuide3D(drop) {
     return;
   }
   // True screen-space vertical plumb line through locked Horizontal X!
-  // Beat 3 (3·Height) slides straight up & down this exact vertical line everywhere on the 360-degree board!
+  // Beat 3 (3·Height) & Oche Release Arc slide straight up & down this exact vertical line everywhere on the 360-degree board!
   const pos = aimLineGuide.geometry.attributes.position;
   const cx = Math.max(-R_DOUBLE_OUT, Math.min(R_DOUBLE_OUT, drop.x));
   const halfSpan = Math.max(0.45, Math.sqrt(Math.max(0.04, R_DOUBLE_OUT * R_DOUBLE_OUT - cx * cx)));
@@ -3205,6 +3253,65 @@ function setAimLineGuide3D(drop) {
   pos.needsUpdate = true;
   aimLineMat.color.setHex(drop.horizZone === 'green' ? 0x7ae09f : drop.horizZone === 'amber' ? 0xf3cc7d : 0xf0685e);
   aimLineGuide.visible = true;
+}
+
+function setAimOcheBracket3D(x, yTop, yBot, inSweet = false, isSweeping = false) {
+  const pos = aimOcheBracket.geometry.attributes.position;
+  const halfW = inSweet ? 0.165 : 0.135;
+  pos.setXYZ(0, x - halfW, yTop, 0);
+  pos.setXYZ(1, x + halfW, yTop, 0);
+  pos.setXYZ(2, x - halfW, yBot, 0);
+  pos.setXYZ(3, x + halfW, yBot, 0);
+  pos.needsUpdate = true;
+  aimOcheBracketMat.color.setHex(inSweet ? 0x8ef5b4 : isSweeping ? 0x7ae09f : 0xf3cc7d);
+  aimOcheBracketMat.opacity = inSweet ? 0.98 : isSweeping ? 0.82 : 0.56;
+  aimOcheBracket.visible = true;
+}
+
+function resetVisitRhythm() {
+  state.visitRhythm = { lastThrowAt: 0, lastIntervalMs: 0, streak: 0, label: null };
+}
+
+function clearOcheAutoRelock() {
+  if (state.ocheRelockTimerId) {
+    clearTimeout(state.ocheRelockTimerId);
+    state.ocheRelockTimerId = null;
+  }
+}
+
+function scheduleOcheAutoRelock(delayMs = 390) {
+  clearOcheAutoRelock();
+  if (state.aimMode !== 'oche' || state.ghostMode) return;
+  state.ocheRelockTimerId = setTimeout(() => {
+    state.ocheRelockTimerId = null;
+    if (state.aimMode !== 'oche' || state.ghostMode || aimGauge.active || state.busy) return;
+    const ch = state.challenge;
+    if (!ch || ch.phase !== 'throw' || !ch.darts || ch.darts.length <= 0 || ch.darts.length >= 3) return;
+    if (ch.kind !== 'countdown301' && ch.kind !== 'match501' && ch.kind !== 'sector_combo') return;
+    if (ch.noPeekFdi) return;
+    const blocked = state.briefingOpen || state.theaterOpen || state.kevDemoActive || state.tutorialActive || isRealOcheOpen() || isDailyScorecardOpen() || elDrawerBg.classList.contains('open') || elLevelUp.classList.contains('show') || elNumpad.classList.contains('visible');
+    if (blocked) return;
+    relockLastAim();
+  }, delayMs);
+}
+
+function syncOcheRhythmUI(now = performance.now()) {
+  if (!elAimOcheRhythmPill) return;
+  const vr = state.visitRhythm || {};
+  const withinWindow = Boolean(vr.lastThrowAt && (now - vr.lastThrowAt) <= 3600);
+  const preview = withinWindow ? evaluateOcheRhythm(vr.lastThrowAt, now, vr.lastIntervalMs) : { streak: 0, label: null };
+  elAimOcheRhythmPill.classList.remove('in-rhythm', 'locked-groove');
+  if (preview.streak >= 2) {
+    elAimOcheRhythmPill.textContent = '🔥 LOCKED GROOVE · +10% WINDOW';
+    elAimOcheRhythmPill.classList.add('locked-groove');
+  } else if (preview.streak === 1) {
+    elAimOcheRhythmPill.textContent = '⚡ IN RHYTHM · CALMER SWAY';
+    elAimOcheRhythmPill.classList.add('in-rhythm');
+  } else {
+    elAimOcheRhythmPill.textContent = state.isTouch
+      ? 'Pull Pad · Tap Board to Switch'
+      : 'Pull Pad or Hold [Space]';
+  }
 }
 
 function applyAimCorridorBars() {
@@ -3225,14 +3332,32 @@ function applyAimCorridorBars() {
   elAimVAmber.style.width = `${vAmber * 100}%`;
   elAimVGreen.style.left = `${50 - vSweet * 50}%`;
   elAimVGreen.style.width = `${vSweet * 100}%`;
+
+  if (aimGauge.isOche) {
+    aimGauge.oche.ocheCfg = ocheConfigForDifficulty(cfg);
+    if (elAimOcheArcAmber) {
+      elAimOcheArcAmber.style.top = `${50 - vAmber * 50}%`;
+      elAimOcheArcAmber.style.height = `${vAmber * 100}%`;
+    }
+    if (elAimOcheArcGreen) {
+      elAimOcheArcGreen.style.top = `${50 - vSweet * 50}%`;
+      elAimOcheArcGreen.style.height = `${vSweet * 100}%`;
+    }
+  }
 }
 
 function syncAimRowClasses() {
   const act = state.isTouch ? 'Tap' : 'Click / Space';
+  elAimPanel.classList.toggle('oche-mode', Boolean(aimGauge.isOche));
   if (elAimBeatBtn) {
     elAimBeatBtn.style.display = aimGauge.mode === 'clinic' ? 'none' : '';
-    elAimBeatBtn.textContent = aimGauge.is2Beat ? '2-Beat ⇄' : '3-Beat ⇄';
+    elAimBeatBtn.textContent = aimGauge.isOche ? 'Oche ⇄' : aimGauge.is2Beat ? '2-Beat ⇄' : '3-Beat ⇄';
+    elAimBeatBtn.classList.toggle('is-oche', Boolean(aimGauge.isOche));
     elAimBeatBtn.classList.toggle('is-2beat', Boolean(aimGauge.is2Beat));
+  }
+  if (aimGauge.isOche) {
+    syncOcheRhythmUI();
+    return;
   }
   const hTag = elAimRowHoriz.querySelector('.aim-row-tag');
   const vTag = elAimRowVert.querySelector('.aim-row-tag');
@@ -3304,10 +3429,12 @@ function relockLastAim() {
 }
 
 function startAimGauge(mode, bed, rawXY, finishCtx = null) {
-  // First-encounter onboarding: walk the player through Coach Trev's 3-Beat Aiming System BEFORE their very first live skill throw!
+  clearOcheAutoRelock();
+  // First-encounter onboarding: walk the player through Coach Trev's 3-Beat Clinic ONLY if using legacy 2-Beat/3-Beat modes!
   if (
     !mastery.data.seen3BeatClinic &&
     state.aimMode !== 'scatter' &&
+    state.aimMode !== 'oche' &&
     !state.ghostMode &&
     !state.tutorialActive &&
     !state.clinicActive &&
@@ -3329,10 +3456,13 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   state.mathFlow = mf;
 
   const sides = getScreenAxisLabels(bed, pt);
-  const is2Beat = mode === 'clinic' ? false : state.aimMode === '2beat';
+  const isOche = mode !== 'clinic' && state.aimMode === 'oche';
+  const is2Beat = !isOche && mode !== 'clinic' && state.aimMode === '2beat';
   const now = performance.now();
   const ch = state.challenge;
   const remScore = mode === '501' && ch ? ch.liveRem : (ch ? ch.startScore : null);
+  const dartNum = (ch && ch.darts ? ch.darts.length : 0) + 1;
+  if (dartNum === 1) resetVisitRhythm();
 
   // MECHANIC #3: Physical 3D Blocked Bed vs. Guide Dart ("Perfect Lie") evaluation!
   const priorDarts = (ch && ch.dartCoords) ? ch.dartCoords.map(d => ({ bed: d.code, x: d.x, y: d.y })) : [];
@@ -3356,7 +3486,6 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   aimGauge.rawBaseCfg = { ...rawBaseCfg };
   aimGauge.bedLie = bedLie;
 
-  const dartNum = (ch && ch.darts ? ch.darts.length : 0) + 1;
   // Match-Dart Game Nerves ONLY fire in real Match 501 (not Practice Throw Finish!) and stay cleared if Bev's Steady Hand is active this visit!
   const on180Dart = mode === '501' && dartNum === 3 && ch && ch.darts && ch.darts[0] === 'T20' && ch.darts[1] === 'T20' && bed.code === 'T20';
   const onMatchDart = mode === '501' && ch && (ch.liveRem === bed.value) && (bed.ring === 'D' || bed.ring === 'BULL');
@@ -3377,16 +3506,55 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   aimGauge.wireBias = wireBias;
   aimGauge.biasActive = false;
   aimGauge.cleanCoverSwitch = cleanCoverSwitch;
+  aimGauge.isOche = isOche;
   aimGauge.is2Beat = is2Beat;
-  aimGauge.step = is2Beat ? 'horiz' : 'focus';
+  aimGauge.step = isOche ? 'oche' : is2Beat ? 'horiz' : 'focus';
   aimGauge.startedAt = now;
   aimGauge.lastLockAt = now;
   aimGauge.focusU = 0;
-  aimGauge.focusRes = is2Beat ? { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 } : null;
+  aimGauge.focusRes = isOche
+    ? evaluateOchePause(OCHE_DRAW_PAUSE_THRESHOLD, 0.5, evaluateOcheRhythm(state.visitRhythm.lastThrowAt, now, state.visitRhythm.lastIntervalMs))
+    : is2Beat
+      ? { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 }
+      : null;
   aimGauge.horizU = 0;
   aimGauge.vertV = 0;
   aimGauge.curDrop = null;
   aimGauge.phase = (Math.random() < 0.5 ? -1 : 1) * (0.92 + Math.random() * 0.35);
+  aimGauge.oche = {
+    state: 'armed',
+    pointerId: null,
+    viaSpace: false,
+    spaceDownAt: 0,
+    keySteerDir: 0,
+    startX: 0,
+    startY: 0,
+    pullNorm: 0,
+    maxPullNorm: 0,
+    steerU: 0,
+    swayElapsed: 0,
+    swaySeed: Math.random() * Math.PI * 2,
+    arcT: 0,
+    overheldSec: 0,
+    pauseChimed: false,
+    ocheCfg: ocheConfigForDifficulty(aimGauge.cfg),
+    rhythmPreview: evaluateOcheRhythm(state.visitRhythm.lastThrowAt, now, state.visitRhythm.lastIntervalMs),
+  };
+  if (elAimOcheLeft) elAimOcheLeft.textContent = sides.left;
+  if (elAimOcheRight) elAimOcheRight.textContent = sides.right;
+  if (elAimOchePad) elAimOchePad.classList.remove('pulling', 'paused', 'overheld');
+  if (elAimOcheArcRail) elAimOcheArcRail.classList.remove('sweeping');
+  if (elAimOchePuck) {
+    elAimOchePuck.style.left = '50%';
+    elAimOchePuck.style.top = '26%';
+    const g = elAimOchePuck.querySelector('.puck-grip');
+    if (g) g.textContent = '⬇';
+  }
+  if (elAimOcheHint) {
+    elAimOcheHint.textContent = state.isTouch
+      ? 'Pull down to PAUSE · Lift on GREEN'
+      : 'Pull down to PAUSE · Lift on GREEN (or Hold Space)';
+  }
 
   const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
   if (nerves.active && !bevActive) {
@@ -3461,11 +3629,12 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   aimCrosshair.scale.setScalar(1.0);
   aimHorizGuide.visible = false;
   aimLineGuide.visible = false;
+  aimOcheBracket.visible = false;
   aimGroup.visible = true;
   updateHoverBed(null);
   updateAimGauge(0);
   if (bevActive) {
-    setFeedback(`🍸 Bev's Steady Hand active for this visit — calm bars & wider green zone on ${bed.code}!`, 'ok');
+    setFeedback(`🍸 Bev's Steady Hand active for this visit — calm sway & wider green window on ${bed.code}!`, 'ok');
   } else if (nerves.active) {
     const bevHint = bankedBevs > 0 ? ` or 🍸 Call Bev [V] (${bankedBevs} banked)!` : '!';
     setFeedback(`❤️ Game Nerves (${nerves.bpm} BPM) on ${bed.code}! Tap 🫁 Deep Breath [S]${bevHint}`, 'cue');
@@ -3477,6 +3646,14 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
     setFeedback('Smart switch to T19 cover around the blocked T20 bed!', 'ok');
   } else if (mode === 'clinic') {
     setFeedback(`3-Beat Clinic (Relaxed Pace) — lock 1·Focus in GREEN to slow & widen Line and Height on ${bed.code}!`, 'cue');
+  } else if (isOche) {
+    const ryTag = aimGauge.oche.rhythmPreview && aimGauge.oche.rhythmPreview.streak >= 1 ? ` (${aimGauge.oche.rhythmPreview.label}!)` : '';
+    setFeedback(
+      state.isTouch
+        ? `Anchored on ${bed.code}${ryTag}! Pull down in Oche Pad to PAUSE, steer straight, lift on GREEN — or tap any bed to switch.`
+        : `Anchored on ${bed.code}${ryTag}! Pull down in Oche Pad (or hold [Space]) to PAUSE, lift on GREEN — Early = High, Late = Low!`,
+      'cue'
+    );
   } else if (isPracticePace && mode !== 'tutorial') {
     setFeedback(`Practice Pace (${mf.meter}% Flow) — calmer bars while learning checkouts! Lock ${is2Beat ? 'Line (1/2)' : 'Focus (1/3)'} on ${bed.code}.`, 'cue');
   } else {
@@ -3487,6 +3664,7 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
 }
 
 function cancelAimGauge() {
+  clearOcheAutoRelock();
   elRelockPill.classList.remove('visible');
   if (!aimGauge.active) return;
   aimGauge.active = false;
@@ -3506,13 +3684,21 @@ function cancelAimGauge() {
   aimGauge.nerves = null;
   aimGauge.nerveParams = null;
   aimGauge.breathUsed = false;
+  aimGauge.isOche = false;
+  aimGauge.oche.state = 'armed';
+  aimGauge.oche.pointerId = null;
+  aimGauge.oche.viaSpace = false;
+  aimGauge.oche.keySteerDir = 0;
   aimHorizGuide.visible = false;
   aimLineGuide.visible = false;
+  aimOcheBracket.visible = false;
   aimAnchorRing.scale.setScalar(1.0);
   aimCrosshair.scale.setScalar(1.0);
   aimGroup.visible = false;
+  if (elAimOchePad) elAimOchePad.classList.remove('pulling', 'paused', 'overheld');
+  if (elAimOcheArcRail) elAimOcheArcRail.classList.remove('sweeping');
   if (elAimTacRow) elAimTacRow.classList.remove('visible');
-  elAimPanel.classList.remove('visible', 'nervous');
+  elAimPanel.classList.remove('visible', 'nervous', 'oche-mode');
   document.body.classList.remove('aim-open');
 }
 
@@ -3536,6 +3722,145 @@ function updateAimGauge(dt) {
         audio.playHeartbeat();
       }
     }
+  }
+
+  if (aimGauge.isOche) {
+    const oche = aimGauge.oche;
+    const ocheCfg = oche.ocheCfg || ocheConfigForDifficulty(cfg);
+    const now = performance.now();
+    const ryPrev = (state.visitRhythm && state.visitRhythm.lastThrowAt && (now - state.visitRhythm.lastThrowAt) <= 3600)
+      ? evaluateOcheRhythm(state.visitRhythm.lastThrowAt, now, state.visitRhythm.lastIntervalMs)
+      : { streak: 0, label: null, swayMult: 1.0, windowMult: 1.0, sigmaMult: 1.0 };
+    oche.rhythmPreview = ryPrev;
+    oche.swayElapsed += dt;
+
+    // Keyboard [Space] smooth drawback animation + optional Arrow/AD micro-steering
+    if (oche.viaSpace && oche.state !== 'armed') {
+      if (oche.keySteerDir) {
+        oche.steerU = Math.max(-0.72, Math.min(0.72, oche.steerU + oche.keySteerDir * dt * 1.15));
+      }
+      if (oche.state === 'pulling') {
+        oche.pullNorm = Math.min(0.78, oche.pullNorm + dt / 0.22);
+        oche.maxPullNorm = Math.max(oche.maxPullNorm, oche.pullNorm);
+        if (oche.pullNorm >= OCHE_DRAW_PAUSE_THRESHOLD) {
+          oche.state = 'paused';
+          oche.arcT = 0;
+          oche.overheldSec = 0;
+          if (!oche.pauseChimed) {
+            oche.pauseChimed = true;
+            audio.playOchePause(ryPrev.streak);
+          }
+        }
+      }
+    }
+
+    const rawSway = sampleOcheSway(oche.swayElapsed, ocheCfg, ryPrev.swayMult, oche.swaySeed);
+    const pauseDamp = oche.state === 'paused' ? 0.84 : 1.0;
+    const spaceAssist = oche.viaSpace ? 0.70 : 1.0;
+    const u = Math.max(-1, Math.min(1, rawSway * pauseDamp * spaceAssist + oche.steerU + tremor));
+    aimGauge.horizU = u;
+
+    let v = 0;
+    if (oche.state === 'paused') {
+      const arcDur = Math.max(0.42, ocheCfg.releaseArcSec * ryPrev.windowMult);
+      oche.arcT += dt / arcDur;
+      if (oche.arcT > 1.0) oche.overheldSec += dt;
+      v = sampleOcheReleaseV(Math.min(1, oche.arcT));
+    } else if (oche.state === 'pulling') {
+      // Visual cock-back up toward top of Mardle's forearm arc as thumb draws down!
+      v = Math.min(0.92, (oche.pullNorm / OCHE_DRAW_PAUSE_THRESHOLD) * 0.92);
+    }
+    aimGauge.vertV = v;
+
+    const pausePreview = evaluateOchePause(
+      OCHE_DRAW_PAUSE_THRESHOLD,
+      oche.state === 'paused' ? oche.arcT : 0.5,
+      ryPrev
+    );
+    aimGauge.focusRes = pausePreview;
+    const calcOche = (uu, vv) => aimGauge.mode === 'sector_combo'
+      ? computeSectorComboThrowDrop(aimGauge.aimedBed, aimGauge.aimXY, pausePreview, uu, vv, cfg)
+      : computeMultiAxisDrop(aimGauge.aimedBed, aimGauge.aimXY, pausePreview, uu, vv, cfg, allowMiss);
+    const effU = Math.max(-1, Math.min(1, u + biasU));
+    const effV = Math.max(-1, Math.min(1, v + biasV));
+    const drop = calcOche(effU, effV);
+    const bounds = getEffectiveCorridorBounds(cfg, pausePreview);
+    const topSweetDrop = calcOche(effU, Math.min(1, bounds.vSweet + biasV));
+    const botSweetDrop = calcOche(effU, Math.max(-1, -bounds.vSweet + biasV));
+    aimGauge.curDrop = drop;
+
+    const isSweeping = oche.state === 'paused';
+    const isOverheld = isSweeping && oche.arcT > 1.0;
+    const inSweetV = isSweeping && !isOverheld && Math.abs(effV) <= bounds.vSweet;
+    const activeZone = isOverheld ? 'red' : isSweeping ? drop.zone : drop.horizZone;
+
+    aimHorizGuide.visible = false;
+    setAimLineGuide3D(drop);
+    setAimOcheBracket3D(drop.x, topSweetDrop.y, botSweetDrop.y, inSweetV && drop.horizZone === 'green', isSweeping);
+    setAimAnchorRing3D(activeZone, isSweeping ? drop.zone === 'green' : drop.horizZone === 'green');
+    aimCrosshair.position.set(drop.x, drop.y, 0);
+    aimCrosshair.scale.setScalar(inSweetV && drop.horizZone === 'green' ? 0.84 : isSweeping ? 0.96 : 1.02);
+    aimCrossMat.color.setHex(activeZone === 'green' ? 0x7ae09f : activeZone === 'amber' ? 0xf3cc7d : 0xf0685e);
+
+    // Sync Oche Grip Pad + Vertical Release Rail
+    if (elAimOchePad) {
+      elAimOchePad.classList.toggle('pulling', oche.state === 'pulling');
+      elAimOchePad.classList.toggle('paused', isSweeping && !isOverheld);
+      elAimOchePad.classList.toggle('overheld', isOverheld);
+    }
+    if (elAimOchePuck) {
+      const puckLeftPct = 50 + Math.max(-32, Math.min(32, u * 36));
+      const puckTopPct = 24 + Math.max(0, Math.min(1, oche.pullNorm)) * 58;
+      elAimOchePuck.style.left = `${puckLeftPct}%`;
+      elAimOchePuck.style.top = `${puckTopPct}%`;
+      const gripEl = elAimOchePuck.querySelector('.puck-grip');
+      if (gripEl) {
+        gripEl.textContent = isOverheld ? '!' : isSweeping ? (inSweetV ? '✓' : '↑') : oche.state === 'pulling' ? '↓' : '⬇';
+      }
+    }
+    if (elAimOcheArcRail && elAimOcheArcMarker) {
+      elAimOcheArcRail.classList.toggle('sweeping', isSweeping);
+      const markerTopPct = Math.max(2, Math.min(98, ((1 - effV) * 0.5) * 100));
+      elAimOcheArcMarker.style.top = `${markerTopPct}%`;
+    }
+    if (elAimOcheArcAmber && elAimOcheArcGreen) {
+      elAimOcheArcAmber.style.top = `${50 - bounds.vAmber * 50}%`;
+      elAimOcheArcAmber.style.height = `${bounds.vAmber * 100}%`;
+      elAimOcheArcGreen.style.top = `${50 - bounds.vSweet * 50}%`;
+      elAimOcheArcGreen.style.height = `${bounds.vSweet * 100}%`;
+    }
+    if (elAimOcheHint) {
+      if (isOverheld) {
+        elAimOcheHint.textContent = 'OVER-HELD (LOW)! Lift to throw or slide up to cancel';
+      } else if (isSweeping) {
+        elAimOcheHint.textContent = inSweetV
+          ? 'GREEN WINDOW — LIFT NOW!'
+          : effV > 0 ? 'EARLY (HIGH) · Wait for GREEN…' : 'LATE (LOW) · Lift or slide up to cancel';
+      } else if (oche.state === 'pulling') {
+        elAimOcheHint.textContent = oche.pullNorm < OCHE_DRAW_CANCEL_THRESHOLD
+          ? 'Keep pulling down to PAUSE line…'
+          : 'Smooth draw… reach PAUSE line to start release';
+      } else {
+        elAimOcheHint.textContent = state.isTouch
+          ? 'Pull down to PAUSE · Lift on GREEN'
+          : 'Pull down to PAUSE · Lift on GREEN (or Hold Space)';
+      }
+    }
+    if (isOverheld) {
+      elAimLive.textContent = 'LATE · LOW';
+      elAimLive.className = 'aim-live-bed zone-red';
+    } else if (isSweeping) {
+      elAimLive.textContent = bedPretty(drop.bed.code);
+      elAimLive.className = 'aim-live-bed zone-' + drop.zone;
+    } else if (oche.state === 'pulling') {
+      elAimLive.textContent = `DRAW ${Math.round(oche.pullNorm * 100)}%`;
+      elAimLive.className = 'aim-live-bed zone-' + drop.horizZone;
+    } else {
+      elAimLive.textContent = `READY · ${aimGauge.aimedBed.code}`;
+      elAimLive.className = 'aim-live-bed zone-' + drop.horizZone;
+    }
+    syncOcheRhythmUI(now);
+    return;
   }
 
   if (aimGauge.step === 'focus') {
@@ -3597,8 +3922,131 @@ function updateAimGauge(dt) {
   elAimLive.className = 'aim-live-bed zone-' + drop.zone;
 }
 
+function finalizeSkillThrowDrop({ effU, effV, focusRes, rhythmBonus = null, isOche = false }) {
+  const now = performance.now();
+  const cfg = aimGauge.cfg || multiAxisConfigForDifficulty(state.difficulty, 'match', mastery.getAdaptiveAim().skill);
+  const allowMiss = aimModeAllowsOutsideMiss(aimGauge.mode);
+  const mode = aimGauge.mode;
+  const finishCtx = aimGauge.finishCtx;
+  const aimedBed = aimGauge.aimedBed;
+  const usedBreath = Boolean(aimGauge.breathUsed);
+  const biasUsed = Boolean(aimGauge.biasActive && aimGauge.wireBias);
+  const biasTag = aimGauge.wireBias ? aimGauge.wireBias.tag : null;
+  const cleanCover = Boolean(aimGauge.cleanCoverSwitch);
+  const lieSnap = aimGauge.bedLie;
+  const f = focusRes || aimGauge.focusRes || { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 };
+  const stability = f.zone === 'green' ? 0.98 : f.zone === 'amber' ? 0.72 : 0.25;
+  const jitterXY = sampleDartGrouping(aimedBed, f, cfg, effU, effV);
+  const drop = mode === 'sector_combo'
+    ? computeSectorComboThrowDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, jitterXY)
+    : computeMultiAxisDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, allowMiss, jitterXY);
+  if (!state.ghostMode && mode !== 'tutorial' && mode !== 'clinic') {
+    mastery.recordAdaptiveThrow({ aimedBed, landedBed: drop.bed, zone: drop.zone });
+  }
+  if (isOche) {
+    audio.playOcheRelease(drop.zone, rhythmBonus ? rhythmBonus.streak : 0);
+    if (!state.ghostMode && rhythmBonus && rhythmBonus.streak >= 1 && drop.zone !== 'red') {
+      spawnCallout(
+        rhythmBonus.streak >= 2 ? '🔥 LOCKED GROOVE!' : '⚡ IN RHYTHM!',
+        { x: drop.x, y: drop.y + 0.30, style: 'gold' }
+      );
+    }
+  } else {
+    audio.playBeatLock(drop.zone, 3);
+  }
+  cancelAimGauge();
+  state.lastPlayerInputAt = now;
+
+  if (mode === '301') {
+    commit301Dart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone);
+  } else if (mode === '501') {
+    commit501Dart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone, { biasUsed, biasTag, cleanCover, lieSnap, stability });
+  } else if (mode === 'extra_challenge') {
+    commitExtraChallengeDart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone, stability);
+  } else if (mode === 'sector_combo') {
+    commitSectorComboDart(drop.bed, { x: drop.x, y: drop.y }, drop.zone);
+  } else if ((mode === 'tutorial' || mode === 'clinic') && finishCtx && typeof finishCtx.onDone === 'function') {
+    state.dartsLeft = Math.max(0, state.dartsLeft - 1);
+    const ringHex = drop.zone === 'green' ? 0x7ae09f : 0xf3cc7d;
+    throwDartTo(drop.x, drop.y, {
+      kind: drop.bed ? drop.bed.ring : 'S',
+      wireTink: false,
+      ringHex,
+      ringScale: 3.2,
+      stability,
+    });
+    updateHudStats();
+    finishCtx.onDone(drop, f);
+  } else if (mode === 'finish' && finishCtx && typeof finishCtx.onDone === 'function') {
+    state.dartsLeft = Math.max(0, state.dartsLeft - 1);
+    const res = resolveFinishMissStep(state.remainingScore, aimedBed, drop.bed, state.dartsLeft);
+    const ringHex = res.outcome === 'pinned' ? 0x7ae09f : res.outcome === 'bust' ? 0xf0685e : 0xf0a152;
+    throwDartTo(drop.x, drop.y, {
+      kind: drop.bed ? drop.bed.ring : 'MISS',
+      wireTink: res.outcome === 'bust',
+      ringHex,
+      ringScale: res.outcome === 'pinned' ? 3.8 : 2.3,
+      stability,
+      clutch: res.outcome === 'pinned' && Boolean(state.inTrial),
+    });
+    finishCtx.onDone(res, usedBreath, { x: drop.x, y: drop.y });
+  }
+}
+
+function resetOchePullState(feedbackMsg = null) {
+  if (!aimGauge.active || !aimGauge.isOche) return;
+  const oche = aimGauge.oche;
+  oche.state = 'armed';
+  oche.pointerId = null;
+  oche.viaSpace = false;
+  oche.keySteerDir = 0;
+  oche.pullNorm = 0;
+  oche.maxPullNorm = 0;
+  oche.steerU = 0;
+  oche.arcT = 0;
+  oche.overheldSec = 0;
+  oche.pauseChimed = false;
+  updateAimGauge(0);
+  if (feedbackMsg) setFeedback(feedbackMsg, 'cue');
+}
+
+function commitOcheRelease() {
+  if (!aimGauge.active || !aimGauge.isOche) return;
+  const oche = aimGauge.oche;
+  if (oche.state === 'armed') return;
+  const now = performance.now();
+  // Safe abort: lifting back near the top of the Oche Pad resets cleanly without throwing!
+  if (!oche.viaSpace && oche.pullNorm < OCHE_DRAW_CANCEL_THRESHOLD) {
+    resetOchePullState('Step-back reset — pull down past the PAUSE line, then lift on GREEN!');
+    return;
+  }
+  const biasU = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftU || 0) : 0;
+  const biasV = (aimGauge.biasActive && aimGauge.wireBias) ? (aimGauge.wireBias.shiftV || 0) : 0;
+  const rRes = evaluateOcheRhythm(state.visitRhythm.lastThrowAt, now, state.visitRhythm.lastIntervalMs);
+  const reachedPause = oche.state === 'paused';
+  const pauseRes = evaluateOchePause(
+    reachedPause ? Math.max(oche.pullNorm, OCHE_DRAW_PAUSE_THRESHOLD) : oche.pullNorm,
+    reachedPause ? oche.arcT : 0.04,
+    rRes
+  );
+  // Update visit rhythm state for Darts 2 & 3!
+  state.visitRhythm = {
+    lastThrowAt: now,
+    lastIntervalMs: rRes.intervalMs,
+    streak: rRes.streak,
+    label: rRes.label,
+  };
+  const effU = Math.max(-1, Math.min(1, aimGauge.horizU + biasU));
+  // Early snatch before hitting Drawback Pause lofts high (Mardle early release + STTP rushed draw)
+  const rawV = reachedPause
+    ? aimGauge.vertV
+    : Math.min(0.95, 0.42 + (OCHE_DRAW_PAUSE_THRESHOLD - oche.pullNorm) * 0.85);
+  const effV = Math.max(-1, Math.min(1, rawV + biasV));
+  finalizeSkillThrowDrop({ effU, effV, focusRes: pauseRes, rhythmBonus: rRes, isOche: true });
+}
+
 function releaseAimGauge() {
-  if (!aimGauge.active) return;
+  if (!aimGauge.active || aimGauge.isOche) return;
   const now = performance.now();
   // Ignore accidental double-click within 115ms of locking or advancing a beat
   if (now - aimGauge.lastLockAt < 115) return;
@@ -3644,63 +4092,9 @@ function releaseAimGauge() {
   }
 
   // Final Beat: Vertical Height Release + Anisotropic Real-Dart Flight Grouping!
-  const mode = aimGauge.mode;
-  const finishCtx = aimGauge.finishCtx;
-  const aimedBed = aimGauge.aimedBed;
-  const usedBreath = Boolean(aimGauge.breathUsed);
-  const biasUsed = Boolean(aimGauge.biasActive && aimGauge.wireBias);
-  const biasTag = aimGauge.wireBias ? aimGauge.wireBias.tag : null;
-  const cleanCover = Boolean(aimGauge.cleanCoverSwitch);
-  const lieSnap = aimGauge.bedLie;
-  const f = aimGauge.focusRes || { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 };
-  const stability = f.zone === 'green' ? 0.98 : f.zone === 'amber' ? 0.72 : 0.25;
   const effU = Math.max(-1, Math.min(1, aimGauge.horizU + biasU));
   const effV = Math.max(-1, Math.min(1, aimGauge.vertV + biasV));
-  const jitterXY = sampleDartGrouping(aimedBed, f, cfg, effU, effV);
-  const drop = mode === 'sector_combo'
-    ? computeSectorComboThrowDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, jitterXY)
-    : computeMultiAxisDrop(aimedBed, aimGauge.aimXY, f, effU, effV, cfg, allowMiss, jitterXY);
-  if (!state.ghostMode && mode !== 'tutorial' && mode !== 'clinic') {
-    mastery.recordAdaptiveThrow({ aimedBed, landedBed: drop.bed, zone: drop.zone });
-  }
-  audio.playBeatLock(drop.zone, 3);
-  cancelAimGauge();
-  state.lastPlayerInputAt = now;
-
-  if (mode === '301') {
-    commit301Dart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone);
-  } else if (mode === '501') {
-    commit501Dart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone, { biasUsed, biasTag, cleanCover, lieSnap, stability });
-  } else if (mode === 'extra_challenge') {
-    commitExtraChallengeDart(aimedBed, drop.bed, { x: drop.x, y: drop.y }, drop.zone, stability);
-  } else if (mode === 'sector_combo') {
-    commitSectorComboDart(drop.bed, { x: drop.x, y: drop.y }, drop.zone);
-  } else if ((mode === 'tutorial' || mode === 'clinic') && finishCtx && typeof finishCtx.onDone === 'function') {
-    state.dartsLeft = Math.max(0, state.dartsLeft - 1);
-    const ringHex = drop.zone === 'green' ? 0x7ae09f : 0xf3cc7d;
-    throwDartTo(drop.x, drop.y, {
-      kind: drop.bed ? drop.bed.ring : 'S',
-      wireTink: false,
-      ringHex,
-      ringScale: 3.2,
-      stability,
-    });
-    updateHudStats();
-    finishCtx.onDone(drop, f);
-  } else if (mode === 'finish' && finishCtx && typeof finishCtx.onDone === 'function') {
-    state.dartsLeft = Math.max(0, state.dartsLeft - 1);
-    const res = resolveFinishMissStep(state.remainingScore, aimedBed, drop.bed, state.dartsLeft);
-    const ringHex = res.outcome === 'pinned' ? 0x7ae09f : res.outcome === 'bust' ? 0xf0685e : 0xf0a152;
-    throwDartTo(drop.x, drop.y, {
-      kind: drop.bed ? drop.bed.ring : 'MISS',
-      wireTink: res.outcome === 'bust',
-      ringHex,
-      ringScale: res.outcome === 'pinned' ? 3.8 : 2.3,
-      stability,
-      clutch: res.outcome === 'pinned' && Boolean(state.inTrial),
-    });
-    finishCtx.onDone(res, usedBreath, { x: drop.x, y: drop.y });
-  }
+  finalizeSkillThrowDrop({ effU, effV, focusRes: aimGauge.focusRes, isOche: false });
 }
 
 /* ---------- Full-Screen Pub Family Chalk-Talk Theater (Trev, Kev & Bev!) ---------- */
@@ -4758,7 +5152,7 @@ function handleTutorialBoardClick(bed, rawXY) {
         spawnBurst(drop.x, drop.y, 'gold');
         spawnCallout(`🎯 THREW ${drop.bed ? drop.bed.code : 'DART'}!`, { x: drop.x, y: drop.y + 0.24, style: 'gold' });
         if (typeof renderHandDarts === 'function') renderHandDarts();
-        setFeedback(`Nice live throw into ${drop.bed ? drop.bed.code : 'the board'}! You've mastered the 3-beat oche bars!`, 'ok');
+        setFeedback(`Nice live throw into ${drop.bed ? drop.bed.code : 'the board'}! You've mastered ${state.aimMode === 'oche' ? 'the Oche Pullback throw!' : 'the oche aim bars!'}`, 'ok');
         state.tutorialTimer = setTimeout(() => renderTutorialStep(state.tutorialIdx + 1), 1100);
       },
     });
@@ -5344,9 +5738,11 @@ function syncX01LeftSlate(mode = '501') {
       const verb = state.isTouch ? 'Tap' : 'Click';
       const aimHint301 = state.aimMode === 'scatter'
         ? `1. ${verb} any bed for an instant pub throw.`
-        : state.aimMode === '2beat'
-          ? `1. ${verb} any bed to open the 2-Beat aim bezel.`
-          : `1. ${verb} any bed to open the 3-Beat aim bezel.`;
+        : state.aimMode === 'oche'
+          ? `1. ${verb} a bed, then pull back & lift on GREEN.`
+          : state.aimMode === '2beat'
+            ? `1. ${verb} any bed to open the 2-Beat aim bezel.`
+            : `1. ${verb} any bed to open the 3-Beat aim bezel.`;
       renderLeftSlate({
         header: 'LEVEL 4 · 301 GUIDE',
         big: 'THROW & CHALK',
@@ -5491,9 +5887,11 @@ function syncX01LeftSlate(mode = '501') {
     const needDblIn = Boolean(m && m.doubleIn && !m.playerIsIn);
     const aimHint501 = state.aimMode === 'scatter'
       ? `1. ${verb} any bed for an instant pub throw.`
-      : state.aimMode === '2beat'
-        ? `1. ${verb} a bed to open the 2-Beat aim bezel.`
-        : `1. ${verb} a bed to open the 3-Beat aim bezel.`;
+      : state.aimMode === 'oche'
+        ? `1. ${verb} a bed, pull back to PAUSE & lift on GREEN.`
+        : state.aimMode === '2beat'
+          ? `1. ${verb} a bed to open the 2-Beat aim bezel.`
+          : `1. ${verb} a bed to open the 3-Beat aim bezel.`;
     renderLeftSlate({
       header: `${gm.label} vs ${rv.short.toUpperCase()}`,
       big: needDblIn ? 'DOUBLE IN' : 'DOUBLE OUT',
@@ -7971,7 +8369,7 @@ function loadChallenge(ch) {
       draw301Slate({
         startOverride: ch.startScore,
         footer: 'YOUR THROW · 3 DARTS',
-        footer2: state.aimMode === '3beat' ? '1·Focus → 2·Line → 3·Height' : state.aimMode === '2beat' ? '1·Line → 2·Height' : 'Throw 3 darts, then chalk!',
+        footer2: state.aimMode === 'oche' ? 'Pull to PAUSE · Lift on GREEN' : state.aimMode === '3beat' ? '1·Focus → 2·Line → 3·Height' : state.aimMode === '2beat' ? '1·Line → 2·Height' : 'Throw 3 darts, then chalk!',
       });
     } else {
       ch.phase = 'chalk_visit';
@@ -8353,7 +8751,7 @@ function loadChallenge(ch) {
     }
     draw501Slate({
       footer: m.lastDaveNote || 'Double Out · Board IQ Live!',
-      footer2: state.aimMode === '3beat' ? '1·Focus → 2·Line → 3·Height' : state.aimMode === '2beat' ? '1·Line → 2·Height' : 'Instant throw · Auditor active!',
+      footer2: state.aimMode === 'oche' ? 'Pull to PAUSE · Lift on GREEN' : state.aimMode === '3beat' ? '1·Focus → 2·Line → 3·Height' : state.aimMode === '2beat' ? '1·Line → 2·Height' : 'Instant throw · Auditor active!',
     });
   }
 
@@ -10999,6 +11397,7 @@ function commit301Dart(aimedBed, landedBed, pt, zone = null) {
   }
 
   if (ch.darts.length >= 3) {
+    clearOcheAutoRelock();
     elRelockPill.classList.remove('visible');
     celebrate3DartVisit(ch.visitTotal, ch.darts);
     ch.expectedRem = ch.startScore - ch.visitTotal;
@@ -11027,6 +11426,8 @@ function commit301Dart(aimedBed, landedBed, pt, zone = null) {
         footer2: 'Step 1: Add your 3 darts & CALL!',
       });
     }, 480);
+  } else {
+    scheduleOcheAutoRelock(390);
   }
 }
 
@@ -11362,6 +11763,7 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
   updateHudStats();
 
   if (ch.darts.length >= 3) {
+    clearOcheAutoRelock();
     elRelockPill.classList.remove('visible');
     celebrate3DartVisit(ch.visitTotal, ch.darts);
     ch.expectedRem = ch.startScore - ch.visitTotal;
@@ -11390,6 +11792,8 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
         footer2: 'Step 1: Add your 3 darts & CALL!',
       });
     }, 520);
+  } else {
+    scheduleOcheAutoRelock(390);
   }
 }
 
@@ -11454,6 +11858,7 @@ function commitSectorComboDart(landedBed, pt, zone = null) {
       });
     }
     updateHudStats();
+    scheduleOcheAutoRelock(390);
     return;
   }
 
@@ -13235,7 +13640,7 @@ function hideTouchAimPill() {
 }
 
 canvas.addEventListener('pointermove', (e) => {
-  if (aimGauge.active) return;
+  if (aimGauge.active && !(aimGauge.isOche && aimGauge.oche.state === 'armed')) return;
   if (e.pointerType === 'touch') {
     if (!touchAim.active || e.pointerId !== touchAim.pointerId) return;
     e.preventDefault();
@@ -13284,7 +13689,10 @@ canvas.addEventListener('pointerdown', (e) => {
   if (state.tutorialActive) {
     e.preventDefault();
     if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
-    if (aimGauge.active) { releaseAimGauge(); return; }
+    if (aimGauge.active) {
+      if (!aimGauge.isOche) releaseAimGauge();
+      return;
+    }
     if (e.pointerType === 'touch') {
       state.isTouch = true;
       beginTouchAim(e);
@@ -13302,9 +13710,14 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (aimGauge.active) {
-    e.preventDefault();
-    releaseAimGauge();
-    return;
+    if (aimGauge.isOche) {
+      // While Oche Pad is armed & idle, tapping/clicking another bed on the 3D board switches your anchor seamlessly!
+      if (aimGauge.oche.state !== 'armed') return;
+    } else {
+      e.preventDefault();
+      releaseAimGauge();
+      return;
+    }
   }
   if (state.rivalSkipFn) {
     e.preventDefault();
@@ -13448,7 +13861,27 @@ window.addEventListener('keydown', (e) => {
   if (elDrawerBg.classList.contains('open')) return;
   if (aimGauge.active && (e.key === ' ' || e.key === 'Enter')) {
     e.preventDefault();
+    if (aimGauge.isOche) {
+      if (e.key === ' ' && !e.repeat && aimGauge.oche.state === 'armed') {
+        if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+        aimGauge.oche.state = 'pulling';
+        aimGauge.oche.viaSpace = true;
+        aimGauge.oche.spaceDownAt = performance.now();
+        aimGauge.oche.pullNorm = 0.08;
+        aimGauge.oche.maxPullNorm = 0.08;
+        aimGauge.oche.arcT = 0;
+        aimGauge.oche.overheldSec = 0;
+        aimGauge.oche.pauseChimed = false;
+        updateAimGauge(0);
+      }
+      return;
+    }
     releaseAimGauge();
+    return;
+  }
+  if (aimGauge.active && aimGauge.isOche && aimGauge.oche.viaSpace && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'd')) {
+    e.preventDefault();
+    aimGauge.oche.keySteerDir = (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') ? -1 : 1;
     return;
   }
   if (state.rivalSkipFn && (e.key === ' ' || e.key === 'Enter')) {
@@ -13871,35 +14304,120 @@ document.getElementById('w-start-0a').addEventListener('click', () => {
 document.getElementById('w-calib').addEventListener('click', () => selectStage('CALIBRATION', true));
 document.getElementById('w-howto').addEventListener('click', () => { dismissWelcome(); openDrawer('howto'); });
 document.getElementById('aim-throw-btn').addEventListener('click', () => releaseAimGauge());
+
+// Tactile Oche Pullback & Release Grip Pad pointer handlers (touch + mouse — relative pull, zero thumb occlusion!)
+if (elAimOchePad) {
+  elAimOchePad.addEventListener('pointerdown', (e) => {
+    if (!aimGauge.active || !aimGauge.isOche) return;
+    if (e.pointerType !== 'touch' && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.pointerType === 'touch') state.isTouch = true;
+    if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+    else audio.ensureResumed();
+    const oche = aimGauge.oche;
+    if (oche.state !== 'armed') return;
+    oche.state = 'pulling';
+    oche.pointerId = e.pointerId;
+    oche.viaSpace = false;
+    oche.startX = e.clientX;
+    oche.startY = e.clientY;
+    oche.pullNorm = 0;
+    oche.maxPullNorm = 0;
+    oche.steerU = 0;
+    oche.arcT = 0;
+    oche.overheldSec = 0;
+    oche.pauseChimed = false;
+    try { elAimOchePad.setPointerCapture(e.pointerId); } catch (_) {}
+    triggerHaptic(8);
+    updateAimGauge(0);
+  });
+  elAimOchePad.addEventListener('pointermove', (e) => {
+    if (!aimGauge.active || !aimGauge.isOche) return;
+    const oche = aimGauge.oche;
+    if (oche.state === 'armed' || oche.viaSpace || e.pointerId !== oche.pointerId) return;
+    e.preventDefault();
+    const dy = Math.max(0, e.clientY - oche.startY);
+    const dx = e.clientX - oche.startX;
+    const pullSpanPx = state.isTouch ? 74 : 82;
+    const gain = (oche.ocheCfg && Number.isFinite(oche.ocheCfg.steerGain)) ? oche.ocheCfg.steerGain : 0.64;
+    oche.pullNorm = Math.max(0, Math.min(1, dy / pullSpanPx));
+    oche.maxPullNorm = Math.max(oche.maxPullNorm, oche.pullNorm);
+    oche.steerU = Math.max(-0.72, Math.min(0.72, (dx / 92) * gain));
+    if (oche.state === 'pulling' && oche.pullNorm >= OCHE_DRAW_PAUSE_THRESHOLD) {
+      oche.state = 'paused';
+      oche.arcT = 0;
+      oche.overheldSec = 0;
+      if (!oche.pauseChimed) {
+        oche.pauseChimed = true;
+        audio.playOchePause(oche.rhythmPreview ? oche.rhythmPreview.streak : 0);
+        triggerHaptic(12);
+      }
+    } else if (oche.state === 'paused' && oche.pullNorm < OCHE_DRAW_CANCEL_THRESHOLD) {
+      // Smooth slide-back-up abort: cleanly stops the sweep so lifting at top cancels without throwing!
+      oche.state = 'pulling';
+      oche.arcT = 0;
+      oche.overheldSec = 0;
+      oche.pauseChimed = false;
+    }
+    updateAimGauge(0);
+  });
+  const onOchePointerEnd = (e, isCancel = false) => {
+    if (!aimGauge.active || !aimGauge.isOche) return;
+    const oche = aimGauge.oche;
+    if (oche.state === 'armed' || oche.viaSpace || e.pointerId !== oche.pointerId) return;
+    e.preventDefault();
+    try { elAimOchePad.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (isCancel) {
+      resetOchePullState();
+      return;
+    }
+    commitOcheRelease();
+  };
+  elAimOchePad.addEventListener('pointerup', (e) => onOchePointerEnd(e, false));
+  elAimOchePad.addEventListener('pointercancel', (e) => onOchePointerEnd(e, true));
+}
+
+window.addEventListener('keyup', (e) => {
+  if (!aimGauge.active || !aimGauge.isOche || !aimGauge.oche.viaSpace) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'd') {
+    aimGauge.oche.keySteerDir = 0;
+    return;
+  }
+  if (e.key === ' ') {
+    e.preventDefault();
+    const heldMs = performance.now() - (aimGauge.oche.spaceDownAt || 0);
+    if (heldMs < 130 && aimGauge.oche.state !== 'paused') {
+      resetOchePullState('Hold [Space] down to reach the PAUSE line, then release on GREEN!');
+      return;
+    }
+    commitOcheRelease();
+  }
+});
+
 if (elAimBeatBtn) elAimBeatBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   elAimBeatBtn.blur();
-  state.aimMode = state.aimMode === '2beat' ? '3beat' : '2beat';
+  state.aimMode = state.aimMode === 'oche' ? '2beat' : state.aimMode === '2beat' ? '3beat' : 'oche';
   mastery.data.aimMode = state.aimMode;
   mastery.save();
+  const nowOche = state.aimMode === 'oche';
   const now2 = state.aimMode === '2beat';
   if (aimGauge.active) {
-    aimGauge.is2Beat = now2;
-    if (now2 && aimGauge.step === 'focus') {
-      aimGauge.focusRes = { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 };
-      aimGauge.step = 'horiz';
-      aimGauge.lastLockAt = performance.now();
-      applyAimCorridorBars();
-    } else if (!now2 && aimGauge.step === 'horiz') {
-      aimGauge.focusRes = null;
-      aimGauge.step = 'focus';
-      aimGauge.lastLockAt = performance.now();
-      elAimFStat.textContent = 'GRP';
-      applyAimCorridorBars();
-    }
-    syncAimRowClasses();
+    const savedMode = aimGauge.mode;
+    const savedBed = aimGauge.aimedBed;
+    const savedXY = aimGauge.baseAimXY || aimGauge.aimXY;
+    const savedCtx = aimGauge.finishCtx;
+    startAimGauge(savedMode, savedBed, savedXY, savedCtx);
   }
   if (state.challenge && (state.challenge.kind === 'match501' || state.challenge.kind === 'countdown301')) {
     syncX01LeftSlate(state.challenge.kind === 'countdown301' ? '301' : '501');
   }
-  setFeedback(now2
-    ? '2-Beat Fast Throw ON (Line + Height) — tap again anytime for 3-Beat Focus!'
-    : '3-Beat Oche Rhythm ON (Focus + Line + Height) — tap again anytime for 2-Beat!', 'cue');
+  setFeedback(nowOche
+    ? 'Oche Pullback & Release ON — pull down to PAUSE, steer straight & lift on GREEN!'
+    : now2
+      ? 'Smooth 2-Beat ON (Line + Height) — tap again anytime for 3-Beat or Oche Throw!'
+      : '3-Beat Focus ON (Focus + Line + Height) — tap again anytime for Oche Throw!', 'cue');
 });
 document.getElementById('aim-cancel-btn').addEventListener('click', () => {
   cancelAimGauge();
@@ -14887,14 +15405,17 @@ function renderDrawer() {
           <div>
             <div><span>Throw Aim Style (301 / 501 / Challenges)</span></div>
             <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
-              state.aimMode === '2beat'
-                ? `Smooth 2-Beat: 1·Line → 2·Height${state.difficulty === 'adaptive' ? ` (${getAdaptiveAimLabel(mastery.getAdaptiveAim().skill)})` : ''}`
-                : state.aimMode === '3beat'
-                  ? `3-Beat Focus: 1·Focus → 2·Line → 3·Height${state.difficulty === 'adaptive' ? ` (${getAdaptiveAimLabel(mastery.getAdaptiveAim().skill)})` : ''}`
-                  : 'Instant throw with pub scatter'
+              state.aimMode === 'oche'
+                ? `Oche Pullback & Release: pull to PAUSE, steer straight & lift on GREEN${state.difficulty === 'adaptive' ? ` (${getAdaptiveAimLabel(mastery.getAdaptiveAim().skill)})` : ''}`
+                : state.aimMode === '2beat'
+                  ? `Smooth 2-Beat: 1·Line → 2·Height${state.difficulty === 'adaptive' ? ` (${getAdaptiveAimLabel(mastery.getAdaptiveAim().skill)})` : ''}`
+                  : state.aimMode === '3beat'
+                    ? `3-Beat Focus: 1·Focus → 2·Line → 3·Height${state.difficulty === 'adaptive' ? ` (${getAdaptiveAimLabel(mastery.getAdaptiveAim().skill)})` : ''}`
+                    : 'Instant throw with pub scatter'
             }</div>
           </div>
           <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${state.aimMode === 'oche' ? 'active' : ''}" data-aimmode="oche">Oche Throw</button>
             <button class="seg-btn ${state.aimMode === '2beat' ? 'active' : ''}" data-aimmode="2beat">2-Beat</button>
             <button class="seg-btn ${state.aimMode === '3beat' ? 'active' : ''}" data-aimmode="3beat">3-Beat</button>
             <button class="seg-btn ${state.aimMode === 'scatter' ? 'active' : ''}" data-aimmode="scatter">Instant</button>

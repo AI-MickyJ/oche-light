@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/oche.css?v=62" />
+  <link rel="stylesheet" href="./assets/oche.css?v=63" />
 </head>
 <body>
 <canvas id="stage-canvas"></canvas>
@@ -353,6 +353,30 @@
     </div>
     <span id="aim-high-lbl" class="aim-edge-lbl neutral">HI</span>
   </div>
+  <!-- Tactile Mardle & STTP Oche Pullback & Release Pad (Zero thumb occlusion!) -->
+  <div id="aim-oche-wrap" class="aim-oche-wrap">
+    <div id="aim-oche-pad" class="aim-oche-pad" role="application" aria-label="Oche Pullback and Release Grip Pad">
+      <div class="aim-oche-center-line"></div>
+      <span id="aim-oche-left" class="aim-oche-side left">5</span>
+      <span id="aim-oche-right" class="aim-oche-side right">1</span>
+      <span id="aim-oche-hint" class="aim-oche-hint">Pull down to PAUSE · Lift on GREEN</span>
+      <div id="aim-oche-pause-line" class="aim-oche-pause-line"><span>PAUSE LINE</span></div>
+      <div id="aim-oche-puck" class="aim-oche-puck" aria-hidden="true">
+        <span class="puck-grip">⬇</span>
+      </div>
+    </div>
+    <div class="aim-oche-arc-col" aria-hidden="true">
+      <span class="arc-edge">HI</span>
+      <div id="aim-oche-arc-rail" class="aim-oche-arc-rail">
+        <div class="arc-zone red"></div>
+        <div id="aim-oche-arc-amber" class="arc-zone amber"></div>
+        <div id="aim-oche-arc-green" class="arc-zone green"></div>
+        <div class="arc-center-tick"></div>
+        <div id="aim-oche-arc-marker" class="arc-marker"></div>
+      </div>
+      <span class="arc-edge">LO</span>
+    </div>
+  </div>
   <div id="aim-tac-row" class="aim-tac-row">
     <span id="aim-nerve-pill" class="aim-nerve-pill"></span>
     <button id="aim-breath-btn" class="aim-breath-btn" type="button" title="Exhale to calm Match-Dart nerves & steady the aim bars (1 per visit!)">🫁 Deep Breath [S]</button>
@@ -362,7 +386,8 @@
   </div>
   <div class="aim-actions">
     <button id="aim-throw-btn" class="aim-throw-btn">1/2 Lock Line [Click / Space]</button>
-    <button id="aim-beat-btn" class="aim-beat-btn is-2beat" type="button" title="Switch between Smooth 2-Beat (Line+Height) and 3-Beat (Focus+Line+Height)">2-Beat ⇄</button>
+    <span id="aim-oche-rhythm-pill" class="aim-oche-rhythm-pill">Hold [Space] or Pull Pad</span>
+    <button id="aim-beat-btn" class="aim-beat-btn is-oche" type="button" title="Switch throw style: Oche Pullback & Release, Smooth 2-Beat, or 3-Beat Focus">Oche ⇄</button>
     <button id="aim-cancel-btn" class="aim-cancel-btn" title="Pick another target (Esc)">Re-aim</button>
   </div>
 </div>
@@ -506,6 +531,6 @@
   </div>
 </div>
 
-<script type="module" src="./src/main.mjs?v=62"></script>
+<script type="module" src="./src/main.mjs?v=63"></script>
 </body>
 </html>

@@ -463,6 +463,47 @@ export class PubAudio {
     o.connect(g).connect(ctx.destination);
     o.start(t); o.stop(t + 0.088);
   }
+  playOchePause(rhythmStreak = 0) {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // Subtle tactile brass/wood detent tick when hitting STTP's Drawback Pause (keeps eyes on the 3D board!)
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    const baseF = rhythmStreak >= 2 ? 620 : rhythmStreak === 1 ? 540 : 470;
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(baseF, t);
+    o.frequency.exponentialRampToValueAtTime(baseF * 1.18, t + 0.055);
+    g.gain.setValueAtTime(0.085, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.072);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + 0.078);
+  }
+  playOcheRelease(zone = 'green', rhythmStreak = 0) {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // Soft airy tungsten release flick + harmonic chime matching release window cleanliness
+    const nLen = Math.floor(ctx.sampleRate * 0.07);
+    const buf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < nLen; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / nLen) * Math.PI) * 0.5;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = zone === 'green' ? 1950 : 1250; bp.Q.value = 1.6;
+    const ng = ctx.createGain(); ng.gain.value = 0.14;
+    src.connect(bp).connect(ng).connect(ctx.destination);
+    src.start(t);
+    const o = ctx.createOscillator();
+    const og = ctx.createGain();
+    const semi = Math.min(4, rhythmStreak * 2);
+    const pitchMult = Math.pow(2, semi / 12);
+    o.type = zone === 'green' ? 'triangle' : zone === 'amber' ? 'sine' : 'sawtooth';
+    const f0 = (zone === 'green' ? 660 : zone === 'amber' ? 460 : 240) * pitchMult;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(zone === 'green' ? f0 * 1.24 : f0 * 0.82, t + 0.075);
+    og.gain.setValueAtTime(zone === 'red' ? 0.07 : 0.095, t);
+    og.gain.exponentialRampToValueAtTime(0.0008, t + 0.092);
+    o.connect(og).connect(ctx.destination);
+    o.start(t); o.stop(t + 0.098);
+  }
   playFlightClack() {
     if (!this.enabled || !this.ctx) return;
     const ctx = this.ctx, t = ctx.currentTime;

@@ -27,6 +27,11 @@ import {
   multiAxisConfigForDifficulty,
   sampleAimWave,
   sampleDartGrouping,
+  OCHE_DRAW_PAUSE_THRESHOLD,
+  ocheConfigForDifficulty,
+  sampleOcheReleaseV,
+  evaluateOchePause,
+  evaluateOcheRhythm,
   DEFAULT_ADAPTIVE_AIM,
   updateAdaptiveAim,
   evaluateFocusBeat,
@@ -123,7 +128,7 @@ function chooseHumanTarget(rem, dartsLeft, iq, rng) {
   return 'T20';
 }
 
-function throwHumanDart({ aimedCode, difficulty, aimMode, mathFlow, profile, adaptiveSkill = DEFAULT_ADAPTIVE_AIM.skill, rng }) {
+function throwHumanDart({ aimedCode, difficulty, aimMode, mathFlow, profile, adaptiveSkill = DEFAULT_ADAPTIVE_AIM.skill, dartIdx = 0, rng }) {
   const aimedBed = parseBedCode(aimedCode);
   const aimXY = bedToXY(aimedCode);
   const baseCfg = multiAxisConfigForDifficulty(difficulty, 'match', adaptiveSkill);
@@ -131,6 +136,33 @@ function throwHumanDart({ aimedCode, difficulty, aimMode, mathFlow, profile, ada
 
   let focusRes;
   let presses = 0;
+
+  if (aimMode === 'oche') {
+    const ocheCfg = ocheConfigForDifficulty(cfg);
+    // Realistic 3-dart rhythm groove probability by player skill on Darts 2 & 3
+    const ryProb = profile.id === 'sharp' ? 0.90 : profile.id === 'casual' ? 0.72 : 0.45;
+    let ryBonus = { streak: 0, swayMult: 1.0, windowMult: 1.0, sigmaMult: 1.0 };
+    if (dartIdx === 1 && rng() < ryProb) {
+      ryBonus = evaluateOcheRhythm(1000, 2350, 0);
+    } else if (dartIdx === 2 && rng() < ryProb) {
+      ryBonus = evaluateOcheRhythm(2350, 3750, 1350);
+    }
+    const rushProb = profile.id === 'sharp' ? 0.01 : profile.id === 'casual' ? 0.05 : 0.14;
+    const pullNorm = rng() < rushProb ? 0.46 : 0.78;
+    const arcDur = Math.max(0.42, ocheCfg.releaseArcSec * ryBonus.windowMult);
+    const dtV = sampleNormal(rng) * profile.sigmaTimeSec;
+    const arcT = clamp(0.5 + dtV / arcDur, 0, 1.04);
+    focusRes = evaluateOchePause(pullNorm, arcT, ryBonus);
+    const steerErrFrac = profile.id === 'sharp' ? 0.24 : profile.id === 'casual' ? 0.44 : 0.68;
+    const horizU = clamp(sampleNormal(rng) * ocheCfg.swayAmp * ryBonus.swayMult * 0.84 * steerErrFrac, -1, 1);
+    const vertV = pullNorm < OCHE_DRAW_PAUSE_THRESHOLD
+      ? clamp(0.42 + (OCHE_DRAW_PAUSE_THRESHOLD - pullNorm) * 0.85, -1, 1)
+      : sampleOcheReleaseV(Math.min(1, arcT));
+    presses = 1;
+    const jitterXY = sampleDartGrouping(aimedBed, focusRes, cfg, horizU, vertV, rng);
+    const drop = computeMultiAxisDrop(aimedBed, aimXY, focusRes, horizU, vertV, cfg, true, jitterXY);
+    return { aimedBed, drop, focusZone: focusRes.zone, presses };
+  }
 
   if (aimMode === '2beat') {
     focusRes = { zone: 'amber', label: '2-BEAT', speedMult: 1.0, zoneMult: 1.0, jitter: 0.056, sigmaMult: 1.0 };
@@ -199,7 +231,7 @@ function simulateHumanVsBotLeg({ profile, rivalBot, difficulty, aimMode, humanFi
         const dartsLeft = 3 - d;
         const aimedCode = chooseHumanTarget(liveRem, dartsLeft, profile.checkoutIQ, rng);
         const { aimedBed, drop, focusZone, presses } = throwHumanDart({
-          aimedCode, difficulty, aimMode, mathFlow, profile, adaptiveSkill: adapt.skill, rng,
+          aimedCode, difficulty, aimMode, mathFlow, profile, adaptiveSkill: adapt.skill, dartIdx: d, rng,
         });
         if (difficulty === 'adaptive') {
           adapt = updateAdaptiveAim(adapt, { aimedBed, landedBed: drop.bed, zone: drop.zone });
@@ -423,14 +455,16 @@ const outIdx = args.indexOf('--out');
 const outPath = outIdx >= 0 ? args[outIdx + 1] : null;
 
 const t0 = Date.now();
-const rows3 = runSuite({ legsPerCell: 200, seed: 20261125, aimMode: '3beat' }); // 3,600 legs!
-const rows2 = runSuite({ legsPerCell: 200, seed: 20261126, aimMode: '2beat' }); // 3,600 legs!
+const rowsOche = runSuite({ legsPerCell: 200, seed: 20261124, aimMode: 'oche' }); // 4,800 legs!
+const rows3 = runSuite({ legsPerCell: 200, seed: 20261125, aimMode: '3beat' });   // 4,800 legs!
+const rows2 = runSuite({ legsPerCell: 200, seed: 20261126, aimMode: '2beat' });   // 4,800 legs!
 const nervesRows = runNervesComparison({ trialsPerCell: 1200, seed: 20261127 });
 const elapsed = Date.now() - t0;
 
-console.log(`# Oche Light — Human-Timing Multi-Axis + Maths-Flow 501 Simulation (7,200 Total Legs in ${elapsed}ms)`);
-printTable('3-Beat Oche Rhythm (3,600 Legs · 200/cell)', rows3);
-printTable('2-Beat Line+Ht Comparison (3,600 Legs · 200/cell)', rows2);
+console.log(`# Oche Light — Human-Timing Oche Pullback / 2-Beat / 3-Beat + Maths-Flow 501 Simulation (14,400 Total Legs in ${elapsed}ms)`);
+printTable('Oche Pullback & Release — DEFAULT (4,800 Legs · 200/cell)', rowsOche);
+printTable('2-Beat Line+Ht Comparison (4,800 Legs · 200/cell)', rows2);
+printTable('3-Beat Focus Comparison (4,800 Legs · 200/cell)', rows3);
 console.log('\n## Match-Dart Game Nerves vs. Deep Breath [S] Composure (D16 Winning Double · 1,200 throws/cell)');
 console.log('| Diff | Human | Nervous (112 BPM) D16 % | Outside Wire % | Composed (74 BPM) D16 % | Deep Breath Lift |');
 console.log('| --- | --- | ---: | ---: | ---: | ---: |');
@@ -440,6 +474,6 @@ for (const r of nervesRows) {
 
 if (outPath) {
   const full = path.resolve(ROOT, outPath);
-  fs.writeFileSync(full, JSON.stringify({ generatedAt: new Date().toISOString(), rows3, rows2, nervesRows }, null, 2));
+  fs.writeFileSync(full, JSON.stringify({ generatedAt: new Date().toISOString(), rowsOche, rows3, rows2, nervesRows }, null, 2));
   console.log(`\nSaved human sim report to ${full}`);
 }
