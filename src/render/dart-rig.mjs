@@ -1,8 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import { getDartSetSpec } from '../game/config.mjs?v=64';
-import { getFlightPatternTexture } from './textures.mjs?v=64';
-import { mergeStaticGeometries, makeTransformMatrix } from './geometry.mjs?v=64';
-import { audio } from '../audio/mix.mjs?v=64';
+import { getDartSetSpec } from '../game/config.mjs?v=65';
+import { getFlightPatternTexture } from './textures.mjs?v=65';
+import { mergeStaticGeometries, makeTransformMatrix } from './geometry.mjs?v=65';
+import { audio } from '../audio/mix.mjs?v=65';
 
 // Shared static dart sub-geometries (built once, never re-allocated per throw!)
 // Collapses each 3D dart from 15 draw calls -> JUST 3 draw calls (metal body, stem, 4 merged flight vanes)!
@@ -82,6 +82,7 @@ export function createDartRig({
   getCurTension = () => 0,
   onCameraKick = () => {},
   onClutchHitstop = () => {},
+  consumeLaunchPos = null,
 }) {
 const activeDarts = [];
 const dartPoolGroup = new THREE.Group();
@@ -175,6 +176,7 @@ function throwDartTo(
     stability = 0.75,
     clutch = false,
     yawBias = 0,
+    startPos = null,
   } = {}
 ) {
   // Wrong/trap throws automatically pull back out shortly after impact so the board never fills past 3 real darts!
@@ -196,7 +198,10 @@ function throwDartTo(
   const loft = 0.56 + instab * 0.14;
 
   const mesh = buildDartMesh(accent);
-  const start = new THREE.Vector3(x * 0.35 + (Math.random() - 0.5) * 0.45, -1.55, 6.2);
+  const resolvedStart = startPos || (typeof consumeLaunchPos === 'function' ? consumeLaunchPos() : null);
+  const start = (resolvedStart && Number.isFinite(resolvedStart.x) && Number.isFinite(resolvedStart.y) && Number.isFinite(resolvedStart.z))
+    ? new THREE.Vector3(resolvedStart.x, resolvedStart.y, resolvedStart.z)
+    : new THREE.Vector3(x * 0.35 + (Math.random() - 0.5) * 0.45, -1.55, 6.2);
   const end = new THREE.Vector3(x, y, 0.0);
   mesh.position.copy(start);
   mesh.visible = delay <= 0;

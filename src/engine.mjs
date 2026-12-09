@@ -1469,6 +1469,19 @@ export function evaluateOcheRhythm(prevThrowAtMs = 0, nowMs = 0, prevIntervalMs 
   return { streak: 0, label: null, swayMult: 1.0, windowMult: 1.0, sigmaMult: 1.0, intervalMs };
 }
 
+// Drawback-Speed Tempo Coupling (Wayne Mardle Rhythm + NBA 2K25):
+// Your own pull-down pace into the STTP Pause Line gently sets your forward release cadence!
+// Brisk pull (~150ms, Michael Smith) -> crisp 0.88x arc; calm deliberate pull (~580ms, Rob Cross) -> calmer 1.14x arc.
+export function computeOcheDrawTempoMult(pullDurationMs = 320) {
+  if (!Number.isFinite(pullDurationMs) || pullDurationMs <= 0) return 1.0;
+  const clamped = Math.max(120, Math.min(720, pullDurationMs));
+  // 120ms -> 0.87, 320ms -> 1.00, 720ms -> 1.15
+  const mult = clamped <= 320
+    ? 0.87 + ((clamped - 120) / 200) * 0.13
+    : 1.00 + ((clamped - 320) / 400) * 0.15;
+  return +Math.max(0.86, Math.min(1.16, mult)).toFixed(3);
+}
+
 // Board-Plane Switch Friction (unites @yourdarts checkout geometry with real STTP pre-shot alignment!):
 // Same bed or same vertical spoke (e.g. T20->D20) preserves rhythm; big cross-board jumps need a brief settle.
 export function evaluateBoardSwitchFriction(prevBed, nextBed) {
@@ -6477,7 +6490,7 @@ export const KEV_BOARD_DEMOS = {
   },
 };
 
-// Phase B (?v=64): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
+// Phase B (?v=65): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
 // so Kev speaks one crisp sentence per step with exact board sync & full Prev/Next beat audio!
 export const KEV_DEMO_BEAT_CLIPS = {
   kev_tip_croupier: [

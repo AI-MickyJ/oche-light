@@ -13,7 +13,7 @@ import {
   sampleAimWave, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, getAdaptiveAimLabel, sampleDartGrouping,
   OCHE_DRAW_PAUSE_THRESHOLD, OCHE_DRAW_CANCEL_THRESHOLD, OCHE_MAX_RESETS_PER_DART,
   ocheConfigForDifficulty, sampleOcheReleaseV, sampleOcheSway, evaluateOchePause, evaluateOcheRhythm,
-  evaluateBoardSwitchFriction, computeOcheDispersionRadius, diagnoseOcheThrow,
+  computeOcheDrawTempoMult, evaluateBoardSwitchFriction, computeOcheDispersionRadius, diagnoseOcheThrow,
   multiAxisConfigForDifficulty, evaluateFocusBeat, getEffectiveCorridorBounds, applyBedAimProfile, computeMultiAxisDrop,
   DEFAULT_MATH_FLOW, computeMathFlowModifier, applyMathFlowToConfig,
   DEFAULT_FLOW_METER, MAX_BEV_BANK, BEV_STEADY_HAND_BUFF, createDefaultFlowBank, flowStateFromMeter, updateFlowMeter,
@@ -37,33 +37,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=64';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=64';
+} from './engine.mjs?v=65';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=65';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=64';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=64';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=64';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=64';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=64';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=64';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=64';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=64';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=64';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=64';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=64';
+} from './game/config.mjs?v=65';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=65';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=65';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=65';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=65';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=65';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=65';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=65';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=65';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=65';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=65';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=64';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=64';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=64';
-import { createDartRig } from './render/dart-rig.mjs?v=64';
+} from './render/textures.mjs?v=65';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=65';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=65';
+import { createDartRig } from './render/dart-rig.mjs?v=65';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2255,6 +2255,11 @@ const {
   getCurTension: () => curTension,
   onCameraKick: (k) => { cameraKick = Math.max(cameraKick, k); },
   onClutchHitstop: (sec) => { hitstopTimer = Math.max(hitstopTimer, sec || 0.038); },
+  consumeLaunchPos: () => {
+    const p = (typeof state !== 'undefined' && state.pendingLaunchPos) ? state.pendingLaunchPos : null;
+    if (typeof state !== 'undefined') state.pendingLaunchPos = null;
+    return p;
+  },
 });
 
 /* ============================================================================
@@ -2305,6 +2310,7 @@ const state = {
   visitRhythm: { lastThrowAt: 0, lastIntervalMs: 0, streak: 0, label: null },
   lastThrownBed: null,
   lastOcheDiag: null,
+  pendingLaunchPos: null,
   ocheRelockTimerId: null,
   flowBank: { ...createDefaultFlowBank(), ...(mastery.data.flowBank || {}) },
   mathFlow: flowStateFromMeter((mastery.data.flowBank && Number.isFinite(mastery.data.flowBank.meter)) ? mastery.data.flowBank.meter : DEFAULT_FLOW_METER),
@@ -3322,13 +3328,22 @@ function syncOcheHandDart3D(drop, pullNorm = 0, vertV = 0, tremor = 0, isOverhel
   ensureOcheHandDartMesh();
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
   const isPortrait = aspect < 0.85;
-  const dz = (isPortrait ? 4.35 : 4.05) - pullNorm * 0.78;
-  const handX = camera.position.x + drop.x * (isPortrait ? 0.20 : 0.28) + (isPortrait ? 0.14 : 0.28) + tremor * 0.12;
-  const handY = camera.position.y - (isPortrait ? 0.78 : 0.92) - pullNorm * 0.16 + vertV * 0.08 + (isOverheld ? Math.sin(clockSec * 36) * 0.018 : 0);
+  const dz = (isPortrait ? 5.25 : 4.15) - pullNorm * 0.72;
+  const halfH = dz * Math.tan(THREE.MathUtils.degToRad((camera.fov || 36) * 0.5));
+  const halfW = halfH * aspect;
+  // Exact frustum projection so the 3D dart stays 100% visible above the Oche Pad on 390x844 mobile portrait AND zero-occlusion on desktop!
+  const ndcX = isPortrait
+    ? (0.48 + Math.max(-0.22, Math.min(0.22, drop.x * 0.11)))
+    : (0.16 + Math.max(-0.28, Math.min(0.28, drop.x * 0.14)));
+  const ndcY = isPortrait
+    ? (-0.21 - pullNorm * 0.045 + vertV * 0.03)
+    : (-0.58 - pullNorm * 0.06 + vertV * 0.04);
+  const handX = camera.position.x + ndcX * halfW + tremor * 0.10;
+  const handY = camera.position.y + ndcY * halfH + (isOverheld ? Math.sin(clockSec * 36) * 0.018 : 0);
   const handZ = camera.position.z - dz;
   ocheHandDartGroup.position.set(handX, handY, handZ);
   ocheHandDartGroup.lookAt(drop.x, drop.y + vertV * 0.22, 0);
-  ocheHandDartGroup.scale.setScalar(isPortrait ? 0.88 : 1.04);
+  ocheHandDartGroup.scale.setScalar(isPortrait ? 0.82 : 1.04);
   ocheHandDartGroup.visible = true;
 }
 
@@ -3602,6 +3617,8 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
     maxPullNorm: 0,
     steerU: 0,
     lockedHorizU: null,
+    pullStartedAt: 0,
+    drawTempoMult: 1.0,
     resetsUsed: 0,
     resetConsumedThisPull: false,
     lastTickIdx: -1,
@@ -3855,10 +3872,11 @@ function updateAimGauge(dt) {
     }
     aimGauge.horizU = u;
 
-    // Sequential Vertical Release (2-Pass Golf-Clash Cadence + Mardle Early=High / Late=Low!)
+    // Sequential Vertical Release (2-Pass Golf-Clash Cadence + Mardle Early=High / Late=Low + Drawback Tempo Coupling!)
     let v = 0;
     if (oche.state === 'paused') {
-      const arcDur = Math.max(0.46, ocheCfg.releaseArcSec * ryPrev.windowMult);
+      const tempoMult = Number.isFinite(oche.drawTempoMult) ? oche.drawTempoMult : 1.0;
+      const arcDur = Math.max(0.42, ocheCfg.releaseArcSec * ryPrev.windowMult * tempoMult);
       oche.arcT += dt / arcDur;
       if (oche.arcT > 2.02) oche.overheldSec += dt;
       v = sampleOcheReleaseV(oche.arcT);
@@ -4081,6 +4099,15 @@ function finalizeSkillThrowDrop({ effU, effV, focusRes, rhythmBonus = null, isOc
   } else {
     audio.playBeatLock(drop.zone, 3);
   }
+  if (isOche && ocheHandDartGroup.visible) {
+    state.pendingLaunchPos = {
+      x: ocheHandDartGroup.position.x,
+      y: ocheHandDartGroup.position.y,
+      z: ocheHandDartGroup.position.z,
+    };
+  } else {
+    state.pendingLaunchPos = null;
+  }
   cancelAimGauge();
   state.lastPlayerInputAt = now;
 
@@ -4131,6 +4158,8 @@ function resetOchePullState(feedbackMsg = null, { consumedReset = false } = {}) 
   oche.maxPullNorm = 0;
   oche.steerU = 0;
   oche.lockedHorizU = null;
+  oche.pullStartedAt = 0;
+  oche.drawTempoMult = 1.0;
   oche.resetConsumedThisPull = false;
   oche.arcT = 0;
   oche.overheldSec = 0;
@@ -14475,6 +14504,8 @@ if (elAimOchePad) {
     oche.maxPullNorm = 0;
     oche.steerU = 0;
     oche.lockedHorizU = null;
+    oche.pullStartedAt = performance.now();
+    oche.drawTempoMult = 1.0;
     oche.resetConsumedThisPull = false;
     oche.arcT = 0;
     oche.overheldSec = 0;
@@ -14503,6 +14534,7 @@ if (elAimOchePad) {
       // Update live horizU first with current steerU, then LOCK horizontal plane (5 <-> 20 <-> 1) right at PAUSE!
       updateAimGauge(0);
       oche.lockedHorizU = aimGauge.horizU;
+      oche.drawTempoMult = computeOcheDrawTempoMult(performance.now() - (oche.pullStartedAt || performance.now()));
       oche.state = 'paused';
       oche.arcT = 0;
       oche.overheldSec = 0;
@@ -15701,11 +15733,12 @@ function renderDrawer() {
                   : 'Open on HTTPS or localhost to enable offline Home Screen caching.'
             }</div>
           </div>
-          <div class="seg-group">
+          <div class="seg-group" style="flex-wrap:wrap">
             ${state.pwaInstallPrompt
               ? '<button class="seg-btn active" data-pwainstall="1">📲 Install App →</button>'
               : `<span class="sc-tag">${state.pwaSwReady ? 'Offline Ready ✓' : 'Web App'}</span>`
             }
+            <button class="seg-btn" data-pwarefresh="1" type="button" title="Flush offline cache and pull the latest release immediately">🔄 Refresh Cache</button>
           </div>
         </div>
       `;
@@ -15765,6 +15798,20 @@ function renderDrawer() {
         await promptEv.userChoice;
       } catch (_) {}
       renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-pwarefresh]').forEach(btn => btn.addEventListener('click', async () => {
+      btn.textContent = 'Refreshing…';
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister().catch(() => {})));
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.filter(k => k.startsWith('oche-light-')).map(k => caches.delete(k).catch(() => {})));
+        }
+      } catch (_) {}
+      window.location.reload();
     }));
     elDrawerBody.querySelectorAll('[data-careermode]').forEach(b => b.addEventListener('click', () => {
       const m = mastery.setCareerMode(b.dataset.careermode);
