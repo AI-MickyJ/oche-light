@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=63'), 'Audio/module cache-buster must be bumped to ?v=63');
+  assert(allAppSource.includes('?v=64'), 'Audio/module cache-buster must be bumped to ?v=64');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=63'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=63');
+    assert(swTxt.includes("CACHE_TAG = 'v=64'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=64');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1315,17 +1315,19 @@ async function run() {
     assert(sumAbsX < sumAbsY * 0.65, `Anisotropic grouping on T20 must hold horizontal line tighter than vertical release arc (|dx|=${(sumAbsX/400).toFixed(4)}, |dy|=${(sumAbsY/400).toFixed(4)})`);
     assert(mainSrc.includes('sampleAimWave(aimGauge.phase)') && mainSrc.includes('aimHorizGuide') && mainSrc.includes('mastery.recordAdaptiveThrow('), 'main.mjs must wire sampleAimWave, 3D on-board aimHorizGuide sight-rail & adaptive throw tracking');
 
-    // 8. ?v=63 Mardle & STTP Oche Pullback & Release Physics, 3-Dart Rhythm & Oche Pad DOM
+    // 8. ?v=64 Sequential Mardle & STTP Oche Pullback & Release (Wide 5/1 Sway, 2-Pass Arc, Honest Dispersion, Diagnosis & Switch Friction)
     assert(Math.abs(engine.sampleOcheReleaseV(0) - 1) < 1e-6, 'Oche early release (arcT=0) must fly HIGH (+1)');
-    assert(Math.abs(engine.sampleOcheReleaseV(0.5)) < 1e-6, 'Oche sweet release (arcT=0.5) must fly LEVEL (0)');
+    assert(Math.abs(engine.sampleOcheReleaseV(0.5)) < 1e-6, 'Oche Pass-1 sweet release (arcT=0.5) must fly LEVEL (0)');
     assert(Math.abs(engine.sampleOcheReleaseV(1) + 1) < 1e-6, 'Oche late release (arcT=1) must drop LOW (-1)');
-    assert(engine.sampleOcheReleaseV(0.25) > engine.sampleOcheReleaseV(0.5) && engine.sampleOcheReleaseV(0.5) > engine.sampleOcheReleaseV(0.75), 'Oche release curve must decrease monotonically from HIGH to LOW');
+    assert(Math.abs(engine.sampleOcheReleaseV(1.5)) < 1e-6, 'Oche Pass-2 rebound sweet release (arcT=1.5) must also pass cleanly through LEVEL (0)');
+    assert(engine.sampleOcheReleaseV(0.25) > engine.sampleOcheReleaseV(0.5) && engine.sampleOcheReleaseV(0.5) > engine.sampleOcheReleaseV(0.75), 'Oche Pass-1 release curve must decrease monotonically from HIGH to LOW');
     const ocheSlope = (engine.sampleOcheReleaseV(0.49) - engine.sampleOcheReleaseV(0.51)) / 0.02;
-    assert(ocheSlope > 1.38 && ocheSlope < 1.58, `Oche release window must glide 26% calmer at center sweet spot (slope=${ocheSlope.toFixed(3)})`);
+    assert(ocheSlope > 1.35 && ocheSlope < 1.55, `Oche release window must glide 28% calmer at center sweet spot (slope=${ocheSlope.toFixed(3)})`);
     const pClean = engine.evaluateOchePause(0.72, 0.50);
+    const pPass2 = engine.evaluateOchePause(0.72, 1.50);
     const pRush  = engine.evaluateOchePause(0.40, 0.04);
-    const pOver  = engine.evaluateOchePause(0.80, 1.05);
-    assert(pClean.zone === 'green' && pRush.zone === 'amber' && pOver.zone === 'red', 'STTP drawback pause must grade Clean=green, Rushed=amber, Over-held=red');
+    const pOver  = engine.evaluateOchePause(0.80, 2.15);
+    assert(pClean.zone === 'green' && pPass2.zone === 'green' && pRush.zone === 'amber' && pOver.zone === 'red', 'STTP drawback pause must grade Pass1/Pass2=green, Rushed=amber, Over-held(>2.02)=red');
     const r1 = engine.evaluateOcheRhythm(0, 1000, 0);
     const r2 = engine.evaluateOcheRhythm(1000, 2400, 0);
     const r3 = engine.evaluateOcheRhythm(2400, 3850, r2.intervalMs);
@@ -1336,10 +1338,29 @@ async function run() {
     assert(rFast.streak === 0 && rFast.label === 'RUSHED' && rStop.streak === 0, 'Frantic mash (<620ms) or stop-start pause (>3600ms) must not grant rhythm bonus');
     const ocLow = engine.ocheConfigForDifficulty(adaptLow);
     const ocHi  = engine.ocheConfigForDifficulty(adaptHi);
+    assert(ocLow.swayAmp >= 0.72 && ocHi.swayAmp >= 0.85, `Wide horizontal sway must genuinely cross 5/1 wires at all tiers (low=${ocLow.swayAmp}, hi=${ocHi.swayAmp})`);
     assert(ocLow.swayAmp < ocHi.swayAmp && ocLow.releaseArcSec > ocHi.releaseArcSec, 'ocheConfigForDifficulty must scale sway up and arc duration faster from Relaxed -> Pro');
+    // Verify wide sway actually crosses into 5 & 1 on T20!
+    const wideLeftDrop  = engine.computeMultiAxisDrop(t20b, engine.bedToXY('T20'), pClean, -ocLow.swayAmp, 0, adaptLow, true);
+    const wideRightDrop = engine.computeMultiAxisDrop(t20b, engine.bedToXY('T20'), pClean,  ocLow.swayAmp, 0, adaptLow, true);
+    assert(wideLeftDrop.bed.sector === 5 && wideRightDrop.bed.sector === 1, `Uncorrected sway peaks on T20 must genuinely cross into sectors 5 and 1 (got L=${wideLeftDrop.bed.code}, R=${wideRightDrop.bed.code})`);
+    // Verify strict ring-clamped honest dispersion
+    const dispSpec = engine.computeOcheDispersionRadius(t20b, pClean, adaptMid, 0, 0);
+    const rngDisp = engine.createSeededRng(777);
+    for (let i = 0; i < 300; i++) {
+      const g = engine.sampleDartGrouping(t20b, pClean, adaptMid, 0, 0, rngDisp);
+      assert(Math.hypot(g.x, g.y) <= dispSpec.rMax + 1e-6, 'sampleDartGrouping must strictly stay inside visible dispersion ring rMax');
+    }
+    // Verify post-throw diagnosis & board-plane switch friction
+    const dLeft = engine.diagnoseOcheThrow({ aimedBed: t20b, landedBed: engine.parseBedCode('S5'), horizU: -0.65, vertV: 0.02, cfg: adaptMid, focusRes: pClean, pullNorm: 0.8, arcT: 0.5, sides: { left: '5', right: '1' } });
+    const dLow  = engine.diagnoseOcheThrow({ aimedBed: t20b, landedBed: engine.parseBedCode('S20'), horizU: 0.02, vertV: -0.55, cfg: adaptMid, focusRes: pClean, pullNorm: 0.8, arcT: 0.85, sides: { left: '5', right: '1' } });
+    assert(dLeft.tag.includes('PULLED LEFT') && dLow.tag.includes('LATE RELEASE'), `Post-throw diagnosis must label wide/low misses accurately (got ${dLeft.tag} / ${dLow.tag})`);
+    const swSame  = engine.evaluateBoardSwitchFriction(t20b, engine.parseBedCode('D20'));
+    const swCross = engine.evaluateBoardSwitchFriction(t20b, engine.parseBedCode('D16'));
+    assert(swSame.level === 'same' && swSame.settleSec === 0 && swCross.level === 'cross' && swCross.settleSec > 0.4, 'Board switch friction must keep same-spoke vertical switches clean and add settle on cross-board jumps');
     assert(idxHtml.includes('id="aim-oche-pad"') && idxHtml.includes('id="aim-oche-puck"') && idxHtml.includes('id="aim-oche-arc-rail"') && idxHtml.includes('id="aim-oche-rhythm-pill"'), 'index.html must include Oche Grip Pad, puck, vertical release rail & rhythm pill');
-    assert(mainSrc.includes('aimOcheBracket') && mainSrc.includes('commitOcheRelease(') && mainSrc.includes('scheduleOcheAutoRelock('), 'main.mjs must wire 3D aimOcheBracket, commitOcheRelease & auto-anchored Darts 2-3');
-    console.log('PASS: Phase C Learning Ladder, Studio Cockney Bev, Smooth Adaptive Aiming & Oche Pullback (?v=63) verified');
+    assert(mainSrc.includes('aimOcheBracket') && mainSrc.includes('aimDispersionGroup') && mainSrc.includes('ocheHandDartGroup') && mainSrc.includes('diagnoseOcheThrow(') && mainSrc.includes('commitOcheRelease(') && mainSrc.includes('scheduleOcheAutoRelock('), 'main.mjs must wire 3D hand dart, honest dispersion ring, diagnosis & sequential Oche flow');
+    console.log('PASS: Phase C Learning Ladder, Studio Cockney Bev, Smooth Adaptive Aiming & Sequential Oche Throw (?v=64) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

@@ -1357,13 +1357,14 @@ export function sampleAimWave(phase) {
 
 // ============================================================================
 // OCHE PULLBACK & RELEASE PHYSICS (Wayne Mardle + Straight to the Point Darts)
-// - Pull down in lower Oche Grip Pad -> STTP Gradual Deceleration Drawback Pause
-// - Gentle organic horizontal stance sway -> micro-steer straight alignment plane (5 <-> 20 <-> 1)
-// - Single top-to-bottom Mardle release arc: Early = HIGH (+1), Sweet Window = LEVEL (0), Late = LOW (-1)
-// - Continuous 3-dart Rhythm Groove rewards steady cadence across Darts 1 -> 2 -> 3
+// Sequential 1-Gesture Throw (zero divided attention, real wide 5/1 misses!):
+//  1. Pull down across PAUSE LINE -> locks horizontal alignment plane (5 <-> 20 <-> 1, full ±0.84 travel!)
+//  2. Hold & lift on 2-Pass Mardle Release Arc -> Early = HIGH (+1), Sweet = LEVEL (0), Late = LOW (-1)
+//  3. Honest visible dispersion ring + 1s Mardle/STTP diagnosis + board-plane switch friction + 3-dart rhythm!
 // ============================================================================
 export const OCHE_DRAW_PAUSE_THRESHOLD = 0.62;
 export const OCHE_DRAW_CANCEL_THRESHOLD = 0.28;
+export const OCHE_MAX_RESETS_PER_DART = 1;
 
 // Derives tactile Oche Pullback & Release timing/sway parameters from any effective multi-axis cfg
 // (automatically inherits Adaptive Auto, Practice Pace, Maths Flow, Nerves, Bev, Bed Lie & Bed Profile!)
@@ -1373,29 +1374,39 @@ export function ocheConfigForDifficulty(cfg = null) {
   const hSpd = Number.isFinite(c.horizSpeed) ? c.horizSpeed : 5.0;
   const vSpd = Number.isFinite(c.vertSpeed)  ? c.vertSpeed  : 4.8;
   return {
-    swayAmp: +clamp(0.36 + (hSpd - 3.6) * 0.115, 0.24, 0.68).toFixed(4),
-    swayFreq: +clamp(1.60 + (hSpd - 3.6) * 0.19, 1.32, 2.30).toFixed(4),
-    releaseArcSec: +clamp(0.74 - (vSpd - 3.6) * 0.092, 0.45, 0.92).toFixed(4),
+    // Wide enough (>=0.80) at ALL tiers to genuinely cross past the 5 & 1 wires on T20!
+    swayAmp: +clamp(0.82 + (hSpd - 3.6) * 0.055, 0.78, 0.96).toFixed(4),
+    // Smooth constant-glide alignment pace across 5 <-> 20 <-> 1 (calibrated to real pub/league/pro 5/1 miss rates!)
+    swayFreq: +clamp(3.65 + (hSpd - 3.6) * 0.78, 3.15, 5.85).toFixed(4),
+    // Single-pass vertical release duration (Pass 1 down + Pass 2 smooth rebound before Pass 3 fatigue!)
+    releaseArcSec: +clamp(0.68 - (vSpd - 3.6) * 0.086, 0.44, 0.86).toFixed(4),
     pauseThreshold: OCHE_DRAW_PAUSE_THRESHOLD,
     cancelThreshold: OCHE_DRAW_CANCEL_THRESHOLD,
-    steerGain: 0.68,
+    steerGain: 0.74,
   };
 }
 
-// Mardle Release Window curve: arcT in [0..1] -> vertV in [+1 (EARLY/HIGH) .. 0 (SWEET) .. -1 (LATE/LOW)]
-// Glides 26% calmer right through the sweet release window ("feels like a big window"), accelerating smoothly toward late-low!
+// 2-Pass Mardle Release Window curve:
+//  - Pass 1 (arcT 0..1): +1 (EARLY/HIGH) -> 0 (SWEET/LEVEL) -> -1 (LATE/LOW)
+//  - Pass 2 (arcT 1..2): smooth rebound -1 -> 0 -> +1 (Golf Clash cadence before Pass 3 fatigue!)
+// Glides 28% calmer right through the sweet release window ("feels like a big window").
 export function sampleOcheReleaseV(arcT) {
-  const t = Math.max(0, Math.min(1, Number.isFinite(arcT) ? arcT : 0));
-  const s = 1 - 2 * t;
-  return 0.74 * s + 0.26 * s * s * s;
+  const a = Math.max(0, Number.isFinite(arcT) ? arcT : 0);
+  const cycle = a % 2;
+  const local = cycle <= 1 ? cycle : (2 - cycle);
+  const s = 1 - 2 * local;
+  return 0.72 * s + 0.28 * s * s * s;
 }
 
-// Organic dual-harmonic stance breathing sway along horizontal plane (u in [-1, 1])
+// Wide smooth horizontal alignment glide across 5 <-> 20 <-> 1 (using constant-glide sampleAimWave!)
 export function sampleOcheSway(elapsedSec, ocheCfg, rhythmMult = 1, seedPhase = 0) {
   const t = Math.max(0, Number.isFinite(elapsedSec) ? elapsedSec : 0);
-  const f = (ocheCfg && Number.isFinite(ocheCfg.swayFreq)) ? ocheCfg.swayFreq : 1.75;
-  const amp = ((ocheCfg && Number.isFinite(ocheCfg.swayAmp)) ? ocheCfg.swayAmp : 0.42) * (Number.isFinite(rhythmMult) ? rhythmMult : 1);
-  return amp * (0.72 * Math.sin(t * f + seedPhase) + 0.28 * Math.sin(t * f * 1.73 + seedPhase * 1.9 + 0.8));
+  const f = (ocheCfg && Number.isFinite(ocheCfg.swayFreq)) ? ocheCfg.swayFreq : 2.65;
+  // Rhythm calms frequency (giving a cleaner lock window) while keeping travel wide enough to cross 5/1 wires!
+  const rm = Number.isFinite(rhythmMult) ? rhythmMult : 1.0;
+  const amp = Math.max(0.68, Math.min(0.96, ((ocheCfg && Number.isFinite(ocheCfg.swayAmp)) ? ocheCfg.swayAmp : 0.82) * (0.90 + 0.10 * rm)));
+  const phase = t * f * (0.78 + 0.22 * rm) + seedPhase;
+  return amp * sampleAimWave(phase);
 }
 
 // STTP Drawback Pause quality at lift-off -> returns standard focusRes shape for grouping & corridor bounds
@@ -1404,33 +1415,38 @@ export function evaluateOchePause(pullNorm, arcT, rhythmBonus = null) {
   const a = Number.isFinite(arcT) ? arcT : 0;
   const rWin = (rhythmBonus && Number.isFinite(rhythmBonus.windowMult)) ? rhythmBonus.windowMult : 1.0;
   const rSig = (rhythmBonus && Number.isFinite(rhythmBonus.sigmaMult)) ? rhythmBonus.sigmaMult : 1.0;
-  if (p >= OCHE_DRAW_PAUSE_THRESHOLD && a >= 0.06 && a <= 0.99) {
+  if (p >= OCHE_DRAW_PAUSE_THRESHOLD && a >= 0.05 && a <= 2.02) {
+    const pass2Penalty = a > 1.02 ? 1.08 : 1.0;
     return {
       zone: 'green',
-      label: rhythmBonus && rhythmBonus.streak >= 2 ? 'LOCKED GROOVE' : rhythmBonus && rhythmBonus.streak === 1 ? 'IN RHYTHM' : 'CLEAN PAUSE',
+      label: rhythmBonus && rhythmBonus.streak >= 2
+        ? 'LOCKED GROOVE'
+        : rhythmBonus && rhythmBonus.streak === 1
+          ? 'IN RHYTHM'
+          : a > 1.02 ? 'SETTLED PAUSE' : 'CLEAN PAUSE',
       speedMult: 1.0,
       zoneMult: +(1.00 * rWin).toFixed(3),
-      jitter: 0.052,
-      sigmaMult: +(0.96 * rSig).toFixed(3),
+      jitter: 0.050,
+      sigmaMult: +(0.94 * rSig * pass2Penalty).toFixed(3),
     };
   }
-  if (a > 0.99) {
+  if (a > 2.02) {
     return {
       zone: 'red',
       label: 'OVER-HELD!',
       speedMult: 1.0,
       zoneMult: 0.78,
-      jitter: 0.112,
-      sigmaMult: 1.35,
+      jitter: 0.118,
+      sigmaMult: 1.38,
     };
   }
   return {
     zone: 'amber',
     label: 'RUSHED DRAW',
     speedMult: 1.0,
-    zoneMult: +(0.88 * rWin).toFixed(3),
-    jitter: 0.082,
-    sigmaMult: +(1.18 * rSig).toFixed(3),
+    zoneMult: +(0.86 * rWin).toFixed(3),
+    jitter: 0.086,
+    sigmaMult: +(1.22 * rSig).toFixed(3),
   };
 }
 
@@ -1446,11 +1462,82 @@ export function evaluateOcheRhythm(prevThrowAtMs = 0, nowMs = 0, prevIntervalMs 
   }
   if (intervalMs <= 3600) {
     if (prevIntervalMs >= 620 && prevIntervalMs <= 3600 && Math.abs(intervalMs - prevIntervalMs) <= 1250) {
-      return { streak: 2, label: 'LOCKED GROOVE', swayMult: 0.82, windowMult: 1.10, sigmaMult: 0.90, intervalMs };
+      return { streak: 2, label: 'LOCKED GROOVE', swayMult: 0.80, windowMult: 1.10, sigmaMult: 0.90, intervalMs };
     }
-    return { streak: 1, label: 'IN RHYTHM', swayMult: 0.90, windowMult: 1.06, sigmaMult: 0.94, intervalMs };
+    return { streak: 1, label: 'IN RHYTHM', swayMult: 0.88, windowMult: 1.06, sigmaMult: 0.94, intervalMs };
   }
   return { streak: 0, label: null, swayMult: 1.0, windowMult: 1.0, sigmaMult: 1.0, intervalMs };
+}
+
+// Board-Plane Switch Friction (unites @yourdarts checkout geometry with real STTP pre-shot alignment!):
+// Same bed or same vertical spoke (e.g. T20->D20) preserves rhythm; big cross-board jumps need a brief settle.
+export function evaluateBoardSwitchFriction(prevBed, nextBed) {
+  if (!prevBed || !nextBed || prevBed.code === nextBed.code) {
+    return { level: 'same', settleSec: 0, swayBoost: 0, label: null };
+  }
+  if (prevBed.sector && nextBed.sector && prevBed.sector === nextBed.sector) {
+    return { level: 'same', settleSec: 0, swayBoost: 0, label: null };
+  }
+  const i1 = SECTOR_INDEX[prevBed.sector];
+  const i2 = SECTOR_INDEX[nextBed.sector];
+  if (i1 !== undefined && i2 !== undefined) {
+    const rawDiff = Math.abs(i1 - i2);
+    const stepDist = Math.min(rawDiff, 20 - rawDiff);
+    if (stepDist <= 2) {
+      return { level: 'near', settleSec: 0.24, swayBoost: 0.08, label: 'ADJACENT SWITCH' };
+    }
+    return { level: 'cross', settleSec: 0.65, swayBoost: 0.22, label: 'BOARD SWITCH · SETTLE' };
+  }
+  return { level: 'near', settleSec: 0.30, swayBoost: 0.10, label: 'BULL SWITCH' };
+}
+
+// Exact Honest Visible Dispersion Ring Radius (board units) — sampleDartGrouping strictly clamps inside rMax!
+export function computeOcheDispersionRadius(aimBed, focusRes, cfg, horizU = 0, vertV = 0) {
+  const { hSweet, vSweet } = getEffectiveCorridorBounds(cfg, focusRes);
+  const centerFrac = Math.min(1.2, Math.hypot(horizU / Math.max(0.01, hSweet), vertV / Math.max(0.01, vSweet)) * 0.72);
+  const centerBonus = 0.72 + 0.32 * Math.min(1, centerFrac);
+  const bedMult = !aimBed ? 1.0
+    : aimBed.ring === 'S' ? 0.52
+    : aimBed.code === '25' ? 0.48
+    : aimBed.code === 'BULL' ? 0.60
+    : 1.0;
+  const baseSig = (cfg.groupSigma || 0.104) * (focusRes?.sigmaMult ?? 1.0) * (cfg.jitterMult || 1.0) * centerBonus * bedMult;
+  const rx = baseSig * 0.44 * 1.85;
+  const ry = baseSig * 1.02 * 1.85;
+  const rMax = Math.max(0.038, Math.min(0.32, ry));
+  return { baseSig, rx, ry, rMax };
+}
+
+// 1-Second Mardle & STTP Post-Throw Biomechanical Diagnosis ("Why did my dart land there?")
+export function diagnoseOcheThrow({ aimedBed, landedBed, horizU = 0, vertV = 0, cfg, focusRes = null, pullNorm = 1, arcT = 0.5, sides = null } = {}) {
+  const bounds = getEffectiveCorridorBounds(cfg || multiAxisConfigForDifficulty('league'), focusRes);
+  const hitTarget = Boolean(aimedBed && landedBed && aimedBed.code === landedBed.code);
+  const leftLbl = (sides && sides.left) ? sides.left : 'LEFT';
+  const rightLbl = (sides && sides.right) ? sides.right : 'RIGHT';
+  if (arcT > 2.02) {
+    return { tag: 'OVER-HELD · ARM TIGHT', kind: 'warn' };
+  }
+  if (pullNorm < OCHE_DRAW_PAUSE_THRESHOLD) {
+    return { tag: 'RUSHED DRAW · EARLY HIGH', kind: 'warn' };
+  }
+  const hRatio = Math.abs(horizU) / Math.max(0.01, bounds.hSweet);
+  const vRatio = Math.abs(vertV) / Math.max(0.01, bounds.vSweet);
+  if (hitTarget && hRatio <= 1.05 && vRatio <= 1.05) {
+    return { tag: focusRes && focusRes.label && focusRes.label !== 'CLEAN PAUSE' ? `${focusRes.label} · DEAD ON!` : 'CLEAN PAUSE · DEAD LEVEL', kind: 'ok' };
+  }
+  if (hRatio > 1.05 && hRatio >= vRatio) {
+    return horizU < 0
+      ? { tag: `PULLED LEFT (${leftLbl})`, kind: Math.abs(horizU) > bounds.hAmber ? 'warn' : 'cue' }
+      : { tag: `DRIFTED RIGHT (${rightLbl})`, kind: Math.abs(horizU) > bounds.hAmber ? 'warn' : 'cue' };
+  }
+  if (vRatio > 1.05) {
+    return vertV > 0
+      ? { tag: 'EARLY RELEASE · HIGH', kind: 'cue' }
+      : { tag: 'LATE RELEASE · LOW', kind: 'warn' };
+  }
+  return hitTarget
+    ? { tag: 'CLEAN PAUSE · DEAD LEVEL', kind: 'ok' }
+    : { tag: 'TIGHT ON THE WIRE', kind: 'cue' };
 }
 
 // True Adaptive Aiming Skill Tracker (0.0 = Relaxed Pub -> 0.5 = League -> 1.0 = Pro Stage)
@@ -1573,25 +1660,23 @@ export function evaluateFocusBeat(focusU, cfg) {
 }
 
 // Anisotropic Real-Dart Flight Grouping (tight horizontal line, natural vertical elevation arc):
-// Rewards dead-center green locks with 28% tighter grouping; Maths Flow, 3-Beat Green & Bev's Steady Hand tighten spread!
+// Strictly clamped inside computeOcheDispersionRadius().rMax so the 3D dispersion ring is 100% honest!
 export function sampleDartGrouping(aimBed, focusRes, cfg, horizU = 0, vertV = 0, rng = Math.random) {
-  const { hSweet, vSweet } = getEffectiveCorridorBounds(cfg, focusRes);
-  const centerFrac = Math.min(1.2, Math.hypot(horizU / Math.max(0.01, hSweet), vertV / Math.max(0.01, vSweet)) * 0.72);
-  const centerBonus = 0.72 + 0.32 * Math.min(1, centerFrac);
-  const bedMult = !aimBed ? 1.0
-    : aimBed.ring === 'S' ? 0.52
-    : aimBed.code === '25' ? 0.48
-    : aimBed.code === 'BULL' ? 0.60
-    : 1.0;
-  const baseSig = (cfg.groupSigma || 0.104) * (focusRes?.sigmaMult ?? 1.0) * (cfg.jitterMult || 1.0) * centerBonus * bedMult;
+  const { baseSig, rMax } = computeOcheDispersionRadius(aimBed, focusRes, cfg, horizU, vertV);
   const gauss = () => {
     let u1 = 0;
     while (u1 <= 1e-7) u1 = rng();
     const g = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * rng());
-    return g < -2.0 ? -2.0 : g > 2.0 ? 2.0 : g;
+    return g < -1.85 ? -1.85 : g > 1.85 ? 1.85 : g;
   };
-  const gx = gauss() * baseSig * 0.44;
-  const gy = gauss() * baseSig * 1.02;
+  let gx = gauss() * baseSig * 0.44;
+  let gy = gauss() * baseSig * 1.02;
+  const dist = Math.hypot(gx, gy);
+  if (dist > rMax && dist > 1e-6) {
+    const s = rMax / dist;
+    gx *= s;
+    gy *= s;
+  }
   if (aimBed && (aimBed.ring === 'T' || aimBed.ring === 'D')) {
     const theta = (SECTOR_INDEX[aimBed.sector] ?? 0) * (Math.PI / 10);
     const rx = Math.sin(theta), ry = Math.cos(theta);
@@ -6392,7 +6477,7 @@ export const KEV_BOARD_DEMOS = {
   },
 };
 
-// Phase B (?v=63): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
+// Phase B (?v=64): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
 // so Kev speaks one crisp sentence per step with exact board sync & full Prev/Next beat audio!
 export const KEV_DEMO_BEAT_CLIPS = {
   kev_tip_croupier: [

@@ -478,6 +478,21 @@ export class PubAudio {
     o.connect(g).connect(ctx.destination);
     o.start(t); o.stop(t + 0.078);
   }
+  playOcheTick(isSweet = false, overheld = false) {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // Soft Golf-Clash style auditory cadence metronome pulse as the release arc passes sweet spot or turnarounds!
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = overheld ? 'sawtooth' : 'sine';
+    const f = overheld ? 260 : isSweet ? 780 : 390;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * (isSweet ? 1.12 : 0.88), t + 0.036);
+    g.gain.setValueAtTime(isSweet ? 0.068 : 0.042, t);
+    g.gain.exponentialRampToValueAtTime(0.0006, t + 0.042);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + 0.048);
+  }
   playOcheRelease(zone = 'green', rhythmStreak = 0) {
     if (!this.enabled || !this.ctx) return;
     const ctx = this.ctx, t = ctx.currentTime;

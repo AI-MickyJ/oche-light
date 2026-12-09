@@ -147,17 +147,20 @@ function throwHumanDart({ aimedCode, difficulty, aimMode, mathFlow, profile, ada
     } else if (dartIdx === 2 && rng() < ryProb) {
       ryBonus = evaluateOcheRhythm(2350, 3750, 1350);
     }
-    const rushProb = profile.id === 'sharp' ? 0.01 : profile.id === 'casual' ? 0.05 : 0.14;
+    const rushProb = profile.id === 'sharp' ? 0.01 : profile.id === 'casual' ? 0.04 : 0.12;
     const pullNorm = rng() < rushProb ? 0.46 : 0.78;
-    const arcDur = Math.max(0.42, ocheCfg.releaseArcSec * ryBonus.windowMult);
+    // True bounded sequential lock at PAUSE LINE along wide sampleAimWave horizontal sweep (genuinely crosses 5 & 1!)
+    const hEffFreq = ocheCfg.swayFreq * (0.78 + 0.22 * ryBonus.swayMult);
+    const hAmp = clamp(ocheCfg.swayAmp * (0.90 + 0.10 * ryBonus.swayMult), 0.68, 0.96);
+    const dtH = sampleNormal(rng) * profile.sigmaTimeSec;
+    const horizU = clamp(hAmp * sampleAimWave(hEffFreq * dtH), -1, 1);
+    const arcDur = Math.max(0.46, ocheCfg.releaseArcSec * ryBonus.windowMult);
     const dtV = sampleNormal(rng) * profile.sigmaTimeSec;
-    const arcT = clamp(0.5 + dtV / arcDur, 0, 1.04);
+    const arcT = clamp(0.5 + dtV / arcDur, 0, 2.08);
     focusRes = evaluateOchePause(pullNorm, arcT, ryBonus);
-    const steerErrFrac = profile.id === 'sharp' ? 0.24 : profile.id === 'casual' ? 0.44 : 0.68;
-    const horizU = clamp(sampleNormal(rng) * ocheCfg.swayAmp * ryBonus.swayMult * 0.84 * steerErrFrac, -1, 1);
     const vertV = pullNorm < OCHE_DRAW_PAUSE_THRESHOLD
       ? clamp(0.42 + (OCHE_DRAW_PAUSE_THRESHOLD - pullNorm) * 0.85, -1, 1)
-      : sampleOcheReleaseV(Math.min(1, arcT));
+      : sampleOcheReleaseV(arcT);
     presses = 1;
     const jitterXY = sampleDartGrouping(aimedBed, focusRes, cfg, horizU, vertV, rng);
     const drop = computeMultiAxisDrop(aimedBed, aimXY, focusRes, horizU, vertV, cfg, true, jitterXY);
