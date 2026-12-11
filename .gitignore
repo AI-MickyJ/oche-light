@@ -1,0 +1,27 @@
+# macOS & OS clutter
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Python bytecode & local caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Node & editor clutter
+node_modules/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local scratch art & temporary build/audio files (never commit)
+trev.png
+trev_3darts.png
+trev_cutout.webp
+_tmp*
+_audition*
+*.tmp
+*.bak

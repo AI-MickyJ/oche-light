@@ -1,0 +1,34 @@
+{
+  "oche-session-context": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./hooks/session-context.mjs",
+        "timeout": 10
+      }
+    ]
+  },
+  "oche-guard-main-branch": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guard-main-branch.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "oche-pre-stop-integrity": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/verify-before-stop.mjs",
+        "timeout": 15
+      }
+    ]
+  }
+}
