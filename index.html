@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/oche.css?v=66" />
+  <link rel="stylesheet" href="./assets/oche.css?v=67" />
 </head>
 <body>
 <canvas id="stage-canvas"></canvas>
@@ -121,8 +121,9 @@
 
     <div class="right-stack">
       <div id="controls-row" class="controls-row">
-        <button id="hint-btn" class="hud-btn" title="Show formula or visual link on board (H)">💡 Cue<span class="kb-hint"> [H]</span></button>
-        <button id="menu-btn" class="hud-btn menu-btn" title="Pub Menu — Career, Match Night, Challenges, Rules, Ledger &amp; Options">☰ Menu</button>
+        <button id="hint-btn" class="hud-btn" title="Show formula or visual link on board (H)">💡<span class="m-hide-lbl"> Cue</span><span class="kb-hint"> [H]</span></button>
+        <button id="m-sound-btn" class="hud-btn m-sound-btn" type="button" aria-label="Toggle pub sound" title="Toggle pub sound">🔇</button>
+        <button id="menu-btn" class="hud-btn menu-btn" title="Pub Menu — Career, Match Night, Challenges, Rules, Ledger &amp; Options">☰<span class="m-hide-lbl"> Menu</span></button>
       </div>
       <div id="flow-plate" class="plate flow-plate">
         <span class="flow-meter-wrap" title="Oche Flow Power-Up Bar: sharp throws &amp; fast chalking charge Flow to slow &amp; widen your aim bars. Hit 100% to bank a Bev for Match Night &amp; Pub Trials!">
@@ -466,7 +467,11 @@
         <button class="dtab" data-tab="ledger">Mastery Ledger</button>
         <button class="dtab" data-tab="howto">How to Play</button>
       </div>
-      <button id="drawer-close" class="drawer-close" aria-label="Close">×</button>
+      <div id="drawer-m-title" class="drawer-m-title">PUB CAREER</div>
+      <div class="drawer-head-right">
+        <button id="drawer-howto-btn" class="drawer-howto-btn" type="button" aria-label="How to Play &amp; Tutorial" title="How to Play &amp; 60s Tutorial">?</button>
+        <button id="drawer-close" class="drawer-close" aria-label="Close">×</button>
+      </div>
     </div>
     <div class="drawer-quick-actions">
       <button id="drawer-rules-btn" class="dqa-btn" type="button" title="Review current stage formulas &amp; worked rules (R)">📖 Stage Rules</button>
@@ -475,6 +480,13 @@
       <button id="drawer-voice-btn" class="dqa-btn on" type="button" title="Toggle spoken pub voices (Trev, Bev &amp; Kev)">🔊 Voices: On</button>
     </div>
     <div id="drawer-body" class="drawer-body"></div>
+    <nav id="drawer-m-nav" class="drawer-m-nav" aria-label="Pub Hub navigation">
+      <button class="dm-tab active" data-mhub="career" type="button"><span class="dm-ic">🏆</span><span>Career</span></button>
+      <button class="dm-tab" data-mhub="match" type="button"><span class="dm-ic">🍺</span><span>Match</span></button>
+      <button class="dm-tab" data-mhub="arcade" type="button"><span class="dm-ic">🎯</span><span>Drills</span></button>
+      <button class="dm-tab" data-mhub="ledger" type="button"><span class="dm-ic">📊</span><span>Ledger</span></button>
+      <button class="dm-tab" data-mhub="settings" type="button"><span class="dm-ic">⚙️</span><span>Options</span></button>
+    </nav>
   </div>
 </div>
 
@@ -534,6 +546,6 @@
   </div>
 </div>
 
-<script type="module" src="./src/main.mjs?v=66"></script>
+<script type="module" src="./src/main.mjs?v=67"></script>
 </body>
 </html>

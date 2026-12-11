@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=66'), 'Audio/module cache-buster must be bumped to ?v=66');
+  assert(allAppSource.includes('?v=67'), 'Audio/module cache-buster must be bumped to ?v=67');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=66'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=66');
+    assert(swTxt.includes("CACHE_TAG = 'v=67'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=67');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1369,7 +1369,10 @@ async function run() {
     assert(mainSrc.includes('function buildTheaterMobileDeck(') && mainSrc.includes('function goToTheaterSlide(') && mainSrc.includes('function dartBedRingType(') && mainSrc.includes('totalSlots: 3'), 'main.mjs must wire mobile swipe Story Deck & progressive 3-slot ring-coded Dart Hit HUD');
     const cssSrcV66 = fs.readFileSync(path.join(ROOT, 'assets', 'oche.css'), 'utf8');
     assert(cssSrcV66.includes('.theater-mobile-deck') && cssSrcV66.includes('scroll-snap-type: x mandatory') && cssSrcV66.includes('.vdp-chip.ring-t') && cssSrcV66.includes('.vdp-chip.vdp-fresh'), 'oche.css must include mobile Story Deck scroll-snap & ring-coded Dart Hit pill rules');
-    console.log('PASS: Phase C Learning Ladder, Studio Cockney Bev, Sequential Oche Throw, Mobile Story Deck & High-Visibility Dart Hit HUD (?v=66) verified');
+    assert(idxHtml.includes('id="m-sound-btn"') && idxHtml.includes('id="drawer-m-nav"') && idxHtml.includes('id="drawer-m-title"') && idxHtml.includes('id="drawer-howto-btn"'), 'index.html must include Mobile-Native 1-Bar HUD & 5-Tab Bottom Pub Hub elements');
+    assert(mainSrc.includes('function syncMobileDrawerNav(') && mainSrc.includes('state._pWin') && mainSrc.includes('oche-pulling') && mainSrc.includes('m-coach-peek'), 'main.mjs must wire dynamic 3D board window solver, 5-tab mobile Pub Hub, pull-focus dimming & Coach chip');
+    assert(cssSrcV66.includes('.drawer-m-nav') && cssSrcV66.includes('.dm-tab') && cssSrcV66.includes('m-coach-peek') && cssSrcV66.includes('body.oche-pulling'), 'oche.css must style 1-Bar mobile HUD, 5-tab bottom Pub Hub, Coach chip & pull-focus dimming');
+    console.log('PASS: Mobile-Native 1-Bar HUD, Dynamic 3D Board Window Solver, 5-Tab Pub Hub, Story Deck & Dart Hit HUD (?v=67) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

@@ -37,33 +37,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=66';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=66';
+} from './engine.mjs?v=67';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=67';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=66';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=66';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=66';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=66';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=66';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=66';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=66';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=66';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=66';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=66';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=66';
+} from './game/config.mjs?v=67';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=67';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=67';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=67';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=67';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=67';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=67';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=67';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=67';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=67';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=67';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=66';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=66';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=66';
-import { createDartRig } from './render/dart-rig.mjs?v=66';
+} from './render/textures.mjs?v=67';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=67';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=67';
+import { createDartRig } from './render/dart-rig.mjs?v=67';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2776,20 +2776,33 @@ const elChalkAssist   = document.getElementById('chalk-assist');
 const elChalkAssistBtn = document.getElementById('chalk-assist-btn');
 const elChalkAssistOut = document.getElementById('chalk-assist-readout');
 const elSoundPill   = document.getElementById('sound-pill');
+const elMSoundBtn   = document.getElementById('m-sound-btn');
+const elHudTop      = document.querySelector('.hud-top');
 const elDrawerBg    = document.getElementById('drawer-backdrop');
+const elDrawerMTitle = document.getElementById('drawer-m-title');
+const elDrawerHowtoBtn = document.getElementById('drawer-howto-btn');
+const elDrawerMNav  = document.getElementById('drawer-m-nav');
 const elDrawerPaceBtn = document.getElementById('drawer-pace-btn');
 const elDrawerVoiceBtn = document.getElementById('drawer-voice-btn');
 
 function syncSoundPillUI() {
-  if (!elSoundPill) return;
   const on = Boolean(audio && audio.ctx && audio.enabled);
-  elSoundPill.textContent = on ? '🔊' : '🔇';
-  elSoundPill.classList.toggle('on', on);
   const verb = (typeof state !== 'undefined' && state.isTouch) ? 'Tap' : 'Click';
-  elSoundPill.title = on
+  const titleTxt = on
     ? 'Pub sound ON — click to mute (granular audio & voice options in Menu → Settings)'
     : `${verb} to turn pub sound ON (granular audio & voice options in Menu → Settings)`;
-  elSoundPill.setAttribute('aria-label', on ? 'Mute pub sound' : 'Enable pub sound');
+  if (elSoundPill) {
+    elSoundPill.textContent = on ? '🔊' : '🔇';
+    elSoundPill.classList.toggle('on', on);
+    elSoundPill.title = titleTxt;
+    elSoundPill.setAttribute('aria-label', on ? 'Mute pub sound' : 'Enable pub sound');
+  }
+  if (elMSoundBtn) {
+    elMSoundBtn.textContent = on ? '🔊' : '🔇';
+    elMSoundBtn.classList.toggle('active', on);
+    elMSoundBtn.title = titleTxt;
+    elMSoundBtn.setAttribute('aria-label', on ? 'Mute pub sound' : 'Enable pub sound');
+  }
 }
 
 bindMasteryHooks({
@@ -3421,7 +3434,7 @@ function syncOcheHandDart3D(drop, pullNorm = 0, vertV = 0, tremor = 0, isOverhel
     ? (0.48 + Math.max(-0.22, Math.min(0.22, drop.x * 0.11)))
     : (0.16 + Math.max(-0.28, Math.min(0.28, drop.x * 0.14)));
   const ndcY = isPortrait
-    ? (-0.21 - pullNorm * 0.045 + vertV * 0.03)
+    ? (-0.31 - pullNorm * 0.045 + vertV * 0.03)
     : (-0.58 - pullNorm * 0.06 + vertV * 0.04);
   const handX = camera.position.x + ndcX * halfW + tremor * 0.10;
   const handY = camera.position.y + ndcY * halfH + (isOverheld ? Math.sin(clockSec * 36) * 0.018 : 0);
@@ -3854,6 +3867,7 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
 function cancelAimGauge() {
   clearOcheAutoRelock();
   elRelockPill.classList.remove('visible');
+  document.body.classList.remove('oche-pulling');
   if (!aimGauge.active) return;
   aimGauge.active = false;
   aimGauge.mode = null;
@@ -4248,6 +4262,7 @@ function resetOchePullState(feedbackMsg = null, { consumedReset = false } = {}) 
   if (!aimGauge.active || !aimGauge.isOche) return;
   const oche = aimGauge.oche;
   oche.state = 'armed';
+  document.body.classList.remove('oche-pulling');
   oche.pointerId = null;
   oche.viaSpace = false;
   oche.keySteerDir = 0;
@@ -7153,7 +7168,7 @@ function updateHudStats() {
 
   // Render Practice Pips / Pub Trial / 501 Scoreboard Bar (responsive deduplication: hidden on desktop during normal practice because Right Slate shows 8 pips diegetically!)
   if (elPipRow) {
-    elPipRow.classList.remove('trial-ready', 'force-show');
+    elPipRow.classList.remove('trial-ready', 'force-show', 'mobile-dup');
   }
   if (state.clinicActive) {
     elPipRow.style.display = 'flex';
@@ -7206,7 +7221,7 @@ function updateHudStats() {
     elPipLabel.textContent = `CHECK · LVL ${pl.currentRung} (#${pl.shotsTaken + 1})`;
   } else if (state.chalkerMatch) {
     elPipRow.style.display = 'flex';
-    elPipRow.classList.add('force-show');
+    elPipRow.classList.add('force-show', 'mobile-dup');
     elTrialBtn.style.display = 'none';
     const cm = state.chalkerMatch;
     const rvA = BOT_PROFILES[cm.rivalAId] || BOT_PROFILES.big_dave;
@@ -7215,7 +7230,7 @@ function updateHudStats() {
     elPipLabel.textContent = `${rvA.short.toUpperCase()} ${cm.scoreA} · ${rvB.short.toUpperCase()} ${cm.scoreB} · PAT ${cm.patience}/${cm.maxPatience}`;
   } else if (state.stage === 'LEVEL_9') {
     elPipRow.style.display = 'flex';
-    elPipRow.classList.add('force-show');
+    elPipRow.classList.add('force-show', 'mobile-dup');
     elTrialBtn.style.display = 'none';
     const m = state.match501;
     const rv = currentRival();
@@ -14790,6 +14805,8 @@ if (elAimOchePad) {
     const oche = aimGauge.oche;
     if (oche.state !== 'armed') return;
     oche.state = 'pulling';
+    document.body.classList.add('oche-pulling');
+    document.body.classList.remove('m-coach-peek');
     oche.pointerId = e.pointerId;
     oche.viaSpace = false;
     oche.startX = e.clientX;
@@ -14841,6 +14858,8 @@ if (elAimOchePad) {
     } else if (oche.state === 'paused' && oche.pullNorm < OCHE_DRAW_CANCEL_THRESHOLD && oche.resetsUsed < OCHE_MAX_RESETS_PER_DART) {
       // Anti-cheese 1-reset step-back: consumes the 1 allowed reset immediately (even if dragging straight back down!)
       oche.state = 'pulling';
+    document.body.classList.add('oche-pulling');
+    document.body.classList.remove('m-coach-peek');
       oche.lockedHorizU = null;
       oche.resetsUsed += 1;
       oche.resetConsumedThisPull = true;
@@ -14961,19 +14980,80 @@ if (elVoicePill) {
   elVoicePill.addEventListener('click', () => trev.toggleVoice(true));
 }
 
+if (elMSoundBtn) {
+  elMSoundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (elSoundPill) elSoundPill.click();
+  });
+}
+
+function syncMobileDrawerNav() {
+  const sub = state.drawerSubTab || 'career';
+  const activeKey = drawerTab === 'ledger'
+    ? 'ledger'
+    : drawerTab === 'howto'
+      ? 'howto'
+      : sub;
+  if (elDrawerMNav) {
+    elDrawerMNav.querySelectorAll('.dm-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mhub === activeKey);
+    });
+  }
+  if (elDrawerHowtoBtn) {
+    elDrawerHowtoBtn.classList.toggle('active', drawerTab === 'howto');
+  }
+  if (elDrawerMTitle) {
+    const titles = {
+      career: 'PUB CAREER',
+      match: 'MATCH NIGHT',
+      arcade: 'CHALLENGES & DRILLS',
+      ledger: 'MASTERY LEDGER',
+      settings: 'SETTINGS & AUDIO',
+      howto: 'HOW TO PLAY',
+    };
+    elDrawerMTitle.textContent = titles[activeKey] || 'PUB HUB';
+  }
+}
+
 let drawerTab = 'stages';
 document.querySelectorAll('.dtab').forEach(tab => {
   tab.addEventListener('click', () => {
     drawerTab = tab.dataset.tab;
     document.querySelectorAll('.dtab').forEach(t => t.classList.toggle('active', t.dataset.tab === drawerTab));
+    syncMobileDrawerNav();
     renderDrawer();
   });
 });
+if (elDrawerMNav) {
+  elDrawerMNav.querySelectorAll('.dm-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.mhub;
+      if (key === 'ledger') {
+        drawerTab = 'ledger';
+      } else {
+        drawerTab = 'stages';
+        state.drawerSubTab = key || 'career';
+      }
+      document.querySelectorAll('.dtab').forEach(t => t.classList.toggle('active', t.dataset.tab === drawerTab));
+      syncMobileDrawerNav();
+      renderDrawer();
+    });
+  });
+}
+if (elDrawerHowtoBtn) {
+  elDrawerHowtoBtn.addEventListener('click', () => {
+    drawerTab = drawerTab === 'howto' ? 'stages' : 'howto';
+    document.querySelectorAll('.dtab').forEach(t => t.classList.toggle('active', t.dataset.tab === drawerTab));
+    syncMobileDrawerNav();
+    renderDrawer();
+  });
+}
 
 function openDrawer(tab = 'stages') {
   cancelAimGauge();
   drawerTab = tab;
   document.querySelectorAll('.dtab').forEach(t => t.classList.toggle('active', t.dataset.tab === drawerTab));
+  syncMobileDrawerNav();
   elDrawerBg.classList.add('open');
   renderDrawer();
 }
@@ -15472,6 +15552,7 @@ function equipDartSet(setId) {
 }
 
 function renderDrawer() {
+  syncMobileDrawerNav();
   if (drawerTab === 'stages') {
     const prof = currentProfile();
     const sub = state.drawerSubTab || 'career';
@@ -16929,12 +17010,47 @@ function animate(now) {
     targetCam.x += 0.08;
     targetCam.z -= 0.14;
   }
-  // On stacked/portrait viewports when the compact Slate Numpad or Aim Gauge is visible, gently zoom & lift so the entire dartboard sits cleanly between top HUD and bottom keypad!
-  if (!document.body.classList.contains('phone-landscape') && (window.innerWidth <= 780 || camera.aspect < 0.95) && (elNumpad.classList.contains('visible') || aimGauge.active)) {
-    const isNarrowPhone = camera.aspect < 0.72;
-    targetCam.y -= isNarrowPhone ? 0.56 : 0.14;
-    targetLook.y -= isNarrowPhone ? 0.68 : 0.20;
-    targetCam.z += isNarrowPhone ? 2.15 : 2.15;
+  // Exact Dynamic 3D Board Window Solver on mobile portrait: frames the dartboard dead-center inside the real open gap [topPx, bottomPx]
+  // between the unified 1-Bar Broadcast Header and whatever bottom deck (Oche Pad / Pub Till / Coach Card) is currently visible!
+  const isPortraitWindow = !document.body.classList.contains('phone-landscape') && (window.innerWidth <= 780 || camera.aspect < 0.95);
+  if (isPortraitWindow) {
+    const winKey = `${window.innerWidth}x${window.innerHeight}:${aimGauge.active ? 1 : 0}:${elNumpad.classList.contains('visible') ? 1 : 0}:${state.tutorialActive ? 1 : 0}:${state.kevDemoActive ? 1 : 0}`;
+    if (!state._pWin || state._pWin.key !== winKey || (now - state._pWin.at) > 180) {
+      const w = window.innerWidth;
+      const h = Math.max(1, window.innerHeight);
+      const topRect = elHudTop ? elHudTop.getBoundingClientRect() : null;
+      const topPx = topRect ? Math.min(h * 0.44, Math.max(48, topRect.bottom + 6)) : 108;
+      let bottomPx = h - 18;
+      let deckH = 0;
+      if (aimGauge.active && elAimPanel) {
+        const r = elAimPanel.getBoundingClientRect();
+        if (r.height > 20) { bottomPx = r.top - 6; deckH = h - r.top + 8; }
+      } else if (elNumpad && elNumpad.classList.contains('visible')) {
+        const r = elNumpad.getBoundingClientRect();
+        if (r.height > 20) { bottomPx = r.top - 6; deckH = h - r.top + 8; }
+      } else if (trev && trev.elDock && trev.elBubble && !trev.elBubble.classList.contains('hidden')) {
+        const r = trev.elDock.getBoundingClientRect();
+        if (r.height > 20) bottomPx = Math.min(bottomPx, r.top - 6);
+      } else {
+        bottomPx = h - 56;
+      }
+      if (deckH > 0) {
+        document.documentElement.style.setProperty('--m-deck-h', `${Math.round(deckH)}px`);
+      }
+      const availH = Math.max(160, bottomPx - topPx);
+      const availW = w * 0.94;
+      const tanHalf = Math.tan(THREE.MathUtils.degToRad((camera.fov || 37) * 0.5));
+      const R_BOARD = 2.26;
+      const zForH = R_BOARD / Math.max(0.08, tanHalf * (availH / h) * 0.94);
+      const zForW = R_BOARD / Math.max(0.08, tanHalf * Math.max(0.35, camera.aspect) * (availW / w));
+      const zSolved = Math.max(11.8, Math.min(23.5, Math.max(zForH, zForW)));
+      const midFrac = ((topPx + bottomPx) * 0.5) / h;
+      const shiftY = (midFrac - 0.5) * 2 * zSolved * tanHalf;
+      state._pWin = { key: winKey, at: now, z: zSolved, y: shiftY };
+    }
+    targetCam.z = state._pWin.z;
+    targetCam.y = state._pWin.y + (Math.cos(clockSec * 0.55) * 0.035 * swayMult) - cameraKick;
+    targetLook.y = state._pWin.y;
   }
   const camAlpha = 1 - Math.exp(-dt * 4.5);
   curCamPos.lerp(targetCam, camAlpha);

@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=66';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=66';
-import { mastery } from '../game/mastery.mjs?v=66';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=66';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=66';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=66';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=67';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=67';
+import { mastery } from '../game/mastery.mjs?v=67';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=67';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=67';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=67';
 
 const _castDeps = {
   getState: () => ({}),
@@ -564,14 +564,32 @@ export class CoachTrev {
       if (this.bubbleAutoTimer) { clearTimeout(this.bubbleAutoTimer); this.bubbleAutoTimer = null; }
       this.bubbleHidden = true;
       this.elBubble.classList.add('hidden');
+      document.body.classList.remove('m-coach-peek');
     });
     this.bubbleHovered = false;
     if (this.elBubble) {
       this.elBubble.addEventListener('mouseenter', () => { this.bubbleHovered = true; });
       this.elBubble.addEventListener('mouseleave', () => { this.bubbleHovered = false; });
     }
-    this.elStage.addEventListener('click', () => {
+    this.elStage.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (!audio.ctx) { audio.unlock(); _castDeps.syncSoundPillUI(); }
+      this.elStage.classList.remove('m-coach-unread');
+      const isCompactChip = window.innerWidth <= 780
+        && !document.body.classList.contains('phone-landscape')
+        && (document.body.classList.contains('aim-open') || document.body.classList.contains('numpad-open'));
+      if (isCompactChip) {
+        const opening = !document.body.classList.contains('m-coach-peek');
+        document.body.classList.toggle('m-coach-peek', opening);
+        if (opening) {
+          this.bubbleHidden = false;
+          this.elBubble.classList.remove('hidden');
+          if (!this.elText.textContent.trim()) this.onTapped();
+        } else {
+          this.elBubble.classList.add('hidden');
+        }
+        return;
+      }
       this.bubbleHidden = false;
       this.elBubble.classList.remove('hidden');
       this.onTapped();
@@ -1048,6 +1066,19 @@ export class CoachTrev {
     this.setMood(mood || '', holdMs || (clipId ? 3600 : 0), clipId);
     this.pulseTalk(Math.min(3400, Math.max(1100, text.length * 32)));
 
+    const isMobileChipActive = typeof window !== 'undefined'
+      && window.innerWidth <= 780
+      && !document.body.classList.contains('phone-landscape')
+      && (document.body.classList.contains('aim-open') || document.body.classList.contains('numpad-open'));
+    if (isMobileChipActive && this.elStage) {
+      if (forceOpen && document.body.classList.contains('numpad-open')) {
+        document.body.classList.add('m-coach-peek');
+        this.elStage.classList.remove('m-coach-unread');
+      } else if (!document.body.classList.contains('m-coach-peek')) {
+        this.elStage.classList.add('m-coach-unread');
+      }
+    }
+
     if (this.bubbleAutoTimer) { clearTimeout(this.bubbleAutoTimer); this.bubbleAutoTimer = null; }
     const scheduleAutoTuck = (waitMs) => {
       if (this.bubbleAutoTimer) clearTimeout(this.bubbleAutoTimer);
@@ -1058,13 +1089,16 @@ export class CoachTrev {
           return;
         }
         this.elBubble.classList.add('hidden');
+        document.body.classList.remove('m-coach-peek');
         this.bubbleAutoTimer = null;
       }, waitMs);
     };
     if (!this.bubbleHidden && !_state().tutorialActive && !_state().kevDemoActive) {
-      const autoMs = allActions.length > 0
-        ? Math.max(11000, (holdMs || 4000) + 6000)
-        : Math.max(6800, (holdMs || 3200) + 3400);
+      const autoMs = isMobileChipActive
+        ? 3800
+        : allActions.length > 0
+          ? Math.max(11000, (holdMs || 4000) + 6000)
+          : Math.max(6800, (holdMs || 3200) + 3400);
       scheduleAutoTuck(autoMs);
     }
 
