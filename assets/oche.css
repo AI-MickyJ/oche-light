@@ -3900,6 +3900,40 @@
   .pm-hub-btn:hover { background: rgba(84, 62, 32, 0.96); border-color: #ffe89e; }
   .pm-hub-btn.primary { background: linear-gradient(180deg, #b88330, #8a5e1d); border-color: #ffe39a; color: #161008; }
 
+  /* Compact Diegetic Corner Jukebox Panel inside Menu -> Settings */
+  .juke-box {
+    display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px;
+    background: linear-gradient(180deg, rgba(32, 22, 14, 0.92), rgba(18, 12, 8, 0.96));
+    border: 1px solid rgba(242, 207, 126, 0.34);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 152, 0.06);
+  }
+  .juke-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .juke-now { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; color: #fff4d6; flex: 1 1 auto; min-width: 0; }
+  .juke-now .sc-tag { white-space: nowrap; flex-shrink: 0; margin-left: auto; }
+  .juke-tube {
+    width: 8px; height: 8px; border-radius: 50%; background: #5a4530; flex: 0 0 auto;
+    transition: background .2s, box-shadow .2s;
+  }
+  .juke-tube.on { background: #ffbe5c; box-shadow: 0 0 9px #ffbe5c; }
+  .juke-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .juke-track {
+    display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 8px;
+    text-align: left; cursor: pointer; background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(242, 207, 126, 0.16); color: #efe3cb;
+    transition: border-color .14s, background .14s;
+  }
+  .juke-track:hover { border-color: rgba(242, 207, 126, 0.50); background: rgba(216, 173, 90, 0.10); }
+  .juke-track.active { border-color: #ffbe5c; background: rgba(216, 152, 52, 0.22); }
+  .juke-code {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 900; color: #f2cf7e;
+    padding: 2px 5px; border-radius: 5px; background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(242, 207, 126, 0.28); flex: 0 0 auto;
+  }
+  .juke-meta { min-width: 0; display: flex; flex-direction: column; }
+  .juke-t-title { font-size: 12px; font-weight: 800; color: #fff6df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .juke-t-sub { font-size: 10px; color: #bba887; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 540px) { .juke-grid { grid-template-columns: 1fr; } }
+
   /* End-of-cascade mobile readability & touch-target floor for late-declared modals (Golden 44, Real Oche, Chalk Pad, Pub Modes) */
   @media (max-width: 780px) {
     .g44-stamps-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }

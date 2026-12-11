@@ -571,7 +571,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=74'), 'Audio/module cache-buster must be bumped to ?v=74');
+  assert(allAppSource.includes('?v=75'), 'Audio/module cache-buster must be bumped to ?v=75');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -783,7 +783,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=74'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=74');
+    assert(swTxt.includes("CACHE_TAG = 'v=75'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=75');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1671,6 +1671,67 @@ async function run() {
       else globalThis.localStorage = prevLS74;
     }
     console.log('PASS: Permanent Pre-Done Gate — Full-Codebase Audio/Subtitle Parity, 16-Case Live Audit Matrix, Cast Split, L3 Bands & L5/L7/L8 Stamp Hub (?v=74) verified');
+  }
+  // 23. Diegetic Corner Jukebox (6 Vinyls), 4-Venue Diffused Pub Ambience Loops, Worldized Cabinet DSP & Settings Mix Gate (?v=75)
+  {
+    const mixMod = await import(pathToFileURL(path.join(ROOT, 'src', 'audio', 'mix.mjs')).href);
+    const swRaw75 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const swTag75 = (swRaw75.match(/const CACHE_TAG = '(v=\d+)';/) || [])[1];
+    assert(swTag75, 'sw.js CACHE_TAG must be readable for Gate 23');
+    assert(Array.isArray(mixMod.JUKEBOX_TRACKS) && mixMod.JUKEBOX_TRACKS.length === 6, 'JUKEBOX_TRACKS must contain all 6 approved vinyl tracks');
+    for (const tr of mixMod.JUKEBOX_TRACKS) {
+      assert(tr.id && tr.code && tr.title && tr.bpm > 60 && Array.isArray(tr.venues) && tr.venues.length >= 1, `Invalid JUKEBOX_TRACKS entry: ${JSON.stringify(tr)}`);
+      assert(tr.file.endsWith(`?${swTag75}`), `Jukebox track ${tr.id} file "${tr.file}" must share unified ?${swTag75} cache-buster`);
+      const rel = tr.file.split('?')[0].replace(/^\.\//, '');
+      const fp = path.join(ROOT, rel);
+      assert(fs.existsSync(fp) && fs.statSync(fp).size > 100000, `Jukebox track asset missing or too small: ${rel}`);
+    }
+    for (const moodId of ['boozer', 'sunday', 'league', 'ally_pally']) {
+      const url = mixMod.VENUE_AMBIENCE_LOOPS[moodId];
+      assert(url && url.endsWith(`?${swTag75}`), `Venue ambience loop "${moodId}" ("${url}") must share unified ?${swTag75} cache-buster`);
+      const rel = url.split('?')[0].replace(/^\.\//, '');
+      const fp = path.join(ROOT, rel);
+      assert(fs.existsSync(fp) && fs.statSync(fp).size > 100000, `Venue ambience asset missing or too small: ${rel}`);
+    }
+    // Verify PubAudio persistence & API contract in headless Node
+    const st75 = {};
+    const prevLS75 = globalThis.localStorage;
+    globalThis.localStorage = { getItem: (k) => (k in st75 ? st75[k] : null), setItem: (k, v) => { st75[k] = String(v); }, removeItem: (k) => { delete st75[k]; } };
+    try {
+      const pa = new mixMod.PubAudio();
+      for (const fn of ['setVenueMood', 'setTensionHush', 'duckAmbience', 'setFocusMode', 'setAmbienceLevel', 'setJukeboxLevel', 'setJukeboxMode', 'selectJukeboxTrack', 'toggleJukeboxPlay', 'nextJukeboxTrack', 'playJukeboxCoinClack', 'getJukeboxState', 'onJukeboxChange']) {
+        assert(typeof pa[fn] === 'function', `PubAudio.${fn} method missing`);
+      }
+      pa.setVenueMood('ally_pally');
+      pa.setFocusMode(true);
+      pa.setAmbienceLevel('quiet');
+      pa.setJukeboxLevel('whisper');
+      pa.setJukeboxMode('shuffle');
+      const snap = pa.getJukeboxState();
+      assert(snap.venueMood === 'ally_pally' && snap.ambienceLevel === 'quiet' && snap.jukeboxLevel === 'whisper' && snap.jukeboxMode === 'shuffle', 'PubAudio state setters must update live snapshot');
+      assert(st75[mixMod.AUDIO_MIX_KEY] && JSON.parse(st75[mixMod.AUDIO_MIX_KEY]).jukeboxMode === 'shuffle', 'PubAudio mix must persist to localStorage under AUDIO_MIX_KEY');
+      const paReload = new mixMod.PubAudio();
+      assert(paReload.getJukeboxState().jukeboxLevel === 'whisper' && paReload.getJukeboxState().ambienceLevel === 'quiet', 'Reloaded PubAudio instance must restore persisted mix');
+      // Manual Next from C2 in Ally Pally Auto mode must always advance to a different vinyl record
+      const paNext = new mixMod.PubAudio();
+      paNext.setVenueMood('ally_pally');
+      paNext.setJukeboxMode('auto');
+      paNext.currentTrackId = 'c2_ally_pally_walkon';
+      paNext.nextJukeboxTrack({ playCoin: false });
+      assert(paNext.currentTrackId !== 'c2_ally_pally_walkon', 'nextJukeboxTrack() from C2 in Ally Pally Auto mode must advance to next track');
+    } finally {
+      if (prevLS75 === undefined) delete globalThis.localStorage;
+      else globalThis.localStorage = prevLS75;
+    }
+    const mixSrc75 = fs.readFileSync(path.join(ROOT, 'src', 'audio', 'mix.mjs'), 'utf8');
+    assert(mixSrc75.includes('voicePocket.frequency.value = 2750') && mixSrc75.includes('voicePocket.gain.value = -4.5'), 'Worldized Corner Jukebox must preserve -4.5 dB @ 2750 Hz cast-voice clarity pocket');
+    assert(mixSrc75.includes('pan.pan.value = -0.42') && mixSrc75.includes('createConvolver') && mixSrc75.includes('4500 + Math.random() * 2000'), 'Worldized Corner Jukebox must preserve left-corner pan, room ConvolverNode & 4.5-6.5s breathing gap');
+    const mainSrc75 = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+    for (const token of ['audio.setVenueMood(', 'audio.setTensionHush(true)', 'audio.setTensionHush(false)', 'audio.onJukeboxChange(', 'id="corner-jukebox-panel"', 'data-focusmode=', 'data-amblevel=', 'data-jukelevel=', 'data-jukeplay=', 'data-jukenext=', 'data-jukemode=', 'data-juketrack=', 'loadChallenge(nextChallengeForStage(resumeStage));\n}\nsyncVenueMood();']) {
+      assert(mainSrc75.includes(token), `src/main.mjs missing Jukebox/Ambience wiring token: ${token}`);
+    }
+    assert(!idxHtml.includes('id="corner-jukebox-panel"'), 'Corner Jukebox panel must stay inside Menu -> Settings (zero main-HUD clutter)');
+    console.log('PASS: Diegetic Corner Jukebox (6 Vinyls), 4-Venue Diffused Pub Ambience Loops, Worldized Cabinet DSP & Settings Controls (?v=75) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

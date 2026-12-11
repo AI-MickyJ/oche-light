@@ -37,34 +37,34 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=74';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=74';
+} from './engine.mjs?v=75';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=75';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=74';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=74';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=74';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=74';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=74';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=74';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=74';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=74';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=74';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=74';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=74';
-import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=74';
+} from './game/config.mjs?v=75';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=75';
+import { PubAudio, audio, JUKEBOX_TRACKS, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=75';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=75';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=75';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=75';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=75';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=75';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=75';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=75';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=75';
+import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=75';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=74';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=74';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=74';
-import { createDartRig } from './render/dart-rig.mjs?v=74';
+} from './render/textures.mjs?v=75';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=75';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=75';
+import { createDartRig } from './render/dart-rig.mjs?v=75';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2867,6 +2867,13 @@ function syncSoundPillUI() {
     elMSoundBtn.setAttribute('aria-label', on ? 'Mute pub sound' : 'Enable pub sound');
   }
 }
+if (audio && typeof audio.onJukeboxChange === 'function') {
+  audio.onJukeboxChange(() => {
+    if (elDrawerBg && elDrawerBg.classList.contains('open') && drawerTab === 'stages' && state.drawerSubTab === 'settings') {
+      renderDrawer();
+    }
+  });
+}
 
 bindMasteryHooks({
   onReset: () => {
@@ -3299,6 +3306,7 @@ function takeDeepBreath() {
     aimGauge.cfg = computeEffectiveAimCfg(aimGauge.rawBaseCfg, aimGauge.bedLie, state.mathFlow, { nerves: aimGauge.nerves, bevActive: false, aimBed: aimGauge.aimedBed, aimXY: aimGauge.aimXY });
   }
   audio.playDeepBreath();
+  if (audio && audio.setTensionHush) audio.setTensionHush(false);
   state.calmFlash = 1.0;
   applyAimCorridorBars();
   syncAimTacUI();
@@ -3329,6 +3337,7 @@ function callBevInMatch() {
   }
   audio.playDeepBreath();
   audio.playSweetSpot();
+  if (audio && audio.setTensionHush) audio.setTensionHush(false);
   triggerHaptic([16, 28, 22]);
   state.calmFlash = 1.0;
   applyAimCorridorBars();
@@ -3832,6 +3841,7 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
   if (nerves.active && !bevActive) {
     audio.playHeartbeat();
+    if (audio && audio.setTensionHush) audio.setTensionHush(true);
     spawnCallout(
       on180Dart ? '❤️ 180 DART! BREATHE!' : rivalLow ? '❤️ MATCH DART · RIVAL SITTING!' : '❤️ MATCH DART! BREATHE!',
       { x: pt.x, y: pt.y + 0.25, style: 'gold' }
@@ -3951,6 +3961,7 @@ function cancelAimGauge() {
   clearOcheAutoRelock();
   elRelockPill.classList.remove('visible');
   document.body.classList.remove('oche-pulling');
+  if (audio && audio.setTensionHush) audio.setTensionHush(false);
   if (!aimGauge.active) return;
   aimGauge.active = false;
   aimGauge.mode = null;
@@ -7105,6 +7116,9 @@ function syncVenueMood() {
     const mood = lightingRig.applyMood(resolveVenueMood());
     if (typeof document !== 'undefined' && document.body && mood) {
       document.body.dataset.venueMood = mood.id;
+    }
+    if (audio && audio.setVenueMood && mood) {
+      audio.setVenueMood(mood.id);
     }
   }
 }
@@ -16108,6 +16122,10 @@ function equipDartSet(setId) {
 }
 
 function renderDrawer() {
+  const prevDrawerScroll = elDrawerBody ? elDrawerBody.scrollTop : 0;
+  const curDrawerView = `${drawerTab}:${state.drawerSubTab || ''}`;
+  const keepDrawerScroll = Boolean(elDrawerBody && state._lastDrawerView === curDrawerView);
+  state._lastDrawerView = curDrawerView;
   syncMobileDrawerNav();
   if (drawerTab === 'stages') {
     const prof = currentProfile();
@@ -16651,13 +16669,94 @@ function renderDrawer() {
         <div class="setting-row">
           <div>
             <div><span>Pub Sound (SFX &amp; Boozer Ambience)</span></div>
-            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Dart thuds, chalk scratch, jukebox &amp; crowd reactions</div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Dart thuds, chalk scratch, corner jukebox &amp; crowd reactions</div>
           </div>
           <div class="seg-group">
             <button class="seg-btn ${audio && audio.ctx && audio.enabled ? 'active' : ''}" data-pubsound="1">On ✓</button>
             <button class="seg-btn ${!(audio && audio.ctx && audio.enabled) ? 'active' : ''}" data-pubsound="0">Off</button>
           </div>
         </div>
+        ${(() => {
+          const jk = audio && audio.getJukeboxState ? audio.getJukeboxState() : {
+            enabled: false, focusMode: false, ambienceLevel: 'cozy', jukeboxLevel: 'cozy',
+            jukeboxMode: 'auto', jukeboxPlaying: true, venueMood: 'boozer', status: 'idle',
+            track: JUKEBOX_TRACKS[0],
+          };
+          const activeRoom = (VENUE_MOODS[jk.venueMood] || VENUE_MOODS.boozer).name;
+          const isSoundOn = Boolean(audio && audio.ctx && audio.enabled);
+          const isJukeSpinning = isSoundOn && jk.jukeboxPlaying && !jk.focusMode && jk.jukeboxLevel !== 'off';
+          const jukeBadge = !isSoundOn
+            ? 'Sound Off'
+            : jk.focusMode
+              ? 'Focus Study'
+              : jk.jukeboxLevel === 'off'
+                ? 'Vol Off'
+                : !jk.jukeboxPlaying || jk.status === 'paused'
+                  ? 'Paused'
+                  : jk.status === 'loading'
+                    ? 'Loading Vinyl…'
+                    : jk.status === 'breathing'
+                      ? 'Between Records…'
+                      : 'Spinning';
+          return `
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Focus Mode</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Focus Study silences the jukebox &amp; whispers pub chatter while keeping cast &amp; dart SFX crisp</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${!jk.focusMode ? 'active' : ''}" data-focusmode="0">🍺 Full Pub</button>
+            <button class="seg-btn ${jk.focusMode ? 'active' : ''}" data-focusmode="1">🎯 Focus Study</button>
+          </div>
+        </div>
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Pub Room Ambience</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Active room: ${activeRoom} (crossfades automatically with Venue Mood)</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${jk.ambienceLevel === 'off' ? 'active' : ''}" data-amblevel="off">Off</button>
+            <button class="seg-btn ${jk.ambienceLevel === 'quiet' ? 'active' : ''}" data-amblevel="quiet">Quiet</button>
+            <button class="seg-btn ${jk.ambienceLevel === 'cozy' ? 'active' : ''}" data-amblevel="cozy">Cozy</button>
+            <button class="seg-btn ${jk.ambienceLevel === 'lively' ? 'active' : ''}" data-amblevel="lively">Lively</button>
+          </div>
+        </div>
+        <div class="juke-box" id="corner-jukebox-panel">
+          <div class="juke-head">
+            <div class="juke-now">
+              <span class="juke-tube ${isJukeSpinning ? 'on' : ''}"></span>
+              <span>📻 Corner Jukebox · ${jk.track.code} ${jk.track.title}</span>
+              <span class="sc-tag">${jukeBadge}</span>
+            </div>
+            <div class="seg-group">
+              <button class="seg-btn ${isJukeSpinning ? 'active' : ''}" data-jukeplay="1" type="button">${isJukeSpinning ? '⏸ Pause' : '▶ Play'}</button>
+              <button class="seg-btn" data-jukenext="1" type="button">⏭ Next</button>
+              <button class="seg-btn ${jk.jukeboxMode === 'auto' ? 'active' : ''}" data-jukemode="auto" type="button">Auto</button>
+              <button class="seg-btn ${jk.jukeboxMode === 'shuffle' ? 'active' : ''}" data-jukemode="shuffle" type="button">Shuffle</button>
+            </div>
+          </div>
+          <div class="setting-row" style="margin:0;padding:4px 0;border:none;background:none;flex-wrap:wrap">
+            <span style="font-size:11.5px;color:var(--chalk-dim)">Corner Cabinet Level (auto-ducks for Trev, Bev &amp; Kev)</span>
+            <div class="seg-group">
+              <button class="seg-btn ${jk.jukeboxLevel === 'off' ? 'active' : ''}" data-jukelevel="off">Off</button>
+              <button class="seg-btn ${jk.jukeboxLevel === 'whisper' ? 'active' : ''}" data-jukelevel="whisper">Whisper</button>
+              <button class="seg-btn ${jk.jukeboxLevel === 'cozy' ? 'active' : ''}" data-jukelevel="cozy">Cozy</button>
+              <button class="seg-btn ${jk.jukeboxLevel === 'loud' ? 'active' : ''}" data-jukelevel="loud">Full</button>
+            </div>
+          </div>
+          <div class="juke-grid">
+            ${JUKEBOX_TRACKS.map(tr => `
+              <button class="juke-track ${jk.track.id === tr.id ? 'active' : ''}" data-juketrack="${tr.id}" type="button">
+                <span class="juke-code">${tr.code}</span>
+                <span class="juke-meta">
+                  <span class="juke-t-title">${tr.title}</span>
+                  <span class="juke-t-sub">${tr.vibe} · ${tr.bpm} BPM</span>
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </div>`;
+        })()}
         <div class="setting-row">
           <div>
             <div><span>Spoken Commentary (Trev, Bev &amp; Kev)</span></div>
@@ -16883,6 +16982,51 @@ function renderDrawer() {
     elDrawerBody.querySelectorAll('[data-pubvoice]').forEach(btn => btn.addEventListener('click', () => {
       const wantOn = btn.dataset.pubvoice === '1';
       if (wantOn !== Boolean(trev.voiceOn)) trev.toggleVoice(false);
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-focusmode]').forEach(btn => btn.addEventListener('click', () => {
+      const on = btn.dataset.focusmode === '1';
+      audio.setFocusMode(on);
+      renderDrawer();
+      setFeedback(on
+        ? '🎯 Focus Study ON — jukebox muted & pub room whispered so you can concentrate!'
+        : '🍺 Full Pub Atmosphere ON — corner jukebox & room ambience back in the mix!', 'cue');
+    }));
+    elDrawerBody.querySelectorAll('[data-amblevel]').forEach(btn => btn.addEventListener('click', () => {
+      const lv = btn.dataset.amblevel;
+      audio.setAmbienceLevel(lv);
+      if (lv !== 'off' && (!audio.ctx || !audio.enabled)) {
+        audio.unlock();
+        syncSoundPillUI();
+      }
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-jukelevel]').forEach(btn => btn.addEventListener('click', () => {
+      const lv = btn.dataset.jukelevel;
+      audio.setJukeboxLevel(lv);
+      if (lv !== 'off' && (!audio.ctx || !audio.enabled)) {
+        audio.unlock();
+        syncSoundPillUI();
+      }
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-jukeplay]').forEach(btn => btn.addEventListener('click', () => {
+      audio.toggleJukeboxPlay();
+      syncSoundPillUI();
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-jukenext]').forEach(btn => btn.addEventListener('click', () => {
+      audio.nextJukeboxTrack({ playCoin: true });
+      syncSoundPillUI();
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-jukemode]').forEach(btn => btn.addEventListener('click', () => {
+      audio.setJukeboxMode(btn.dataset.jukemode);
+      renderDrawer();
+    }));
+    elDrawerBody.querySelectorAll('[data-juketrack]').forEach(btn => btn.addEventListener('click', () => {
+      audio.selectJukeboxTrack(btn.dataset.juketrack, { playCoin: true, forcePlay: true });
+      syncSoundPillUI();
       renderDrawer();
     }));
     elDrawerBody.querySelectorAll('[data-arcade]').forEach(card => card.addEventListener('click', () => {
@@ -17168,6 +17312,9 @@ function renderDrawer() {
       mastery.reset(); updateHudStats(); renderDrawer();
     });
   }
+  if (keepDrawerScroll && elDrawerBody) {
+    elDrawerBody.scrollTop = prevDrawerScroll;
+  }
 }
 
 /* ============================================================================
@@ -17389,6 +17536,7 @@ if (!mastery.data.seenMenuTour) {
   }
   loadChallenge(nextChallengeForStage(resumeStage));
 }
+syncVenueMood();
 
 function animate(now) {
   requestAnimationFrame(animate);

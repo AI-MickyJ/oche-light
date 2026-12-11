@@ -1,21 +1,117 @@
 /* ============================================================================
-   3. PROCEDURAL WEB AUDIO: WORKING-CLASS PUB CHATTER, 80s JUKEBOX & FOLEY
+   3. MULTI-BUS WEB AUDIO: 4-VENUE DIFFUSED PUB AMBIENCE, WORLDIZED JUKEBOX & FOLEY
    ============================================================================ */
+export const AUDIO_MIX_KEY = 'oche_light_audio_v1';
+
+export const JUKEBOX_TRACKS = Object.freeze([
+  { id: 'a1_east_end_rhodes',   code: 'A1', title: 'East End Rhodes',     bpm: 84,  vibe: 'Lo-Fi Rhodes & Bass',     venues: ['boozer', 'sunday'],               file: './assets/music/a1_east_end_rhodes.mp3?v=75' },
+  { id: 'a2_velvet_b3_soul',    code: 'A2', title: 'Velvet B3 Soul',      bpm: 92,  vibe: 'Hammond Soul Pocket',     venues: ['boozer', 'league'],               file: './assets/music/a2_velvet_b3_soul.mp3?v=75' },
+  { id: 'b1_sunday_acoustic',   code: 'B1', title: 'Sunday Acoustic',     bpm: 78,  vibe: 'Acoustic Guitar & Cello', venues: ['sunday'],                         file: './assets/music/b1_sunday_acoustic.mp3?v=75' },
+  { id: 'b2_mile_end_twotone',  code: 'B2', title: 'Mile End Two-Tone',   bpm: 104, vibe: 'East End Ska Organ',      venues: ['boozer', 'league'],               file: './assets/music/b2_mile_end_twotone.mp3?v=75' },
+  { id: 'c1_velvet_80s_juke',   code: 'C1', title: 'Velvet 80s Juke',     bpm: 104, vibe: 'Retro 80s Juno Keys',     venues: ['boozer', 'league', 'ally_pally'], file: './assets/music/c1_velvet_80s_juke.mp3?v=75' },
+  { id: 'c2_ally_pally_walkon', code: 'C2', title: 'Finals Night Groove', bpm: 116, vibe: 'Finals Brass & Claps',    venues: ['league', 'ally_pally'],           file: './assets/music/c2_ally_pally_walkon.mp3?v=75' },
+]);
+
+export const VENUE_AMBIENCE_LOOPS = Object.freeze({
+  boozer:     './assets/music/ambience/pub_boozer.mp3?v=75',
+  sunday:     './assets/music/ambience/pub_sunday.mp3?v=75',
+  league:     './assets/music/ambience/pub_league.mp3?v=75',
+  ally_pally: './assets/music/ambience/pub_ally_pally.mp3?v=75',
+});
+
+export const AMBIENCE_LEVELS = Object.freeze({ off: 0, quiet: 0.24, cozy: 0.52, lively: 0.82 });
+export const JUKEBOX_LEVELS  = Object.freeze({ off: 0, whisper: 0.16, cozy: 0.36, loud: 0.62 });
+
+function loadSavedAudioMix() {
+  const defaults = {
+    focusMode: false,
+    ambienceLevel: 'cozy',
+    jukeboxLevel: 'cozy',
+    jukeboxMode: 'auto', // 'auto' | 'shuffle' | 'manual'
+    jukeboxPlaying: true,
+    selectedTrackId: null,
+  };
+  try {
+    if (typeof localStorage === 'undefined') return defaults;
+    const raw = localStorage.getItem(AUDIO_MIX_KEY);
+    if (!raw) return defaults;
+    const p = JSON.parse(raw);
+    return {
+      focusMode: Boolean(p.focusMode),
+      ambienceLevel: p.ambienceLevel in AMBIENCE_LEVELS ? p.ambienceLevel : defaults.ambienceLevel,
+      jukeboxLevel: p.jukeboxLevel in JUKEBOX_LEVELS ? p.jukeboxLevel : defaults.jukeboxLevel,
+      jukeboxMode: ['auto', 'shuffle', 'manual'].includes(p.jukeboxMode) ? p.jukeboxMode : defaults.jukeboxMode,
+      jukeboxPlaying: p.jukeboxPlaying !== false,
+      selectedTrackId: JUKEBOX_TRACKS.some(t => t.id === p.selectedTrackId) ? p.selectedTrackId : null,
+    };
+  } catch (_) {
+    return defaults;
+  }
+}
+
 export class PubAudio {
   constructor() {
     this.ctx = null;
     this.enabled = false;
     this.ambientMaster = null;
-    this.jukeboxTimer = null;
+    this.ambienceBus = null;
+    this.jukeboxBus = null;
+    this.jukeboxCabinetIn = null;
+    this.roomConvolver = null;
+    this.sfxBus = null;
     this.chatterTimer = null;
-    this.step80s = 0;
+    this.jukeGapTimer = null;
     this.ducked = false;
+    this.tensionHush = false;
     this.voiceSrc = null;
     this.voiceBus = null;
+    this.venueMood = 'boozer';
+    this.mix = loadSavedAudioMix();
+    this._ambBuffers = new Map();
+    this._ambFetching = new Set();
+    this._ambCurrent = null;
+    this._ambLoadSeq = 0;
+    this._jukeBuffers = new Map();
+    this._jukeFetching = new Set();
+    this._jukeSrc = null;
+    this._jukeLoadSeq = 0;
+    this._jukeCyclesLeft = 0;
+    this._pinkBuf = null;
+    this.currentTrackId = this.mix.selectedTrackId || JUKEBOX_TRACKS[0].id;
+    this.jukeboxStatus = 'idle'; // 'idle' | 'loading' | 'playing' | 'breathing' | 'paused'
+    this._onJukeboxListeners = new Set();
+  }
+  saveMix() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(AUDIO_MIX_KEY, JSON.stringify(this.mix));
+      }
+    } catch (_) {}
+  }
+  onJukeboxChange(fn) {
+    if (typeof fn === 'function') this._onJukeboxListeners.add(fn);
+    return () => this._onJukeboxListeners.delete(fn);
+  }
+  _emitJukeboxChange() {
+    this._onJukeboxListeners.forEach(fn => { try { fn(this.getJukeboxState()); } catch (_) {} });
+  }
+  getJukeboxState() {
+    const track = JUKEBOX_TRACKS.find(t => t.id === this.currentTrackId) || JUKEBOX_TRACKS[0];
+    return {
+      enabled: this.enabled,
+      focusMode: this.mix.focusMode,
+      ambienceLevel: this.mix.ambienceLevel,
+      jukeboxLevel: this.mix.jukeboxLevel,
+      jukeboxMode: this.mix.jukeboxMode,
+      jukeboxPlaying: this.mix.jukeboxPlaying,
+      venueMood: this.venueMood,
+      status: this.jukeboxStatus,
+      track,
+    };
   }
   unlock() {
     if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
+      const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
       if (!AC) return false;
       this.ctx = new AC();
       this.startAmbience();
@@ -23,6 +119,8 @@ export class PubAudio {
     if (this.ctx.state === 'suspended') this.ctx.resume();
     this.enabled = true;
     this.updateAmbientLevel();
+    this._syncAmbienceTrack();
+    this._ensureJukeboxRunning();
     return true;
   }
   ensureResumed() {
@@ -36,20 +134,185 @@ export class PubAudio {
       this.ctx.resume();
       this.enabled = true;
       this.updateAmbientLevel();
+      this._syncAmbienceTrack();
+      this._ensureJukeboxRunning();
       return true;
     }
     this.enabled = !this.enabled;
     this.updateAmbientLevel();
+    if (this.enabled) {
+      this._syncAmbienceTrack();
+      this._ensureJukeboxRunning();
+    }
+    this._emitJukeboxChange();
     return this.enabled;
   }
   duckAmbience(on) {
-    this.ducked = on;
+    this.ducked = Boolean(on);
     this.updateAmbientLevel();
   }
+  setTensionHush(on) {
+    const next = Boolean(on);
+    if (this.tensionHush === next) return;
+    this.tensionHush = next;
+    this.updateAmbientLevel();
+  }
+  setVenueMood(moodId) {
+    const next = VENUE_AMBIENCE_LOOPS[moodId] ? moodId : 'boozer';
+    if (this.venueMood === next && this._ambCurrent) return;
+    this.venueMood = next;
+    if (this.ctx && this.enabled) {
+      this._syncAmbienceTrack();
+      if (this.mix.jukeboxMode === 'auto' && this.mix.jukeboxPlaying && !this.mix.focusMode && this.mix.jukeboxLevel !== 'off') {
+        const cur = JUKEBOX_TRACKS.find(t => t.id === this.currentTrackId);
+        if (!cur || !cur.venues.includes(next)) {
+          const picked = this._pickTrackForVenue(next, this.currentTrackId);
+          if (picked) this.selectJukeboxTrack(picked.id, { playCoin: false, forcePlay: true });
+        }
+      }
+    }
+    this._emitJukeboxChange();
+  }
+  setFocusMode(on) {
+    this.mix.focusMode = Boolean(on);
+    this.saveMix();
+    this.updateAmbientLevel();
+    if (!this.mix.focusMode && this.enabled && this.ctx) {
+      this._ensureJukeboxRunning();
+    }
+    this._emitJukeboxChange();
+  }
+  setAmbienceLevel(level) {
+    if (!(level in AMBIENCE_LEVELS)) return;
+    this.mix.ambienceLevel = level;
+    if (level !== 'off' && this.mix.focusMode) this.mix.focusMode = false;
+    this.saveMix();
+    if (this.ctx && this.enabled) this._syncAmbienceTrack();
+    this.updateAmbientLevel();
+    this._emitJukeboxChange();
+  }
+  setJukeboxLevel(level) {
+    if (!(level in JUKEBOX_LEVELS)) return;
+    this.mix.jukeboxLevel = level;
+    if (level !== 'off' && this.mix.focusMode) this.mix.focusMode = false;
+    this.saveMix();
+    this.updateAmbientLevel();
+    if (level !== 'off' && this.ctx && this.enabled && this.mix.jukeboxPlaying) {
+      this._ensureJukeboxRunning();
+    }
+    this._emitJukeboxChange();
+  }
+  setJukeboxMode(mode) {
+    if (!['auto', 'shuffle', 'manual'].includes(mode)) return;
+    this.mix.jukeboxMode = mode;
+    this.saveMix();
+    this._emitJukeboxChange();
+  }
+  toggleJukeboxPlay() {
+    if (!this.ctx || !this.enabled) {
+      this.mix.jukeboxPlaying = true;
+      if (this.mix.focusMode) this.mix.focusMode = false;
+      if (this.mix.jukeboxLevel === 'off') this.mix.jukeboxLevel = 'cozy';
+      this.saveMix();
+      this.unlock();
+      if (this.enabled) this.playJukeboxCoinClack();
+      this._emitJukeboxChange();
+      return true;
+    }
+    this.mix.jukeboxPlaying = !this.mix.jukeboxPlaying;
+    if (this.mix.jukeboxPlaying) {
+      if (this.mix.focusMode) this.mix.focusMode = false;
+      if (this.mix.jukeboxLevel === 'off') this.mix.jukeboxLevel = 'cozy';
+      this.saveMix();
+      this.updateAmbientLevel();
+      this.selectJukeboxTrack(this.currentTrackId, { playCoin: true, forcePlay: true });
+    } else {
+      this.saveMix();
+      this._stopJukeboxSource();
+      this.jukeboxStatus = 'paused';
+      this._emitJukeboxChange();
+    }
+    return this.mix.jukeboxPlaying;
+  }
+  nextJukeboxTrack({ playCoin = true } = {}) {
+    if (this.mix.focusMode) this.mix.focusMode = false;
+    if (this.mix.jukeboxLevel === 'off') this.mix.jukeboxLevel = 'cozy';
+    this.mix.jukeboxPlaying = true;
+    let next;
+    if (this.mix.jukeboxMode === 'shuffle') {
+      const pool = JUKEBOX_TRACKS.filter(t => t.id !== this.currentTrackId);
+      next = pool[Math.floor(Math.random() * pool.length)] || JUKEBOX_TRACKS[0];
+    } else {
+      const idx = JUKEBOX_TRACKS.findIndex(t => t.id === this.currentTrackId);
+      next = JUKEBOX_TRACKS[(idx + 1) % JUKEBOX_TRACKS.length];
+    }
+    this.selectJukeboxTrack(next.id, { playCoin, forcePlay: true });
+  }
+  selectJukeboxTrack(trackId, { playCoin = true, forcePlay = true } = {}) {
+    const tr = JUKEBOX_TRACKS.find(t => t.id === trackId) || JUKEBOX_TRACKS[0];
+    this.currentTrackId = tr.id;
+    this.mix.selectedTrackId = tr.id;
+    if (forcePlay) {
+      this.mix.jukeboxPlaying = true;
+      if (this.mix.focusMode) this.mix.focusMode = false;
+      if (this.mix.jukeboxLevel === 'off') this.mix.jukeboxLevel = 'cozy';
+    }
+    this.saveMix();
+    if (!this.ctx) {
+      this.unlock();
+      if (playCoin && this.enabled) this.playJukeboxCoinClack();
+      this._emitJukeboxChange();
+      return;
+    }
+    if (forcePlay && !this.enabled) {
+      this.enabled = true;
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      this._syncAmbienceTrack();
+    }
+    this.updateAmbientLevel();
+    if (playCoin && this.enabled) this.playJukeboxCoinClack();
+    this._loadAndPlayJukebox(tr, playCoin ? 0.24 : 0.06);
+  }
   updateAmbientLevel() {
-    if (!this.ambientMaster || !this.ctx) return;
-    const target = !this.enabled ? 0.0 : (this.ducked ? 0.42 : 1.0);
-    this.ambientMaster.gain.setTargetAtTime(target, this.ctx.currentTime, 0.22);
+    if (!this.ctx || !this.ambientMaster) return;
+    const t = this.ctx.currentTime;
+    const masterTarget = this.enabled ? 1.0 : 0.0;
+    this.ambientMaster.gain.setTargetAtTime(masterTarget, t, 0.16);
+    if (this.ambienceBus) {
+      let ambGain = AMBIENCE_LEVELS[this.mix.ambienceLevel] ?? 0.52;
+      if (this.mix.focusMode) ambGain *= 0.18;
+      if (this.ducked) ambGain *= 0.45;
+      if (this.tensionHush) ambGain *= 0.24;
+      this.ambienceBus.gain.setTargetAtTime(this.enabled ? ambGain : 0.0, t, this.ducked || this.tensionHush ? 0.15 : 0.34);
+    }
+    if (this.jukeboxBus) {
+      let jukeGain = (this.mix.focusMode || !this.mix.jukeboxPlaying) ? 0.0 : (JUKEBOX_LEVELS[this.mix.jukeboxLevel] ?? 0.36);
+      if (this.ducked) jukeGain *= 0.28;
+      if (this.tensionHush) jukeGain *= 0.18;
+      this.jukeboxBus.gain.setTargetAtTime(this.enabled ? jukeGain : 0.0, t, this.ducked || this.tensionHush ? 0.14 : 0.36);
+    }
+  }
+  _createSmallPubIR(durSec = 1.35, decay = 3.3) {
+    const ctx = this.ctx;
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * durSec);
+    const ir = ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const u = i / len;
+        const env = Math.pow(1 - u, decay);
+        const n = (Math.random() * 2 - 1) * env;
+        lp = lp * 0.68 + n * 0.32;
+        d[i] = lp * (i < sr * 0.03 ? 0.9 : 0.46);
+      }
+      [0.014, 0.027, 0.043].forEach((sec, k) => {
+        const idx = Math.floor((sec + ch * 0.002) * sr);
+        if (idx < len) d[idx] += (0.44 - k * 0.11) * (k % 2 ? -1 : 1);
+      });
+    }
+    return ir;
   }
   startAmbience() {
     const ctx = this.ctx;
@@ -58,8 +321,22 @@ export class PubAudio {
     master.connect(ctx.destination);
     this.ambientMaster = master;
 
-    // --- A. WORKING-CLASS PUB CHATTER (3 overlapping vocal-formant murmur bands + organic LFOs) ---
-    const len = ctx.sampleRate * 5;
+    // Shared lightweight 1.35s small-pub room ConvolverNode
+    const conv = ctx.createConvolver();
+    conv.buffer = this._createSmallPubIR(1.35, 3.3);
+    const convGain = ctx.createGain();
+    convGain.gain.value = 0.32;
+    conv.connect(convGain).connect(master);
+    this.roomConvolver = conv;
+
+    // 1. Pub Ambience Bus (4-Venue Real-Voice Diffused Walla + Sparse Spatialized Pub Foley)
+    const ambBus = ctx.createGain();
+    ambBus.gain.value = 0.0;
+    ambBus.connect(master);
+    this.ambienceBus = ambBus;
+
+    // Warm pink-noise buffer for subtle spatialized cask-pump / pour foley
+    const len = ctx.sampleRate * 3;
     const noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const nd = noiseBuf.getChannelData(0);
     let b0 = 0, b1 = 0, b2 = 0;
@@ -68,173 +345,254 @@ export class PubAudio {
       b0 = 0.997 * b0 + w * 0.029;
       b1 = 0.985 * b1 + w * 0.032;
       b2 = 0.950 * b2 + w * 0.048;
-      nd[i] = (b0 + b1 + b2 + w * 0.018) * 1.45;
+      nd[i] = (b0 + b1 + b2 + w * 0.018) * 1.1;
     }
-    const chatterBus = ctx.createGain();
-    chatterBus.gain.value = 0.055;
-    chatterBus.connect(master);
+    this._pinkBuf = noiseBuf;
 
-    [
-      { freq: 310, q: 1.6, rate: 0.21, depth: 0.35, gain: 0.65 }, // low bar murmur
-      { freq: 720, q: 2.2, rate: 0.39, depth: 0.45, gain: 0.55 }, // warm East End voices
-      { freq: 1480, q: 2.6, rate: 0.63, depth: 0.42, gain: 0.32 }, // distant conversational consonants
-    ].forEach(band => {
-      const src = ctx.createBufferSource();
-      src.buffer = noiseBuf; src.loop = true;
-      src.playbackRate.value = 0.96 + Math.random() * 0.08;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass'; bp.frequency.value = band.freq; bp.Q.value = band.q;
-      const g = ctx.createGain();
-      g.gain.value = band.gain;
-      const lfo = ctx.createOscillator();
-      const lfoG = ctx.createGain();
-      lfo.frequency.value = band.rate;
-      lfoG.gain.value = band.gain * band.depth;
-      lfo.connect(lfoG).connect(g.gain);
-      lfo.start();
-      src.connect(bp).connect(g).connect(chatterBus);
-      src.start(0, Math.random() * 3.5);
-    });
-
-    // Organic pub micro-sounds: occasional distant pint-glass clinks & warm chuckles
-    const schedulePubMicro = () => {
-      const waitMs = 2400 + Math.random() * 3800;
+    // Sparse spatialized British pub foley (cask ale hand-pump pull, mahogany coaster knock, rare brass bar till)
+    const schedulePubFoley = () => {
+      const waitMs = 6800 + Math.random() * 8200;
       this.chatterTimer = setTimeout(() => {
-        if (this.enabled && this.ctx && this.ctx.state === 'running') {
-          const t = ctx.currentTime;
-          if (Math.random() < 0.48) {
-            // Distant pint-glass clink
-            [2180, 3640].forEach((f, idx) => {
-              const o = ctx.createOscillator();
-              const g = ctx.createGain();
-              o.type = 'sine';
-              o.frequency.setValueAtTime(f * (0.94 + Math.random() * 0.12), t);
-              g.gain.setValueAtTime(0.011 / (idx + 1), t);
-              g.gain.exponentialRampToValueAtTime(0.0002, t + 0.14);
-              o.connect(g).connect(master);
-              o.start(t); o.stop(t + 0.16);
-            });
-          } else {
-            // Warm distant pub chuckle / conversational swell
-            const bursts = 2 + Math.floor(Math.random() * 3);
-            for (let k = 0; k < bursts; k++) {
-              const bt = t + k * 0.11;
-              const s = ctx.createBufferSource(); s.buffer = noiseBuf;
-              const bp = ctx.createBiquadFilter();
-              bp.type = 'bandpass'; bp.frequency.value = 520 + Math.random() * 480; bp.Q.value = 3.2;
-              const g = ctx.createGain();
-              g.gain.setValueAtTime(0.0005, bt);
-              g.gain.linearRampToValueAtTime(0.022, bt + 0.035);
-              g.gain.exponentialRampToValueAtTime(0.0005, bt + 0.095);
-              s.connect(bp).connect(g).connect(master);
-              s.start(bt, Math.random() * 3, 0.11);
-            }
-          }
+        if (this.enabled && this.ctx && this.ctx.state === 'running'
+          && !this.mix.focusMode && !this.tensionHush
+          && this.mix.ambienceLevel !== 'off' && this.venueMood !== 'ally_pally') {
+          this._playSparsePubFoley();
         }
-        schedulePubMicro();
+        schedulePubFoley();
       }, waitMs);
     };
-    schedulePubMicro();
+    schedulePubFoley();
 
-    // --- B. FAINT CATCHY 1980s PUB JUKEBOX (Corner-Speaker Synth-Pop Loop at 116 BPM) ---
+    // 2. Worldized Corner Jukebox Bus (Cabinet EQ + 2.75kHz Cast-Voice Clarity Pocket + Corner Pan + Room IR!)
     const jukeBus = ctx.createGain();
-    jukeBus.gain.value = 0.044; // faint cozy corner jukebox volume!
-    const jukeLP = ctx.createBiquadFilter();
-    jukeLP.type = 'lowpass'; jukeLP.frequency.value = 1850; jukeLP.Q.value = 0.7;
-    const jukeHP = ctx.createBiquadFilter();
-    jukeHP.type = 'highpass'; jukeHP.frequency.value = 155;
-    jukeBus.connect(jukeHP).connect(jukeLP).connect(master);
+    jukeBus.gain.value = 0.0;
+    jukeBus.connect(master);
+    this.jukeboxBus = jukeBus;
 
-    // Classic upbeat 80s British synth-pop progression (C -> G -> Am -> F, 32 eighth-note steps)
-    const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-    const bassSeq = [
-      48, 60, 48, 60, 48, 60, 52, 55,  // C
-      43, 55, 43, 55, 43, 55, 47, 50,  // G
-      45, 57, 45, 57, 45, 57, 48, 52,  // Am
-      41, 53, 41, 53, 43, 55, 47, 50,  // F -> G turnaround
-    ];
-    const leadSeq = [
-      72,  0, 76, 79,  0, 76, 74, 72,  // catchy bright 80s hook
-      74,  0, 71, 74,  0, 79, 76, 74,
-      72,  0, 76, 81,  0, 79, 76, 72,
-      74, 76, 77, 76, 74,  0, 71,  0,
-    ];
-    const chords = [
-      [60, 64, 67], // C
-      [59, 62, 67], // G
-      [60, 64, 69], // Am
-      [60, 65, 69], // F
-    ];
+    const cabIn = ctx.createGain();
+    cabIn.gain.value = 1.0;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 145;
+    const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 240; body.Q.value = 0.9; body.gain.value = 2.2;
+    const voicePocket = ctx.createBiquadFilter(); voicePocket.type = 'peaking'; voicePocket.frequency.value = 2750; voicePocket.Q.value = 1.1; voicePocket.gain.value = -4.5;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.Q.value = 0.7;
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (pan) pan.pan.value = -0.42; // tucked into the cozy left pub corner!
+    const roomSend = ctx.createGain(); roomSend.gain.value = 0.44;
 
-    const stepMs = (60 / 116 / 2) * 1000; // 116 BPM eighth notes (~258ms)
-    this.jukeboxTimer = setInterval(() => {
-      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
-      const t = ctx.currentTime + 0.02;
-      const i = this.step80s % 32;
-      this.step80s++;
+    cabIn.connect(hp).connect(body).connect(voicePocket).connect(lp);
+    if (pan) {
+      lp.connect(pan);
+      pan.connect(jukeBus);
+      pan.connect(roomSend).connect(conv);
+    } else {
+      lp.connect(jukeBus);
+      lp.connect(roomSend).connect(conv);
+    }
+    this.jukeboxCabinetIn = cabIn;
 
-      // 1. Bouncy 80s Juno/DX octave bassline
-      const bNote = bassSeq[i];
-      if (bNote) {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(mtof(bNote), t);
-        g.gain.setValueAtTime(0.24, t);
-        g.gain.exponentialRampToValueAtTime(0.002, t + 0.21);
-        o.connect(g).connect(jukeBus);
-        o.start(t); o.stop(t + 0.22);
-      }
-
-      // 2. Warm 80s synth pad / brass offbeat stabs
-      if (i % 8 === 0 || i % 8 === 3 || i % 8 === 6) {
-        const chord = chords[Math.floor(i / 8)];
-        chord.forEach(n => {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.type = 'triangle';
-          o.frequency.setValueAtTime(mtof(n), t);
-          g.gain.setValueAtTime(0.075, t);
-          g.gain.exponentialRampToValueAtTime(0.002, t + 0.30);
-          o.connect(g).connect(jukeBus);
-          o.start(t); o.stop(t + 0.32);
-        });
-      }
-
-      // 3. Catchy 80s square/pulse lead melody
-      const lNote = leadSeq[i];
-      if (lNote) {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'square';
-        o.frequency.setValueAtTime(mtof(lNote), t);
-        g.gain.setValueAtTime(0.095, t);
-        g.gain.exponentialRampToValueAtTime(0.002, t + 0.23);
-        o.connect(g).connect(jukeBus);
-        o.start(t); o.stop(t + 0.24);
-      }
-
-      // 4. Tight soft 80s drum machine kick (beats 1 & 3) + gated snare (beats 2 & 4)
-      if (i % 4 === 0) {
-        const k = ctx.createOscillator();
-        const kg = ctx.createGain();
-        k.type = 'sine';
-        k.frequency.setValueAtTime(125, t);
-        k.frequency.exponentialRampToValueAtTime(44, t + 0.08);
-        kg.gain.setValueAtTime(0.32, t);
-        kg.gain.exponentialRampToValueAtTime(0.002, t + 0.10);
-        k.connect(kg).connect(jukeBus);
-        k.start(t); k.stop(t + 0.11);
-      } else if (i % 4 === 2) {
-        const sn = ctx.createBufferSource(); sn.buffer = noiseBuf;
-        const shp = ctx.createBiquadFilter(); shp.type = 'bandpass'; shp.frequency.value = 1350; shp.Q.value = 0.9;
+    this.updateAmbientLevel();
+  }
+  _playSparsePubFoley() {
+    if (!this.ctx || !this.ambienceBus) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    const dest = pan || this.ambienceBus;
+    if (pan) { pan.pan.value = (Math.random() * 1.2) - 0.6; pan.connect(this.ambienceBus); }
+    const r = Math.random();
+    if (r < 0.48) {
+      // Cask ale hand-pump pull (wood clunk + creamy pour hiss)
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(124, t); o.frequency.exponentialRampToValueAtTime(62, t + 0.05);
+      og.gain.setValueAtTime(0.05, t); og.gain.exponentialRampToValueAtTime(0.0005, t + 0.06);
+      o.connect(og).connect(dest); o.start(t); o.stop(t + 0.07);
+      if (this._pinkBuf) {
+        const s = ctx.createBufferSource(); s.buffer = this._pinkBuf;
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1420; bp.Q.value = 1.4;
         const sg = ctx.createGain();
-        sg.gain.setValueAtTime(0.16, t);
-        sg.gain.exponentialRampToValueAtTime(0.002, t + 0.095);
-        sn.connect(shp).connect(sg).connect(jukeBus);
-        sn.start(t, Math.random() * 2, 0.11);
+        sg.gain.setValueAtTime(0.0004, t + 0.04);
+        sg.gain.linearRampToValueAtTime(0.032, t + 0.16);
+        sg.gain.exponentialRampToValueAtTime(0.0004, t + 0.62);
+        s.connect(bp).connect(sg).connect(dest); s.start(t + 0.04, Math.random() * 1.6, 0.64);
       }
-    }, stepMs);
+    } else if (r < 0.82) {
+      // Tight thick UK pint-tumbler tap
+      [2520, 3910].forEach((f, idx) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f * (0.95 + Math.random() * 0.1);
+        g.gain.setValueAtTime(0.018 / (idx + 1), t);
+        g.gain.exponentialRampToValueAtTime(0.0002, t + 0.055 - idx * 0.015);
+        o.connect(g).connect(dest); o.start(t); o.stop(t + 0.065);
+      });
+    } else {
+      // Distant antique brass bar till bell (rare!)
+      [1860, 3720].forEach((f, idx) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.011 / (idx + 1), t);
+        g.gain.exponentialRampToValueAtTime(0.00015, t + 0.42);
+        o.connect(g).connect(dest); o.start(t); o.stop(t + 0.45);
+      });
+    }
+  }
+  playJukeboxCoinClack() {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // 20p coin drop metallic chink + selector button mechanical clack
+    [3180, 4820].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.042 / (i + 1), t);
+      g.gain.exponentialRampToValueAtTime(0.0003, t + 0.13);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.15);
+    });
+    const cl = ctx.createOscillator(), clg = ctx.createGain();
+    cl.type = 'triangle';
+    cl.frequency.setValueAtTime(285, t + 0.15);
+    cl.frequency.exponentialRampToValueAtTime(92, t + 0.19);
+    clg.gain.setValueAtTime(0.08, t + 0.15);
+    clg.gain.exponentialRampToValueAtTime(0.0005, t + 0.21);
+    cl.connect(clg).connect(ctx.destination);
+    cl.start(t + 0.15); cl.stop(t + 0.22);
+  }
+  async _syncAmbienceTrack() {
+    if (!this.ctx || !this.enabled || !this.ambienceBus || this.mix.ambienceLevel === 'off') return;
+    const mood = VENUE_AMBIENCE_LOOPS[this.venueMood] ? this.venueMood : 'boozer';
+    if (this._ambCurrent && this._ambCurrent.mood === mood) return;
+    const seq = ++this._ambLoadSeq;
+    let buf = this._ambBuffers.get(mood);
+    if (!buf) {
+      if (this._ambFetching.has(mood)) return;
+      this._ambFetching.add(mood);
+      try {
+        const resp = await fetch(VENUE_AMBIENCE_LOOPS[mood]);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        buf = await this.ctx.decodeAudioData(await resp.arrayBuffer());
+        this._ambBuffers.set(mood, buf);
+      } catch (_) {
+        this._ambFetching.delete(mood);
+        return;
+      }
+      this._ambFetching.delete(mood);
+    }
+    if (seq !== this._ambLoadSeq || !this.ctx || !this.ambienceBus) return;
+    const prev = this._ambCurrent;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const fadeG = this.ctx.createGain();
+    fadeG.gain.setValueAtTime(0.001, this.ctx.currentTime);
+    fadeG.gain.linearRampToValueAtTime(1.0, this.ctx.currentTime + 0.55);
+    src.connect(fadeG).connect(this.ambienceBus);
+    src.start(0);
+    this._ambCurrent = { mood, src, gain: fadeG };
+    if (prev) {
+      try {
+        prev.gain.gain.setTargetAtTime(0.0005, this.ctx.currentTime, 0.18);
+        setTimeout(() => { try { prev.src.stop(); prev.src.disconnect(); } catch (_) {} }, 750);
+      } catch (_) {}
+    }
+  }
+  _pickTrackForVenue(moodId, avoidId = null) {
+    const matches = JUKEBOX_TRACKS.filter(t => t.venues.includes(moodId) && t.id !== avoidId);
+    if (matches.length) return matches[Math.floor(Math.random() * matches.length)];
+    const fallback = JUKEBOX_TRACKS.filter(t => t.venues.includes(moodId));
+    return fallback[0] || JUKEBOX_TRACKS[0];
+  }
+  _pickNextTrack(curId) {
+    if (this.mix.jukeboxMode === 'shuffle') {
+      const pool = JUKEBOX_TRACKS.filter(t => t.id !== curId);
+      return pool[Math.floor(Math.random() * pool.length)] || JUKEBOX_TRACKS[0];
+    }
+    if (this.mix.jukeboxMode === 'auto') {
+      return this._pickTrackForVenue(this.venueMood, curId);
+    }
+    const idx = JUKEBOX_TRACKS.findIndex(t => t.id === curId);
+    return JUKEBOX_TRACKS[(idx + 1) % JUKEBOX_TRACKS.length];
+  }
+  _stopJukeboxSource() {
+    if (this.jukeGapTimer) { clearTimeout(this.jukeGapTimer); this.jukeGapTimer = null; }
+    if (this._jukeSrc) {
+      try {
+        this._jukeSrc.onended = null;
+        this._jukeSrc.stop();
+        this._jukeSrc.disconnect();
+      } catch (_) {}
+      this._jukeSrc = null;
+    }
+  }
+  _ensureJukeboxRunning() {
+    if (!this.ctx || !this.enabled || !this.mix.jukeboxPlaying || this.mix.focusMode || this.mix.jukeboxLevel === 'off') return;
+    if (this._jukeSrc || this.jukeGapTimer) return;
+    const tr = this.mix.jukeboxMode === 'auto' && !this.mix.selectedTrackId
+      ? this._pickTrackForVenue(this.venueMood)
+      : (JUKEBOX_TRACKS.find(t => t.id === this.currentTrackId) || JUKEBOX_TRACKS[0]);
+    this.currentTrackId = tr.id;
+    this._loadAndPlayJukebox(tr, 0.12);
+  }
+  async _loadAndPlayJukebox(track, startDelaySec = 0.12) {
+    if (!this.ctx || !this.jukeboxCabinetIn) return;
+    const seq = ++this._jukeLoadSeq;
+    this._stopJukeboxSource();
+    this.jukeboxStatus = 'loading';
+    this._emitJukeboxChange();
+    let buf = this._jukeBuffers.get(track.id);
+    if (!buf) {
+      if (this._jukeFetching.has(track.id)) return;
+      this._jukeFetching.add(track.id);
+      try {
+        const resp = await fetch(track.file);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        buf = await this.ctx.decodeAudioData(await resp.arrayBuffer());
+        this._jukeBuffers.set(track.id, buf);
+      } catch (_) {
+        this._jukeFetching.delete(track.id);
+        this.jukeboxStatus = 'idle';
+        this._emitJukeboxChange();
+        return;
+      }
+      this._jukeFetching.delete(track.id);
+    }
+    if (seq !== this._jukeLoadSeq || !this.ctx || !this.mix.jukeboxPlaying) return;
+    // Play 2 seamless passes (~70–95s per record), then breathe 4.5–6.5s of cozy pub room before dropping the next vinyl!
+    this._jukeCyclesLeft = 2;
+    this._startJukeboxPass(track, buf, startDelaySec, seq);
+  }
+  _startJukeboxPass(track, buf, delaySec, seq) {
+    if (seq !== this._jukeLoadSeq || !this.ctx || !this.jukeboxCabinetIn || !this.mix.jukeboxPlaying) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = false;
+    src.connect(this.jukeboxCabinetIn);
+    this._jukeSrc = src;
+    this.jukeboxStatus = 'playing';
+    this._emitJukeboxChange();
+    src.onended = () => {
+      if (this._jukeSrc !== src || seq !== this._jukeLoadSeq) return;
+      this._jukeSrc = null;
+      if (!this.mix.jukeboxPlaying) {
+        this.jukeboxStatus = 'paused';
+        this._emitJukeboxChange();
+        return;
+      }
+      this._jukeCyclesLeft -= 1;
+      if (this._jukeCyclesLeft > 0) {
+        this._startJukeboxPass(track, buf, 0.0, seq);
+      } else {
+        // 4.5–6.5s inter-track pub breathing space (lets the room & fireplace breathe between vinyl records!)
+        this.jukeboxStatus = 'breathing';
+        this._emitJukeboxChange();
+        const pauseMs = 4500 + Math.random() * 2000;
+        this.jukeGapTimer = setTimeout(() => {
+          this.jukeGapTimer = null;
+          if (!this.enabled || !this.mix.jukeboxPlaying || this.mix.focusMode || this.mix.jukeboxLevel === 'off') return;
+          const next = this._pickNextTrack(track.id);
+          this.currentTrackId = next.id;
+          this._loadAndPlayJukebox(next, 0.14);
+        }, pauseMs);
+      }
+    };
+    const when = Math.max(this.ctx.currentTime + delaySec, this.ctx.currentTime + 0.02);
+    src.start(when);
   }
   playThud(kind = 'S') {
     if (!this.enabled || !this.ctx) return;

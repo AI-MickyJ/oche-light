@@ -4,7 +4,7 @@
 import {
   GOLDEN_44, G44_BY_SCORE, GOLDEN_44_FAMILIES, GOLDEN_44_VISUAL_LINKS,
   getFdiRule, gradeGolden44Exam,
-} from '../engine.mjs?v=74';
+} from '../engine.mjs?v=75';
 
 let _elBackdrop = null;
 let _elTitle = null;
