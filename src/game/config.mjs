@@ -211,7 +211,7 @@ export const PUB_RANKS = [
 export const STAGE_FLOW_ORDER = LEVEL_FLOW_ORDER;
 
 export const STAGE_BRIEFS = {
-  CALIBRATION: '60s Placement Check: 12 quick shots across Levels 0–8 to pinpoint your starting level.',
+  CALIBRATION: '60s Skill Check: 6–10 smart shots across Levels 0–8 to pinpoint your true starting level.',
   LEVEL_0: 'Level 0 (Meet the Board): Learn the 4 rings (Double/Treble/25/Bull), clock-face geography & Odd→Even Double-Out basics!',
   LEVEL_1: 'Level 1 (Doubles by Heart): Alternate hitting the double from a total & calling double values — 20–15 & neighbors hit 1.4× more often!',
   LEVEL_2: 'Level 2 (Trebles by Heart): Lock in the 10 Essential Trebles (T10, T12–T20) & full T1–T20 both ways!',
@@ -221,13 +221,13 @@ export const STAGE_BRIEFS = {
   LEVEL_6: 'Level 6 (The Golden 44 · 5 Pub Stamps): Shrink 44 with Greens & Bulls → 60s (All 10 Rule 25) → 70s (Rule 30 + 3 holes) → 80s (Only 85/87/89 + 90) → 5 Red Outlaws!',
   LEVEL_7: 'Level 7 (101–170 Bridges & Miss Rule): Rule of 40 (+40), Single-Miss −20 add-back, 90–95 Bull/25, Rule of 43 (+43) & Two-T19 (−14) straight into the Golden 44!',
   LEVEL_8: 'Level 8 (Board Management & Bogeys): 1-dart Sod\'s Law switches (T10 hub, <70 rule), 5-Treble Splash Audits (101–129) & 7 Bogeys Finish-or-Bogey prep!',
-  LEVEL_9: 'Level 9 (Championship 501): Full Double-Out leg vs. Big Dave! Chalk & subtract every visit while Trev grades every board-management choice!',
+  LEVEL_9: 'Level 9 (Championship 501): Full Double-Out leg vs. Big Dave! Chalk & subtract every visit while Kev grades every board-management choice!',
 };
 
 export const STAGE_BRIEFING_CARDS = {
   CALIBRATION: {
     tag: 'PLACEMENT DIAGNOSTIC', title: '60s Oche Placement Check',
-    goal: '12 quick shots sampling Levels 0–8 to place pure beginners at Level 0 and experienced pub players at their exact edge.',
+    goal: '6–10 smart shots sampling Levels 0–8 to place pure beginners at Level 0 and experienced pub players at their exact edge.',
     html: `<strong>How it works:</strong> Throw naturally at your chosen <strong>Pace</strong>. Slow or missed beds enter your spaced-repetition queue, and we recommend your ideal starting Level (0–9).`,
   },
   LEVEL_0: {
@@ -316,10 +316,10 @@ export const STAGE_BRIEFING_CARDS = {
   LEVEL_9: {
     tag: 'FINAL LEVEL 9 · CHAMPIONSHIP 501', title: 'Full 501 Match + Board-Management Auditor',
     goal: 'Beat pub rival "Big Dave" from 501 to 0 (Double Out)! Throw from the oche, chalk every visit onto the 2-column pub scoreboard, and nail every live checkout route!',
-    html: `<strong>How Trev Grades Your 501 Match IQ:</strong><br/>
+    html: `<strong>How Kev Grades Your 501 Match IQ:</strong><br/>
       &bull; <strong>Live 2-Column Pub Chalkboard:</strong> Every visit gets chalked under <code>SCORED | TO GO</code> with classic chalk strike-throughs — take your time on the generous maths clock!<br/>
       &bull; <strong>Live No-Peek 25 / 30 / 35 FDIs:</strong> Nail the FDI treble on <code>61–90</code> and the score holds without peeking — solve <code>T + D(?) = 25/30/35</code> for <strong>+25 XP</strong>!<br/>
       &bull; <strong>Sod's Law Miss-Rule Checks:</strong> Slip off a checkout treble into its single? Call the remaining score live (<code>+15 XP</code>) before your next dart!<br/>
-      &bull; <strong>≤189 Board-Management Audit:</strong> Trev grades Bogey Teen Covers, Splash Trap dodges (<code>129, 128, 126, 104, 101</code>), 1-dart FDI switches (<code>62–70</code>), and Double-Out finishes!`,
+      &bull; <strong>≤189 Board-Management Audit:</strong> Kev grades Bogey Teen Covers, Splash Trap dodges (<code>129, 128, 126, 104, 101</code>), 1-dart FDI switches (<code>62–70</code>), and Double-Out finishes!`,
   },
 };

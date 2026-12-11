@@ -333,8 +333,12 @@ async function run() {
     const demo = engine.getLevelIntroDemo(lvl);
     assert(demo && demo.challenge && demo.challenge.isIntroDemo && demo.coachLines.length >= 2, `getLevelIntroDemo(${lvl}) valid`);
     assert(engine.getPipBandForStage(lvl, 0).act === 1, `${lvl} pip 0 -> Act 1`);
-    assert(engine.getPipBandForStage(lvl, 3).act === 2, `${lvl} pip 3 -> Act 2`);
-    assert(engine.getPipBandForStage(lvl, 6).act === 3, `${lvl} pip 6 -> Act 3`);
+    if (lvl === 'LEVEL_3') {
+      assert(engine.getPipBandForStage(lvl, 3).act === 1 && engine.getPipBandForStage(lvl, 5).act === 2 && engine.getPipBandForStage(lvl, 7).act === 3, 'LEVEL_3 widened 2-dart bands (0-2:1A, 3-4:1B, 5-6:2, 7+:3)');
+    } else {
+      assert(engine.getPipBandForStage(lvl, 3).act === 2, `${lvl} pip 3 -> Act 2`);
+      assert(engine.getPipBandForStage(lvl, 6).act === 3, `${lvl} pip 6 -> Act 3`);
+    }
   }
   assert(engine.getLevelIntroDemo('LEVEL_9') === null, 'LEVEL_9 (Championship 501) has no 1-shot intro demo');
   const parEasySub = engine.computeComplexityParMs({ kind: 'countdown301', phase: 'chalk_rem', startScore: 301, visitTotal: 60, chalkSpeedMs: 13500 }, true);
@@ -567,7 +571,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=73'), 'Audio/module cache-buster must be bumped to ?v=73');
+  assert(allAppSource.includes('?v=74'), 'Audio/module cache-buster must be bumped to ?v=74');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +783,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=73'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=73');
+    assert(swTxt.includes("CACHE_TAG = 'v=74'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=74');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1613,7 +1617,60 @@ async function run() {
     // 22d. Stamp Hub Replayability Lock for Levels 5, 7 & 8
     const pubModesSrc = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'pub-modes.mjs'), 'utf8');
     assert(pubModesSrc.includes('export function openStageStampsHubModal(') && pubModesSrc.includes('data-pm-hub-slate') && pubModesSrc.includes('data-pm-hub-flash') && mainSrcV73.includes('openStageStampsHubModal('), 'Levels 5/7/8 must expose Pub Stamps Hub modal with direct Slate, Flash & Board Drill replay per Stamp');
-    console.log('PASS: Permanent Pre-Done Gate — Audio/Subtitle 1-to-1 Parity, 16-Case Live Audit Matrix, Cast Split & L5/L7/L8 Stamp Hub (?v=73) verified');
+    // 22e. Full-Codebase Audio-to-Subtitle Parity (Tutorial, Clinics, All 21 Kev Demos & Inline trev.say/this.say Calls!)
+    for (const [i, st] of engine.TREV_TUTORIAL_STEPS.entries()) {
+      if (st.clipId && voiceManifest.clips[st.clipId]) {
+        const sim = tokenJaccard(st.trevText, voiceManifest.clips[st.clipId].text);
+        assert(sim >= 0.78, `Audio-vs-Subtitle drift on TREV_TUTORIAL_STEPS[${i}] (${st.clipId}, overlap=${(sim * 100).toFixed(0)}%)`);
+      }
+    }
+    for (const [i, st] of engine.TREV_3BEAT_CLINIC_STEPS.entries()) {
+      if (st.clipId && voiceManifest.clips[st.clipId]) {
+        assert(tokenJaccard(st.trevLine, voiceManifest.clips[st.clipId].text) >= 0.80, `Audio-vs-Subtitle drift on 3-Beat Clinic[${i}] (${st.clipId})`);
+      }
+      if (st.ocheClipId && voiceManifest.clips[st.ocheClipId]) {
+        assert(tokenJaccard(st.ocheLine, voiceManifest.clips[st.ocheClipId].text) >= 0.80, `Audio-vs-Subtitle drift on Oche Clinic[${i}] (${st.ocheClipId})`);
+      }
+    }
+    for (const [did, d] of Object.entries(engine.KEV_BOARD_DEMOS)) {
+      for (const [bi, b] of (d.beats || []).entries()) {
+        if (b.clipId && voiceManifest.clips[b.clipId]) {
+          assert(tokenJaccard(b.sayText, voiceManifest.clips[b.clipId].text) >= 0.80, `Audio-vs-Subtitle drift on KEV_BOARD_DEMOS.${did}.beats[${bi}] (${b.clipId})`);
+        }
+      }
+    }
+    const castSrcV74 = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'cast.mjs'), 'utf8');
+    const inlineSayRe = /(?:trev|this)\.say\(\s*(['"`])([\s\S]{10,320}?)\1\s*,\s*\{([^}]*clipId:\s*'([a-z0-9_]+)'[^}]*)\}/g;
+    for (const [fname, fsrc] of [['src/main.mjs', mainSrcV73], ['src/ui/cast.mjs', castSrcV74]]) {
+      let sm;
+      while ((sm = inlineSayRe.exec(fsrc))) {
+        const [, , uiTxt, optsTxt, cid] = sm;
+        if (uiTxt.includes('${') || /speak:\s*false/.test(optsTxt) || !voiceManifest.clips[cid]) continue;
+        const sim = tokenJaccard(uiTxt, voiceManifest.clips[cid].text);
+        assert(sim >= 0.72, `Audio-vs-Subtitle drift in ${fname} (${cid}, overlap=${(sim * 100).toFixed(0)}%): ui="${uiTxt}" vs mp3="${voiceManifest.clips[cid].text}"`);
+      }
+    }
+    // 22f. Earlier-Stage Consistency Locks: Level 3 Pip Bands, Stale Briefs & Kev Level-3 Staggered Debut on Placement
+    assert(engine.getPipBandForStage('LEVEL_3', 2).act === 1 && engine.getPipBandForStage('LEVEL_3', 3).act === 1 && /1B/i.test(engine.getPipBandForStage('LEVEL_3', 3).tag), 'Level 3 Pips 3-4 must label Part 1B Two-Treble Pairs');
+    assert(engine.getPipBandForStage('LEVEL_3', 6).act === 2 && engine.getPipBandForStage('LEVEL_3', 7).act === 3, 'Level 3 Pip 6 must label Part 2 Anchor+3rd & Pip 7 Part 3');
+    const cfgMod74 = await import(pathToFileURL(path.join(ROOT, 'src', 'game', 'config.mjs')).href);
+    assert(!/12 quick shots/i.test(cfgMod74.STAGE_BRIEFS.CALIBRATION + ' ' + cfgMod74.STAGE_BRIEFING_CARDS.CALIBRATION.goal), 'CALIBRATION brief must say 6-10 smart shots, not stale 12');
+    assert(!/trev grades/i.test(cfgMod74.STAGE_BRIEFS.LEVEL_9 + ' ' + cfgMod74.STAGE_BRIEFING_CARDS.LEVEL_9.html), 'LEVEL_9 brief/card must credit Kev for live board-management grading');
+    const { MasteryEngine: MasteryV74 } = await import(pathToFileURL(path.join(ROOT, 'src', 'game', 'mastery.mjs')).href);
+    const st74 = {};
+    const prevLS74 = globalThis.localStorage;
+    globalThis.localStorage = { getItem: (k) => (k in st74 ? st74[k] : null), setItem: (k, v) => { st74[k] = String(v); }, removeItem: (k) => { delete st74[k]; } };
+    try {
+      const mL2 = new MasteryV74();
+      mL2.applyPlacementResult({ placedStage: 'LEVEL_2', passedStages: ['LEVEL_0', 'LEVEL_1'] });
+      assert(mL2.data.metKev === false, 'Placing at Level 2 must keep Kev locked until Level 3 debut');
+      mL2.applyPlacementResult({ placedStage: 'LEVEL_3', passedStages: ['LEVEL_0', 'LEVEL_1', 'LEVEL_2'] });
+      assert(mL2.data.metKev === true, 'Placing at Level 3 must unlock Kev');
+    } finally {
+      if (prevLS74 === undefined) delete globalThis.localStorage;
+      else globalThis.localStorage = prevLS74;
+    }
+    console.log('PASS: Permanent Pre-Done Gate — Full-Codebase Audio/Subtitle Parity, 16-Case Live Audit Matrix, Cast Split, L3 Bands & L5/L7/L8 Stamp Hub (?v=74) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

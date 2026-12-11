@@ -37,34 +37,34 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=73';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=73';
+} from './engine.mjs?v=74';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=74';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=73';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=73';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=73';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=73';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=73';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=73';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=73';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=73';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=73';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=73';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=73';
-import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=73';
+} from './game/config.mjs?v=74';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=74';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=74';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=74';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=74';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=74';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=74';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=74';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=74';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=74';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=74';
+import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=74';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=73';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=73';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=73';
-import { createDartRig } from './render/dart-rig.mjs?v=73';
+} from './render/textures.mjs?v=74';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=74';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=74';
+import { createDartRig } from './render/dart-rig.mjs?v=74';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -3188,7 +3188,7 @@ function applyFlowEvent(event, { silent = false } = {}) {
         });
       } else {
         trev.say("Full Flow, mate! Bev's put one behind the bar for your Pub Trial — keeps your arm steady when the pressure's on!", {
-          speaker: 'trev', mood: 'toast', holdMs: 3600, forceOpen: true, speak: true, clipId: 'flow_hot_1',
+          speaker: 'trev', mood: 'toast', holdMs: 3600, forceOpen: true, speak: false,
         });
       }
     }
@@ -12065,7 +12065,7 @@ function completeMissedFinish(ch, res, routeLabel = 'Route') {
         });
       }
     } else {
-      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+      trev.say("Ooh, kissed the wire! Knees knocking a bit, pal? Deep breath, next arrow's in!", {
         speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
       });
     }
@@ -12134,7 +12134,7 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
         });
       }
     } else {
-      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out and go again!", {
+      trev.say("Ooh, kissed the wire! Knees knocking a bit, pal? Deep breath, next arrow's in!", {
         speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
       });
     }
@@ -12175,7 +12175,7 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
         });
       }
     } else {
-      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out and go again!", {
+      trev.say("Ooh, kissed the wire! Knees knocking a bit, pal? Deep breath, next arrow's in!", {
         speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
       });
     }
@@ -12216,7 +12216,7 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
         });
       }
     } else {
-      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+      trev.say("Ooh, kissed the wire! Knees knocking a bit, pal? Deep breath, next arrow's in!", {
         speaker: 'trev', mood: 'wince', holdMs: 2600, forceOpen: true, speak: true, clipId: 'nerve_wire_gasp',
       });
     }
@@ -12515,7 +12515,7 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
         });
       }
     } else if (wasMatchDoubleAttempt) {
-      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+      trev.say("Ooh, kissed the wire! Knees knocking a bit, pal? Deep breath, next arrow's in!", {
         speaker: 'trev', mood: 'wince', holdMs: 2600, speak: true, clipId: 'nerve_wire_gasp',
       });
     } else if (audit && audit.grade === 'bad') {
@@ -12623,7 +12623,7 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
         });
       }
     } else {
-      trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
+      trev.say("Ooh, kissed the wire! Knees knocking a bit, pal? Deep breath, next arrow's in!", {
         speaker: 'trev', mood: 'wince', holdMs: 2600, speak: true, clipId: 'nerve_wire_gasp',
       });
     }
@@ -15694,7 +15694,7 @@ function finishGolden44Exam() {
     spawnBurst(0, 0.25, 'gold');
     spawnCallout('👑 44/44 GOLDEN 44 MASTERED!', { center: true, style: 'big' });
     trev.say("Leave it out, pal! Forty-four out of forty-four cold — Ally Pally's gonna be ringing your mobile!", {
-      mood: 'crown', holdMs: 4600, forceOpen: true, speak: true, clipId: 'streak_8a',
+      mood: 'crown', holdMs: 4600, forceOpen: true, speak: false,
     });
   } else if (rep.pct >= 85) {
     audio.playApplause();

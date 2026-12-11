@@ -2,7 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import {
   SECTORS,
   R_INNER_BULL, R_OUTER_BULL, R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT, R_NUM_RING, R_BOARD_EDGE,
-} from '../engine.mjs?v=73';
+} from '../engine.mjs?v=74';
 
 // Mobile-safe CPU-backed 2D canvas context: avoids Android Chrome GPU Skia surface eviction
 // (which silently wipes hardware-accelerated 2D canvases to transparent black on memory trim or resume!).

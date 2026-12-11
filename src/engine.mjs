@@ -5068,6 +5068,42 @@ const PIP_ACT_META = {
 };
 
 export function getPipBandForStage(stageId, pips = 0) {
+  if (stageId === 'LEVEL_3') {
+    if (pips < 3) {
+      return {
+        act: 1,
+        tag: 'PART 1A · T+S ANCHORS',
+        short: 'Treble + Single Pairs (2 Darts)',
+        focus: '2 darts only: T20+S20=80, T19+S19=76, T18+S18=72, T17+S17=68',
+        guidedBoost: true,
+      };
+    }
+    if (pips < 5) {
+      return {
+        act: 1,
+        tag: 'PART 1B · TWO-TREBLE PAIRS',
+        short: 'Two-Treble Combos (2 Darts)',
+        focus: '2 trebles only: 2×T20=120, T20+T19=117, 2×T19=114, 2×T18=108',
+        guidedBoost: false,
+      };
+    }
+    if (pips < 7) {
+      return {
+        act: 2,
+        tag: 'PART 2 · ANCHOR + 3RD DART',
+        short: '2-Step: Anchor → Add 3rd',
+        focus: 'All 3 darts: call the 2-dart anchor first, then count on!',
+        guidedBoost: false,
+      };
+    }
+    return {
+      act: 3,
+      tag: 'PART 3 · 3-DART & MINI-CHALK',
+      short: 'Throw 3 & Full Visits',
+      focus: 'Throw 3 darts + full single-call visits & Mini-Chalk!',
+      guidedBoost: false,
+    };
+  }
   const list = PIP_ACT_META[stageId];
   const idx = pips < 3 ? 0 : pips < 6 ? 1 : 2;
   if (!list) {
@@ -7793,7 +7829,7 @@ export const TREV_TUTORIAL_STEPS = [
     tag: 'STEP 4/6 · CALL A SCORE ON THE PUB TILL',
     headline: 'Treble 20 glows — type 60 on the Pub Till (or keyboard)!',
     clipId: 'tut_step4_till',
-    trevText: "Lovely arrow, mate — notice your off-hand bottom-right dropped from 3 darts down to 2! Sometimes the board lights up a bed or 3 darts and asks what it's worth (like T20 here) — type 60 on the Pub Till or your keyboard!",
+    trevText: "Lovely arrow, mate — notice your off-hand bottom-right dropped from 3 darts down to 2! Sometimes the board lights up a bed or 3 darts and asks what it's worth, like T20 here! Type 60 on the Pub Till or your keyboard — Auto-Call snaps exact right scores straight in!",
     spotlights: ['numpad-panel'],
     pins: [],
     leftSlate: {

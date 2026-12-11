@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=73';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=73';
-import { mastery } from '../game/mastery.mjs?v=73';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=73';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=73';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=73';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=74';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=74';
+import { mastery } from '../game/mastery.mjs?v=74';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=74';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=74';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=74';
 
 const _castDeps = {
   getState: () => ({}),
@@ -26,17 +26,17 @@ export function bindCastDeps(deps = {}) {
 
 
 const TREV_STAGE_QUOTES = {
-  CALIBRATION: "Twelve quick arrows across Levels 0 to 8 so I can see where you're sharp and where you need a hand. Don't overthink it — just throw natural!",
+  CALIBRATION: "Six to ten quick arrows across Levels 0 to 8 so I can see where you're sharp and where you need a hand. Don't overthink it — just throw natural!",
   LEVEL_0: "Level 0, Meet the Board! Outer thin ring is Double, inner thin ring is Treble, green center is 25, red bull is 50 — click the right spot!",
   LEVEL_1: "Level 1 — gotta know your doubles in your sleep, mate! Hit the double I call, or tell me what a lit double's worth. Keep an eye on 20 down to 15 and their neighbors!",
   LEVEL_2: "Level 2 — trebles all round the clock! Hit the treble or call the score fast. 20 down to 15 pop up most, and don't let T14 being 42 mug you off!",
   LEVEL_3: "Level 3 — proper pub chalking! Three darts land together. Stop counting one by one like it's primary school — snap two easy darts first, then slap the third one on!",
   LEVEL_4: "Level 4 — 301 chalk and countdown! Throw your three arrows, add the visit, then take it off the slate in clean round hops. Fast chalk widens your aim bars!",
   LEVEL_5: "Level 5 — Below-60 Double Smiths! Last-digit tricks (D16 -2, D18/D8 +4, D14/D4 +2), the 50 Playbook, 46/48 safe wedges & aiming high!",
-  LEVEL_6: "Level 6 — The Golden 44 & 25/30/35 FDIs! Knock out the 5 Red Outlaws first, then Rule of 25, Rule of 30 / Complement-to-10 & Rule of 35 with no peeking!",
+  LEVEL_6: "Level 6 — The Golden 44 & 25/30/35 FDIs! Shrink the 44 with Greens & Bulls first, master Rules 25, 30 & 35 with exact holes, then lock the 5 Red Outlaws cold!",
   LEVEL_7: "Level 7 — Miss Rules & Ton-Plus Bridges! Drop 20 & add back for big singles, then drop the 1 and add +40 (T20), +43 (T19), or -14 after Two-T19!",
   LEVEL_8: "Level 8 — Board Management & Bogey Warfare! Track darts in hand, dodge stray splash traps on 101–129, and never leave a dead bogey!",
-  LEVEL_9: "Championship 501! Double out, chalk your own arrows, mark your rival on the slate, and remember — I'm watching every single board-management call like a hawk!",
+  LEVEL_9: "Championship 501! Double out, chalk your own arrows, mark your rival on the slate, and remember — me, Bev, and Kev are watching every single board-management call like a hawk!",
 };
 const TREV_STAGE_CLIPS = {
   CALIBRATION: 'stage_cal', LEVEL_0: 'stage_0', LEVEL_1: 'stage_1', LEVEL_2: 'stage_2', LEVEL_3: 'kev_lesson_l3_croupier',
@@ -938,7 +938,7 @@ export class CoachTrev {
       return;
     }
     this.say("Check the chalkboard cue and tap Watch Kev whenever you want a live board walkthrough!", {
-      speaker: 'kev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: true, allowInGhost: true, clipId: 'kev_try_nudge',
+      speaker: 'kev', mood: 'cheer', holdMs: 3200, forceOpen: true, speak: false, allowInGhost: true,
     });
   }
   triggerBevFinishingHandover() {
@@ -1442,7 +1442,7 @@ export class CoachTrev {
         this.say(TREV_STAGE_QUOTES.LEVEL_9, { speaker: 'trev', mood: 'toast', holdMs: 2600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'stage_9' });
         return;
       }
-      this.say("Have a look at the board, mate — hit Cue if you're blank!", { speaker: 'trev', mood: 'toast', holdMs: 2600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'trev_tap_generic' });
+      this.say("Have a good look at the board, mate, or hit the Cue button up top if you're blank!", { speaker: 'trev', mood: 'toast', holdMs: 2600, forceOpen: true, speak: true, allowInGhost: true, clipId: 'trev_tap_generic' });
     }
   }
 
