@@ -689,6 +689,563 @@ export function buildCoasterFlashDeck(stampId, rng = Math.random) {
   };
 }
 
+// ============================================================================
+// GENERALIZED COLLECTIBLE PUB STAMPS FOR LEVELS 5, 6, 7 & 8 (+ L2 TREBLE SLATE)
+// ============================================================================
+export const LEVEL_5_STAMPS = [
+  {
+    id: 'l5_s1_fav',
+    stageId: 'LEVEL_5',
+    index: 0,
+    icon: '🔧',
+    short: '1·Core Dbls',
+    title: 'Stamp 1 · Core Below-60 Formulas (D20 · D16 · D18)',
+    color: '#8ee8ae',
+    mantra: 'No heavy subtraction! D20 = read off 40 · D16 = last digit −2 (lower 33–41, upper 42–51 stick 1 in front, cap 52) · D18 = last digit +4!',
+    targetReps: 4,
+    hasFlash: false,
+  },
+  {
+    id: 'l5_s2_wedges',
+    stageId: 'LEVEL_5',
+    index: 1,
+    icon: '🍕',
+    short: '2·50 & Wedges',
+    title: 'Stamp 2 · 50 Playbook, 46/48 Safe Wedges & Traps',
+    color: '#f6d57a',
+    mantra: '50 (2–3 darts) → T10/S10 · 46 → 10/6 wire · 48 → 16/8 wire · Aim HIGH on 52/56/60 · NEVER throw 25 on 41/45/49 (Bull busts)!',
+    targetReps: 4,
+    hasFlash: true,
+  },
+  {
+    id: 'l5_s3_all',
+    stageId: 'LEVEL_5',
+    index: 2,
+    icon: '🎯',
+    short: '3·All Dbls',
+    title: 'Stamp 3 · All Pub Doubles Cold (D14/D4 +2 · D12 +6)',
+    color: '#b7c9ff',
+    mantra: 'All 4s (D14/D4) = +2 · All 8s (D18/D8) = +4 · D12 = +6! Lock every below-60 setup cold before the Level 5 Trial.',
+    targetReps: 4,
+    hasFlash: false,
+  },
+];
+
+export const LEVEL_7_STAMPS = [
+  {
+    id: 'l7_s1_r40',
+    stageId: 'LEVEL_7',
+    index: 0,
+    icon: '🌉',
+    short: '1·Rule 40',
+    title: 'Stamp 1 · Rule of 40 (T20 Openers: Drop 1, +40)',
+    color: '#8ee8ae',
+    mantra: 'Hit T20 (60) on 101–170? Drop the leading 1 and add +40 to land straight on a Golden 44 finish (124→64, 147→87)!',
+    targetReps: 4,
+    hasFlash: false,
+  },
+  {
+    id: 'l7_s2_miss',
+    stageId: 'LEVEL_7',
+    index: 1,
+    icon: '🛟',
+    short: '2·Miss −20',
+    title: 'Stamp 2 · Single-Miss (−20 Add-Back) & 90–95 Bull/25',
+    color: '#f6d57a',
+    mantra: 'Slipped into S19–S15? Drop 20, add back (S19=+1, S18=+2, S17=+3, S16=+4, S15=+5)! On 90–95: 25 adds +5, Bull keeps the last digit!',
+    targetReps: 4,
+    hasFlash: false,
+  },
+  {
+    id: 'l7_s3_r43',
+    stageId: 'LEVEL_7',
+    index: 2,
+    icon: '⚡',
+    short: '3·Rule 43',
+    title: 'Stamp 3 · Rule of 43 (T19 Openers: Drop 1, +40, +3)',
+    color: '#f6d57a',
+    mantra: 'Hit T19 (57) on 101–170? Drop the leading 1, add +40, then +3 (126→69, 129→72, 133→76) straight into your Golden 44!',
+    targetReps: 4,
+    hasFlash: false,
+  },
+  {
+    id: 'l7_s4_two19',
+    stageId: 'LEVEL_7',
+    index: 3,
+    icon: '🔥',
+    short: '4·2×T19 & T18',
+    title: 'Stamp 4 · Two-T19 (−14) & Key T18 Openers',
+    color: '#f28b82',
+    mantra: 'Two T19s = 114! Just subtract 14 from the last two digits for your double (146→32 D16, 154→40 D20), plus T18 openers 122/128/108!',
+    targetReps: 4,
+    hasFlash: true,
+  },
+];
+
+export const LEVEL_8_STAMPS = [
+  {
+    id: 'l8_s1_sods',
+    stageId: 'LEVEL_8',
+    index: 0,
+    icon: '✋',
+    short: '1·1-Dart Hub',
+    title: 'Stamp 1 · Darts in Hand (1-Dart T10 Hub & <70 Safety)',
+    color: '#8ee8ae',
+    mantra: 'Down to 1 dart on 62–70? Bin the 2-dart FDI and switch to T10 (62→D16, 66→D18, 70→D20)! Always check single-miss leaves first.',
+    targetReps: 4,
+    hasFlash: false,
+  },
+  {
+    id: 'l8_s2_audit',
+    stageId: 'LEVEL_8',
+    index: 1,
+    icon: '🛡️',
+    short: '2·Wire Traps',
+    title: 'Stamp 2 · 5-Treble Splash Audits (101–129)',
+    color: '#f6d57a',
+    mantra: 'Check BOTH neighbouring singles! On 104 (3d), T18 risks stray S1→103 (dead!) — switch to T19 (S3→101, S7→97) for zero traps!',
+    targetReps: 4,
+    hasFlash: false,
+  },
+  {
+    id: 'l8_s3_bogey',
+    stageId: 'LEVEL_8',
+    index: 2,
+    icon: '🚧',
+    short: '3·7 Bogeys',
+    title: 'Stamp 3 · The 7 Bogeys (147 Trick) & Teen Covers',
+    color: '#f28b82',
+    mantra: 'In the 160s, ONLY 160, 161, 164, 167, 170 finish! Dodge the 7 bogeys (159, 162, 163, 165, 166, 168, 169) with Teen Cover S(10+d)!',
+    targetReps: 5,
+    hasFlash: true,
+  },
+];
+
+export const STAGE_STAMPS = {
+  LEVEL_5: LEVEL_5_STAMPS,
+  LEVEL_6: GOLDEN_44_STAMPS,
+  LEVEL_7: LEVEL_7_STAMPS,
+  LEVEL_8: LEVEL_8_STAMPS,
+};
+
+export const ALL_STAMP_BY_ID = Object.freeze({
+  l2_trebles: {
+    id: 'l2_trebles',
+    stageId: 'LEVEL_2',
+    index: 0,
+    icon: '🎯',
+    short: 'Treble Anchors',
+    title: 'Treble Anchor Ladder (60 · 45 · 30 ± 3)',
+    color: '#f6d57a',
+    mantra: 'Never multiply 3×17 from scratch! Anchor on T20=60, T15=45, T10=30 and step ±3 from the nearest anchor!',
+    targetReps: 0,
+    hasFlash: false,
+  },
+  ...Object.fromEntries(LEVEL_5_STAMPS.map(s => [s.id, s])),
+  ...G44_STAMP_BY_ID,
+  ...Object.fromEntries(LEVEL_7_STAMPS.map(s => [s.id, s])),
+  ...Object.fromEntries(LEVEL_8_STAMPS.map(s => [s.id, s])),
+});
+
+export function getStageStampProgress(stageId, rawStamps = null, { legacyCleared = false } = {}) {
+  if (stageId === 'LEVEL_6') return getLevel6StampProgress(rawStamps, { legacyCleared });
+  const specs = STAGE_STAMPS[stageId];
+  if (!specs || !specs.length) return null;
+  const src = (rawStamps && typeof rawStamps === 'object') ? rawStamps : {};
+  const list = specs.map(spec => {
+    const rec = (src[spec.id] && typeof src[spec.id] === 'object') ? src[spec.id] : {};
+    const doneReps = Math.max(0, Number(rec.reps) || 0);
+    const coreHit = Array.isArray(rec.coreHit) ? Array.from(new Set(rec.coreHit.map(Number))) : [];
+    const slateDone = Boolean(rec.slateDone);
+    const flashDone = !spec.hasFlash || Boolean(rec.flashDone);
+    const stamped = Boolean(rec.stamped) || doneReps >= spec.targetReps;
+    return {
+      ...spec,
+      doneReps: Math.min(spec.targetReps, doneReps),
+      rawReps: doneReps,
+      coreHit,
+      allCoreDone: true,
+      slateDone,
+      flashDone,
+      stamped,
+    };
+  });
+  const stampsEarned = list.filter(s => s.stamped).length;
+  const firstUnstamped = list.find(s => !s.stamped) || list[list.length - 1];
+  const trialUnlocked = stampsEarned >= specs.length || Boolean(legacyCleared);
+  const bridgedPips = trialUnlocked
+    ? 8
+    : Math.min(7, Math.round((stampsEarned / specs.length) * 8));
+  return {
+    stageId,
+    stamps: list,
+    stampsEarned,
+    totalStamps: specs.length,
+    nextStampId: firstUnstamped.id,
+    trialUnlocked,
+    bridgedPips,
+  };
+}
+
+export function buildExtendedFillSlatePuzzle(stampId) {
+  if (G44_STAMP_BY_ID[stampId]) return buildFillSlatePuzzle(stampId);
+  if (stampId === 'l2_trebles') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 2 TREBLES',
+      title: 'The ±3 Treble Anchor Ladder (60 · 45 · 30)',
+      mantra: 'Anchor on the 3 easy landmarks — T20 = 60, T15 = 45, T10 = 30 — then step ±3 to snap any treble in under 1 second!',
+      stripLabel: '10 ESSENTIAL TREBLES · GOLD = ANCHORS (60 / 45 / 30) · STEP BY ±3',
+      strip: [
+        { score: 20, tag: 'T20=60', cls: 'rule' },
+        { score: 19, tag: 'T19=57', cls: 'green' },
+        { score: 18, tag: 'T18=54', cls: 'green' },
+        { score: 17, tag: 'T17=51', cls: 'green' },
+        { score: 16, tag: 'T16=48', cls: 'green' },
+        { score: 15, tag: 'T15=45', cls: 'rule' },
+        { score: 14, tag: 'T14=42', cls: 'red', hole: true },
+        { score: 13, tag: 'T13=39', cls: 'green' },
+        { score: 12, tag: 'T12=36', cls: 'green' },
+        { score: 10, tag: 'T10=30', cls: 'rule' },
+      ],
+      blanks: [
+        { score: 19, prefix: 'T19  =  60 − 3  =', suffix: '', answer: '57', choices: ['57', '54', '51', '58'], tip: 'One step down from T20 (60): 60 − 3 = 57!' },
+        { score: 17, prefix: 'T17  =  45 + 6  =', suffix: '', answer: '51', choices: ['51', '48', '54', '53'], tip: 'Two steps above T15 (45): 45 + 6 = 51!' },
+        { score: 14, prefix: 'T14  =  45 − 3  =', suffix: '(#1 tripwire!)', answer: '42', choices: ['42', '48', '39', '44'], tip: 'One step below T15 (45): 45 − 3 = 42! Never let T14 mug you off!' },
+        { score: 13, prefix: 'T13  =  30 + 9  =', suffix: '', answer: '39', choices: ['39', '36', '42', '38'], tip: 'Three steps above T10 (30): 30 + 9 = 39 (or 42 − 3)!' },
+      ],
+    };
+  }
+  if (stampId === 'l5_s1_fav') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 5 STAMP 1/3',
+      title: 'Last-Digit Tricks (Zero Subtraction!)',
+      mantra: 'D20 = read straight off 40 · D16 = last digit −2 (lower 33–41 → 1–9; upper 42–51 → stick 1 in front, cap 52) · D18 = last digit +4!',
+      stripLabel: '3 CORE DOUBLE FORMULAS · LAST DIGIT ONLY',
+      strip: [
+        { score: 47, tag: 'D20: S7', cls: 'green' },
+        { score: 57, tag: 'D20: S17', cls: 'green' },
+        { score: 38, tag: 'D16: −2', cls: 'rule' },
+        { score: 48, tag: 'D16: −2', cls: 'rule' },
+        { score: 52, tag: 'D16 Cap', cls: 'rule' },
+        { score: 45, tag: 'D18: +4', cls: 'bull' },
+        { score: 51, tag: 'D18: +4', cls: 'bull' },
+      ],
+      blanks: [
+        { score: 47, prefix: '47 → D20 (off 40): tap', suffix: '', answer: 'S7', choices: ['S7', 'S17', 'S9', 'S5'], tip: 'Straight off 40: 47 − 40 = 7 → Single 7 leaves D20!' },
+        { score: 38, prefix: '38 → D16 (8 − 2): tap', suffix: '(lower half)', answer: 'S6', choices: ['S6', 'S16', 'S8', 'S10'], tip: 'D16 lower half (33–41): 8 − 2 = 6 → Single 6 leaves 32 (D16)!' },
+        { score: 48, prefix: '48 → D16 (8 − 2 + 10): tap', suffix: '(upper half)', answer: 'S16', choices: ['S16', 'S6', 'S18', 'S12'], tip: 'D16 upper half (42–51): 8 − 2 = 6, stick a 1 in front → Single 16 leaves D16!' },
+        { score: 45, prefix: '45 → D18 (5 + 4): tap', suffix: '', answer: 'S9', choices: ['S9', 'S19', 'S7', 'S13'], tip: 'All 8s (D18/D8) = +4: 5 + 4 = 9 → Single 9 leaves 36 (D18)!' },
+      ],
+    };
+  }
+  if (stampId === 'l5_s2_wedges') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 5 STAMP 2/3',
+      title: '50 Playbook, 46/48 Safe Wedges & Bust Traps',
+      mantra: 'Aim the safe wire where BOTH singles leave a double (46 → 10/6, 48 → 16/8)! On 50 (2–3 darts): T10 D10. NEVER aim 25 on 41/45/49 — Bull busts!',
+      stripLabel: 'BELOW-60 SAFE WEDGES & BUST TRAPS',
+      strip: [
+        { score: 41, tag: 'NO 25!', cls: 'red', hole: true },
+        { score: 45, tag: 'NO 25!', cls: 'red', hole: true },
+        { score: 46, tag: '10 / 6', cls: 'green' },
+        { score: 48, tag: '16 / 8', cls: 'green' },
+        { score: 49, tag: 'NO 25!', cls: 'red', hole: true },
+        { score: 50, tag: 'T10 D10', cls: 'rule' },
+        { score: 52, tag: 'Aim Hi', cls: 'bull' },
+        { score: 56, tag: 'Aim Hi', cls: 'bull' },
+      ],
+      blanks: [
+        { score: 46, prefix: '46 Safe Wedge: aim wire between S10 (D18) &', suffix: '(D20)', answer: 'S6', choices: ['S6', 'S14', 'S16', 'S8'], tip: '10 and 6 sit next to each other! S10 leaves D18 (36), S6 leaves D20 (40)!' },
+        { score: 48, prefix: '48 Safe Wedge: aim wire between S16 (D16) &', suffix: '(D20)', answer: 'S8', choices: ['S8', 'S12', 'S10', 'S14'], tip: '16 and 8 are neighbours! S16 leaves D16 (32), S8 leaves D20 (40)!' },
+        { score: 50, prefix: '50 (2–3 darts): safe pro start is', suffix: '→ D10 (or S10 → D20)', answer: 'T10', choices: ['T10', 'BULL', 'S14', 'T18'], tip: 'T10 leaves D10, and if you slip into S10 you STILL leave D20 (40)!' },
+        { score: 49, prefix: '49 (No-25 Trap!): skip 25 (Bull busts!) — play', suffix: '→ D16', answer: 'S17', choices: ['S17', '25', 'S19', 'S11'], tip: 'Never throw 25 on 41/45/49 — hitting Bull (50) busts! S17 leaves D16 (32) cleanly!' },
+      ],
+    };
+  }
+  if (stampId === 'l5_s3_all') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 5 STAMP 3/3',
+      title: 'The Other Pub Doubles (All 4s +2 · D12 +6)',
+      mantra: 'Every pub double has a 1-step last-digit rule: All 4s (D14=28, D4=8) = +2 · All 8s (D18=36, D8=16) = +4 · D12 (24) = +6!',
+      stripLabel: 'COMPLETE LAST-DIGIT CHEAT SHEET',
+      strip: [
+        { score: 40, tag: 'D20: 0', cls: 'green' },
+        { score: 32, tag: 'D16: −2', cls: 'rule' },
+        { score: 36, tag: 'D18: +4', cls: 'bull' },
+        { score: 28, tag: 'D14: +2', cls: 'green' },
+        { score: 24, tag: 'D12: +6', cls: 'rule' },
+        { score: 16, tag: 'D8: +4', cls: 'bull' },
+      ],
+      blanks: [
+        { score: 34, prefix: '34 → D14 (All 4s: 4 + 2): tap', suffix: '', answer: 'S6', choices: ['S6', 'S4', 'S8', 'S10'], tip: 'All 4s = +2: 4 + 2 = 6 → S6 leaves 28 (D14)!' },
+        { score: 36, prefix: '36 → D12 (6 + 6): tap', suffix: '', answer: 'S12', choices: ['S12', 'S6', 'S16', 'S8'], tip: 'D12 = +6: 6 + 6 = 12 → S12 leaves 24 (D12)!' },
+        { score: 31, prefix: '31 → D8 (All 8s: 1 + 4 + 10): tap', suffix: '', answer: 'S15', choices: ['S15', 'S5', 'S11', 'S7'], tip: '31 − 16 = 15 → S15 leaves D8 (16)!' },
+        { score: 55, prefix: '55 → D20 (straight off 40): tap', suffix: '', answer: 'S15', choices: ['S15', 'S5', 'S19', 'S17'], tip: '55 − 40 = 15 → S15 leaves D20 (40)!' },
+      ],
+    };
+  }
+  if (stampId === 'l7_s1_r40') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 7 STAMP 1/4',
+      title: 'Rule of 40 (T20 Openers: Drop the 1, Add +40!)',
+      mantra: 'On any 101–170 checkout opening on T20 (60), NEVER subtract 60 in your head! Drop the leading 1 and add +40 to land straight on a Golden 44 finish!',
+      stripLabel: 'RULE OF 40 BRIDGES · DROP THE 1, ADD +40',
+      strip: [
+        { score: 121, tag: '→ 61', cls: 'rule' },
+        { score: 124, tag: '→ 64', cls: 'rule' },
+        { score: 131, tag: '→ 71', cls: 'green' },
+        { score: 140, tag: '→ 80', cls: 'green' },
+        { score: 147, tag: '→ 87', cls: 'rule' },
+        { score: 160, tag: '→ 100', cls: 'green' },
+        { score: 170, tag: '→ 110', cls: 'bull' },
+      ],
+      blanks: [
+        { score: 124, prefix: '124 hit T20 → 24 + 40 =', suffix: '(60s FDI!)', answer: '64', choices: ['64', '60', '74', '54'], tip: 'Drop the 1 (24), add +40 = 64 → Rule of 25 (T14 D11)!' },
+        { score: 147, prefix: '147 hit T20 → 47 + 40 =', suffix: '(80s FDI!)', answer: '87', choices: ['87', '83', '77', '97'], tip: 'Drop the 1 (47), add +40 = 87 → Rule of 35 (T17 D18)!' },
+        { score: 131, prefix: '131 hit T20 → 31 + 40 =', suffix: '(70s Twin!)', answer: '71', choices: ['71', '73', '61', '81'], tip: 'Drop the 1 (31), add +40 = 71 → T13 D16!' },
+        { score: 170, prefix: '170 Big Fish! Hit T20 → 70 + 40 =', suffix: '(T20 Bull!)', answer: '110', choices: ['110', '100', '107', '104'], tip: 'Drop the 1 (70), add +40 = 110 → second T20 + Bullseye!' },
+      ],
+    };
+  }
+  if (stampId === 'l7_s2_miss') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 7 STAMP 2/4',
+      title: 'Single-Miss (−20 Add-Back) & 90–95 Bull/25',
+      mantra: 'Missed a checkout treble into S19–S15? Drop 20, then add back (S19=+1, S18=+2, S17=+3, S16=+4, S15=+5)! On 90–95: Outer 25 adds +5 to last digit; Bull keeps it!',
+      stripLabel: '−20 ADD-BACK LADDER & 90–95 CENTER SHORTCUTS',
+      strip: [
+        { score: 19, tag: '−20 +1', cls: 'rule' },
+        { score: 18, tag: '−20 +2', cls: 'rule' },
+        { score: 17, tag: '−20 +3', cls: 'rule' },
+        { score: 16, tag: '−20 +4', cls: 'rule' },
+        { score: 15, tag: '−20 +5', cls: 'rule' },
+        { score: 25, tag: '90s:+5', cls: 'green' },
+        { score: 50, tag: '90s:40+d', cls: 'bull' },
+      ],
+      blanks: [
+        { score: 19, prefix: '116 missed T19 into S19 → −20, +1 =', suffix: '', answer: '97', choices: ['97', '95', '99', '96'], tip: '116 − 20 = 96, add back +1 = 97 (T19 D20)!' },
+        { score: 18, prefix: '104 missed T18 into S18 → −20, +2 =', suffix: '', answer: '86', choices: ['86', '84', '88', '82'], tip: '104 − 20 = 84, add back +2 = 86 (T18 D16)!' },
+        { score: 25, prefix: '93 hit Outer 25 → drop to 60s +5 =', suffix: '(60s FDI!)', answer: '68', choices: ['68', '63', '65', '73'], tip: '90–95 hit 25: last digit +5 in the 60s → 3+5 = 8 → 68 (T18 D7)!' },
+        { score: 50, prefix: '93 hit Inner Bull (50) → exact same last digit =', suffix: '', answer: '43', choices: ['43', '45', '48', '53'], tip: '90–95 hit Bull (50): leaves 40–45 with the EXACT same last digit → 43!' },
+      ],
+    };
+  }
+  if (stampId === 'l7_s3_r43') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 7 STAMP 3/4',
+      title: 'Rule of 43 (T19 Openers: Drop 1, +40, +3!)',
+      mantra: 'Opening on T19 (57) is just 3 less than T20 — so drop the leading 1, add +40, then nudge +3 more to snap straight into your Golden 44!',
+      stripLabel: 'RULE OF 43 BRIDGES · DROP THE 1, +40, +3',
+      strip: [
+        { score: 123, tag: '→ 66', cls: 'rule' },
+        { score: 126, tag: '→ 69', cls: 'rule' },
+        { score: 129, tag: '→ 72', cls: 'rule' },
+        { score: 133, tag: '→ 76', cls: 'rule' },
+        { score: 139, tag: '→ 82', cls: 'green' },
+        { score: 149, tag: '→ 92', cls: 'green' },
+      ],
+      blanks: [
+        { score: 126, prefix: '126 hit T19 → 26 + 40 + 3 =', suffix: '(T19 D6!)', answer: '69', choices: ['69', '66', '72', '63'], tip: '26 + 40 = 66, + 3 = 69 → Rule of 25 (T19 D6)!' },
+        { score: 129, prefix: '129 hit T19 → 29 + 40 + 3 =', suffix: '(T12 D18!)', answer: '72', choices: ['72', '69', '74', '68'], tip: '29 + 40 = 69, + 3 = 72 → Rule of 30 (T12 D18)!' },
+        { score: 133, prefix: '133 hit T19 → 33 + 40 + 3 =', suffix: '(T16 D14!)', answer: '76', choices: ['76', '73', '74', '78'], tip: '33 + 40 = 73, + 3 = 76 → Rule of 30 (T16 D14)!' },
+        { score: 139, prefix: '139 hit T19 → 39 + 40 + 3 =', suffix: '(T14 D20!)', answer: '82', choices: ['82', '79', '84', '86'], tip: '39 + 40 = 79, + 3 = 82 → T14 D20 (or Bull D16)!' },
+      ],
+    };
+  }
+  if (stampId === 'l7_s4_two19') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 7 STAMP 4/4',
+      title: 'Two-T19 (−14 Trick) & Key T18 Openers',
+      mantra: 'Two T19s = 114! Just subtract 14 from the last two digits to spot your double immediately! Plus know the 3 key T18 openers: 108, 122, 128.',
+      stripLabel: 'TWO-T19 (114 → −14) & T18 OPENERS',
+      strip: [
+        { score: 142, tag: '42−14=D14', cls: 'rule' },
+        { score: 146, tag: '46−14=D16', cls: 'rule' },
+        { score: 150, tag: '50−14=D18', cls: 'rule' },
+        { score: 154, tag: '54−14=D20', cls: 'rule' },
+        { score: 108, tag: 'T18→54', cls: 'bull' },
+        { score: 122, tag: 'T18→68', cls: 'bull' },
+        { score: 128, tag: 'T18→74', cls: 'bull' },
+      ],
+      blanks: [
+        { score: 146, prefix: '146 (Two T19s = 114): 46 − 14 = 32 →', suffix: '', answer: 'D16', choices: ['D16', 'D18', 'D14', 'D20'], tip: '46 − 14 = 32 → Double 16! Zero heavy subtraction!' },
+        { score: 154, prefix: '154 (Two T19s = 114): 54 − 14 = 40 →', suffix: '', answer: 'D20', choices: ['D20', 'D18', 'D16', 'BULL'], tip: '54 − 14 = 40 → Tops (Double 20)!' },
+        { score: 142, prefix: '142 (Two T19s = 114): 42 − 14 = 28 →', suffix: '', answer: 'D14', choices: ['D14', 'D16', 'D12', 'D18'], tip: '42 − 14 = 28 → Double 14!' },
+        { score: 128, prefix: '128 opens on', suffix: '(54 → 74 = T14 D16!)', answer: 'T18', choices: ['T18', 'T20', 'T19', 'T17'], tip: '128 → T18 leaves 74 (Rule of 30: T14 D16), and S18 leaves 110 (T20 Bull)!' },
+      ],
+    };
+  }
+  if (stampId === 'l8_s1_sods') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 8 STAMP 1/3',
+      title: 'Darts in Hand: 1-Dart T10 Hub & <70 Safety',
+      mantra: 'Down to 1 dart on 62–70? Abandon the 2-dart FDI and fire T10 (30) to leave a fat double! Always check what a single miss leaves before throwing.',
+      stripLabel: '1-DART T10 HUB (62–70) & <70 SAFETY',
+      strip: [
+        { score: 62, tag: 'T10→D16', cls: 'rule' },
+        { score: 66, tag: 'T10→D18', cls: 'rule' },
+        { score: 70, tag: 'T10→D20', cls: 'rule' },
+        { score: 64, tag: 'T16→D8', cls: 'green' },
+        { score: 68, tag: 'T16→D10', cls: 'green' },
+        { score: 88, tag: 'S20→68', cls: 'bull' },
+      ],
+      blanks: [
+        { score: 62, prefix: '1 dart left on 62 → bin T12! Hit', suffix: 'to leave D16 (32)', answer: 'T10', choices: ['T10', 'T12', 'T16', 'T20'], tip: 'With 1 dart left on 62, T10 (30) leaves D16 (32), and S10 leaves 52 (S20→D16)!' },
+        { score: 66, prefix: '1 dart left on 66 → bin T16! Hit', suffix: 'to leave D18 (36)', answer: 'T10', choices: ['T10', 'T16', 'T18', 'T14'], tip: 'T10 (30) on 66 leaves crisp D18 (36) — even S10 leaves 56!' },
+        { score: 70, prefix: '1 dart left on 70 → T10 leaves', suffix: '(and S10 leaves 60!)', answer: 'D20', choices: ['D20', 'D16', 'D18', 'D5'], tip: 'T10 (30) leaves Tops (40), whereas T20 would leave tiny D5 (10)!' },
+        { score: 64, prefix: '1 dart left on 64 → bin T14 (D11)! Go', suffix: '→ D8 (16)', answer: 'T16', choices: ['T16', 'T14', 'T20', 'T12'], tip: 'T16 (48) leaves D8 (16), and S16 leaves 48 (S16→D16)!' },
+      ],
+    };
+  }
+  if (stampId === 'l8_s2_audit') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · LEVEL 8 STAMP 2/3',
+      title: '5-Treble Splash Audits (Check Both Wire Neighbours!)',
+      mantra: 'On 101–109 with 3 darts, check BOTH neighbouring singles! One stray wire into a 2-dart bogey (99/102/103/105/106/108/109) kills your shot at a double!',
+      stripLabel: '101–109 SPLASH-SAFE OPENERS',
+      strip: [
+        { score: 101, tag: 'T20/T17', cls: 'green' },
+        { score: 103, tag: 'T19', cls: 'rule' },
+        { score: 104, tag: 'T19/T16', cls: 'red', hole: true },
+        { score: 106, tag: 'T20', cls: 'rule' },
+        { score: 107, tag: 'T19', cls: 'rule' },
+        { score: 108, tag: 'T18/T19', cls: 'green' },
+        { score: 109, tag: 'T20', cls: 'rule' },
+      ],
+      blanks: [
+        { score: 104, prefix: '104 (3 darts): T18 risks stray S1→103 (dead!). Switch to', suffix: '(zero traps!)', answer: 'T19', choices: ['T19', 'T18', 'T20', 'T17'], tip: 'T19 on 104: S19→85, stray S3→101 (2d out!), stray S7→97 (2d out!) — zero traps!' },
+        { score: 106, prefix: '106 (3 darts): stay on', suffix: '(S20→86, S5→101 — both 2d outs!)', answer: 'T20', choices: ['T20', 'T18', 'T19', 'T17'], tip: 'Lean slightly left onto the 20/5 wire: S20→86 and S5→101 are BOTH 2-dart finishes!' },
+        { score: 103, prefix: '103 (3 darts): open on', suffix: '(S19→84, S3→100, S7→96!)', answer: 'T19', choices: ['T19', 'T20', 'T18', 'T17'], tip: 'T20 on 103 risks S1→102 (dead!). T19 has zero neighbour traps!' },
+        { score: 109, prefix: '109 (3 darts): open on', suffix: '(S20→89, S5→104 — zero traps!)', answer: 'T20', choices: ['T20', 'T19', 'T18', 'T17'], tip: 'On 109, T20 leaves 49 (S9→D20), S20→89 (Rule 35), S5→104 (T18 Bull)!' },
+      ],
+    };
+  }
+  // l8_s3_bogey
+  return {
+    stampId: 'l8_s3_bogey',
+    kicker: 'CHALKBOARD DISCOVERY · LEVEL 8 STAMP 3/3',
+    title: 'The 7 Bogeys (147 Snooker Trick) & Teen Covers',
+    mantra: 'In the 160s, ONLY 160, 161, 164, 167, 170 finish (think 147 snooker break: 1·4·7!). The other six + 159 are impossible bogeys — cover 179–189 with S(10+d)!',
+    stripLabel: '159–170 STRIP · GREEN = FINISH · RED = THE 7 IMPOSSIBLE BOGEYS!',
+    strip: [
+      { score: 159, tag: 'BOGEY', cls: 'red', hole: true },
+      { score: 160, tag: 'FINISH ✓', cls: 'green' },
+      { score: 161, tag: '1·4·7 ✓', cls: 'green' },
+      { score: 162, tag: 'BOGEY', cls: 'red', hole: true },
+      { score: 163, tag: 'BOGEY', cls: 'red', hole: true },
+      { score: 164, tag: '1·4·7 ✓', cls: 'green' },
+      { score: 165, tag: 'BOGEY', cls: 'red', hole: true },
+      { score: 166, tag: 'BOGEY', cls: 'red', hole: true },
+      { score: 167, tag: '1·4·7 ✓', cls: 'green' },
+      { score: 168, tag: 'BOGEY', cls: 'red', hole: true },
+      { score: 169, tag: 'BOGEY', cls: 'red', hole: true },
+      { score: 170, tag: 'BIG FISH', cls: 'bull' },
+    ],
+    blanks: [
+      { score: 189, prefix: '189 (1 dart left): Teen Cover', suffix: '→ leaves 170 (Big Fish!)', answer: 'S19', choices: ['S19', 'S20', 'S18', '25'], tip: '189 − 19 = 170! Whereas S20 would leave dead bogey 169!' },
+      { score: 188, prefix: '188 (1 dart left): NEVER 25 (leaves 163!) — play', suffix: '→ 170', answer: 'S18', choices: ['S18', '25', 'S20', 'S19'], tip: '25 on 188 (or 228/268/308) leaves dead bogey 163! Teen Cover S18 leaves 170!' },
+      { score: 179, prefix: '179 (1 dart left): Teen Cover', suffix: '→ leaves 160 (T20 T20 D20!)', answer: 'S19', choices: ['S19', 'S17', 'S16', 'S20'], tip: '179 − 19 = 160! Leaving 162/163/159 would waste your next visit!' },
+      { score: 167, prefix: '147 Snooker Trick: in the 160s, 161, 164 and', suffix: 'are the 1·4·7 finishes!', answer: '167', choices: ['167', '165', '169', '163'], tip: 'Remember 1·4·7 (161, 164, 167) plus 160 & 170 — every other 160s score + 159 is a dead bogey!' },
+    ],
+  };
+}
+
+export function buildExtendedCoasterFlashDeck(stampId, rng = Math.random) {
+  if (G44_STAMP_BY_ID[stampId]) return buildCoasterFlashDeck(stampId, rng);
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  if (stampId === 'l5_s2_wedges') {
+    const buckets = [
+      { id: 'wedge', icon: '🍕', label: 'Safe Wedge / 50', sub: 'Wire hits two doubles' },
+      { id: 'high', icon: '⬆️', label: 'Aim High (S20/S18)', sub: 'Treble busts!' },
+      { id: 'no25', icon: '🚫', label: 'No-25 Bust Trap', sub: 'Bull (50) busts!' },
+    ];
+    const items = shuffle([
+      { score: 46, bucket: 'wedge', route: '10 / 6 Wire', explain: '46 is the 10/6 Safe Wedge (S10→D18, S6→D20)!' },
+      { score: 48, bucket: 'wedge', route: '16 / 8 Wire', explain: '48 is the 16/8 Safe Wedge (S16→D16, S8→D20)!' },
+      { score: 50, bucket: 'wedge', route: 'T10 → D10', explain: '50 Playbook (2–3 darts): T10→D10, and S10 still leaves D20!' },
+      { score: 52, bucket: 'high', route: 'Aim High S20', explain: 'On 52, hitting T20 (60) BUSTS — aim high in fat S20 for D16!' },
+      { score: 56, bucket: 'high', route: 'Aim High S20', explain: 'On 56, hitting T20 (60) BUSTS — aim high in fat S20 for D18!' },
+      { score: 49, bucket: 'no25', route: 'S17 → D16', explain: 'NEVER aim 25 on 41/45/49 — hitting Bull (50) busts! Go S17→D16!' },
+      { score: 45, bucket: 'no25', route: 'S13 → D16', explain: 'NEVER aim 25 on 45 — hitting Bull (50) busts! Go S13→D16 or S5→D20!' },
+    ]).slice(0, 6);
+    return {
+      stampId,
+      kicker: 'PUB COASTER FLASH · BELOW-60 SAFETY BLITZ',
+      title: 'Spot the Below-60 Play!',
+      prompt: 'Safe wedge, Aim-High bust risk, or No-25 trap? Slam the right coaster fast!',
+      buckets,
+      cards: items,
+    };
+  }
+  if (stampId === 'l7_s4_two19') {
+    const buckets = [
+      { id: 't20', icon: '🌉', label: 'T20 (+40)', sub: 'Rule of 40 opener' },
+      { id: 't19', icon: '⚡', label: 'T19 (+43 / 2×19)', sub: 'Rule of 43 / −14' },
+      { id: 't18', icon: '🎯', label: 'T18 Opener', sub: 'Leaves clean 2d out' },
+    ];
+    const items = shuffle([
+      { score: 124, bucket: 't20', route: 'T20 → 64', explain: '124 opens T20 (+40 → 64 = T14 D11)!' },
+      { score: 147, bucket: 't20', route: 'T20 → 87', explain: '147 opens T20 (+40 → 87 = T17 D18)!' },
+      { score: 126, bucket: 't19', route: 'T19 → 69', explain: '126 opens T19 (+43 → 69 = T19 D6)!' },
+      { score: 146, bucket: 't19', route: 'T19 T19 D16', explain: '146 is a Two-T19 finish (46 − 14 = 32 → D16)!' },
+      { score: 122, bucket: 't18', route: 'T18 → 68', explain: '122 opens T18 → 68 (T18 D7), S18 leaves 104 (T18 Bull)!' },
+      { score: 128, bucket: 't18', route: 'T18 → 74', explain: '128 opens T18 → 74 (T14 D16), S18 leaves 110 (T20 Bull)!' },
+    ]);
+    return {
+      stampId,
+      kicker: 'PUB COASTER FLASH · 101–170 OPENER BLITZ',
+      title: 'Which Opening Treble Starts This Finish?',
+      prompt: 'T20 (+40), T19 (+43 / Two-T19), or T18? Slam the right coaster!',
+      buckets,
+      cards: items,
+    };
+  }
+  // l8_s3_bogey: Finish vs. Dead Bogey Blitz (159..170)!
+  const buckets = [
+    { id: 'finish', icon: '🟢', label: 'REAL FINISH ✓', sub: 'Checkoutable in 3 darts' },
+    { id: 'bogey', icon: '🔴', label: 'DEAD BOGEY ✗', sub: 'Impossible in 3 darts!' },
+  ];
+  const finPick = shuffle([160, 161, 164, 167, 170]).slice(0, 3);
+  const bogPick = shuffle([159, 162, 163, 165, 166, 168, 169]).slice(0, 3);
+  const cards = shuffle([...finPick, ...bogPick]).map(sc => {
+    const isBog = BOGEY_NUMBERS.has(sc);
+    const routes = { 160: 'T20 T20 D20', 161: 'T20 T17 BULL', 164: 'T20 T18 BULL', 167: 'T20 T19 BULL', 170: 'T20 T20 BULL' };
+    return {
+      score: sc,
+      bucket: isBog ? 'bogey' : 'finish',
+      route: isBog ? 'IMPOSSIBLE (BOGEY!)' : routes[sc],
+      explain: isBog
+        ? `${sc} is one of the 7 DEAD BOGEYS — impossible to check out in 3 darts!`
+        : `${sc} IS a real 3-dart finish (${routes[sc]}) — remember 160, 1·4·7 (161/164/167), and 170!`,
+    };
+  });
+  return {
+    stampId: 'l8_s3_bogey',
+    kicker: 'PUB COASTER FLASH · 159–170 BOGEY BLITZ',
+    title: 'Real Finish or Dead Bogey?',
+    prompt: 'Chalker & oche reflex test — is this 159–170 score a real 3-dart finish or one of the 7 impossible bogeys?',
+    buckets,
+    cards,
+  };
+}
+
 export function getGolden44FamilyId(score) {
   const fam = GOLDEN_44_FAMILIES.find(f => f.scores.includes(score));
   return fam ? fam.id : 'green';
@@ -3022,13 +3579,13 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
   // 1. Bogey Danger Band on Dart 3 (179..189)
   if (dartsLeft === 1 && rem >= 179 && rem <= 189) {
     if (rem === 188 && (aimedBed.code === '25' || aimedBed.code === 'BULL')) {
-      return { grade: 'bad', tag: 'BOGEY TRAP', trapDrift: '25',
+      return { grade: 'bad', tag: 'BOGEY TRAP', trapDrift: '25', demoId: 'kev_bogey_stat',
         msg: 'Never throw 25 on 188 — leaves bogey 163! Throw Teen Cover S18 -> 170!' };
     }
     if (BOGEY_NUMBERS.has(leaves)) {
       const cov = 'S' + (rem - 170);
-      return { grade: 'bad', tag: 'BOGEY LEFT',
-        msg: `${aimedBed.code} on ${rem} leaves bogey ${leaves}! Throw Teen Cover ${cov} -> 170!` };
+      return { grade: 'bad', tag: 'BOGEY LEFT', demoId: 'kev_bogey_stat',
+        msg: `${aimedBed.code} on ${rem} leaves dead bogey ${leaves}! Throw Teen Cover ${cov} -> 170!` };
     }
     if (leaves <= 170 && leaves >= 100 && !BOGEY_NUMBERS.has(leaves)) {
       return { grade: 'great', tag: 'BOGEY COVER',
@@ -3042,7 +3599,7 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
     const tp = TON_PLUS_BY_SCORE[rem];
     if (tp && tp.traps && tp.traps[aimedBed.code]) {
       const tr = tp.traps[aimedBed.code];
-      return { grade: 'bad', tag: 'SPLASH TRAP', trapDrift: tr.drift, msg: tr.why };
+      return { grade: 'bad', tag: 'SPLASH TRAP', trapDrift: tr.drift, demoId: 'kev_tip_board_audit', msg: tr.why };
     }
     if (tp && tp.open.includes(aimedBed.code)) {
       return { grade: 'great', tag: tp.fdiBridge ? 'FDI BRIDGE' : 'SMART OPENER',
@@ -3064,11 +3621,11 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
       return { grade: 'great', tag: 'SOLID ROUTE', msg: `Clean opener — ${aimedBed.code} leaves ${leaves} (2-dart out)!` };
     }
     if (tp) {
-      return { grade: 'bad', tag: 'ROUTE LEAK',
-        msg: `${aimedBed.code} on ${rem} leaves ${leaves} — open with ${tp.open.join(' or ')}!` };
+      return { grade: 'bad', tag: 'ROUTE LEAK', demoId: 'kev_rule40_43',
+        msg: `${aimedBed.code} on ${rem} leaves ${leaves} — open with ${tp.open.join(' or ')} to bridge into a 2-dart finish!` };
     }
     if (!twoDartOk) {
-      return { grade: 'bad', tag: 'ROUTE LEAK',
+      return { grade: 'bad', tag: 'ROUTE LEAK', demoId: 'kev_rule40_43',
         msg: `3 darts on ${rem}: ${aimedBed.code} leaves ${leaves} (not a 2-dart out!) — open on T20/T19/T18!` };
     }
     return null;
@@ -3082,7 +3639,7 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
         msg: `Sharp 1-dart switch! Binning the FDI on ${rem} to leave a clean double when you return!` };
     }
     if (fdi && aimedBed.code === fdi.treble) {
-      return { grade: 'bad', tag: 'FDI HABIT',
+      return { grade: 'bad', tag: 'FDI HABIT', demoId: 'kev_tip_sods',
         msg: `1 dart left on ${rem} — bin the 2-dart FDI (${fdi.treble})! Go T10 or single setup to leave a fat double!` };
     }
     return null;
@@ -3113,8 +3670,9 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
         return { grade: 'alt', tag: 'ALT FINISH', tradeoff, msg: tradeoff.kevLine };
       }
       if (!oneDartOut) {
-        return { grade: 'bad', tag: 'MISSED ROUTE',
-          msg: `2 darts on ${rem}: ${aimedBed.code} leaves ${leaves} (no double!). Play ${g.route[0]} -> ${g.route[1]}!` };
+        const fdi = getFdiRule(rem);
+        return { grade: 'bad', tag: 'MISSED ROUTE', demoId: fdi ? `kev_rule_${fdi.sum}` : 'kev_tip_red5',
+          msg: `2 darts on ${rem}: ${aimedBed.code} leaves ${leaves} (no 1-dart double!). Play ${g.route[0]} -> ${g.route[1]}!` };
       }
     }
     return null;
@@ -3127,12 +3685,12 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
         msg: `Ice cold! ${rivalName}'s sitting on ${rivalScore} — right call going straight at the Bull!` };
     }
     if (rivalScore > 170 && aimedBed.code === 'BULL') {
-      return { grade: 'bad', tag: 'UNNEEDED RISK',
-        msg: `Easy tiger! ${rivalName}'s back on ${rivalScore} — play S18 -> D16 or S10 -> D20 instead of Bull!` };
+      return { grade: 'bad', tag: 'UNNEEDED RISK', demoId: 'kev_tip_safe_wedge',
+        msg: `Easy tiger! ${rivalName}'s back on ${rivalScore} — play T10/S10 -> D10/D20 or S18 -> D16 instead of tiny Bull!` };
     }
-    if (rivalScore > 170 && ['S18', 'S10', 'S14', 'S16', 'S12'].includes(aimedBed.code)) {
+    if (rivalScore > 170 && ['S18', 'S10', 'S14', 'S16', 'S12', 'T10'].includes(aimedBed.code)) {
       return { grade: 'great', tag: 'PUB SMART',
-        msg: `Tidy match management! ${rivalName}'s back on ${rivalScore}, easy single for a fat double!` };
+        msg: `Tidy match management! ${rivalName}'s back on ${rivalScore}, easy setup for a fat double!` };
     }
     return null;
   }
@@ -3159,8 +3717,8 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
     if (leaves % 2 === 1 || leaves < 2) {
       const pref = preferredDoubleSetup(rem, favDouble);
       const prefTip = pref ? `${pref.single} -> ${pref.targetD} (${pref.formulaTag})` : 'D16 (-2) or D18 (+4)';
-      return { grade: 'bad', tag: 'ODD LEAVE',
-        msg: `Watch out — ${aimedBed.code} on ${rem} leaves ${leaves}! Try ${prefTip}!` };
+      return { grade: 'bad', tag: 'ODD LEAVE', demoId: 'kev_tip_below60',
+        msg: `Suboptimal setup — ${aimedBed.code} on ${rem} leaves ${leaves < 2 ? 'a bust' : `odd ${leaves}`}! Try ${prefTip}!` };
     }
     return null;
   }
@@ -3172,7 +3730,22 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
       return { grade: 'great', tag: 'DOUBLE OUT', msg: `Right at ${outBed} for the leg!` };
     }
     if (leaves < 0 || leaves === 1 || leaves % 2 === 1) {
-      return { grade: 'bad', tag: 'BUST / ODD', msg: `Need ${outBed} (${rem}) to check out cleanly!` };
+      return { grade: 'bad', tag: 'BUST / ODD', demoId: 'kev_memorise_doubles_heart',
+        msg: `Missed a 1-dart finish! On ${rem}, ${aimedBed.code} leaves ${leaves < 2 ? 'a bust' : `odd ${leaves}`} — fire straight at ${outBed}!` };
+    }
+    if (rem <= 40 && cleanDoubles.has(rem) && aimedBed.ring !== 'D') {
+      return { grade: 'bad', tag: 'SKIPPED DOUBLE', demoId: 'kev_memorise_doubles_heart',
+        msg: `Don't split a fat double! You're already sitting on ${outBed} (${rem}) — go straight at ${outBed} for the leg!` };
+    }
+  }
+
+  // 8. Odd Scores 3..39 (must turn even without busting!)
+  if (rem >= 3 && rem <= 39 && rem % 2 === 1) {
+    if (leaves < 2 || leaves % 2 === 1) {
+      const pref = preferredDoubleSetup(rem, favDouble);
+      const fixTip = pref ? `${pref.single} -> ${pref.targetD}` : `S1 -> D${(rem - 1) / 2}`;
+      return { grade: 'bad', tag: 'ODD SETUP', demoId: 'kev_tip_board0',
+        msg: `${aimedBed.code} on odd ${rem} leaves ${leaves < 2 ? 'a bust' : `odd ${leaves}`}! Throw an odd single like ${fixTip} to leave a clean double!` };
     }
   }
   return null;
@@ -4294,22 +4867,21 @@ export function getLevelIntroDemo(stageId) {
   if (stageId === 'LEVEL_3') {
     return {
       stageId,
-      title: 'Chalk-Talk · Anchor Pair → Add 3rd Dart',
-      hook: 'Part 1: Lock the 2-dart anchor first (T19 + S19 is ALWAYS 76!). Part 2: Just count on from 76 (+ S7 = 83)!',
+      title: 'Chalk-Talk · 2-Dart Anchor Pair First',
+      hook: 'Start simple — ONLY 2 darts first! T19 (57) + S19 (19) is ALWAYS 76 (4×19). Lock this anchor cold before adding a 3rd dart!',
       coachLines: [
-        'Part 1: Spot the 2 gold darts — T19 + S19 = 76',
-        'Part 2: Count on from 76 — 76 + S7 = 83',
-        'Untimed warm-up: call 76 first, then 83!',
+        'Part 1: Lock 2-dart anchors first (T+S = 4×)',
+        'T20+S20=80 · T19+S19=76 · T18+S18=72 · T17+S17=68',
+        'Untimed warm-up: call T19 + S19 = 76!',
       ],
       challenge: {
         kind: 'marking',
-        twoStep: true,
-        markingStep: 'pair',
+        l3SubStage: '1a_ts',
         item: {
-          id: 'INTRO_L3', cat: 'anchor3', darts: ['T19', 'S19', 'S7'], total: 83, groupIdx: [0, 1], oddIdx: 2,
-          cue: 'Anchor T19 + S19 = 76, then count on + S7 (7) = 83!',
+          id: 'INTRO_L3', cat: 'anchor2', darts: ['T19', 'S19'], total: 76, groupIdx: [0, 1], oddIdx: -1,
+          cue: '2-Dart Anchor: T19 (57) + S19 (19) = 76 (4 × 19)!',
         },
-        speedMs: 12000, isIntroDemo: true,
+        speedMs: 10000, isIntroDemo: true,
       },
     };
   }
@@ -4836,15 +5408,15 @@ export const TREV_THEATER_LESSONS = {
     id: 'LEVEL_5',
     speaker: 'kev',
     boardDemoId: 'kev_tip_below60',
-    tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 & SINGLE-MISS (−20)',
-    title: 'Below-60 Double Setups, Safe Wedges & Single-Miss (−20)',
+    tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 DOUBLE SMITHS (3 STAMPS)',
+    title: 'Below-60 Double Setups, 50 Playbook & Safe Wedges',
     clipId: 'kev_lesson_l5_below60',
-    quote: "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — plus the drop-20 single-miss rescue so one stray dart never stalls your visit!",
-    purpose: 'Turn any score below 60 straight into your favourite double in one glance, and master the instant −20 add-back single-miss rescue right as checkouts begin.',
+    quote: "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — one Stamp at a time, starting with a 20-second slate warm-up!",
+    purpose: 'Master Below-60 setups in 3 bite-sized Pub Stamps: Core Double Formulas → 50 Playbook, 46/48 Safe Wedges & Traps → All Pub Doubles Cold.',
     cards: [
-      { icon: '🔧', title: '1. One Last-Digit Trick Per Double', body: 'D20: straight off 40 (57→S17) · D16: −2 (Lower 33–41 → 1–9; Upper 42–51 → stick 1 in front, cap 52!) · D18/D8: +4 · D14/D4: +2 · D12: +6.' },
-      { icon: '🍕', title: '2. Safe Wedges (46 / 48) & 50 Playbook', body: '46: aim 10/6 wire (S10→D18, S6→D20) · 48: aim 16/8 (S16→D16, S8→D20) · 50 (2–3 darts): T10 D10 or Aim High S18. Never aim 25 on 41/45/49!' },
-      { icon: '🎯', title: '3. Early Single-Miss Rescue (−20 Add-Back)', body: 'Slipped off T19 into S19? Drop 20, add +1! Hit S18? Drop 20, add +2! Hit S17? Drop 20, add +3! Instant recovery right inside Act 3!' },
+      { icon: '🔧', title: 'Stamp 1 · Core Last-Digit Tricks', body: 'D20: straight off 40 (47→S7) · D16: −2 (Lower 33–41 → 1–9; Upper 42–51 → stick 1 in front, cap 52!) · D18: +4.' },
+      { icon: '🍕', title: 'Stamp 2 · 50 Playbook, 46/48 Safe Wedges & Traps', body: '46: aim 10/6 wire (S10→D18, S6→D20) · 48: aim 16/8 · 50 (2–3 darts): T10 D10 · Aim HIGH on 52/56/60 · NEVER throw 25 on 41/45/49!' },
+      { icon: '🎯', title: 'Stamp 3 · All Pub Doubles Cold', body: 'Lock in All 4s (D14/D4: +2), All 8s (D18/D8: +4) and D12 (+6) before stepping up to the Level 5 Pub Trial!' },
     ],
     banter: {
       who: 'bev',
@@ -4852,22 +5424,22 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'bev_voice_marbella_gt',
       text: "Move over Trevor, you're giving them palpitations! Finishing's all about breathing out and keeping steady — just like my G&T in a straight glass, not that Marbella goldfish bowl!",
     },
-    ctaLabel: 'Step Up to Below-60 & Miss Rule →',
+    ctaLabel: 'Start Stamp 1 (Core Formulas Slate) →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_6: {
     id: 'LEVEL_6',
     speaker: 'kev',
     boardDemoId: 'kev_rule_25',
-    tag: 'LEVEL 6 · KEV EXPLAINS THE GOLDEN 44 (2-DART OUTS)',
-    title: 'The Golden 44: 5 Rule-Breakers + 3 Simple Board Patterns',
+    tag: 'LEVEL 6 · KEV EXPLAINS THE GOLDEN 44 (5 PUB STAMPS)',
+    title: 'The Golden 44: Shrink the List → Decade Rules → 5 Outlaws',
     clipId: 'kev_lesson_l6_g44',
-    quote: "Level 6 is the Golden 44: forty-four two-dart finishes from 60 to 110! Knock out 5 rule-breakers first, then 3 dead-easy patterns do the rest!",
-    purpose: 'Master all 44 essential 2-dart checkouts (60–100 minus 99, plus 101/104/107/110) with simple visual patterns you can tap live on the board.',
+    quote: "Level 6 is the Golden 44: forty-four two-dart finishes from 60 to 110! Shrink the list with Greens first, learn each decade's exact boundaries, then lock the 5 Red Outlaws cold!",
+    purpose: 'Collect all 5 Golden 44 Pub Stamps using Fill-the-Slate discovery, Coaster Flash boundary sorting & cold 3D board recall.',
     cards: [
-      { icon: '🔴', title: '1. Learn the 5 Red Outlaws First', body: 'No formula on these 5 — learn by sight: 73 (T19 D8) · 81 (T19 D12) · 83 (T17 D16) · 86 (T18 D16) · 93 (T19 D18). (Note: 71, 73 & 77 are NOT 70s FDIs!)' },
-      { icon: '🟡', title: '2. Stick a 1 in Front → Add to 25 / 30 / 35', body: '60s: 68 → T18 + D7 (18+7=25, miss leaves 50) · 70s (72,74,75,76,78,79): 74 → T14 + D16 (14+16=30, miss leaves 60) · 80s (85,87,89): 87 → T17 + D18 (17+18=35, miss leaves 70).' },
-      { icon: '🟢', title: '3. Zero-Endings (T20) & Green "Say 60"', body: 'Scores ending in 0 (70, 80, 90, 100, 110 — except 60) ALWAYS open on T20 (70→T20 D5, 90→T20 D15)! Plus Green "Say 60" wins (84/88/92/96/98) & 95 = T15 Bull.' },
+      { icon: '🟢', title: 'Stamp 1 · Shrink 44 Down to 25 (Greens & Bulls)', body: 'Knock out 19 easy outs first: Tens (60/80/100), Say-60 (84/88/92/96/98), Treble+40 (82/91/94/97) & all 5 two-dart Bulls (95/101/104/107/110)!' },
+      { icon: '🟡', title: 'Stamps 2–4 · Rules 25, 30 & 35 (+ Exact Holes!)', body: '60s (+70) = ALL 10 obey Rule 25 · 70s = Rule 30 (10−d) EXCEPT 71, 73, 77 · 80s = ONLY the 3 high odds 85, 87, 89 (+90) obey Rule 35!' },
+      { icon: '🔴', title: 'Stamp 5 · The ONLY 5 Red Outlaws Cold', body: 'Only FIVE scores break every pattern: 73 (T19 D8) · 81 (T19 D12) · 83 (T17 D16) · 86 (T18 D16) · 93 (T19 D18). Lock all 5 to unlock the 10-Shot Trial!' },
     ],
     banter: {
       who: 'bev',
@@ -4875,22 +5447,22 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'bev_voice_kev_frosties',
       text: "Listen to my little boffin, love — muttering Rule of 25 into his Frosties! Gets his brains from my side; Trevor takes his shoes off to count past ten!",
     },
-    ctaLabel: 'Step Up to the Golden 44 →',
+    ctaLabel: 'Start Stamp 1 (Greens & Bulls Slate) →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_7: {
     id: 'LEVEL_7',
     speaker: 'kev',
     boardDemoId: 'kev_rule40_43',
-    tag: 'LEVEL 7 · KEV EXPLAINS 101–170 TON-PLUS BRIDGES',
-    title: 'Ton-Plus Bridges (101–170): +40, +43, Two-T19 (−14) & T18',
+    tag: 'LEVEL 7 · KEV EXPLAINS 101–170 BRIDGES & MISS −20 (4 STAMPS)',
+    title: 'Ton-Plus Bridges (+40 / +43 / −14) & Single-Miss (−20)',
     clipId: 'kev_lesson_l7_bridges',
-    quote: "Level 7 makes every three-digit checkout from 101 to 170 dead simple! Drop the leading 1, add 40 for Treble 20 or 43 for Treble 19, and land straight on a Golden 44 finish!",
-    purpose: 'Turn any 3-digit checkout (101–170) straight into a familiar Golden 44 2-dart finish in 1 second with zero heavy subtraction.',
+    quote: "Level 7 makes every three-digit checkout from 101 to 170 dead simple! One Stamp per shortcut: +40 for T20, −20 add-back on single slips, +43 for T19, and Two-T19 minus 14!",
+    purpose: 'Master all 4 Ton-Plus & Miss-Rule shortcuts one Stamp at a time with Fill-the-Slate worked discovery before cold board recall.',
     cards: [
-      { icon: '🌉', title: '1. Rule of 40 (+40) & 90–95 Center', body: 'Hit T20 on 101–170? Drop the leading 1 and add +40 (147→87, 124→64)! On 90–95: Bull keeps the last digit (93→43), Outer 25 adds +5 (93→68)!' },
-      { icon: '⚡', title: '2. Rule of 43 (+43) & Two-T19 (−14)', body: 'Hit T19? Drop the 1 and add +40, +3 (126→69, 129→72)! Landed two T19s (114)? Subtract 14 from the last two digits for your double (146−14 = D16)!' },
-      { icon: '🎯', title: '3. T18 Starts & Full 101–170 Cold Mix', body: 'Know the key T18 openers (122, 128, 108) and test all 101–170 bridges cold with 2-dart recovery!' },
+      { icon: '🌉', title: 'Stamps 1–2 · Rule of 40 (+40) & Single-Miss (−20)', body: 'Hit T20? Drop the 1, add +40 (124→64, 147→87)! Slipped into S19–S15? Drop 20, add back (S19=+1, S18=+2, S17=+3) + 90–95 Bull/25!' },
+      { icon: '⚡', title: 'Stamp 3 · Rule of 43 (T19: Drop 1, +40, +3)', body: 'Hit T19 (57)? Drop the 1, add +40, then +3 more (126→69, 129→72, 133→76) straight into your Golden 44!' },
+      { icon: '🔥', title: 'Stamp 4 · Two-T19 (−14) & T18 Openers', body: 'Two T19s = 114 → subtract 14 from the last two digits for your double (146→D16, 154→D20), plus T18 openers 108, 122 & 128!' },
     ],
     banter: {
       who: 'bev',
@@ -4903,7 +5475,7 @@ export const TREV_THEATER_LESSONS = {
         text: "Muuuum, not in front of the regulars! I'm doing the maths demonstration! Right, back to the board!",
       },
     },
-    ctaLabel: 'Step Up to 101–170 Bridges →',
+    ctaLabel: 'Start Stamp 1 (Rule of 40 Slate) →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_8: {

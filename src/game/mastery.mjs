@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox, GOLDEN_44_STAMPS, G44_STAMP_BY_ID, getLevel6StampProgress } from '../engine.mjs?v=71';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=71';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox, GOLDEN_44_STAMPS, G44_STAMP_BY_ID, getLevel6StampProgress, STAGE_STAMPS, ALL_STAMP_BY_ID, getStageStampProgress } from '../engine.mjs?v=72';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=72';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -64,7 +64,7 @@ export class MasteryEngine {
     const base = {
       items: {}, streak: 0, bestStreak: 0, totalCorrect: 0, totalAttempts: 0,
       xp: 0, difficulty: 'adaptive', welcomed: false, promotedStages: {},
-      levelPips: {}, levelStars: {}, level6Stamps: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
+      levelPips: {}, levelStars: {}, level6Stamps: {}, stageStamps: {}, seenL2TrebleSlate: false, seenL1HalvingIntro: false, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
       adaptiveAim: { ...DEFAULT_ADAPTIVE_AIM }, aimMode: 'oche', migratedOcheAim: true,
       autoCall: true, dartSet: 'pub_brass', matchFinishThrow: false, venueMood: 'auto',
       leftHanded: false,
@@ -99,6 +99,9 @@ export class MasteryEngine {
           firstPintCompletedCount: Number(parsed.firstPintCompletedCount) || 0,
           placedLevels: { ...(parsed.placedLevels || {}) },
           level6Stamps: { ...(parsed.level6Stamps || {}) },
+          stageStamps: { ...(parsed.stageStamps || {}) },
+          seenL2TrebleSlate: !!parsed.seenL2TrebleSlate,
+          seenL1HalvingIntro: !!parsed.seenL1HalvingIntro,
           seenIntros: { ...base.seenIntros, ...(parsed.seenIntros || {}) },
           seenLessons: { ...base.seenLessons, ...(parsed.seenLessons || {}) },
           adaptive: { ...base.adaptive, ...(parsed.adaptive || {}) },
@@ -170,7 +173,7 @@ export class MasteryEngine {
     this.data = {
       items: {}, streak: 0, bestStreak: 0, totalCorrect: 0, totalAttempts: 0,
       xp: 0, difficulty: diff, welcomed: false, promotedStages: {},
-      levelPips: {}, levelStars: {}, level6Stamps: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
+      levelPips: {}, levelStars: {}, level6Stamps: {}, stageStamps: {}, seenL2TrebleSlate: false, seenL1HalvingIntro: false, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
       adaptiveAim: { ...DEFAULT_ADAPTIVE_AIM }, aimMode: this.data.aimMode || '2beat',
       autoCall: this.data.autoCall !== false, dartSet: 'pub_brass', matchFinishThrow: false,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
@@ -380,6 +383,73 @@ export class MasteryEngine {
     this.data.levelPips[lvlId] = next;
     this.save();
     return next;
+  }
+  getStageStampProgress(stageId) {
+    if (stageId === 'LEVEL_6') return this.getLevel6StampProgress();
+    if (!STAGE_STAMPS[stageId]) return null;
+    this.data.stageStamps = this.data.stageStamps || {};
+    const raw = (this.data.stageStamps[stageId] && typeof this.data.stageStamps[stageId] === 'object') ? this.data.stageStamps[stageId] : {};
+    const legacyCleared = this.getStars(stageId) >= 1 || this.getPips(stageId) >= PRACTICE_PIPS_NEEDED;
+    return getStageStampProgress(stageId, raw, { legacyCleared });
+  }
+  _ensureStageStampRec(stageId, stampId) {
+    if (stageId === 'LEVEL_6') return this._ensureL6StampRec(stampId);
+    this.data.stageStamps = this.data.stageStamps || {};
+    if (!this.data.stageStamps[stageId] || typeof this.data.stageStamps[stageId] !== 'object') {
+      this.data.stageStamps[stageId] = {};
+    }
+    const bag = this.data.stageStamps[stageId];
+    if (!bag[stampId] || typeof bag[stampId] !== 'object') {
+      bag[stampId] = { reps: 0, coreHit: [], slateDone: false, flashDone: false, stamped: false };
+    }
+    if (!Array.isArray(bag[stampId].coreHit)) bag[stampId].coreHit = [];
+    return bag[stampId];
+  }
+  markStageSlateDone(stageId, stampId) {
+    if (stageId === 'LEVEL_6') return this.markLevel6SlateDone(stampId);
+    if (stampId === 'l2_trebles') {
+      this.data.seenL2TrebleSlate = true;
+      this.data.xp = (this.data.xp || 0) + 20;
+      this.save();
+      return null;
+    }
+    if (!STAGE_STAMPS[stageId] || !ALL_STAMP_BY_ID[stampId]) return this.getStageStampProgress(stageId);
+    const rec = this._ensureStageStampRec(stageId, stampId);
+    rec.slateDone = true;
+    this.data.xp = (this.data.xp || 0) + 20;
+    this.save();
+    return this.getStageStampProgress(stageId);
+  }
+  markStageFlashDone(stageId, stampId) {
+    if (stageId === 'LEVEL_6') return this.markLevel6FlashDone(stampId);
+    if (!STAGE_STAMPS[stageId] || !ALL_STAMP_BY_ID[stampId]) return this.getStageStampProgress(stageId);
+    const rec = this._ensureStageStampRec(stageId, stampId);
+    rec.flashDone = true;
+    this.data.xp = (this.data.xp || 0) + 25;
+    this.save();
+    return this.getStageStampProgress(stageId);
+  }
+  recordStageStampRep(stageId, stampId, score = null) {
+    if (stageId === 'LEVEL_6') return this.recordLevel6StampRep(stampId, score);
+    const spec = ALL_STAMP_BY_ID[stampId];
+    if (!STAGE_STAMPS[stageId] || !spec) {
+      return { justStamped: false, justUnlockedTrial: false, progress: this.getStageStampProgress(stageId) };
+    }
+    const before = this.getStageStampProgress(stageId);
+    const wasStamped = Boolean(before.stamps.find(s => s.id === stampId)?.stamped);
+    const wasUnlocked = before.trialUnlocked;
+    const rec = this._ensureStageStampRec(stageId, stampId);
+    rec.reps = (rec.reps || 0) + 1;
+    if (Number.isFinite(score) && !rec.coreHit.includes(score)) rec.coreHit.push(score);
+    if (rec.reps >= spec.targetReps) rec.stamped = true;
+    const after = this.getStageStampProgress(stageId);
+    this.data.levelPips = this.data.levelPips || {};
+    this.data.levelPips[stageId] = Math.max(this.data.levelPips[stageId] || 0, after.bridgedPips);
+    const justStamped = !wasStamped && Boolean(after.stamps.find(s => s.id === stampId)?.stamped);
+    const justUnlockedTrial = !wasUnlocked && after.trialUnlocked;
+    if (justStamped) this.data.xp = (this.data.xp || 0) + 35;
+    this.save();
+    return { justStamped, justUnlockedTrial, progress: after };
   }
   getLevel6StampProgress() {
     this.data.level6Stamps = this.data.level6Stamps || {};

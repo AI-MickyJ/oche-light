@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=71'), 'Audio/module cache-buster must be bumped to ?v=71');
+  assert(allAppSource.includes('?v=72'), 'Audio/module cache-buster must be bumped to ?v=72');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=71'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=71');
+    assert(swTxt.includes("CACHE_TAG = 'v=72'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=72');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1472,6 +1472,76 @@ async function run() {
     const mainSrcV71 = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
     assert(idxHtml.includes('id="pub-mode-backdrop"') && mainSrcV71.includes('wasVisuallyAssisted') && mainSrcV71.includes('hideRuleSum'), 'index.html & main.mjs must wire #pub-mode-backdrop, retrieval-first pip gating & hidden-sum fdi_pair');
     console.log('PASS: Golden 44 5-Stamp Journey, Fill-the-Slate, Coaster Flash, Taxonomy Parity, 10-Shot Trial & Retrieval-First (?v=71) verified');
+  }
+  // 21. Full-Curriculum Pub Stamps (L5/L7/L8), L2 Treble Slate, Kev Live Routing Interjections & L1/L3/L4 Pacing (?v=72)
+  {
+    assert(engine.STAGE_STAMPS && engine.STAGE_STAMPS.LEVEL_5.length === 3 && engine.STAGE_STAMPS.LEVEL_6.length === 5 && engine.STAGE_STAMPS.LEVEL_7.length === 4 && engine.STAGE_STAMPS.LEVEL_8.length === 3, 'STAGE_STAMPS must define L5(3), L6(5), L7(4), L8(3) Pub Stamps');
+    const extendedIds = [
+      'l2_trebles',
+      ...engine.STAGE_STAMPS.LEVEL_5.map(s => s.id),
+      ...engine.STAGE_STAMPS.LEVEL_7.map(s => s.id),
+      ...engine.STAGE_STAMPS.LEVEL_8.map(s => s.id),
+    ];
+    for (const sid of extendedIds) {
+      const pz = engine.buildExtendedFillSlatePuzzle(sid);
+      assert(pz && pz.blanks.length >= 4 && pz.strip.length >= 4, `Extended Fill-the-Slate invalid for ${sid}`);
+      for (const b of pz.blanks) {
+        assert(b.choices.length === 4 && b.choices.includes(b.answer), `Extended Slate ${sid} blank ${b.score} must offer 4 choices including ${b.answer}`);
+      }
+    }
+    for (const fid of ['l5_s2_wedges', 'l7_s4_two19', 'l8_s3_bogey']) {
+      const dk = engine.buildExtendedCoasterFlashDeck(fid, engine.createSeededRng(17));
+      assert(dk && dk.cards.length >= 6 && dk.buckets.length >= 2, `Extended Coaster Flash deck invalid for ${fid}`);
+      const bIds = new Set(dk.buckets.map(b => b.id));
+      for (const c of dk.cards) assert(bIds.has(c.bucket), `Extended Flash ${fid} card ${c.score} has invalid bucket ${c.bucket}`);
+      for (const b of dk.buckets) assert(!/\b169\b|\b168\b|\b166\b|1·4·7|\b80 · 82\b/.test(b.sub || ''), `Extended Flash ${fid} bucket "${b.label}" must stay spoiler-free`);
+    }
+    // Kev live audit501Decision checks: <=40 SKIPPED DOUBLE, ODD SETUP & demoId attachment
+    const badSkipDbl = engine.audit501Decision(32, 2, engine.parseBedCode('S16'), 200, 'Big Dave', 'D16');
+    assert(badSkipDbl && badSkipDbl.grade === 'bad' && badSkipDbl.tag === 'SKIPPED DOUBLE' && badSkipDbl.demoId, `audit501Decision(32, S16) must flag SKIPPED DOUBLE with demoId (got ${JSON.stringify(badSkipDbl)})`);
+    const badOdd = engine.audit501Decision(19, 2, engine.parseBedCode('S4'), 200, 'Big Dave', 'D16');
+    assert(badOdd && badOdd.grade === 'bad' && badOdd.tag === 'ODD SETUP' && badOdd.demoId, `audit501Decision(19, S4) must flag ODD SETUP with demoId (got ${JSON.stringify(badOdd)})`);
+    const bad104 = engine.audit501Decision(104, 3, engine.parseBedCode('T18'), 200, 'Big Dave', 'D20');
+    assert(bad104 && bad104.grade === 'bad' && bad104.demoId === 'kev_tip_board_audit', 'audit501Decision(104, 3d, T18) must attach kev_tip_board_audit demoId');
+    const bad188 = engine.audit501Decision(188, 1, engine.parseBedCode('25'), 200, 'Big Dave', 'D20');
+    assert(bad188 && bad188.grade === 'bad' && bad188.demoId === 'kev_bogey_stat', 'audit501Decision(188, 1d, 25) must attach kev_bogey_stat demoId');
+    // L3 intro starts on clean 2-dart anchor & Trial targets match new Stamp levels
+    const l3Intro = engine.getLevelIntroDemo('LEVEL_3');
+    assert(l3Intro && l3Intro.challenge?.item?.darts?.length === 2, 'Level 3 Chalk-Talk intro must start on a 2-dart anchor pair');
+    const cfgMod72 = await import(pathToFileURL(path.join(ROOT, 'src', 'game', 'config.mjs')).href);
+    assert(cfgMod72.LEVEL_TRIAL_TARGETS.LEVEL_5 === 6 && cfgMod72.LEVEL_TRIAL_TARGETS.LEVEL_6 === 10 && cfgMod72.LEVEL_TRIAL_TARGETS.LEVEL_7 === 6 && cfgMod72.LEVEL_TRIAL_TARGETS.LEVEL_8 === 6, 'Trial targets must be L5=6, L6=10, L7=6, L8=6');
+    // MasteryEngine generalized Stamp progression across L5/L7/L8 & L2 Treble Slate
+    const { MasteryEngine: MasteryV72 } = await import(pathToFileURL(path.join(ROOT, 'src', 'game', 'mastery.mjs')).href);
+    const store72 = {};
+    const prevLS72 = globalThis.localStorage;
+    globalThis.localStorage = {
+      getItem: (k) => (k in store72 ? store72[k] : null),
+      setItem: (k, v) => { store72[k] = String(v); },
+      removeItem: (k) => { delete store72[k]; },
+    };
+    try {
+      const m72 = new MasteryV72();
+      m72.markStageSlateDone('LEVEL_2', 'l2_trebles');
+      assert(m72.data.seenL2TrebleSlate === true, 'markStageSlateDone(LEVEL_2, l2_trebles) must mark seenL2TrebleSlate');
+      for (const stId of ['LEVEL_5', 'LEVEL_7', 'LEVEL_8']) {
+        const specs = engine.STAGE_STAMPS[stId];
+        for (const sp of specs) {
+          m72.markStageSlateDone(stId, sp.id);
+          if (sp.hasFlash) m72.markStageFlashDone(stId, sp.id);
+          for (let r = 0; r < sp.targetReps; r++) m72.recordStageStampRep(stId, sp.id, 100 + r);
+        }
+        const p = m72.getStageStampProgress(stId);
+        assert(p.stampsEarned === specs.length && p.trialUnlocked && m72.getPips(stId) === 8, `${stId} Stamps must unlock Trial & sync 8 bridged pips`);
+      }
+    } finally {
+      if (prevLS72 === undefined) delete globalThis.localStorage;
+      else globalThis.localStorage = prevLS72;
+    }
+    const castSrcV72 = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'cast.mjs'), 'utf8');
+    const mainSrcV72 = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+    assert(castSrcV72.includes('onKevRoutingInterjection(') && mainSrcV72.includes('trev.onKevRoutingInterjection(audit)'), 'Kev live routing interjection must be wired in cast.mjs and main.mjs');
+    assert(mainSrcV72.includes('function launchStageStampDiscovery(') && mainSrcV72.includes('seenL1HalvingIntro') && mainSrcV72.includes('l4Under50TipShown'), 'main.mjs must wire generalized Stage Stamps, L1 Halving intro & L4 <50 shortcut cue');
+    console.log('PASS: Full-Curriculum Pub Stamps (L5/L7/L8), L2 Treble Slate, Kev Live Routing Interjections & L1/L3/L4 Pacing (?v=72) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

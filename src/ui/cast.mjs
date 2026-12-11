@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=71';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=71';
-import { mastery } from '../game/mastery.mjs?v=71';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=71';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=71';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=71';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=72';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=72';
+import { mastery } from '../game/mastery.mjs?v=72';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=72';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=72';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=72';
 
 const _castDeps = {
   getState: () => ({}),
@@ -1228,6 +1228,33 @@ export class CoachTrev {
     return true;
   }
 
+  onKevRoutingInterjection(audit, { allowDemo = true } = {}) {
+    if (!audit || _state().ghostMode) return false;
+    this.unlockCast('kev');
+    const demoId = (audit.demoId && KEV_BOARD_DEMOS[audit.demoId]) ? audit.demoId : null;
+    const actions = [];
+    if (allowDemo && demoId && !_state().inTrial && !_state().kevDemoActive) {
+      actions.push({
+        label: '🎬 Kev Shows Why',
+        ghost: true,
+        _isKevDemo: true,
+        onClick: () => { _castDeps.claimPlayerControl(); _castDeps.startKevBoardDemo(demoId); },
+      });
+    }
+    const leadTag = audit.tag ? `[${audit.tag}] ` : '';
+    // Keep custom exact score-specific Kev text visual (no mismatched generic voice clip!) with generous 5.4s read hold.
+    this.say(`${leadTag}${audit.msg}`, {
+      speaker: 'kev',
+      mood: 'tease',
+      holdMs: 5400,
+      forceOpen: true,
+      speak: false,
+      demoId,
+      actions,
+    });
+    return true;
+  }
+
   _canFireLore(key, cooldownMs = 7000) {
     if (_state().ghostMode) return false;
     this._loreTimes = this._loreTimes || {};
@@ -1458,15 +1485,18 @@ export class CoachTrev {
 
     const r = String(reason || '');
     if (/103|104/.test(r) && /T18|S1/.test(r)) {
-      this.say("Whoa there, mate! With three darts on 104, T18 risks stray S1 — leaves 103, dead in the water! Go T19 or T16.", { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true, clipId: 'trap_104' });
+      this.unlockCast('kev');
+      this.say("Hold on — with three darts on 104, T18 risks a stray S1 leaving 103 (dead!). Switch to T19 or T16 so both wire neighbours still leave a 2-dart finish!", { speaker: 'kev', mood: 'tease', holdMs: 4200, forceOpen: true, speak: false, demoId: 'kev_tip_board_audit' });
       return;
     }
     if (/163|228|268|308/.test(r)) {
-      this.say("Blimey, no! Never chuck 25 on 228, 268, or 308 — leaves bogey 163! Stick to S18 for the Big Fish.", { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true, clipId: 'trap_163' });
+      this.unlockCast('kev');
+      this.say("Watch out — never throw 25 on 188, 228, 268, or 308! That leaves dead bogey 163. Use Teen Cover S18 to leave the Big Fish (170) cleanly!", { speaker: 'kev', mood: 'tease', holdMs: 4200, forceOpen: true, speak: false, demoId: 'kev_bogey_stat' });
       return;
     }
     if (/99/.test(r) && /T17|S2|S20/.test(r)) {
-      this.say("Walked straight into the 99 trap, pal! 99's the only two-digit three-darter — dodge that wire next time!", { speaker: 'trev', mood: 'wince', holdMs: 1200, speak: true, clipId: 'trap_99' });
+      this.unlockCast('kev');
+      this.say("Careful — 99 is the ONLY two-digit score you can't finish in two darts! Dodge that trap wire so you keep a 2-dart out alive!", { speaker: 'kev', mood: 'tease', holdMs: 4200, forceOpen: true, speak: false, demoId: 'kev_tip_board_audit' });
       return;
     }
 

@@ -6,7 +6,7 @@ import {
   sectorWeight, getNeighborSectors, bedValue, parseBedCode, bedPretty, bedToXY, layoutVisitDartCoords, xyToBed,
   sectorNumberXY, xyToSectorNumber,
   GOLDEN_44, G44_BY_SCORE, FDI_SCORES, getFdiRule, isLiveFinishScore,
-  GOLDEN_44_FAMILIES, GOLDEN_44_STAMPS, G44_STAMP_BY_ID, getGolden44FamilyId, createGolden44ExamState, gradeGolden44Exam,
+  GOLDEN_44_FAMILIES, GOLDEN_44_STAMPS, G44_STAMP_BY_ID, STAGE_STAMPS, ALL_STAMP_BY_ID, getGolden44FamilyId, createGolden44ExamState, gradeGolden44Exam,
   HALVING_CHAINS, BELOW_60_ITEMS, SODS_LAW_ITEMS, TON_PLUS_ITEMS, TON_PLUS_BY_SCORE, BOGEY_ITEMS, MARKING_ITEMS, getMarkingPairInfo,
   subtractionShortcut, subtractionMethodInfo, buildSubtractionChunk, buildCroupierSnap, buildVisitCue, slipRecoveryInfo, generatePub3DartVisit, generateBridge100Visit, applyPubScatter,
   aimConfigForDifficulty as engineAimConfigForDifficulty, getScreenSideNeighbors, getScreenAxisLabels, computeAimDrop,
@@ -37,34 +37,34 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=71';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=71';
+} from './engine.mjs?v=72';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=72';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=71';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=71';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=71';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=71';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=71';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=71';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=71';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=71';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=71';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=71';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=71';
-import { openFillSlateModal, openCoasterFlashModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=71';
+} from './game/config.mjs?v=72';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=72';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=72';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=72';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=72';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=72';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=72';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=72';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=72';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=72';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=72';
+import { openFillSlateModal, openCoasterFlashModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=72';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=71';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=71';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=71';
-import { createDartRig } from './render/dart-rig.mjs?v=71';
+} from './render/textures.mjs?v=72';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=72';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=72';
+import { createDartRig } from './render/dart-rig.mjs?v=72';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -670,15 +670,17 @@ function renderProgressSlate() {
     ctx.font = `600 15px ${SLATE_MONO}`;
     const best = mastery.data.gauntlet170Best || 0;
     drawChalkText(ctx, `STREAK ${state.gauntlet170Streak} · BEST ${best}/34`, 256, 186, '#a5f0be', 0.16);
-  } else if (hasData && state.stage === 'LEVEL_6' && !state.weakSpotMode && !state.inIntroDemo && !state.fdiPairsOnly && !(state.g44Exam && state.g44Exam.active)) {
-    // Draw 5 collectible Golden 44 Pub Coaster Stamps + Wall Chart progress right on the Welsh slate!
-    const stProg = mastery.getLevel6StampProgress();
-    const g44Sum = getGolden44Summary(mastery);
-    const curSp = getCurrentL6Stamp();
-    const startX = 256 - ((stProg.totalStamps - 1) * 76) / 2;
+  } else if (hasData && STAGE_STAMPS[state.stage] && !state.weakSpotMode && !state.inIntroDemo && !(state.stage === 'LEVEL_6' && (state.fdiPairsOnly || (state.g44Exam && state.g44Exam.active))) && !(state.stage === 'LEVEL_7' && state.gauntlet170Mode) && !(state.stage === 'LEVEL_8' && state.auditOnly)) {
+    // Draw collectible Pub Coaster Stamps right on the Welsh slate for Levels 5, 6, 7 & 8!
+    const stProg = mastery.getStageStampProgress(state.stage);
+    const isL6 = state.stage === 'LEVEL_6';
+    const g44Sum = isL6 ? getGolden44Summary(mastery) : null;
+    const curSp = getCurrentStageStamp(state.stage);
+    const spacing = stProg.totalStamps <= 3 ? 104 : stProg.totalStamps === 4 ? 88 : 76;
+    const startX = 256 - ((stProg.totalStamps - 1) * spacing) / 2;
     for (let i = 0; i < stProg.totalStamps; i++) {
       const sp = stProg.stamps[i];
-      const cx = startX + i * 76;
+      const cx = startX + i * spacing;
       const cy = 132;
       const isCur = curSp && sp.id === curSp.id && !stProg.trialUnlocked;
       ctx.beginPath();
@@ -705,16 +707,25 @@ function renderProgressSlate() {
       ctx.fillText(sp.stamped ? '✓' : String(i + 1), cx, cy + 5);
     }
     ctx.font = `700 14px ${SLATE_MONO}`;
+    const trialShotN = LEVEL_TRIAL_TARGETS[state.stage] || 6;
     const stLbl = stars > 0
-      ? `${formatStars(stars)}  ·  ${stProg.stampsEarned}/5 STAMPS  ·  ${g44Sum.cold}/44 COLD`
+      ? (isL6
+          ? `${formatStars(stars)}  ·  ${stProg.stampsEarned}/${stProg.totalStamps} STAMPS  ·  ${g44Sum.cold}/44 COLD`
+          : `${formatStars(stars)}  ·  ${stProg.stampsEarned}/${stProg.totalStamps} PUB STAMPS`)
       : stProg.trialUnlocked
-        ? `🏆 5/5 STAMPS — 10-SHOT TRIAL READY!`
-        : `${curSp.short.toUpperCase()} (${curSp.doneReps}/${curSp.targetReps} COLD) · ${g44Sum.cold}/44 WALL`;
+        ? `🏆 ${stProg.totalStamps}/${stProg.totalStamps} STAMPS — ${trialShotN}-SHOT TRIAL READY!`
+        : (isL6
+            ? `${curSp.short.toUpperCase()} (${curSp.doneReps}/${curSp.targetReps} COLD) · ${g44Sum.cold}/44 WALL`
+            : `${curSp.short.toUpperCase()} (${curSp.doneReps}/${curSp.targetReps} COLD)`);
     drawChalkText(ctx, stLbl, 256, 174, stProg.trialUnlocked || stars > 0 ? '#ffe48f' : '#f3d28b', 0.22);
     ctx.font = `600 12px ${SLATE_MONO}`;
-    const subLine = stProg.trialUnlocked
-      ? `WALL CHART: ${g44Sum.cold}/44 LOCKED COLD · TAP 🗺️ 44 CHART`
-      : `TAP 🗺️ 44 CHART FOR SLATE, FLASH OR QUICK-15`;
+    const subLine = isL6
+      ? (stProg.trialUnlocked
+          ? `WALL CHART: ${g44Sum.cold}/44 LOCKED COLD · TAP 🗺️ 44 CHART`
+          : `TAP 🗺️ 44 CHART FOR SLATE, FLASH OR QUICK-15`)
+      : (stProg.trialUnlocked
+          ? `ALL ${stProg.totalStamps} STAMPS EARNED · TAP 🏆 TAKE TRIAL!`
+          : `STAMP ${curSp.index + 1}/${stProg.totalStamps} · TAP ✍️ SLATE${curSp.hasFlash ? ' / 🍺 FLASH' : ''} ANYTIME`);
     drawChalkText(ctx, subLine, 256, 195, stProg.trialUnlocked ? '#a5f0be' : 'rgba(236, 224, 196, 0.72)', 0.14);
   } else {
     // Draw 8 tactile brass progress pips right on the Welsh slate!
@@ -2368,6 +2379,7 @@ const state = {
   chalkerMatch: null,
   g44Exam: null,
   l6ActiveStampId: null,
+  activeStampByStage: {},
   chalkPadMode: true, // Default Chalk Slate ON inside On the Chalks Shifts I & II
   chalkPadDrillMode: false, // Default Pub Till ON in fast L1-L9 drills (1-click toggle to Chalk Slate!)
   rivalSkipFn: null,
@@ -6165,15 +6177,12 @@ function buildLevelDebrief(lvlId) {
   } else if (lvlId === 'LEVEL_3') {
     pool = MARKING_ITEMS.map(m => ({ id: m.id, label: `${m.total} (${m.darts[0]})` }));
   } else if (lvlId === 'LEVEL_5') {
-    pool = [
-      ...BELOW_60_ITEMS.map(b => ({ id: b.id, label: `${b.score}→${b.targetD}` })),
-      ...MISS_RULE_ITEMS.filter(m => m.kind !== 'bull90').map(m => ({ id: m.id, label: `${m.score}−${m.landed}` })),
-    ];
+    pool = BELOW_60_ITEMS.map(b => ({ id: b.id, label: `${b.score}→${b.targetD}` }));
   } else if (lvlId === 'LEVEL_6') {
     pool = GOLDEN_44.map(g => ({ id: 'G44_' + g.score, label: `${g.score} (${g.route[0]})` }));
   } else if (lvlId === 'LEVEL_7') {
     pool = [
-      ...MISS_RULE_ITEMS.filter(m => m.kind === 'bull90').map(m => ({ id: m.id, label: `${m.score}−${m.landed}` })),
+      ...MISS_RULE_ITEMS.map(m => ({ id: m.id, label: `${m.score}−${m.landed}` })),
       ...TON_PLUS_ITEMS.map(t => ({ id: t.id, label: `${t.score} (${t.open[0]})` })),
     ];
   } else if (lvlId === 'LEVEL_8') {
@@ -6752,14 +6761,16 @@ function buildTrialQueue(levelId) {
     return [];
   }
   if (levelId === 'LEVEL_5') {
-    const coreB60 = BELOW_60_ITEMS.filter(x => x.targetD !== 'ANY');
-    const wedges = BELOW_60_ITEMS.filter(x => x.targetD === 'ANY');
+    const coreFav = BELOW_60_ITEMS.filter(x => x.tier === 'core' && x.targetD !== 'ANY');
+    const wedges = BELOW_60_ITEMS.filter(x => x.targetD === 'ANY' || x.aimHigh || x.no25Trap);
+    const expPub = BELOW_60_ITEMS.filter(x => x.tier === 'exp' || x.targetD === 'D8');
     return [
-      { kind: 'below60', item: pick(coreB60), speedMs: 3600 },
+      { kind: 'below60', item: pick(coreFav), speedMs: 3600 },
+      { kind: 'below60', item: pick(coreFav), speedMs: 3600 },
       { kind: 'below60', item: pick(wedges), speedMs: 3800 },
-      { kind: 'below60', item: pick(coreB60), speedMs: 3600 },
+      { kind: 'below60', item: pick(wedges), speedMs: 3800 },
+      { kind: 'below60', item: pick(expPub.length ? expPub : BELOW_60_ITEMS), speedMs: 3600 },
       { kind: 'below60', item: pick(BELOW_60_ITEMS), speedMs: 3600 },
-      { kind: 'below60', item: pick(coreB60), speedMs: 3600 },
     ];
   }
   if (levelId === 'LEVEL_6') {
@@ -6794,24 +6805,29 @@ function buildTrialQueue(levelId) {
     ];
   }
   if (levelId === 'LEVEL_7') {
-    const r40 = TON_PLUS_ITEMS.filter(x => x.fdiBridge && x.open && x.open[0] === 'T20');
-    const r43 = TON_PLUS_ITEMS.filter(x => x.fdiBridge && x.open && x.open[0] === 'T19' && !x.twoT19);
+    const r40 = TON_PLUS_ITEMS.filter(x => (!x.traps || x.score >= 124) && x.open && x.open[0] === 'T20' && !x.twoT19);
+    const r43 = TON_PLUS_ITEMS.filter(x => !x.twoT19 && x.open && x.open.includes('T19') && x.score >= 115 && x.score <= 149);
     const two19s = TON_PLUS_ITEMS.filter(x => x.twoT19);
+    const t18Starts = TON_PLUS_ITEMS.filter(x => x.open && x.open[0] === 'T18');
     const singleMiss = MISS_RULE_ITEMS.filter(x => x.kind !== 'bull90');
+    const bull90 = MISS_RULE_ITEMS.filter(x => x.kind === 'bull90');
     return [
-      { kind: 'miss_rule', item: pick(singleMiss.length ? singleMiss : MISS_RULE_ITEMS), speedMs: 6500 },
       { kind: 'tonplus',   item: pick(r40.length ? r40 : TON_PLUS_ITEMS), speedMs: 4400 },
+      { kind: 'miss_rule', item: pick(singleMiss.length ? singleMiss : MISS_RULE_ITEMS), speedMs: 6500 },
+      { kind: 'miss_rule', item: pick(bull90.length ? bull90 : MISS_RULE_ITEMS), speedMs: 6500 },
       { kind: 'tonplus',   item: pick(r43.length ? r43 : TON_PLUS_ITEMS), speedMs: 4400 },
       { kind: 'tonplus',   item: pick(two19s.length ? two19s : TON_PLUS_ITEMS), speedMs: 4400 },
-      { kind: 'tonplus',   item: pick(TON_PLUS_ITEMS), speedMs: 4400 },
+      { kind: 'tonplus',   item: pick(t18Starts.length ? t18Starts : TON_PLUS_ITEMS), speedMs: 4400 },
     ];
   }
   if (levelId === 'LEVEL_8') {
     const traps = TON_PLUS_ITEMS.filter(x => x.traps && Object.keys(x.traps).length > 0);
     return [
       { kind: 'sods',        item: pick(SODS_LAW_ITEMS), speedMs: 3800 },
+      { kind: 'sods',        item: pick(SODS_LAW_ITEMS), speedMs: 3800 },
       { kind: 'board_audit', item: pick(BOARD_AUDIT_101_109), speedMs: 5200 },
       { kind: 'tonplus',     item: pick(traps.length ? traps : TON_PLUS_ITEMS), speedMs: 4400 },
+      { kind: 'bogey',       item: pick(BOGEY_ITEMS), speedMs: 3600 },
       { kind: 'bogey',       item: pick(BOGEY_ITEMS), speedMs: 3600 },
     ];
   }
@@ -6860,12 +6876,14 @@ function openLockedStageModal(stageId) {
     acts.push({ label: `📝 Start ${prereqLabel} (1 Leg) →`, onClick: () => startCareerChalkerShift(prereqId) });
     acts.push({ label: `⚡ Test Out Now (Jump to ${targetLabel})`, onClick: () => startLevelTrial('LEVEL_4', { jumpTarget: stageId }) });
   } else {
+    const prereqStProg = STAGE_STAMPS[prereqId] ? mastery.getStageStampProgress(prereqId) : null;
     const prereqPips = mastery.getPips(prereqId);
-    const readyForTrial = prereqPips >= PRACTICE_PIPS_NEEDED;
+    const readyForTrial = prereqStProg ? prereqStProg.trialUnlocked : prereqPips >= PRACTICE_PIPS_NEEDED;
     if (readyForTrial) {
       acts.push({ label: `🏆 Take ${prereqLabel} Trial Now →`, onClick: () => startLevelTrial(prereqId, { jumpTarget: CAREER_CHALKER_SHIFTS[stageId] ? null : stageId }) });
     } else {
-      acts.push({ label: `Go to ${prereqLabel} (${prereqPips}/${PRACTICE_PIPS_NEEDED}) →`, onClick: () => selectStage(prereqId, true, false) });
+      const progTag = prereqStProg ? `${prereqStProg.stampsEarned}/${prereqStProg.totalStamps} Stamps` : `${prereqPips}/${PRACTICE_PIPS_NEEDED}`;
+      acts.push({ label: `Go to ${prereqLabel} (${progTag}) →`, onClick: () => selectStage(prereqId, true, false) });
       acts.push({ label: `⚡ Test Out Now (Jump Ahead)`, onClick: () => startLevelTrial(prereqId, { jumpTarget: CAREER_CHALKER_SHIFTS[stageId] ? null : stageId }) });
     }
   }
@@ -6908,14 +6926,18 @@ function promptTrialCallUp(lvlId) {
   const rewardTxt = getStageUnlockReward(lvlId);
   const totalShots = LEVEL_TRIAL_TARGETS[lvlId] || 5;
   const hasBev = Boolean(state.flowBank && (state.flowBank.bevTokens || 0) > 0);
+  const stProg = STAGE_STAMPS[lvlId] ? mastery.getStageStampProgress(lvlId) : null;
+  const leadTxt = stProg
+    ? `All ${stProg.totalStamps}/${stProg.totalStamps} Pub Stamps nailed!`
+    : '8/8 Practice Pips nailed!';
   showLevelUpBanner(
     `🏆 ${curSt ? curSt.short : lvlId} — Pub Trial Ready!`,
-    `8/8 Practice Pips nailed! Step up for Trev's ${totalShots}-shot Pub Trial (hints off${hasBev ? ' · 🍸 Bev Shield active!' : ''}) to earn Brass Stars and unlock: ${rewardTxt}!`,
+    `${leadTxt} Step up for Trev's ${totalShots}-shot Pub Trial (hints off${hasBev ? ' · 🍸 Bev Shield active!' : ''}) to earn Brass Stars and unlock: ${rewardTxt}!`,
     [
       { label: `🏆 Take Pub Trial Now →`, onClick: () => startLevelTrial(lvlId) },
       { label: 'Keep Warming Up Here', ghost: true, onClick: () => {
         state.busy = false;
-        setFeedback(`Warming up at 8/8 — hit 🏆 Take Trial anytime to unlock ${rewardTxt}!`, 'cue', {
+        setFeedback(`Warming up — hit 🏆 Take Trial anytime to unlock ${rewardTxt}!`, 'cue', {
           actionLabel: '🏆 Take Trial →',
           onAction: () => startLevelTrial(lvlId),
         });
@@ -7087,39 +7109,72 @@ function syncVenueMood() {
   }
 }
 
-function getCurrentL6Stamp() {
-  const prog = mastery.getLevel6StampProgress();
-  if (state.l6ActiveStampId) {
-    const found = prog.stamps.find(s => s.id === state.l6ActiveStampId);
+function getCurrentStageStamp(stageId = state.stage) {
+  if (!STAGE_STAMPS[stageId]) return null;
+  const prog = mastery.getStageStampProgress(stageId);
+  if (!prog || !prog.stamps.length) return null;
+  const pinnedId = stageId === 'LEVEL_6' ? state.l6ActiveStampId : state.activeStampByStage[stageId];
+  if (pinnedId) {
+    const found = prog.stamps.find(s => s.id === pinnedId);
     if (found) return found;
   }
   return prog.stamps.find(s => s.id === prog.nextStampId) || prog.stamps[0];
 }
 
-function launchLevel6StampDiscovery(stampId, { forceSlate = false, forceFlash = false } = {}) {
-  const prog = mastery.getLevel6StampProgress();
-  const sp = prog.stamps.find(s => s.id === stampId) || getCurrentL6Stamp();
+function getCurrentL6Stamp() {
+  return getCurrentStageStamp('LEVEL_6');
+}
+
+function launchStageStampDiscovery(stageId, stampId, { forceSlate = false, forceFlash = false } = {}) {
+  // Optional 20s Treble Anchor Slate for Level 2 (T20=60 / T15=45 / T10=30 ± 3)
+  if (stageId === 'LEVEL_2' || stampId === 'l2_trebles') {
+    openFillSlateModal({
+      stampId: 'l2_trebles',
+      onComplete: () => {
+        mastery.markStageSlateDone('LEVEL_2', 'l2_trebles');
+        updateHudStats();
+        renderProgressSlate();
+        loadChallenge(nextChallengeForStage('LEVEL_2'));
+      },
+      onSkip: () => {
+        mastery.markStageSlateDone('LEVEL_2', 'l2_trebles');
+        updateHudStats();
+        renderProgressSlate();
+        loadChallenge(nextChallengeForStage('LEVEL_2'));
+      },
+      onClose: () => {
+        mastery.markStageSlateDone('LEVEL_2', 'l2_trebles');
+        updateHudStats();
+        renderProgressSlate();
+      },
+    });
+    return;
+  }
+  if (!STAGE_STAMPS[stageId]) return;
+  const prog = mastery.getStageStampProgress(stageId);
+  const sp = prog.stamps.find(s => s.id === stampId) || getCurrentStageStamp(stageId);
   if (!sp) return;
-  state.l6ActiveStampId = sp.id;
+  if (stageId === 'LEVEL_6') state.l6ActiveStampId = sp.id;
+  else state.activeStampByStage[stageId] = sp.id;
   if (!forceFlash && (forceSlate || !sp.slateDone)) {
     openFillSlateModal({
       stampId: sp.id,
       onComplete: ({ skipped } = {}) => {
-        mastery.markLevel6SlateDone(sp.id);
+        mastery.markStageSlateDone(stageId, sp.id);
         updateHudStats();
         renderProgressSlate();
         if (sp.hasFlash && !sp.flashDone && !skipped) {
-          launchLevel6StampDiscovery(sp.id, { forceFlash: true });
+          launchStageStampDiscovery(stageId, sp.id, { forceFlash: true });
         } else {
-          loadChallenge(nextChallengeForStage('LEVEL_6'));
+          loadChallenge(nextChallengeForStage(stageId));
         }
       },
       onSkip: () => {
-        mastery.markLevel6SlateDone(sp.id);
-        if (sp.hasFlash) mastery.markLevel6FlashDone(sp.id);
+        mastery.markStageSlateDone(stageId, sp.id);
+        if (sp.hasFlash) mastery.markStageFlashDone(stageId, sp.id);
         updateHudStats();
         renderProgressSlate();
-        loadChallenge(nextChallengeForStage('LEVEL_6'));
+        loadChallenge(nextChallengeForStage(stageId));
       },
       onClose: () => {
         updateHudStats();
@@ -7132,16 +7187,16 @@ function launchLevel6StampDiscovery(stampId, { forceSlate = false, forceFlash = 
     openCoasterFlashModal({
       stampId: sp.id,
       onComplete: () => {
-        mastery.markLevel6FlashDone(sp.id);
+        mastery.markStageFlashDone(stageId, sp.id);
         updateHudStats();
         renderProgressSlate();
-        loadChallenge(nextChallengeForStage('LEVEL_6'));
+        loadChallenge(nextChallengeForStage(stageId));
       },
       onSkip: () => {
-        mastery.markLevel6FlashDone(sp.id);
+        mastery.markStageFlashDone(stageId, sp.id);
         updateHudStats();
         renderProgressSlate();
-        loadChallenge(nextChallengeForStage('LEVEL_6'));
+        loadChallenge(nextChallengeForStage(stageId));
       },
       onClose: () => {
         updateHudStats();
@@ -7150,26 +7205,35 @@ function launchLevel6StampDiscovery(stampId, { forceSlate = false, forceFlash = 
     });
     return;
   }
-  loadChallenge(nextChallengeForStage('LEVEL_6'));
+  loadChallenge(nextChallengeForStage(stageId));
 }
 
-function selectLevel6Stamp(stampId, { autoLaunchDiscovery = true } = {}) {
-  if (!G44_STAMP_BY_ID[stampId]) return;
+function launchLevel6StampDiscovery(stampId, opts = {}) {
+  return launchStageStampDiscovery('LEVEL_6', stampId, opts);
+}
+
+function selectStageStamp(stageId, stampId, { autoLaunchDiscovery = true } = {}) {
+  if (!STAGE_STAMPS[stageId] || !ALL_STAMP_BY_ID[stampId]) return;
   claimPlayerControl();
   clearArcadeSubmodes();
   state.inTrial = false;
   state.g44Exam = null;
-  state.stage = 'LEVEL_6';
-  state.l6ActiveStampId = stampId;
+  state.stage = stageId;
+  if (stageId === 'LEVEL_6') state.l6ActiveStampId = stampId;
+  else state.activeStampByStage[stageId] = stampId;
   updateHudStats();
   renderProgressSlate();
-  const sp = getCurrentL6Stamp();
+  const sp = getCurrentStageStamp(stageId);
   if (autoLaunchDiscovery && sp && (!sp.slateDone || (sp.hasFlash && !sp.flashDone))) {
-    launchLevel6StampDiscovery(stampId);
+    launchStageStampDiscovery(stageId, stampId);
   } else {
-    loadChallenge(nextChallengeForStage('LEVEL_6'));
-    setFeedback(`🍺 Working on ${sp.title} — ${sp.mantra}`, 'cue');
+    loadChallenge(nextChallengeForStage(stageId));
+    if (sp) setFeedback(`🍺 Working on ${sp.title} — ${sp.mantra}`, 'cue');
   }
+}
+
+function selectLevel6Stamp(stampId, opts = {}) {
+  return selectStageStamp('LEVEL_6', stampId, opts);
 }
 
 function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { keepArcade = false, forceUnlock = false } = {}) {
@@ -7242,10 +7306,14 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
         mastery.data.seenLessons = mastery.data.seenLessons || {};
         mastery.data.seenLessons[stageId] = true;
         mastery.save();
-        if (stageId === 'LEVEL_6') {
-          const curSp = getCurrentL6Stamp();
+        if (stageId === 'LEVEL_2' && !mastery.data.seenL2TrebleSlate) {
+          launchStageStampDiscovery('LEVEL_2', 'l2_trebles');
+          return;
+        }
+        if (STAGE_STAMPS[stageId]) {
+          const curSp = getCurrentStageStamp(stageId);
           if (curSp && (!curSp.slateDone || (curSp.hasFlash && !curSp.flashDone))) {
-            launchLevel6StampDiscovery(curSp.id);
+            launchStageStampDiscovery(stageId, curSp.id);
             return;
           }
         }
@@ -7278,17 +7346,21 @@ function selectStage(stageId, startAsPlayer = true, forceBriefing = false, { kee
     return;
   }
 
-  const useInteractiveIntro = startAsPlayer && !forceBriefing && hasIntroDemo && !seenIntro && !isSpecialArcade && stageId !== 'LEVEL_6';
+  const useInteractiveIntro = startAsPlayer && !forceBriefing && hasIntroDemo && !seenIntro && !isSpecialArcade && !STAGE_STAMPS[stageId];
   if (useInteractiveIntro) {
     startLevelIntro(stageId);
     return;
   }
 
   loadChallenge(nextChallengeForStage(stageId));
-  if (startAsPlayer && stageId === 'LEVEL_6' && !isSpecialArcade && !state.inTrial && !(state.g44Exam && state.g44Exam.active)) {
-    const curSp = getCurrentL6Stamp();
+  if (startAsPlayer && stageId === 'LEVEL_2' && !isSpecialArcade && !state.inTrial && !mastery.data.seenL2TrebleSlate && mastery.getPips('LEVEL_2') === 0 && mastery.getStars('LEVEL_2') === 0) {
+    launchStageStampDiscovery('LEVEL_2', 'l2_trebles');
+    return;
+  }
+  if (startAsPlayer && STAGE_STAMPS[stageId] && !isSpecialArcade && !state.inTrial && !(state.g44Exam && state.g44Exam.active) && !state.auditOnly) {
+    const curSp = getCurrentStageStamp(stageId);
     if (curSp && !curSp.stamped && (!curSp.slateDone || (curSp.hasFlash && !curSp.flashDone))) {
-      launchLevel6StampDiscovery(curSp.id);
+      launchStageStampDiscovery(stageId, curSp.id);
       return;
     }
   }
@@ -7372,11 +7444,24 @@ function updateHudStats() {
     elMFinishPill.textContent = state.matchFinishThrow ? '🎯 Throw Finish: ON' : '🎯 Throw Finish: Off';
   }
   if (elG44ChartPill) {
-    const showG44Pill = !state.clinicActive && state.stage === 'LEVEL_6' && !state.inTrial && !state.ghostMode && !state.spectator.active && !state.dailyRun && !state.chalkerMatch;
-    elG44ChartPill.classList.toggle('visible', showG44Pill);
-    if (showG44Pill) {
+    const canShowModePill = !state.clinicActive && !state.inTrial && !state.ghostMode && !state.spectator.active && !state.dailyRun && !state.chalkerMatch && !state.weakSpotMode && !state.gauntlet170Mode && !state.auditOnly;
+    const isL6Pill = canShowModePill && state.stage === 'LEVEL_6';
+    const isStampPill = canShowModePill && Boolean(STAGE_STAMPS[state.stage]) && state.stage !== 'LEVEL_6';
+    const isL2Pill = canShowModePill && state.stage === 'LEVEL_2';
+    const showPill = isL6Pill || isStampPill || isL2Pill;
+    elG44ChartPill.classList.toggle('visible', showPill);
+    if (isL6Pill) {
       const sum = getGolden44Summary(mastery);
       elG44ChartPill.textContent = `🗺️ ${sum.cold}/44 Chart`;
+      elG44ChartPill.title = 'Open the interactive Golden 44 Wall Chart, Slate, Coaster Flash & Full-44 Exam';
+    } else if (isStampPill) {
+      const curSp = getCurrentStageStamp(state.stage);
+      const showFlash = Boolean(curSp && curSp.hasFlash && curSp.slateDone);
+      elG44ChartPill.textContent = showFlash ? '🍺 Coaster Flash' : '✍️ Fill Slate';
+      elG44ChartPill.title = showFlash ? `Play ${curSp.short} Coaster Flash Blitz` : `Replay ${curSp ? curSp.short : 'Stamp'} Chalkboard Slate`;
+    } else if (isL2Pill) {
+      elG44ChartPill.textContent = '✍️ Treble Anchors';
+      elG44ChartPill.title = 'Open the 20s Treble Anchor Ladder (60 · 45 · 30 ± 3)';
     }
   }
   if (elComboExitBtn) {
@@ -7477,25 +7562,28 @@ function updateHudStats() {
       `<span class="pip-dot ${i < state.trialStep ? 'trial' : ''}"></span>`
     ).join('');
     elPipLabel.textContent = `TRIAL ${state.trialStep}/${state.trialTotal}`;
-  } else if (state.stage === 'LEVEL_6' && !state.weakSpotMode && !state.fdiPairsOnly && !(state.g44Exam && state.g44Exam.active)) {
+  } else if (STAGE_STAMPS[state.stage] && !state.weakSpotMode && !(state.stage === 'LEVEL_6' && (state.fdiPairsOnly || (state.g44Exam && state.g44Exam.active))) && !(state.stage === 'LEVEL_7' && state.gauntlet170Mode) && !(state.stage === 'LEVEL_8' && state.auditOnly)) {
     elPipRow.style.display = 'flex';
-    const stProg = mastery.getLevel6StampProgress();
-    const curSp = getCurrentL6Stamp();
+    const stProg = mastery.getStageStampProgress(state.stage);
+    const curSp = getCurrentStageStamp(state.stage);
     elPipDots.innerHTML = stProg.stamps.map(sp => {
       const cls = sp.stamped ? 'filled' : (curSp && sp.id === curSp.id && !stProg.trialUnlocked ? 'stamp-cur' : '');
       return `<span class="pip-dot stamp-dot ${cls}" title="${sp.short}: ${sp.stamped ? 'Stamped ✓' : `${sp.doneReps}/${sp.targetReps} cold`}"></span>`;
     }).join('');
     const ready = stProg.trialUnlocked;
     const needsFirstClear = ready && stars === 0;
+    const trialShotN = LEVEL_TRIAL_TARGETS[state.stage] || 6;
+    const curIdx = LEVEL_FLOW_ORDER.indexOf(state.stage);
+    const nextNum = (curIdx >= 0 && curIdx < 9) ? (curIdx + 1) : null;
     elPipRow.classList.toggle('trial-ready', ready);
     elPipLabel.textContent = ready
-      ? (stars > 0 ? (mastery.isStagePlaced('LEVEL_6') ? 'Placed · Retry' : '10-Shot Ready') : '5/5 Stamps!')
-      : `${stProg.stampsEarned}/5 · ${curSp.short} (${curSp.doneReps}/${curSp.targetReps})`;
+      ? (stars > 0 ? (mastery.isStagePlaced(state.stage) ? 'Placed · Retry' : `${trialShotN}-Shot Ready`) : `${stProg.totalStamps}/${stProg.totalStamps} Stamps!`)
+      : `${stProg.stampsEarned}/${stProg.totalStamps} · ${curSp.short} (${curSp.doneReps}/${curSp.targetReps})`;
     elTrialBtn.style.display = ready ? 'inline-block' : 'none';
     elTrialBtn.classList.toggle('urgent-nudge', needsFirstClear);
     elTrialBtn.textContent = stars > 0
-      ? 'Retry 10-Shot →'
-      : (window.innerWidth > 900 ? '🏆 10-Shot Trial → L7' : '🏆 10-Shot Trial →');
+      ? `Retry ${trialShotN}-Shot →`
+      : (window.innerWidth > 900 && nextNum !== null ? `🏆 ${trialShotN}-Shot Trial → L${nextNum}` : `🏆 ${trialShotN}-Shot Trial →`);
   } else {
     elPipRow.style.display = 'flex';
     const pips = mastery.getPips(state.stage);
@@ -8363,21 +8451,47 @@ function nextChallengeForStage(stageId) {
     }
     if (!state.inTrial) {
       const pipsL3Now = mastery.getPips('LEVEL_3');
-      // Active Throw <-> Count beat on Pip 6: throw 3 live darts at 20 and count your OWN visit!
-      if (!state.ghostMode && act === 3 && pipsL3Now === 6 && !state.l3ThrowDone) {
+      // PART 1A (Pips 0-2): STRICTLY Treble + Single 2-Dart Anchor Pairs FIRST (3 full shots so T+S locks cold)!
+      if (pipsL3Now < 3) {
+        const tsPairs = MARKING_ITEMS.filter(m => m.cat === 'anchor2' && m.darts.length === 2 && m.darts[0][0] === 'T' && m.darts[1][0] === 'S');
+        const item = mastery.pickNext(tsPairs, x => x.id, state.lastItemId, m =>
+          ['MK_20_4X', 'MK_19_4X', 'MK_18_4X', 'MK_17_4X'].includes(m.id) ? 2.2 : 1.0
+        );
+        return { kind: 'marking', item, l3SubStage: '1a_ts', stageSubStage: '3_1a_ts', speedMs: 7800 };
+      }
+      // PART 1B (Pips 3-4): Step up explicitly to Two-Treble 2-Dart Combos (2 full shots before 3-dart visits)!
+      if (pipsL3Now < 5) {
+        const twoTreblePairs = MARKING_ITEMS.filter(m =>
+          (m.cat === 'anchor2' || m.cat === 'anchor2_cross') && m.darts.length === 2 && m.darts[0][0] === 'T' && m.darts[1][0] === 'T'
+        );
+        const item = mastery.pickNext(twoTreblePairs, x => x.id, state.lastItemId, m =>
+          ['MK_20_6X', 'MK_19_6X', 'MK_18_6X', 'MK_117', 'MK_114'].includes(m.id) ? 1.8 : 1.0
+        );
+        return { kind: 'marking', item, l3SubStage: '1b_2t', stageSubStage: '3_1b_2t', speedMs: 8200 };
+      }
+      // PART 2 (Pips 5-6): STRICTLY 3-Dart Anchor+Add Visits — tested in 2 steps (Anchor Pair first -> Add 3rd dart)!
+      if (pipsL3Now < 7) {
+        const anchors3 = MARKING_ITEMS.filter(m => m.cat === 'anchor3' && m.darts.length === 3);
+        const item = mastery.pickNext(anchors3, x => x.id, state.lastItemId, m =>
+          ['MK_A3_19_7', 'MK_A3_20_5', 'MK_A3_18_4', 'MK_A3_17_3', 'MK_A3_20_14'].includes(m.id) ? 1.6 : 1.0
+        );
+        return { kind: 'marking', item, l3SubStage: '2_anchor3', stageSubStage: '3_2_anchor3', twoStep: true, markingStep: 'pair', speedMs: 11000 };
+      }
+      // Active Throw <-> Count beat on Pip 7: throw 3 live darts at 20 and count your OWN visit!
+      if (!state.ghostMode && pipsL3Now === 7 && !state.l3ThrowDone) {
         const throwCh = buildSectorComboChallenge(20, 'throw');
         throwCh.l3SubStage = '3_throw';
         throwCh.stageSubStage = '3_3_throw';
         return throwCh;
       }
       const rMix = Math.random();
-      if (act === 3 && rMix < 0.20) {
+      if (rMix < 0.20) {
         const sw = buildSwitchComboChallenge('machine');
         sw.l3SubStage = '3_full';
         sw.stageSubStage = '3_3_full';
         return sw;
       }
-      if (act === 3 && rMix < 0.40) {
+      if (rMix < 0.40) {
         const sec = SECTOR_COMBO_TARGETS[Math.floor(Math.random() * SECTOR_COMBO_TARGETS.length)];
         const sc = buildSectorComboChallenge(sec, 'machine');
         sc.l3SubStage = '3_full';
@@ -8385,34 +8499,7 @@ function nextChallengeForStage(stageId) {
         return sc;
       }
     }
-    // PART 1A (Pips 0-1): STRICTLY Treble + Single 2-Dart Anchor Pairs FIRST (T20+S20=80, T19+S19=76, T18+S18=72, T17+S17=68...)!
-    if (act === 1 && !state.inTrial) {
-      const pipsL3 = mastery.getPips('LEVEL_3');
-      if (pipsL3 < 2) {
-        const tsPairs = MARKING_ITEMS.filter(m => m.cat === 'anchor2' && m.darts.length === 2 && m.darts[0][0] === 'T' && m.darts[1][0] === 'S');
-        const item = mastery.pickNext(tsPairs, x => x.id, state.lastItemId, m =>
-          ['MK_20_4X', 'MK_19_4X', 'MK_18_4X', 'MK_17_4X'].includes(m.id) ? 2.2 : 1.0
-        );
-        return { kind: 'marking', item, l3SubStage: '1a_ts', stageSubStage: '3_1a_ts', speedMs: 7800 };
-      }
-      // PART 1B (Pip 2): Step up explicitly to Two-Treble 2-Dart Combos!
-      const twoTreblePairs = MARKING_ITEMS.filter(m =>
-        (m.cat === 'anchor2' || m.cat === 'anchor2_cross') && m.darts.length === 2 && m.darts[0][0] === 'T' && m.darts[1][0] === 'T'
-      );
-      const item = mastery.pickNext(twoTreblePairs, x => x.id, state.lastItemId, m =>
-        ['MK_20_6X', 'MK_19_6X', 'MK_18_6X', 'MK_117', 'MK_114'].includes(m.id) ? 1.8 : 1.0
-      );
-      return { kind: 'marking', item, l3SubStage: '1b_2t', stageSubStage: '3_1b_2t', speedMs: 8200 };
-    }
-    // PART 2 (Act 2, Pips 3-5): STRICTLY 3-Dart Anchor+Add Visits — tested in 2 steps (Anchor Pair first -> Add 3rd dart)!
-    if (act === 2 && !state.inTrial) {
-      const anchors3 = MARKING_ITEMS.filter(m => m.cat === 'anchor3' && m.darts.length === 3);
-      const item = mastery.pickNext(anchors3, x => x.id, state.lastItemId, m =>
-        ['MK_A3_19_7', 'MK_A3_20_5', 'MK_A3_18_4', 'MK_A3_17_3', 'MK_A3_20_14'].includes(m.id) ? 1.6 : 1.0
-      );
-      return { kind: 'marking', item, l3SubStage: '2_anchor3', stageSubStage: '3_2_anchor3', twoStep: true, markingStep: 'pair', speedMs: 11000 };
-    }
-    // PART 3 (Act 3, Pips 6-7) & Trial: STRICTLY 3-Dart Visits at full speed (strays, Bull/25, cross-segment & core)!
+    // PART 3 (Pip 7+ after Throw-3) & Trial: STRICTLY 3-Dart Visits at full speed (strays, Bull/25, cross-segment & core)!
     // Progressive Chalker Ramp: ~35% of Act 3 visits frame Big Dave or Steady Eddie throwing so you practise pub marking before Shift I!
     const all3Dart = MARKING_ITEMS.filter(m => m.darts.length === 3);
     const item = mastery.pickNext(all3Dart, x => x.id, state.lastItemId, m =>
@@ -8469,25 +8556,39 @@ function nextChallengeForStage(stageId) {
     };
   }
 
-  // LEVEL 5: Pure Below-60 Double Smiths (Act 1: Core Formulas -> Act 2: 50 Playbook & 46/48 Safe Wedges -> Act 3: All Below-60 Cold!)
+  // LEVEL 5: Pure Below-60 Double Smiths · 3 Collectible Pub Stamps (Fav Double -> 50 Playbook & Safe Wedges -> Full Pub Mix!)
   if (stageId === 'LEVEL_5') {
     const sideFor = (d) => d === 'D16' ? ['D16', 'D8', 'D4'] : d === 'D18' ? ['D18', 'D9'] : ['D20', 'D10'];
     const preferredSet = new Set(sideFor(state.favDouble));
     let pool = BELOW_60_ITEMS;
-    if (act === 1) {
-      pool = BELOW_60_ITEMS.filter(x => x.tier === 'core' && x.targetD !== 'ANY');
-    } else if (act === 2) {
-      const playbook = BELOW_60_ITEMS.filter(x => x.targetD === 'ANY' || x.aimHigh || x.no25Trap);
-      pool = playbook.length ? playbook : BELOW_60_ITEMS.filter(x => x.tier === 'core');
+    let stampId = null;
+    if (!state.inTrial && !state.ghostMode) {
+      const stProg = mastery.getStageStampProgress('LEVEL_5');
+      const curSp = getCurrentStageStamp('LEVEL_5');
+      if (curSp && (!stProg.trialUnlocked || state.activeStampByStage.LEVEL_5)) {
+        stampId = curSp.id;
+        if (curSp.id === 'l5_s1_fav') {
+          pool = BELOW_60_ITEMS.filter(x => x.tier === 'core' && x.targetD !== 'ANY');
+        } else if (curSp.id === 'l5_s2_wedges') {
+          const playbook = BELOW_60_ITEMS.filter(x => x.targetD === 'ANY' || x.aimHigh || x.no25Trap);
+          pool = playbook.length ? playbook : BELOW_60_ITEMS.filter(x => x.tier === 'core');
+        } else {
+          // Stamp 3: Full Below-60 Mix weighting D14/D12/D8/D4 higher so all pub doubles stick cold!
+          pool = BELOW_60_ITEMS;
+        }
+      }
     }
     const item = mastery.pickNext(pool.length ? pool : BELOW_60_ITEMS, x => x.id, state.lastItemId, x => {
+      if (stampId === 'l5_s3_all') {
+        return (x.tier === 'exp' || x.targetD === 'D8') ? 2.4 : 1.0;
+      }
       if (x.targetD === 'ANY') return 1.5;
       const onMySide = preferredSet.has(x.targetD);
       return state.weakSideMode ? (onMySide ? 0.45 : 2.6) : (onMySide ? 2.4 : 0.85);
     });
     return {
-      kind: 'below60', item,
-      stageSubStage: state.inTrial ? null : (act === 1 ? '5_1_core' : act === 2 ? '5_2_playbook' : '5_3_all'),
+      kind: 'below60', item, stampId,
+      stageSubStage: state.inTrial ? null : (stampId || '5_3_all'),
       speedMs: 3600,
     };
   }
@@ -8569,7 +8670,7 @@ function nextChallengeForStage(stageId) {
     return { kind: 'g44', item, stageSubStage: state.inTrial ? null : '6_3_full', speedMs: 3800 };
   }
 
-  // LEVEL 7: Pure 101–170 Ton-Plus Bridges & Single-Miss (−20) Add-Back (Act 1: Rule 40 + Miss -20 + 90-95 -> Act 2: Rule 43 & Two-T19 -> Act 3: Full Cold Mix!)
+  // LEVEL 7: Pure 101–170 Ton-Plus Bridges & Miss Rule · 4 Collectible Pub Stamps (Rule 40 -> Miss -20 & 90-95 -> Rule 43 -> Two-T19 & T18!)
   if (stageId === 'LEVEL_7') {
     if (state.gauntlet170Mode && !state.inTrial) {
       const idx = state.gauntlet170Idx % GAUNTLET_170_SCORES.length;
@@ -8584,32 +8685,34 @@ function nextChallengeForStage(stageId) {
         chalkSpeedMs: 10000,
       };
     }
-    const r40Pool = TON_PLUS_ITEMS.filter(x => (!x.traps || x.score >= 124) && x.fdiBridge && x.open && x.open[0] === 'T20');
-    const r43AndTwo19Pool = TON_PLUS_ITEMS.filter(x => x.twoT19 || (x.fdiBridge && x.open && x.open[0] === 'T19'));
-    const singleMissPool = MISS_RULE_ITEMS.filter(x => x.kind !== 'bull90');
-    const bull90Pool = MISS_RULE_ITEMS.filter(x => x.kind === 'bull90');
-    // PART 1 (Pips 0-2): Rule of 40 (+40 T20 Bridges) + Single-Miss (−20) + 90–95 Bull/25!
-    if (act === 1 && !state.inTrial) {
-      const r7a = Math.random();
-      if (singleMissPool.length && r7a < 0.28) {
-        const item = mastery.pickNext(singleMissPool, x => x.id, state.lastItemId);
-        return { kind: 'miss_rule', item, stageSubStage: '7_1_miss', speedMs: 6500 };
+    const r40Pool = TON_PLUS_ITEMS.filter(x => (!x.traps || x.score >= 124) && x.open && x.open[0] === 'T20' && !x.twoT19);
+    const r43Pool = TON_PLUS_ITEMS.filter(x => !x.twoT19 && x.open && x.open.includes('T19') && x.score >= 115 && x.score <= 149);
+    const two19AndT18Pool = TON_PLUS_ITEMS.filter(x => x.twoT19 || (x.open && x.open[0] === 'T18'));
+    if (!state.inTrial && !state.ghostMode) {
+      const stProg = mastery.getStageStampProgress('LEVEL_7');
+      const curSp = getCurrentStageStamp('LEVEL_7');
+      if (curSp && (!stProg.trialUnlocked || state.activeStampByStage.LEVEL_7)) {
+        if (curSp.id === 'l7_s1_r40') {
+          const item = mastery.pickNext(r40Pool.length ? r40Pool : TON_PLUS_ITEMS, x => x.id, state.lastItemId, x => x.fdiBridge ? 1.6 : 1.0);
+          return { kind: 'tonplus', item, stampId: curSp.id, stageSubStage: 'l7_s1_r40', speedMs: 4400 };
+        }
+        if (curSp.id === 'l7_s2_miss') {
+          const item = mastery.pickNext(MISS_RULE_ITEMS, x => x.id, state.lastItemId, x => x.kind === 'bull90' ? 1.25 : 1.0);
+          return { kind: 'miss_rule', item, stampId: curSp.id, stageSubStage: 'l7_s2_miss', speedMs: 6500 };
+        }
+        if (curSp.id === 'l7_s3_r43') {
+          const item = mastery.pickNext(r43Pool.length ? r43Pool : TON_PLUS_ITEMS, x => x.id, state.lastItemId, x => (x.open[0] === 'T19' ? 2.2 : 1.0));
+          return { kind: 'tonplus', item, stampId: curSp.id, stageSubStage: 'l7_s3_r43', speedMs: 4400 };
+        }
+        if (curSp.id === 'l7_s4_two19') {
+          const item = mastery.pickNext(two19AndT18Pool.length ? two19AndT18Pool : TON_PLUS_ITEMS, x => x.id, state.lastItemId, x => (x.open[0] === 'T18' ? 1.8 : 1.2));
+          return { kind: 'tonplus', item, stampId: curSp.id, stageSubStage: 'l7_s4_two19', speedMs: 4400 };
+        }
       }
-      if (bull90Pool.length && r7a < 0.44) {
-        const item = mastery.pickNext(bull90Pool, x => x.id, state.lastItemId);
-        return { kind: 'miss_rule', item, stageSubStage: '7_1_miss', speedMs: 6500 };
-      }
-      const item = mastery.pickNext(r40Pool.length ? r40Pool : TON_PLUS_ITEMS, x => x.id, state.lastItemId);
-      return { kind: 'tonplus', item, stageSubStage: '7_1_miss', speedMs: 4400 };
     }
-    // PART 2 (Pips 3-5): Rule of 43 (+43 T19 Bridges) & Two-T19 (114 / −14)!
-    if (act === 2 && !state.inTrial) {
-      const item = mastery.pickNext(r43AndTwo19Pool.length ? r43AndTwo19Pool : TON_PLUS_ITEMS, x => x.id, state.lastItemId);
-      return { kind: 'tonplus', item, stageSubStage: '7_2_bridges', speedMs: 4400 };
-    }
-    // PART 3 (Pips 6-7) & Trial: Full 101–170 Cold Mix + live Single-Miss (−20) & Bull/25 checks!
+    // Cold Mix (all 4 Stamps earned, or Ghost Mode): full 101–170 + live Single-Miss (−20) & Bull/25 checks!
     const r7 = Math.random();
-    if (r7 < 0.22 && MISS_RULE_ITEMS.length) {
+    if (r7 < 0.24 && MISS_RULE_ITEMS.length) {
       const item = mastery.pickNext(MISS_RULE_ITEMS, x => x.id, state.lastItemId);
       return { kind: 'miss_rule', item, stageSubStage: state.inTrial ? null : '7_3_two19', speedMs: 6200 };
     }
@@ -8617,27 +8720,37 @@ function nextChallengeForStage(stageId) {
     return { kind: 'tonplus', item, stageSubStage: state.inTrial ? null : '7_3_two19', speedMs: 4400 };
   }
 
-  // LEVEL 8: Board Management & Bogey Warfare (Part 1: Sod's Law -> Part 2: 5-Treble Splash Audits -> Part 3: 7 Bogeys & Teen Covers!)
+  // LEVEL 8: Board Management & Bogey Warfare · 3 Collectible Pub Stamps (Sod's Law -> 5-Treble Splash Audits -> 7 Bogeys & Teen Covers!)
   if (stageId === 'LEVEL_8') {
     if (state.auditOnly && !state.inTrial) {
       const item = mastery.pickNext(BOARD_AUDIT_101_109, x => x.id, state.lastItemId);
       return { kind: 'board_audit', item, speedMs: 5200 };
     }
     const trapTon = TON_PLUS_ITEMS.filter(x => x.traps && Object.keys(x.traps).length > 0);
-    if (act === 1 && !state.inTrial) {
-      const item = mastery.pickNext(SODS_LAW_ITEMS, x => x.id, state.lastItemId);
-      return { kind: 'sods', item, stageSubStage: '8_1_sods', speedMs: 3800 };
-    }
-    if (act === 2 && !state.inTrial) {
-      if (Math.random() < 0.65) {
-        const item = mastery.pickNext(BOARD_AUDIT_101_109, x => x.id, state.lastItemId);
-        return { kind: 'board_audit', item, stageSubStage: '8_2_audit', speedMs: 5200 };
+    if (!state.inTrial && !state.ghostMode) {
+      const stProg = mastery.getStageStampProgress('LEVEL_8');
+      const curSp = getCurrentStageStamp('LEVEL_8');
+      if (curSp && (!stProg.trialUnlocked || state.activeStampByStage.LEVEL_8)) {
+        if (curSp.id === 'l8_s1_sods') {
+          const item = mastery.pickNext(SODS_LAW_ITEMS, x => x.id, state.lastItemId);
+          return { kind: 'sods', item, stampId: curSp.id, stageSubStage: 'l8_s1_sods', speedMs: 3800 };
+        }
+        if (curSp.id === 'l8_s2_audit') {
+          if (Math.random() < 0.65) {
+            const item = mastery.pickNext(BOARD_AUDIT_101_109, x => x.id, state.lastItemId);
+            return { kind: 'board_audit', item, stampId: curSp.id, stageSubStage: 'l8_s2_audit', speedMs: 5200 };
+          }
+          const item = mastery.pickNext(trapTon.length ? trapTon : TON_PLUS_ITEMS, x => x.id, state.lastItemId);
+          return { kind: 'tonplus', item, stampId: curSp.id, stageSubStage: 'l8_s2_audit', speedMs: 4400 };
+        }
+        if (curSp.id === 'l8_s3_bogey') {
+          const item = mastery.pickNext(BOGEY_ITEMS, x => x.id, state.lastItemId);
+          return { kind: 'bogey', item, stampId: curSp.id, stageSubStage: 'l8_s3_bogey', speedMs: 3600 };
+        }
       }
-      const item = mastery.pickNext(trapTon.length ? trapTon : TON_PLUS_ITEMS, x => x.id, state.lastItemId);
-      return { kind: 'tonplus', item, stageSubStage: '8_2_audit', speedMs: 4400 };
     }
     const r8 = Math.random();
-    if (r8 < 0.50) {
+    if (r8 < 0.45) {
       const item = mastery.pickNext(BOGEY_ITEMS, x => x.id, state.lastItemId);
       return { kind: 'bogey', item, stageSubStage: state.inTrial ? null : '8_3_bogey', speedMs: 3600 };
     }
@@ -8735,11 +8848,11 @@ const STAGE_STEPUP_CALLS = {
     clipId: 'kev_l6_step_full',
     line: "Proper Golden 44 caller now! Time for the full mix — Green quick wins, Red Outlaws, and every finish from 61 to 100!",
   },
-  // Level 7: Miss Rule -> +40 / +43 Bridges -> Two-T19 (-14) & Full 101-170
+  // Level 7: Rule of 40 -> Single-Miss (-20) -> Rule of 43 -> Two-T19 (-14) & Full 101-170
   '7_2_bridges': {
-    callout: '⬆️ STEP UP · 101–170 BRIDGES (+40 / +43)!',
+    callout: '⬆️ STEP UP · RULE OF 43 (+43 T19)!',
     clipId: 'kev_l7_step_bridges',
-    line: "Miss Rule sorted! Now let's step up to 101 to 170 finishes — drop the one and add 40 for Treble 20, or add 43 for Treble 19, straight into your Golden 44!",
+    line: "Rule of 40 and the Miss Rule sorted! Now let's step up to Rule of 43 on Treble 19 — drop the one and add 43 straight into your Golden 44!",
   },
   '7_3_two19': {
     callout: '⬆️ STEP UP · TWO-T19 (−14) & BIG FISH!',
@@ -8906,6 +9019,13 @@ function loadChallenge(ch) {
     throwDartTo(p.x, p.y, { kind: 'S' });
     renderChalkboard({ header: 'HALVING ESCAPE', big: ch.start, sub: `Inside single hit!`, lines: [tier === 1 ? ch.cue : 'Halve the double cleanly'] });
     if (tier === 1) applyChallengeHint(true);
+    if (!state.ghostMode && !state.inTrial && !mastery.data.seenL1HalvingIntro) {
+      mastery.data.seenL1HalvingIntro = true;
+      mastery.save();
+      trev.say("Inside miss, mate! Don't panic — when you hit the single inside a fat double, halve straight down the even chain: D16 → D8 → D4 → D2 → D1!", {
+        speaker: 'trev', mood: 'cheer', holdMs: 4800, forceOpen: true, speak: false,
+      });
+    }
   } else if (ch.kind === 'treble_find') {
     state.dartsLeft = 1;
     elPromptSub.textContent = `${modeTag || 'Level 2'} · Find Treble`;
@@ -11648,25 +11768,38 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
 
     let justUnlockedTrial = false;
     let justEarnedFirstPip = false;
-    let justStampedL6 = null;
+    let justStampedStage = null;
     let periodicTrialNudge = null;
+    const isStampEligible = Boolean(
+      STAGE_STAMPS[state.stage]
+      && !(state.stage === 'LEVEL_6' && (state.fdiPairsOnly || (state.g44Exam && state.g44Exam.active)))
+      && !(state.stage === 'LEVEL_7' && state.gauntlet170Mode)
+      && !(state.stage === 'LEVEL_8' && state.auditOnly)
+    );
     if (!state.ghostMode && !state.weakSpotMode && state.stage !== 'CALIBRATION' && state.stage !== 'LEVEL_9') {
       if (wasVisuallyAssisted) {
         // Retrieval-First Integrity: visually glowing hints teach & mark "Seen" (+XP, resurfaces cold in 2 turns!),
         // but NEVER award a free Brass Pip or Pub Stamp!
         spawnCallout('👁️ SEEN · COLD RECALL NEXT', { x: 0, y: 0.36, style: 'cue' });
         setFeedback(`${customMsg || 'Locked in visually!'} (Hint shown — nail it cold in 2 shots for your Brass Pip!)`, 'cue');
-      } else if (state.stage === 'LEVEL_6' && !state.fdiPairsOnly && !(state.g44Exam && state.g44Exam.active)) {
-        const curSp = getCurrentL6Stamp();
+      } else if (isStampEligible) {
+        const curSp = getCurrentStageStamp(state.stage);
         const activeSid = ch.stampId || (curSp ? curSp.id : null);
-        const hitScore = ch.kind === 'g44' && ch.item ? ch.item.score : (ch.kind === 'fdi_pair' ? ch.score : null);
-        const stRes = mastery.recordLevel6StampRep(activeSid, hitScore);
+        const hitScore = ch.kind === 'g44' && ch.item ? ch.item.score
+          : ch.kind === 'fdi_pair' ? ch.score
+          : (ch.item && Number.isFinite(ch.item.score) ? ch.item.score : null);
+        const stRes = mastery.recordStageStampRep(state.stage, activeSid, hitScore);
         if (stRes.justStamped) {
-          justStampedL6 = stRes.progress.stamps.find(s => s.id === activeSid) || curSp;
-          state.l6ActiveStampId = stRes.progress.nextStampId;
+          justStampedStage = {
+            stageId: state.stage,
+            stamp: stRes.progress.stamps.find(s => s.id === activeSid) || curSp,
+            totalStamps: stRes.progress.totalStamps,
+          };
+          if (state.stage === 'LEVEL_6') state.l6ActiveStampId = stRes.progress.nextStampId;
+          else state.activeStampByStage[state.stage] = stRes.progress.nextStampId;
         }
-        if (stRes.justUnlockedTrial && !state.trialReadyNotified.LEVEL_6) {
-          state.trialReadyNotified.LEVEL_6 = true;
+        if (stRes.justUnlockedTrial && !state.trialReadyNotified[state.stage]) {
+          state.trialReadyNotified[state.stage] = true;
           justUnlockedTrial = true;
         }
       } else {
@@ -11703,10 +11836,12 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
     if (ch.kind !== 'countdown301' && ch.kind !== 'match501') renderProgressSlate();
     const stageCleared = checkStagePromotion(rec.rankedUp);
     if (justUnlockedTrial) {
-      spawnCallout(state.stage === 'LEVEL_6' ? '🏆 ALL 5 STAMPS · 10-SHOT TRIAL!' : '🏆 PUB TRIAL UNLOCKED!', { center: true, style: 'big' });
+      const stProgDone = STAGE_STAMPS[state.stage] ? mastery.getStageStampProgress(state.stage) : null;
+      const trialShotN = LEVEL_TRIAL_TARGETS[state.stage] || 5;
+      spawnCallout(stProgDone ? `🏆 ALL ${stProgDone.totalStamps} STAMPS · ${trialShotN}-SHOT TRIAL!` : '🏆 PUB TRIAL UNLOCKED!', { center: true, style: 'big' });
       trev.say(
-        state.stage === 'LEVEL_6'
-          ? "All five Golden 44 Pub Stamps in the bag, mate! Step up to the 10-shot Cold Trial right now to grab your Brass Stars and unlock Level 7!"
+        stProgDone
+          ? `All ${stProgDone.totalStamps} Pub Stamps in the bag, mate! Step up to the ${trialShotN}-shot Cold Trial right now to grab your Brass Stars and unlock the next level!`
           : "Eight out of eight pips in the bag, mate! Step up to the Pub Trial right now to grab your Brass Stars and unlock the next level!",
         { mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'eight_pips' }
       );
@@ -11719,22 +11854,25 @@ function completeChallenge(correct, customMsg = null, customCueLines = null) {
         }, 720);
         return;
       }
-    } else if (justStampedL6 && !state.ghostMode) {
+    } else if (justStampedStage && !state.ghostMode) {
       audio.playFlowTierUp('in_flow');
       spawnBurst(0, 0.25, 'gold');
-      const nextSp = getCurrentL6Stamp();
-      spawnCallout(`🍺 STAMP ${justStampedL6.index + 1}/5 EARNED!`, { center: true, style: 'big' });
+      const doneStage = justStampedStage.stageId;
+      const doneSp = justStampedStage.stamp;
+      const nextSp = getCurrentStageStamp(doneStage);
+      const xpStamp = doneStage === 'LEVEL_6' ? 40 : 35;
+      spawnCallout(`🍺 STAMP ${doneSp.index + 1}/${justStampedStage.totalStamps} EARNED!`, { center: true, style: 'big' });
       trev.say(
-        `Top drawer! ${justStampedL6.short} stamped cold (+40 XP)! Ready for ${nextSp.title}?`,
+        `Top drawer! ${doneSp.short} stamped cold (+${xpStamp} XP)! Ready for ${nextSp ? nextSp.title : 'the Pub Trial'}?`,
         { speaker: 'kev', mood: 'proud', holdMs: 3600, forceOpen: true, speak: false }
       );
       state.busy = true;
       state.advanceTimerId = setTimeout(() => {
         state.advanceTimerId = null;
-        if (state.stage === 'LEVEL_6' && nextSp && !nextSp.stamped) {
-          launchLevel6StampDiscovery(nextSp.id);
+        if (state.stage === doneStage && nextSp && !nextSp.stamped) {
+          launchStageStampDiscovery(doneStage, nextSp.id);
         } else {
-          loadChallenge(nextChallengeForStage('LEVEL_6'));
+          loadChallenge(nextChallengeForStage(doneStage));
         }
       }, 980);
       return;
@@ -12381,6 +12519,8 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
       trev.say("OOOOOH! Right on the wire, mate — whole pub felt that one! Shake the hand out, take a Deep Breath, and go again!", {
         speaker: 'trev', mood: 'wince', holdMs: 2600, speak: true, clipId: 'nerve_wire_gasp',
       });
+    } else if (audit && audit.grade === 'bad') {
+      trev.onKevRoutingInterjection(audit);
     } else if (mastery.data.metBev && Math.random() < 0.35) {
       trev.sayExchange([
         { who: 'bev', mood: 'wince', holdMs: 3200, clipId: 'bev_voice_bust', txt: "Oh, busted! Don't look at Trevor, love — he busted 42 on our anniversary! Shake it off and smash the next visit!" },
@@ -12509,7 +12649,7 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     const landTag = pulled ? ` (landed ${landed.code})` : '';
     setFeedback(`[${audit.tag}] ${audit.msg}${landTag}`, audit.grade === 'great' ? 'ok' : audit.grade === 'alt' ? 'cue' : 'warn');
     if (audit.grade === 'bad') {
-      trev.say(`Oi, Board Management check! ${audit.msg}`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'trev_audit_warn' });
+      trev.onKevRoutingInterjection(audit);
     } else if (audit.grade === 'alt' && audit.tradeoff && !state.ghostMode && !wasMatchDoubleAttempt) {
       spawnCallout(`ALT ROUTE · ${audit.tradeoff.shortTag}`, { x: 0, y: 0.42, style: 'gold' });
       trev.onAltRouteHandover(audit.tradeoff);
@@ -13900,14 +14040,26 @@ function submitNumericAnswer(rawStr, opts = {}) {
           elPromptTask.textContent = `Take ${ch.visitTotal} off ${ch.startScore} & press CALL!`;
           renderNumpadDisplay();
           syncChalkAssistUI();
+          const isUnder50Sub = !state.inTrial && !state.ghostMode && ch.visitTotal > 0 && ch.visitTotal < 50 && (ch.visitTotal % 10 !== 0);
+          const ceil10 = isUnder50Sub ? Math.ceil(ch.visitTotal / 10) * 10 : 0;
+          const addBack10 = isUnder50Sub ? (ceil10 - ch.visitTotal) : 0;
+          const subFooterHint = isUnder50Sub
+            ? `Under 50 trick: −${ceil10}, then +${addBack10}!`
+            : method.badge;
           draw301Slate({
             startOverride: ch.startScore,
             pending: { scored: ch.visitTotal, rem: '?' },
             footer: `${ch.startScore} - ${ch.visitTotal} = ?`,
-            footer2: state.inTrial ? 'Call the new score!' : method.badge,
+            footer2: state.inTrial ? 'Call the new score!' : subFooterHint,
           });
-          setFeedback(`${fastSmallCalc ? 'Chalk Chain (+2.5s momentum)! ' : ''}Visit = ${ch.visitTotal} ✓! Now take ${ch.visitTotal} off ${ch.startScore} (${method.badge})!`, 'ok');
-          if (!state.ghostMode && !state.inTrial && !mastery.data.subTrickExplained && method.chunk && method.chunk.canHop && method.chunk.adjustVal > 0) {
+          setFeedback(`${fastSmallCalc ? 'Chalk Chain (+2.5s momentum)! ' : ''}Visit = ${ch.visitTotal} ✓! Now take ${ch.visitTotal} off ${ch.startScore} (${subFooterHint})!`, 'ok');
+          if (isUnder50Sub && !state.l4Under50TipShown) {
+            state.l4Under50TipShown = true;
+            trev.unlockCast('kev');
+            trev.say(`Quick under-50 shortcut! Round ${ch.visitTotal} up to ${ceil10}: take ${ceil10} off ${ch.startScore}, then add ${addBack10} back!`, {
+              speaker: 'kev', mood: 'cheer', holdMs: 4600, forceOpen: true, speak: false,
+            });
+          } else if (!state.ghostMode && !state.inTrial && !mastery.data.subTrickExplained && method.chunk && method.chunk.canHop && method.chunk.adjustVal > 0) {
             mastery.data.subTrickExplained = true;
             mastery.save();
             trev.say(TREV_SUB_TRICK_LINE, { mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'sub_trick_intro' });
@@ -14978,7 +15130,23 @@ if (elBtnDrawerRules) elBtnDrawerRules.addEventListener('click', openRulesAction
 if (elIntroSkipBtn) elIntroSkipBtn.addEventListener('click', () => { elIntroSkipBtn.blur(); claimPlayerControl(); skipLevelIntro(); });
 if (elG44ChartPill) elG44ChartPill.addEventListener('click', () => {
   elG44ChartPill.blur();
-  openGolden44ChartUI();
+  if (state.stage === 'LEVEL_6') {
+    openGolden44ChartUI();
+    return;
+  }
+  if (state.stage === 'LEVEL_2') {
+    launchStageStampDiscovery('LEVEL_2', 'l2_trebles', { forceSlate: true });
+    return;
+  }
+  if (STAGE_STAMPS[state.stage]) {
+    const curSp = getCurrentStageStamp(state.stage);
+    if (!curSp) return;
+    if (curSp.hasFlash && curSp.slateDone) {
+      launchStageStampDiscovery(state.stage, curSp.id, { forceFlash: true });
+    } else {
+      launchStageStampDiscovery(state.stage, curSp.id, { forceSlate: true });
+    }
+  }
 });
 if (elComboExitBtn) elComboExitBtn.addEventListener('click', () => {
   elComboExitBtn.blur();
@@ -15953,9 +16121,9 @@ function renderDrawer() {
       const stars = mastery.getStars(st.id);
       const pips = mastery.getPips(st.id);
       const placed = mastery.isStagePlaced(st.id);
-      const stProgL6 = st.id === 'LEVEL_6' ? mastery.getLevel6StampProgress() : null;
+      const stProg = STAGE_STAMPS[st.id] ? mastery.getStageStampProgress(st.id) : null;
       const g44SumL6 = st.id === 'LEVEL_6' ? getGolden44Summary(mastery) : null;
-      const trialReady = unlocked && st.id !== 'LEVEL_9' && (st.id === 'LEVEL_6' ? stProgL6.trialUnlocked : pips >= PRACTICE_PIPS_NEEDED) && stars === 0;
+      const trialReady = unlocked && st.id !== 'LEVEL_9' && (stProg ? stProg.trialUnlocked : pips >= PRACTICE_PIPS_NEEDED) && stars === 0;
       const band = st.id !== 'LEVEL_9' ? getPipBandForStage(st.id, pips) : null;
       let tagCls = '';
       let starBadge = '';
@@ -15969,17 +16137,21 @@ function renderDrawer() {
           : `<span class="stars-tag">${formatStars(stars)}</span>${placed ? ' · Placed' : ''}`;
       } else if (trialReady) {
         tagCls = 'trial-tag';
-        starBadge = st.id === 'LEVEL_6' ? '🏆 10-SHOT TRIAL!' : '🏆 TRIAL READY!';
+        const tShots = LEVEL_TRIAL_TARGETS[st.id] || 6;
+        starBadge = stProg ? `🏆 ${tShots}-SHOT TRIAL!` : '🏆 TRIAL READY!';
       } else if (st.id === 'LEVEL_9') {
         starBadge = `${rivalsBeaten}/5 Rivals`;
       } else if (st.id === 'LEVEL_6') {
-        starBadge = `${stProgL6.stampsEarned}/5 Stamps · ${g44SumL6.cold}/44`;
+        starBadge = `${stProg.stampsEarned}/${stProg.totalStamps} Stamps · ${g44SumL6.cold}/44`;
+      } else if (stProg) {
+        starBadge = `${stProg.stampsEarned}/${stProg.totalStamps} Stamps`;
       } else {
         starBadge = `${pips}/${PRACTICE_PIPS_NEEDED} · Act ${band.act}/3`;
       }
       const barW = !unlocked ? 0
         : st.id === 'LEVEL_9' ? Math.round((rivalsBeaten / 5) * 100)
-        : st.id === 'LEVEL_6' ? Math.max(Math.round((stProgL6.stampsEarned / 5) * 100), Math.round((g44SumL6.cold / 44) * 100))
+        : st.id === 'LEVEL_6' ? Math.max(Math.round((stProg.stampsEarned / stProg.totalStamps) * 100), Math.round((g44SumL6.cold / 44) * 100))
+        : stProg ? Math.max(pct, Math.round((stProg.stampsEarned / stProg.totalStamps) * 100))
         : Math.max(pct, Math.round((pips / PRACTICE_PIPS_NEEDED) * 100));
       const isSelected = unlocked && !state.extraChallenge && !state.weakSpotMode && !state.auditOnly && !state.gauntlet170Mode && !state.fdiPairsOnly && state.stage === st.id;
       return `

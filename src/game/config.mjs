@@ -14,14 +14,14 @@ export const STAGES = [
     desc: '2-dart anchors → 3-dart visits, cover switches & Act 3 Pub Mini-Chalk calls for Big Dave & Steady Eddie!' },
   { id: 'LEVEL_4', chapter: 'counting', short: 'Level 4 · 301 Countdown', title: 'Level 4 · 301 Bridge-to-100 & Column Chalk', tag: 'Round-Hop Flow',
     desc: 'Throw 3 darts, chalk the visit, subtract with Bridge-to-100 hops & preview live rival-column marking!' },
-  { id: 'LEVEL_5', chapter: 'checkouts', short: 'Level 5 · Below-60 Setups', title: 'Level 5 · Below-60 Double Smiths & Safe Wedges', tag: 'Single → Double',
-    desc: 'Last-digit double formulas (D20, D16 −2, D18/D8 +4, D14/D4 +2, D12 +6), 50 Playbook & 46/48 safe wedges!' },
+  { id: 'LEVEL_5', chapter: 'checkouts', short: 'Level 5 · Below-60 Setups', title: 'Level 5 · Below-60 Double Smiths (3 Pub Stamps)', tag: '3 Stamps · Single→Dbl',
+    desc: 'Collect 3 Pub Stamps with Fill-the-Slate discovery: Core Formulas (D20/D16/D18) → 50 Playbook & 46/48 Safe Wedges (+ Coaster Flash) → All Doubles Cold!' },
   { id: 'LEVEL_6', chapter: 'checkouts', short: 'Level 6 · Golden 44 & FDIs', title: 'Level 6 · The Golden 44 (5 Pub Stamps & 25/30/35 FDIs)', tag: '5 Stamps · 44 Wall',
     desc: 'Collect all 5 Golden 44 Pub Stamps — Fill the Slate, Coaster Flash & cold recall across Greens, 60s (25), 70s (30 + 3 holes), 80s (only 85/87/89) & 5 Red Outlaws!' },
-  { id: 'LEVEL_7', chapter: 'checkouts', short: 'Level 7 · 101–170 & Miss −20', title: 'Level 7 · 101–170 Bridges (+40 / +43 / −14) & Miss Rule (−20)', tag: '+40 / +43 / −20',
-    desc: 'Shrink any 3-digit checkout into the Golden 44 (+40 / +43 / Two-T19 −14), 90–95 Bull/25 & live Single-Miss −20 add-back!' },
-  { id: 'LEVEL_8', chapter: 'checkouts', short: 'Level 8 · Board Management', title: 'Level 8 · Board Management, Bogeys & Chalker Spot', tag: 'Tactics · Boss Prep',
-    desc: 'Sod\'s Law 1-dart switches (T10 hub, <70 rule), 5-Treble Splash Audits (101–129) & 7 Bogeys Finish-or-Bogey chalker prep!' },
+  { id: 'LEVEL_7', chapter: 'checkouts', short: 'Level 7 · 101–170 & Miss −20', title: 'Level 7 · 101–170 Bridges & Miss Rule (4 Pub Stamps)', tag: '4 Stamps · +40/+43/−20',
+    desc: 'One Stamp per shortcut with Fill-the-Slate discovery: Rule 40 (+40) → Single-Miss (−20) & 90–95 → Rule 43 (+43) → Two-T19 (−14) & T18 (+ Coaster Flash)!' },
+  { id: 'LEVEL_8', chapter: 'checkouts', short: 'Level 8 · Board Management', title: 'Level 8 · Board Management & 7 Bogeys (3 Pub Stamps)', tag: '3 Stamps · Bogey Blitz',
+    desc: '3 Tactical Pub Stamps: Darts-in-Hand (T10 Hub) → 5-Treble Splash Audits (101–129) → 7 Bogeys 159–170 Slate + Finish-vs-Bogey Coaster Flash!' },
   { id: 'LEVEL_9', chapter: 'match', short: 'Level 9 · Match Night', title: 'Level 9 · Championship Match Night (301 / 301 DI / 501)', tag: '5 Rivals · Bo3',
     desc: 'Play 301, 301 Double In, or Championship 501 (Single Leg or Best of 3) against the 5-Rival Pub Ladder — or watch Bot vs Bot live in 3D!' },
 ];
@@ -69,10 +69,10 @@ export const LEVEL_TRIAL_TARGETS = {
   LEVEL_2: 5, // 5 rapid trebles
   LEVEL_3: 5, // Beat the Caller: 5 rapid 3-dart visits
   LEVEL_4: 3, // Chalk & subtract 3 clean visits down from ~260
-  LEVEL_5: 5, // 5 below-60 setups (incl. 50 playbook & 46/48 wedges)
+  LEVEL_5: 6, // 6 below-60 setups spanning all 3 Pub Stamps (core, 50/wedges & all doubles)
   LEVEL_6: 10, // 10 cold Golden 44 & 25/30/35 FDI shots spanning all 5 Pub Stamps!
-  LEVEL_7: 5, // 5 Miss Rule (-20) + Ton-Plus (+40/+43/Two-T19) finishes
-  LEVEL_8: 4, // 4 Board Management (Sod's Law, Splash Audit & Bogey Teen Cover)
+  LEVEL_7: 6, // 6 Miss Rule (-20) + Ton-Plus (+40/+43/Two-T19/T18) shots spanning all 4 Pub Stamps!
+  LEVEL_8: 6, // 6 Board Management (Sod's Law, Splash Audits & 7 Bogeys) shots spanning all 3 Pub Stamps!
   LEVEL_9: 1, // Complete 1 full Championship 501 leg!
 };
 

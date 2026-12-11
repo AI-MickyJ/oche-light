@@ -3,11 +3,11 @@
    & Pub Coaster Flash ("Spot the Rule!") Modal Controller (src/ui/pub-modes.mjs)
    ============================================================================ */
 import {
-  buildFillSlatePuzzle,
-  buildCoasterFlashDeck,
-  G44_STAMP_BY_ID,
-} from '../engine.mjs?v=71';
-import { audio } from '../audio/mix.mjs?v=71';
+  buildExtendedFillSlatePuzzle,
+  buildExtendedCoasterFlashDeck,
+  ALL_STAMP_BY_ID,
+} from '../engine.mjs?v=72';
+import { audio } from '../audio/mix.mjs?v=72';
 
 let _elBackdrop = null;
 let _elTitle = null;
@@ -101,8 +101,8 @@ export function openFillSlateModal({
   ensureDom();
   if (!_elBackdrop || !_elBody) return;
 
-  const puzzle = buildFillSlatePuzzle(stampId);
-  const stamp = G44_STAMP_BY_ID[stampId] || G44_STAMP_BY_ID.s1_greens;
+  const puzzle = buildExtendedFillSlatePuzzle(stampId);
+  const stamp = ALL_STAMP_BY_ID[stampId] || ALL_STAMP_BY_ID.s1_greens;
   const st = {
     mode: 'slate',
     stampId,
@@ -283,8 +283,8 @@ export function openCoasterFlashModal({
   ensureDom();
   if (!_elBackdrop || !_elBody) return;
 
-  const deck = buildCoasterFlashDeck(stampId);
-  const stamp = G44_STAMP_BY_ID[stampId] || G44_STAMP_BY_ID.s3_r30;
+  const deck = buildExtendedCoasterFlashDeck(stampId);
+  const stamp = ALL_STAMP_BY_ID[stampId] || ALL_STAMP_BY_ID.s3_r30;
   const st = {
     mode: 'flash',
     stampId,
