@@ -37,34 +37,34 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=72';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=72';
+} from './engine.mjs?v=73';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=73';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=72';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=72';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=72';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=72';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=72';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=72';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=72';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=72';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=72';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=72';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=72';
-import { openFillSlateModal, openCoasterFlashModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=72';
+} from './game/config.mjs?v=73';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=73';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=73';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=73';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=73';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=73';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=73';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=73';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=73';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=73';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=73';
+import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=73';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=72';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=72';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=72';
-import { createDartRig } from './render/dart-rig.mjs?v=72';
+} from './render/textures.mjs?v=73';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=73';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=73';
+import { createDartRig } from './render/dart-rig.mjs?v=73';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -725,7 +725,7 @@ function renderProgressSlate() {
           : `TAP 🗺️ 44 CHART FOR SLATE, FLASH OR QUICK-15`)
       : (stProg.trialUnlocked
           ? `ALL ${stProg.totalStamps} STAMPS EARNED · TAP 🏆 TAKE TRIAL!`
-          : `STAMP ${curSp.index + 1}/${stProg.totalStamps} · TAP ✍️ SLATE${curSp.hasFlash ? ' / 🍺 FLASH' : ''} ANYTIME`);
+          : `STAMP ${curSp.index + 1}/${stProg.totalStamps} · TAP 🍺 STAMPS FOR SLATE/FLASH`);
     drawChalkText(ctx, subLine, 256, 195, stProg.trialUnlocked ? '#a5f0be' : 'rgba(236, 224, 196, 0.72)', 0.14);
   } else {
     // Draw 8 tactile brass progress pips right on the Welsh slate!
@@ -7455,10 +7455,9 @@ function updateHudStats() {
       elG44ChartPill.textContent = `🗺️ ${sum.cold}/44 Chart`;
       elG44ChartPill.title = 'Open the interactive Golden 44 Wall Chart, Slate, Coaster Flash & Full-44 Exam';
     } else if (isStampPill) {
-      const curSp = getCurrentStageStamp(state.stage);
-      const showFlash = Boolean(curSp && curSp.hasFlash && curSp.slateDone);
-      elG44ChartPill.textContent = showFlash ? '🍺 Coaster Flash' : '✍️ Fill Slate';
-      elG44ChartPill.title = showFlash ? `Play ${curSp.short} Coaster Flash Blitz` : `Replay ${curSp ? curSp.short : 'Stamp'} Chalkboard Slate`;
+      const stProg = mastery.getStageStampProgress(state.stage);
+      elG44ChartPill.textContent = `🍺 ${stProg.stampsEarned}/${stProg.totalStamps} Stamps`;
+      elG44ChartPill.title = 'Open Pub Stamps Hub — replay any Stamp’s Fill-the-Slate, Coaster Flash, or switch Stamp';
     } else if (isL2Pill) {
       elG44ChartPill.textContent = '✍️ Treble Anchors';
       elG44ChartPill.title = 'Open the 20s Treble Anchor Ladder (60 · 45 · 30 ± 3)';
@@ -8851,7 +8850,7 @@ const STAGE_STEPUP_CALLS = {
   // Level 7: Rule of 40 -> Single-Miss (-20) -> Rule of 43 -> Two-T19 (-14) & Full 101-170
   '7_2_bridges': {
     callout: '⬆️ STEP UP · RULE OF 43 (+43 T19)!',
-    clipId: 'kev_l7_step_bridges',
+    clipId: null,
     line: "Rule of 40 and the Miss Rule sorted! Now let's step up to Rule of 43 on Treble 19 — drop the one and add 43 straight into your Golden 44!",
   },
   '7_3_two19': {
@@ -14062,7 +14061,10 @@ function submitNumericAnswer(rawStr, opts = {}) {
           } else if (!state.ghostMode && !state.inTrial && !mastery.data.subTrickExplained && method.chunk && method.chunk.canHop && method.chunk.adjustVal > 0) {
             mastery.data.subTrickExplained = true;
             mastery.save();
-            trev.say(TREV_SUB_TRICK_LINE, { mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'sub_trick_intro' });
+            trev.unlockCast('kev');
+            trev.say("Never borrow digits in your head! For big subtractions, work out what's left to 100, drop 100 off your score, then add the carry-over back!", {
+              speaker: 'kev', mood: 'cheer', holdMs: 4600, forceOpen: true, speak: true, clipId: 'kev_lesson_l4',
+            });
           }
         }
       } else {
@@ -14329,7 +14331,10 @@ function submitNumericAnswer(rawStr, opts = {}) {
         if (!state.ghostMode && !mastery.data.subTrickExplained && method.chunk && method.chunk.canHop && method.chunk.adjustVal > 0) {
           mastery.data.subTrickExplained = true;
           mastery.save();
-          trev.say(TREV_SUB_TRICK_LINE, { mood: 'toast', holdMs: 4200, forceOpen: true, speak: true, clipId: 'sub_trick_intro' });
+          trev.unlockCast('kev');
+          trev.say("Never borrow digits in your head! For big subtractions, work out what's left to 100, drop 100 off your score, then add the carry-over back!", {
+            speaker: 'kev', mood: 'cheer', holdMs: 4600, forceOpen: true, speak: true, clipId: 'kev_lesson_l4',
+          });
         }
       } else {
         ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
@@ -15139,13 +15144,18 @@ if (elG44ChartPill) elG44ChartPill.addEventListener('click', () => {
     return;
   }
   if (STAGE_STAMPS[state.stage]) {
-    const curSp = getCurrentStageStamp(state.stage);
-    if (!curSp) return;
-    if (curSp.hasFlash && curSp.slateDone) {
-      launchStageStampDiscovery(state.stage, curSp.id, { forceFlash: true });
-    } else {
-      launchStageStampDiscovery(state.stage, curSp.id, { forceSlate: true });
-    }
+    const stId = state.stage;
+    const stMeta = STAGES.find(s => s.id === stId);
+    const curSp = getCurrentStageStamp(stId);
+    openStageStampsHubModal({
+      stageId: stId,
+      stageTitle: stMeta ? stMeta.short : stId,
+      progress: mastery.getStageStampProgress(stId),
+      activeStampId: curSp ? curSp.id : null,
+      onSelectStamp: (sid) => selectStageStamp(stId, sid, { autoLaunchDiscovery: false }),
+      onLaunchSlate: (sid) => launchStageStampDiscovery(stId, sid, { forceSlate: true }),
+      onLaunchFlash: (sid) => launchStageStampDiscovery(stId, sid, { forceFlash: true }),
+    });
   }
 });
 if (elComboExitBtn) elComboExitBtn.addEventListener('click', () => {

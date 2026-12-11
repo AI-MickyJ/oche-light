@@ -46,6 +46,13 @@ Run all applicable automated gates from the repo root:
    - All newly added or changed interactive flows actually execute end-to-end.
 3. **Mandatory visual check:** Inspect the host-verified screenshot path reported in `BROWSER_HOST_FACTS` directly using `read_file` before reporting done.
 
+## 4.5 Mandatory Pre-Done Requirements & Blind-Spot Audit (Before Reporting Done)
+NEVER declare a feature complete until you explicitly run this 4-point audit against the actual live diff (not memory):
+1. **Clause-by-clause user prompt audit:** Re-read every sentence of the user's request and confirm every implied requirement maps to concrete code + tests (e.g., cast ownership, shortcut introductions, live mistake interjections).
+2. **Audio-to-Subtitle 1-to-1 parity:** Confirm no edited Theater quote, callout, or step-up line still triggers an outdated MP3 whose spoken words contradict the UI (enforced automatically by `sim/smoke-check.mjs` Section 22).
+3. **Edge-case & replayability sweep:** Check `1`/`2`/`3`-dart-left variants, failure/bust paths, and whether every new mode or Stamp is cleanly discoverable and replayable across all affected levels (desktop + mobile).
+4. **Honest verification disclosure:** Explicitly separate what was clicked end-to-end in live Chrome vs. verified deterministically in Node critics — never blur the two.
+
 ## 5. Status, Clean Commit & Push Handoff
 1. Update [STATUS.md](../../../STATUS.md) with concise verified metrics (move older logs to `docs/archive/STATUS_ARCHIVE.md` if `STATUS.md` exceeds ~120 lines).
 2. Confirm `git status` is clean of untracked scratch files, stage intentionally, and commit on the feature branch.

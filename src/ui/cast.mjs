@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=72';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=72';
-import { mastery } from '../game/mastery.mjs?v=72';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=72';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=72';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=72';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=73';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=73';
+import { mastery } from '../game/mastery.mjs?v=73';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=73';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=73';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=73';
 
 const _castDeps = {
   getState: () => ({}),
@@ -39,9 +39,9 @@ const TREV_STAGE_QUOTES = {
   LEVEL_9: "Championship 501! Double out, chalk your own arrows, mark your rival on the slate, and remember — I'm watching every single board-management call like a hawk!",
 };
 const TREV_STAGE_CLIPS = {
-  CALIBRATION: 'stage_cal', LEVEL_0: 'stage_0', LEVEL_1: 'stage_1', LEVEL_2: 'stage_2', LEVEL_3: 'stage_3',
-  LEVEL_4: 'stage_4', LEVEL_5: 'kev_lesson_l5_below60', LEVEL_6: 'kev_lesson_l6_g44', LEVEL_7: 'kev_lesson_l7_bridges',
-  LEVEL_8: 'stage_8', LEVEL_9: 'stage_9',
+  CALIBRATION: 'stage_cal', LEVEL_0: 'stage_0', LEVEL_1: 'stage_1', LEVEL_2: 'stage_2', LEVEL_3: 'kev_lesson_l3_croupier',
+  LEVEL_4: 'kev_lesson_l4', LEVEL_5: 'kev_below60_d20', LEVEL_6: 'kev_g44_greens_demo', LEVEL_7: 'kev_lesson_l7_bridges',
+  LEVEL_8: 'kev_lesson_l8_tactics', LEVEL_9: 'stage_9',
 };
 
 export const TREV_PINT_LINE = "Blimey, mate, you are so accurate I'd let you have a go at knocking this off — except I don't want to part with a perfectly good pint!";
@@ -1395,9 +1395,11 @@ export class CoachTrev {
   }
 
   onStageBriefing(stageId) {
+    const isKevStage = ['LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8'].includes(stageId);
     const q = TREV_STAGE_QUOTES[stageId] || "Right then, mate — have a look at the rules and toe the oche!";
-    this.elBriefQuote.innerHTML = `<strong>Trev says:</strong> "${q}"`;
-    this.say(q, { mood: 'cheer', holdMs: 1200, speak: true, clipId: TREV_STAGE_CLIPS[stageId] || null });
+    this.elBriefQuote.innerHTML = `<strong>${isKevStage ? 'Kev says:' : 'Trev says:'}</strong> "${q}"`;
+    if (isKevStage) this.unlockCast('kev');
+    this.say(q, { speaker: isKevStage ? 'kev' : 'trev', mood: 'cheer', holdMs: 1200, speak: true, clipId: TREV_STAGE_CLIPS[stageId] || null });
   }
 
   onTapped() {

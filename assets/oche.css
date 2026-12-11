@@ -3876,6 +3876,29 @@
   .pm-done-copy { font-size: 13.5px; line-height: 1.45; color: #f0e4cc; max-width: 540px; }
   .pm-done-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
   .pm-foot { display: flex; justify-content: flex-end; }
+  .pm-hub-list { display: flex; flex-direction: column; gap: 8px; }
+  .pm-hub-row {
+    display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(16, 13, 10, 0.72); border: 1px solid rgba(236, 224, 196, 0.20);
+  }
+  .pm-hub-row.current { border-color: #ffe394; background: rgba(216, 173, 90, 0.14); }
+  .pm-hub-row.stamped { border-color: rgba(130, 228, 166, 0.50); background: rgba(34, 102, 62, 0.20); }
+  .pm-hub-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .pm-hub-title { font-size: 14px; font-weight: 800; color: #fff6e0; }
+  .pm-hub-status {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08); color: #f6dc9c;
+  }
+  .pm-hub-row.stamped .pm-hub-status { background: rgba(54, 146, 90, 0.36); color: #b7fad0; }
+  .pm-hub-mantra { font-size: 12.5px; line-height: 1.38; color: #e2d4b8; }
+  .pm-hub-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pm-hub-btn {
+    min-height: 34px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+    font-size: 12px; font-weight: 700; color: #fff6df;
+    background: rgba(54, 42, 26, 0.85); border: 1px solid rgba(230, 194, 120, 0.45);
+  }
+  .pm-hub-btn:hover { background: rgba(84, 62, 32, 0.96); border-color: #ffe89e; }
+  .pm-hub-btn.primary { background: linear-gradient(180deg, #b88330, #8a5e1d); border-color: #ffe39a; color: #161008; }
 
   /* End-of-cascade mobile readability & touch-target floor for late-declared modals (Golden 44, Real Oche, Chalk Pad, Pub Modes) */
   @media (max-width: 780px) {

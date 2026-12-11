@@ -6,8 +6,8 @@ import {
   buildExtendedFillSlatePuzzle,
   buildExtendedCoasterFlashDeck,
   ALL_STAMP_BY_ID,
-} from '../engine.mjs?v=72';
-import { audio } from '../audio/mix.mjs?v=72';
+} from '../engine.mjs?v=73';
+import { audio } from '../audio/mix.mjs?v=73';
 
 let _elBackdrop = null;
 let _elTitle = null;
@@ -445,5 +445,79 @@ export function openCoasterFlashModal({
   };
 
   render();
+  _elBackdrop.classList.add('open');
+}
+
+/* ----------------------------------------------------------------------------
+   MODE 3: PUB STAMPS HUB (Levels 5, 7 & 8 — Pick Any Stamp, Replay Slate/Flash!)
+   ---------------------------------------------------------------------------- */
+export function openStageStampsHubModal({
+  stageId = 'LEVEL_5',
+  stageTitle = 'Pub Stamps',
+  progress = null,
+  activeStampId = null,
+  onSelectStamp = null,
+  onLaunchSlate = null,
+  onLaunchFlash = null,
+  onClose = null,
+} = {}) {
+  clearPendingTimer();
+  ensureDom();
+  if (!_elBackdrop || !_elBody || !progress || !progress.stamps) return;
+
+  _activeMode = 'hub';
+  _ctx = { mode: 'hub', stageId, finished: false, locked: false, onClose };
+  if (_elTitle) _elTitle.textContent = `🍺 ${stageTitle.toUpperCase()} · PUB STAMPS (${progress.stampsEarned}/${progress.totalStamps})`;
+
+  const rowsHtml = progress.stamps.map((sp, i) => {
+    const isCur = sp.id === activeStampId && !progress.trialUnlocked;
+    const statusTxt = sp.stamped
+      ? '✓ STAMPED'
+      : `${sp.doneReps}/${sp.targetReps} COLD`;
+    return `
+      <div class="pm-hub-row ${sp.stamped ? 'stamped' : ''} ${isCur ? 'current' : ''}">
+        <div class="pm-hub-top">
+          <div class="pm-hub-title">${sp.icon || '🍺'} ${esc(sp.title)}</div>
+          <span class="pm-hub-status">${statusTxt}</span>
+        </div>
+        <div class="pm-hub-mantra">${esc(sp.mantra)}</div>
+        <div class="pm-hub-acts">
+          <button type="button" class="pm-hub-btn" data-pm-hub-slate="${esc(sp.id)}">✍️ Fill Slate${sp.slateDone ? ' ✓' : ''}</button>
+          ${sp.hasFlash ? `<button type="button" class="pm-hub-btn" data-pm-hub-flash="${esc(sp.id)}">🍺 Coaster Flash${sp.flashDone ? ' ✓' : ''}</button>` : ''}
+          <button type="button" class="pm-hub-btn primary" data-pm-hub-drill="${esc(sp.id)}">🎯 Drill on Board →</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  _elBody.innerHTML = `
+    <div class="pm-wrap pm-hub">
+      <div class="pm-kicker">${esc(stageId.replace('_', ' '))} · COLLECT ALL ${progress.totalStamps} STAMPS TO UNLOCK THE COLD TRIAL</div>
+      <div class="pm-hub-list">${rowsHtml}</div>
+    </div>
+  `;
+
+  _elBody.querySelectorAll('[data-pm-hub-slate]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sid = btn.dataset.pmHubSlate;
+      closePubModeModal({ silent: true });
+      if (typeof onLaunchSlate === 'function') onLaunchSlate(sid);
+    });
+  });
+  _elBody.querySelectorAll('[data-pm-hub-flash]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sid = btn.dataset.pmHubFlash;
+      closePubModeModal({ silent: true });
+      if (typeof onLaunchFlash === 'function') onLaunchFlash(sid);
+    });
+  });
+  _elBody.querySelectorAll('[data-pm-hub-drill]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sid = btn.dataset.pmHubDrill;
+      closePubModeModal({ silent: true });
+      if (typeof onSelectStamp === 'function') onSelectStamp(sid);
+    });
+  });
+
   _elBackdrop.classList.add('open');
 }

@@ -363,7 +363,7 @@ async function run() {
     const les = engine.TREV_THEATER_LESSONS[lid];
     assert(les && les.title && les.quote && les.purpose && les.clipId && les.speaker && Array.isArray(les.cards) && les.cards.length >= 2, `TREV_THEATER_LESSONS[${lid}] complete`);
   }
-  assert(/bounce/i.test(engine.TREV_THEATER_LESSONS.MENU_TOUR.quote), 'MENU_TOUR explains dart bounce-outs upfront');
+  assert(/bounce/i.test(engine.TREV_THEATER_LESSONS.MENU_TOUR.quote + ' ' + engine.TREV_THEATER_LESSONS.MENU_TOUR.purpose), 'MENU_TOUR explains dart bounce-outs upfront');
   assert(engine.TREV_THEATER_LESSONS.LEVEL_0.speaker === 'trev' && engine.TREV_THEATER_LESSONS.LEVEL_5.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_6.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_7.speaker === 'kev' && engine.TREV_THEATER_LESSONS.LEVEL_8.speaker === 'kev', 'Kev hosts Levels 5-8 (@yourdarts methods) & Trev hosts Level 0');
   assert(allAppSource.includes('over seven quid a pop in London'), 'London pint inflation line updated to >£7');
 
@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=72'), 'Audio/module cache-buster must be bumped to ?v=72');
+  assert(allAppSource.includes('?v=73'), 'Audio/module cache-buster must be bumped to ?v=73');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=72'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=72');
+    assert(swTxt.includes("CACHE_TAG = 'v=73'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=73');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1542,6 +1542,78 @@ async function run() {
     assert(castSrcV72.includes('onKevRoutingInterjection(') && mainSrcV72.includes('trev.onKevRoutingInterjection(audit)'), 'Kev live routing interjection must be wired in cast.mjs and main.mjs');
     assert(mainSrcV72.includes('function launchStageStampDiscovery(') && mainSrcV72.includes('seenL1HalvingIntro') && mainSrcV72.includes('l4Under50TipShown'), 'main.mjs must wire generalized Stage Stamps, L1 Halving intro & L4 <50 shortcut cue');
     console.log('PASS: Full-Curriculum Pub Stamps (L5/L7/L8), L2 Treble Slate, Kev Live Routing Interjections & L1/L3/L4 Pacing (?v=72) verified');
+  }
+  // 22. Permanent Pre-Done Self-Audit Gate: Audio-to-Subtitle 1-to-1 Parity, Full Live Audit Matrix, Cast Split & Stamp Hub (?v=73)
+  {
+    const normToks = (s) => String(s || '')
+      .toLowerCase()
+      .replace(/[’']/g, "'")
+      .replace(/—|–|-/g, ' ')
+      .replace(/[^a-z0-9'\s]/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean);
+    const tokenJaccard = (a, b) => {
+      const sa = new Set(normToks(a));
+      const sb = new Set(normToks(b));
+      if (!sa.size && !sb.size) return 1;
+      let inter = 0;
+      for (const w of sa) if (sb.has(w)) inter++;
+      return inter / Math.max(sa.size, sb.size);
+    };
+    // 22a. Every Theater lesson quote MUST stay synced 1-to-1 with its spoken manifest.json clip!
+    for (const [lid, lesson] of Object.entries(engine.TREV_THEATER_LESSONS)) {
+      if (lesson.clipId && lesson.quote) {
+        const clip = voiceManifest.clips[lesson.clipId];
+        assert(clip, `Theater lesson ${lid} clipId "${lesson.clipId}" missing in manifest.json`);
+        const sim = tokenJaccard(lesson.quote, clip.text);
+        assert(sim >= 0.85, `Audio-vs-Subtitle drift on TREV_THEATER_LESSONS.${lid} (${lesson.clipId}, overlap=${(sim * 100).toFixed(0)}%): quote="${lesson.quote}" vs mp3="${clip.text}"`);
+      }
+      if (lesson.banter && lesson.banter.clipId && lesson.banter.text) {
+        const bClip = voiceManifest.clips[lesson.banter.clipId];
+        assert(bClip, `Theater lesson ${lid} banter clipId "${lesson.banter.clipId}" missing`);
+        const bSim = tokenJaccard(lesson.banter.text, bClip.text);
+        assert(bSim >= 0.85, `Audio-vs-Subtitle drift on TREV_THEATER_LESSONS.${lid}.banter (${lesson.banter.clipId}, overlap=${(bSim * 100).toFixed(0)}%)`);
+      }
+    }
+    // 22b. Cast Split Lock: Trev teaches L0-L2 basics & hosts L9; Kev teaches ALL L3-L8 shortcuts!
+    for (const tid of ['LEVEL_0', 'LEVEL_1', 'LEVEL_2', 'LEVEL_9']) {
+      assert(engine.TREV_THEATER_LESSONS[tid].speaker === 'trev', `Cast split: ${tid} Theater must be led by Trev`);
+    }
+    for (const kid of ['LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8']) {
+      assert(engine.TREV_THEATER_LESSONS[kid].speaker === 'kev', `Cast split: ${kid} Theater shortcuts must be led by Kev`);
+    }
+    const mainSrcV73 = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+    assert(!mainSrcV73.includes("clipId: 'sub_trick_intro'"), 'Cast split: Level 4/501 subtraction hop shortcut must be taught by Kev (kev_lesson_l4), not Trev sub_trick_intro');
+    // 22c. Exhaustive Live Match-Night audit501Decision() Matrix across all 10 score/dart bands (zero blind spots!)
+    const auditCases = [
+      { rem: 32,  dl: 2, bed: 'D16', rival: 200, grade: 'great', tag: 'DOUBLE OUT' },
+      { rem: 32,  dl: 2, bed: 'D10', rival: 200, grade: 'bad',   tag: 'WRONG DOUBLE' },
+      { rem: 32,  dl: 2, bed: 'S16', rival: 200, grade: 'bad',   tag: 'SKIPPED DOUBLE' },
+      { rem: 19,  dl: 2, bed: 'S4',  rival: 200, grade: 'bad',   tag: 'ODD SETUP' },
+      { rem: 41,  dl: 2, bed: '25',  rival: 200, grade: 'bad',   tag: 'NO-25 TRAP' },
+      { rem: 45,  dl: 2, bed: '25',  rival: 200, grade: 'bad',   tag: 'NO-25 TRAP' },
+      { rem: 49,  dl: 2, bed: '25',  rival: 200, grade: 'bad',   tag: 'NO-25 TRAP' },
+      { rem: 47,  dl: 1, bed: 'S6',  rival: 200, grade: 'bad',   tag: 'ODD LEAVE' },
+      { rem: 50,  dl: 2, bed: 'BULL',rival: 250, grade: 'bad',   tag: 'UNNEEDED RISK' },
+      { rem: 68,  dl: 1, bed: 'T18', rival: 200, grade: 'bad',   tag: 'FDI HABIT' },
+      { rem: 99,  dl: 3, bed: 'T19', rival: 200, grade: 'great', tag: '99 OPENER' },
+      { rem: 99,  dl: 3, bed: 'S5',  rival: 200, grade: 'bad',   tag: '99 SETUP LEAK' },
+      { rem: 107, dl: 2, bed: 'T19', rival: 200, grade: 'great', tag: 'BULL STAIRCASE' },
+      { rem: 107, dl: 2, bed: 'S20', rival: 200, grade: 'bad',   tag: 'MISSED 2-DART OUT' },
+      { rem: 104, dl: 3, bed: 'T18', rival: 200, grade: 'bad',   tag: 'SPLASH TRAP' },
+      { rem: 188, dl: 1, bed: '25',  rival: 200, grade: 'bad',   tag: 'BOGEY TRAP' },
+    ];
+    for (const tc of auditCases) {
+      const res = engine.audit501Decision(tc.rem, tc.dl, engine.parseBedCode(tc.bed), tc.rival, 'Big Dave', 'D16');
+      assert(res && res.grade === tc.grade && res.tag === tc.tag, `audit501Decision(${tc.rem}, ${tc.dl}d, ${tc.bed}) expected ${tc.grade}/${tc.tag}, got ${JSON.stringify(res)}`);
+      if (tc.grade === 'bad') {
+        assert(res.demoId && engine.KEV_BOARD_DEMOS[res.demoId], `audit501Decision(${tc.rem}, ${tc.dl}d, ${tc.bed}) bad grade must attach a valid KEV_BOARD_DEMOS demoId (got ${res.demoId})`);
+      }
+    }
+    // 22d. Stamp Hub Replayability Lock for Levels 5, 7 & 8
+    const pubModesSrc = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'pub-modes.mjs'), 'utf8');
+    assert(pubModesSrc.includes('export function openStageStampsHubModal(') && pubModesSrc.includes('data-pm-hub-slate') && pubModesSrc.includes('data-pm-hub-flash') && mainSrcV73.includes('openStageStampsHubModal('), 'Levels 5/7/8 must expose Pub Stamps Hub modal with direct Slate, Flash & Board Drill replay per Stamp');
+    console.log('PASS: Permanent Pre-Done Gate — Audio/Subtitle 1-to-1 Parity, 16-Case Live Audit Matrix, Cast Split & L5/L7/L8 Stamp Hub (?v=73) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

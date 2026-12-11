@@ -3631,6 +3631,31 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
     return null;
   }
 
+  // 2b. 2-Dart Bull Finishes (101, 104, 107, 110 with 2 darts left)
+  if (dartsLeft === 2 && rem >= 101 && rem <= 110) {
+    const g = G44_BY_SCORE[rem];
+    if (g) {
+      if (aimedBed.code === g.route[0]) {
+        return { grade: 'great', tag: 'BULL STAIRCASE',
+          msg: `Spot on! 2 darts on ${rem}: ${g.route[0]} leaves Bull (50) for the checkout!` };
+      }
+      if (isCheckoutable1Dart(leaves)) {
+        const tradeoff = explainAltRouteTradeoff({
+          score: rem,
+          chosenBed: aimedBed.code,
+          proRoute: g.route,
+          proCue: g.cue || '',
+          favDouble,
+          mode: 'g44',
+        });
+        return { grade: 'alt', tag: 'ALT FINISH', tradeoff, msg: tradeoff.kevLine };
+      }
+      return { grade: 'bad', tag: 'MISSED 2-DART OUT', demoId: 'kev_tip_g44_greens',
+        msg: `2 darts left on ${rem}! ${aimedBed.code} leaves ${leaves} (no 1-dart out!) — open on ${g.route[0]} -> ${g.route[1]}!` };
+    }
+    return null;
+  }
+
   // 3. 1-Dart FDI Abandonment (62..70 with ONLY 1 dart left)
   if (dartsLeft === 1 && rem >= 62 && rem <= 70) {
     const fdi = getFdiRule(rem);
@@ -3643,6 +3668,20 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
         msg: `1 dart left on ${rem} — bin the 2-dart FDI (${fdi.treble})! Go T10 or single setup to leave a fat double!` };
     }
     return null;
+  }
+
+  // 3b. 99 (The ONLY 2-digit 3-dart checkout!)
+  if (dartsLeft === 3 && rem === 99) {
+    if (['T19', 'T20', 'T17', 'T18'].includes(aimedBed.code)) {
+      return { grade: 'great', tag: '99 OPENER',
+        msg: `Class 3-dart opener on 99! ${aimedBed.code} leaves ${leaves} (clean single + double)!` };
+    }
+    if (['S19', 'S20', '25', 'BULL'].includes(aimedBed.code)) {
+      return { grade: 'alt', tag: 'ALT 99',
+        msg: `Safe setup (${aimedBed.code} -> ${leaves}), though T20 (leaves 39) or T19 (leaves 42) opens a single-double finish!` };
+    }
+    return { grade: 'bad', tag: '99 SETUP LEAK', demoId: 'kev_tip_board_audit',
+      msg: `99 is the only two-digit 3-dart score! ${aimedBed.code} leaves ${leaves} (still needs a treble!) — open on T20 (-> 39) or T19 (-> 42)!` };
   }
 
   // 4. Golden 44 Checkout Check (61..100, excl. 99, with 2 or 3 darts in hand)
@@ -3695,8 +3734,14 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
     return null;
   }
 
-  // 6. Below-60 Setup (41..59, excl. 50)
-  if (dartsLeft >= 2 && rem >= 41 && rem <= 59 && rem !== 50) {
+  // 6. Below-60 Setup (41..59, excl. 50 — covers BOTH 2+ darts and Dart-3 setup!)
+  if (rem >= 41 && rem <= 59 && rem !== 50) {
+    if ([41, 45, 49].includes(rem) && (aimedBed.code === '25' || aimedBed.code === 'BULL')) {
+      const pref = preferredDoubleSetup(rem, favDouble);
+      const fixTip = pref ? `${pref.single} -> ${pref.targetD}` : (rem === 41 ? 'S9 -> D16' : rem === 45 ? 'S13 -> D16' : 'S17 -> D16');
+      return { grade: 'bad', tag: 'NO-25 TRAP', trapDrift: 'BULL', demoId: 'kev_tip_safe_wedge',
+        msg: `Never aim 25 on ${rem} — slipping into Bull (50) busts your visit! Play ${fixTip} safely instead!` };
+    }
     if (aimedBed.ring === 'S' && cleanDoubles.has(leaves)) {
       return { grade: 'great', tag: 'CLEAN SETUP',
         msg: `Crisp Below-60 setup! ${aimedBed.code} leaves D${leaves / 2} (${leaves})!` };
@@ -3732,6 +3777,10 @@ export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName
     if (leaves < 0 || leaves === 1 || leaves % 2 === 1) {
       return { grade: 'bad', tag: 'BUST / ODD', demoId: 'kev_memorise_doubles_heart',
         msg: `Missed a 1-dart finish! On ${rem}, ${aimedBed.code} leaves ${leaves < 2 ? 'a bust' : `odd ${leaves}`} — fire straight at ${outBed}!` };
+    }
+    if (rem <= 40 && aimedBed.ring === 'D' && aimedBed.code !== outBed) {
+      return { grade: 'bad', tag: 'WRONG DOUBLE', demoId: 'kev_memorise_doubles_heart',
+        msg: `Wrong double! You're on ${rem} (${outBed}), not ${aimedBed.value} — fire straight at ${outBed} for the leg!` };
     }
     if (rem <= 40 && cleanDoubles.has(rem) && aimedBed.ring !== 'D') {
       return { grade: 'bad', tag: 'SKIPPED DOUBLE', demoId: 'kev_memorise_doubles_heart',
@@ -5265,8 +5314,8 @@ export const TREV_THEATER_LESSONS = {
     tag: 'WELCOME TO THE OCHE · FIND YOUR LEVEL',
     title: 'Welcome to Oche Light (Meet Coach Trev)',
     clipId: 'intro_menu_tour',
-    quote: "Alright mate, welcome to Oche Light! Nothing flies until YOU throw (and wrong beds bounce cleanly off the wire!). Take my quick 60-second Skill Check to start straight at your true level with Brass Stars below — or start fresh at Level 0 if you're brand new!",
-    purpose: 'Master board layout, pub counting, and checkout maths progressively — earn 8 Pips, pass each Pub Trial, and unlock higher levels & real Match Night rivals!',
+    quote: "Alright mate, welcome to Oche Light! I'm Coach Trev — nothing flies on this board until YOU throw it! Take my quick sixty-second interactive tutorial and I'll show you the cabinet slates, your darts in hand, the controls, and your first throws — or jump straight in if you're ready!",
+    purpose: 'Master board layout, pub counting, and checkout maths progressively (wrong beds bounce cleanly off the wire!) — earn 8 Pips or Pub Stamps, pass each Trial, and unlock higher levels & real Match Night rivals!',
     cards: [
       { icon: '⚡', title: '1. Adaptive 60s Skill Check', body: '6–10 smart shots that climb when you\'re sharp and stop early if you\'re new — places you straight at your ideal starting level with 1★ Placed credit below!' },
       { icon: '🏆', title: '2. 8 Pips → Pub Trial → Unlock', body: 'Fill 8 Brass Pips on your current level, then pass Trev\'s no-hint Pub Trial to earn Brass Stars and unlock the next level (or Jump Ahead anytime!).' },
@@ -5410,8 +5459,8 @@ export const TREV_THEATER_LESSONS = {
     boardDemoId: 'kev_tip_below60',
     tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 DOUBLE SMITHS (3 STAMPS)',
     title: 'Below-60 Double Setups, 50 Playbook & Safe Wedges',
-    clipId: 'kev_lesson_l5_below60',
-    quote: "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — one Stamp at a time, starting with a 20-second slate warm-up!",
+    clipId: 'kev_below60_d20',
+    quote: "Want Tops from below 60? Just read how far above 40 you are! 57 is 17 above 40, so Single 17 then Tops. On 52 or 56, aim high above the treble wire!",
     purpose: 'Master Below-60 setups in 3 bite-sized Pub Stamps: Core Double Formulas → 50 Playbook, 46/48 Safe Wedges & Traps → All Pub Doubles Cold.',
     cards: [
       { icon: '🔧', title: 'Stamp 1 · Core Last-Digit Tricks', body: 'D20: straight off 40 (47→S7) · D16: −2 (Lower 33–41 → 1–9; Upper 42–51 → stick 1 in front, cap 52!) · D18: +4.' },
@@ -5433,8 +5482,8 @@ export const TREV_THEATER_LESSONS = {
     boardDemoId: 'kev_rule_25',
     tag: 'LEVEL 6 · KEV EXPLAINS THE GOLDEN 44 (5 PUB STAMPS)',
     title: 'The Golden 44: Shrink the List → Decade Rules → 5 Outlaws',
-    clipId: 'kev_lesson_l6_g44',
-    quote: "Level 6 is the Golden 44: forty-four two-dart finishes from 60 to 110! Shrink the list with Greens first, learn each decade's exact boundaries, then lock the 5 Red Outlaws cold!",
+    clipId: 'kev_g44_greens_demo',
+    quote: "Green Quick Wins are the easiest part of the Golden 44! Zero-endings open on treble 20, Say-60s drop straight to your double, and 71 and 77 skip Rule of 30 so you dodge ugly odd doubles!",
     purpose: 'Collect all 5 Golden 44 Pub Stamps using Fill-the-Slate discovery, Coaster Flash boundary sorting & cold 3D board recall.',
     cards: [
       { icon: '🟢', title: 'Stamp 1 · Shrink 44 Down to 25 (Greens & Bulls)', body: 'Knock out 19 easy outs first: Tens (60/80/100), Say-60 (84/88/92/96/98), Treble+40 (82/91/94/97) & all 5 two-dart Bulls (95/101/104/107/110)!' },
@@ -5457,7 +5506,7 @@ export const TREV_THEATER_LESSONS = {
     tag: 'LEVEL 7 · KEV EXPLAINS 101–170 BRIDGES & MISS −20 (4 STAMPS)',
     title: 'Ton-Plus Bridges (+40 / +43 / −14) & Single-Miss (−20)',
     clipId: 'kev_lesson_l7_bridges',
-    quote: "Level 7 makes every three-digit checkout from 101 to 170 dead simple! One Stamp per shortcut: +40 for T20, −20 add-back on single slips, +43 for T19, and Two-T19 minus 14!",
+    quote: "Level 7 makes every three-digit checkout from 101 to 170 dead simple! Drop the leading 1, add 40 for Treble 20 or 43 for Treble 19, and land straight on a Golden 44 finish!",
     purpose: 'Master all 4 Ton-Plus & Miss-Rule shortcuts one Stamp at a time with Fill-the-Slate worked discovery before cold board recall.',
     cards: [
       { icon: '🌉', title: 'Stamps 1–2 · Rule of 40 (+40) & Single-Miss (−20)', body: 'Hit T20? Drop the 1, add +40 (124→64, 147→87)! Slipped into S19–S15? Drop 20, add back (S19=+1, S18=+2, S17=+3) + 90–95 Bull/25!' },
@@ -5482,15 +5531,15 @@ export const TREV_THEATER_LESSONS = {
     id: 'LEVEL_8',
     speaker: 'kev',
     boardDemoId: 'kev_tip_board_audit',
-    tag: 'LEVEL 8 · KEV EXPLAINS SMART BOARD MANAGEMENT',
+    tag: 'LEVEL 8 · KEV EXPLAINS BOARD MANAGEMENT (3 STAMPS)',
     title: 'Board Management: Darts in Hand, Wire Traps & 7 Bogeys',
     clipId: 'kev_lesson_l8_tactics',
     quote: "Boss prep before 501! Three pro habits: count your darts left in hand, dodge stray-wire traps on 101 to 109, and steer clear of the 7 bogeys!",
-    purpose: 'Build three pro match habits BEFORE Championship 501 so you never waste a visit on an ugly double, stray wire trap, or dead bogey.',
+    purpose: 'Collect all 3 Board Management Pub Stamps before Championship 501: 1-Dart T10 Hub → 5-Treble Splash Audits → 7 Bogeys & Teen Covers.',
     cards: [
-      { icon: '✋', title: '1. Count Darts in Hand (T10 Hub)', body: 'Down to 1 dart left on 62–70? Switch to T10 (62→D16, 66→D18, 70→D20) instead of chasing a 2-dart route! Drop below 70 on 88/129.' },
-      { icon: '🛡️', title: '2. Dodge Wire Traps on 101–109', body: 'Check BOTH neighboring singles! On 104 (3 darts), T18 risks stray S1→103 (dead!). Switch to T19 (S3→101, S7→97) — zero traps!' },
-      { icon: '🚧', title: '3. The 7 Bogeys (147 Snooker Trick)', body: 'In the 160s, ONLY 160, 161, 164, 167, 170 finish — the other six + 159 are impossible bogeys! Cover 189→S19=170 and 179→S19=160!' },
+      { icon: '✋', title: 'Stamp 1 · Count Darts in Hand (T10 Hub)', body: 'Down to 1 dart left on 62–70? Switch to T10 (62→D16, 66→D18, 70→D20) instead of chasing a 2-dart route! Drop below 70 on 88/129.' },
+      { icon: '🛡️', title: 'Stamp 2 · Dodge Wire Traps on 101–109', body: 'Check BOTH neighboring singles! On 104 (3 darts), T18 risks stray S1→103 (dead!). Switch to T19 (S3→101, S7→97) — zero traps!' },
+      { icon: '🚧', title: 'Stamp 3 · The 7 Bogeys (147 Snooker Trick)', body: 'In the 160s, ONLY 160, 161, 164, 167, 170 finish — the other six + 159 are impossible bogeys! Cover 189→S19=170 and 179→S19=160!' },
     ],
     banter: {
       who: 'bev',
@@ -5498,7 +5547,7 @@ export const TREV_THEATER_LESSONS = {
       clipId: 'bev_voice_kev_t14',
       text: "Trevor tells half the pub he taught Kev everything he knows — truth is, Kev had to explain Treble 14 to his dad last Tuesday!",
     },
-    ctaLabel: 'Step Up to Board Management →',
+    ctaLabel: 'Start Stamp 1 (T10 Hub Slate) →',
     skipLabel: 'Skip Lesson (Already Learnt)',
   },
   LEVEL_9: {
