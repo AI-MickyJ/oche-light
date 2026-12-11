@@ -37,33 +37,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=65';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=65';
+} from './engine.mjs?v=66';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=66';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=65';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=65';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=65';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=65';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=65';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=65';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=65';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=65';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=65';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=65';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=65';
+} from './game/config.mjs?v=66';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=66';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=66';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=66';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=66';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=66';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=66';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=66';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=66';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=66';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=66';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=65';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=65';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=65';
-import { createDartRig } from './render/dart-rig.mjs?v=65';
+} from './render/textures.mjs?v=66';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=66';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=66';
+import { createDartRig } from './render/dart-rig.mjs?v=66';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -1905,11 +1905,16 @@ function spawnCallout(text, { x = 0, y = 0.25, style = 'ok', center = false } = 
     el.style.top = '44%';
   } else {
     const p = projectBoardToScreen(x, y);
-    el.style.left = p.sx + 'px';
-    el.style.top = p.sy + 'px';
+    const padX = Math.min(110, Math.max(76, window.innerWidth * 0.22));
+    const padTop = window.innerWidth <= 780 ? 118 : 88;
+    const padBot = window.innerWidth <= 780 ? 170 : 120;
+    const sx = Math.max(padX, Math.min(window.innerWidth - padX, p.sx));
+    const sy = Math.max(padTop, Math.min(window.innerHeight - padBot, p.sy));
+    el.style.left = sx + 'px';
+    el.style.top = sy + 'px';
   }
   layer.appendChild(el);
-  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, style === 'big' ? 1700 : 1200);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, style === 'big' ? 1700 : 1250);
 }
 
 /* ============================================================================
@@ -1924,24 +1929,40 @@ const dartBadgeGroup = new THREE.Group();
 dartBadgeGroup.position.z = 0.095;
 scene.add(dartBadgeGroup);
 
-function makeClusterBadgeSprite(label) {
+function dartBedRingType(code) {
+  if (!code || code === 'MISS') return 'miss';
+  if (code === 'BULL' || code === '25') return 'bull';
+  if (code[0] === 'T') return 't';
+  if (code[0] === 'D') return 'd';
+  return 's';
+}
+
+function makeClusterBadgeSprite(label, ringType = 't') {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 128; // Pure POT!
   const ctx = getSafe2DContext(c);
+  const palettes = {
+    t:    { bg: 'rgba(54, 16, 14, 0.96)', stroke: '#ffd76a', txt: '#fff6dc' },
+    d:    { bg: 'rgba(14, 46, 28, 0.96)', stroke: '#7ae09f', txt: '#eafff2' },
+    bull: { bg: 'rgba(62, 42, 10, 0.96)', stroke: '#ffe48e', txt: '#fff9e0' },
+    s:    { bg: 'rgba(20, 15, 11, 0.95)', stroke: '#ebd7b0', txt: '#fff8ea' },
+    miss: { bg: 'rgba(58, 16, 14, 0.95)', stroke: '#f0786e', txt: '#ffd4cf' },
+  };
+  const pal = palettes[ringType] || palettes.s;
   ctx.save();
   ctx.scale(1, 128 / 96);
-  ctx.fillStyle = 'rgba(20, 14, 9, 0.94)';
-  ctx.strokeStyle = '#ffd76a';
-  ctx.lineWidth = 6;
+  ctx.fillStyle = pal.bg;
+  ctx.strokeStyle = pal.stroke;
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.roundRect(10, 12, 236, 72, 22);
+  ctx.roundRect(10, 10, 236, 76, 24);
   ctx.fill();
   ctx.stroke();
-  ctx.font = '800 40px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '800 52px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fff6dc';
-  ctx.fillText(label, 128, 50);
+  ctx.fillStyle = pal.txt;
+  ctx.fillText(label, 128, 49);
   ctx.restore();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1950,7 +1971,7 @@ function makeClusterBadgeSprite(label) {
   tex.needsUpdate = true;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
   const sp = new THREE.Sprite(mat);
-  sp.scale.set(0.68, 0.255, 1);
+  sp.scale.set(0.84, 0.33, 1);
   sp.renderOrder = 25;
   return sp;
 }
@@ -2063,7 +2084,10 @@ function clearGroup(grp) {
   while (grp.children.length) {
     const ch = grp.children.pop();
     if (ch.geometry) ch.geometry.dispose();
-    if (ch.material) ch.material.dispose();
+    if (ch.material) {
+      if (ch.material.map) ch.material.map.dispose();
+      ch.material.dispose();
+    }
   }
 }
 
@@ -2619,69 +2643,127 @@ function clearVisitDartReadout() {
   }
 }
 
-// Displays exact landed bed codes (ZERO point values!) in the top bar + 3D "2× T19" / "3× T20" cluster tags on stacked beds
-function setVisitDartReadout(darts = [], coords = [], { anchorIdx = null, oddIdx = -1, labelPrefix = null } = {}) {
+// Displays exact landed bed codes (ZERO point values!) in the top bar + luminous 3D landed-bed outlines & crisp dart hit pin tags!
+function setVisitDartReadout(darts = [], coords = [], { anchorIdx = null, oddIdx = -1, labelPrefix = null, totalSlots = 0, highlightLast = false, showBoardPins = true } = {}) {
   clearGroup(dartBadgeGroup);
   const list = Array.isArray(darts) ? darts.filter(Boolean) : [];
   if (!list.length) {
     if (elVisitDartPills) { elVisitDartPills.innerHTML = ''; elVisitDartPills.classList.remove('visible'); }
     return;
   }
+  const nums = ['①', '②', '③'];
   const counts = {};
   const byBedCoords = {};
   list.forEach((code, i) => {
     counts[code] = (counts[code] || 0) + 1;
     if (coords && coords[i]) {
       byBedCoords[code] = byBedCoords[code] || [];
-      byBedCoords[code].push(coords[i]);
+      byBedCoords[code].push({ ...coords[i], idx: i });
     }
   });
-  // 1. Float crisp 3D "2× T19" / "3× T20" cluster pill right next to any stacked same-bed darts!
+
+  // 1. Paint subtle luminous landed-bed highlights + crisp anti-overlapping 3D hit pins (zero point spoilers!)
   const multBadges = [];
   for (const [code, cnt] of Object.entries(counts)) {
-    if (cnt >= 2 && code !== 'MISS') {
-      const tag = `${cnt}× ${code}`;
-      multBadges.push(tag);
+    if (cnt >= 2 && code !== 'MISS') multBadges.push(`${cnt}× ${code}`);
+  }
+  if (showBoardPins) {
+    const paintedBeds = new Set();
+    const pinSpecs = [];
+    for (const [code, cnt] of Object.entries(counts)) {
+      const rType = dartBedRingType(code);
+      if (code !== 'MISS' && !paintedBeds.has(code)) {
+        paintedBeds.add(code);
+        const hiColor = rType === 't' ? 0xffd76a : rType === 'd' ? 0x7ae09f : rType === 'bull' ? 0xffe48e : 0xf6e6be;
+        const hiAlpha = rType === 's' ? 0.16 : 0.27;
+        const mesh = makeBedShapeMesh(code, hiColor, hiAlpha);
+        // Sit flat on the sisal at z=0.020 (dartBadgeGroup is at z=0.095)
+        mesh.position.z = -0.075;
+        dartBadgeGroup.add(mesh);
+      }
       const pts = byBedCoords[code] || [];
-      if (pts.length) {
+      if (!pts.length) continue;
+      if (cnt >= 2 && code !== 'MISS') {
         const mx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
         const my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
-        const r = Math.hypot(mx, my);
-        // Offset gently away from board center (or up-right from bull) so badge never covers the flights!
-        let bx = mx, by = my;
-        if (r < 0.25) {
-          bx = mx + 0.34; by = my + 0.24;
-        } else {
-          const out = r > 1.48 ? -0.28 : 0.30;
-          bx = mx + (mx / r) * out;
-          by = my + (my / r) * out;
-        }
-        const sp = makeClusterBadgeSprite(tag);
-        sp.position.set(bx, by, 0.02);
-        dartBadgeGroup.add(sp);
+        pinSpecs.push({ x: mx, y: my, label: `${cnt}× ${code}`, rType });
+      } else {
+        pts.forEach(pt => {
+          const disp = code === 'MISS' ? 'MISS' : code;
+          pinSpecs.push({ x: pt.x, y: pt.y, label: `${nums[pt.idx] || (pt.idx + 1)} ${disp}`, rType });
+        });
       }
     }
+    // Offset each pin gently clear of the 3D dart flights & de-collide adjacent pins
+    const placed = pinSpecs.map(ps => {
+      const r = Math.hypot(ps.x, ps.y);
+      let bx = ps.x, by = ps.y;
+      if (r < 0.26) {
+        bx = ps.x + 0.36; by = ps.y + 0.26;
+      } else {
+        const out = r > 1.46 ? -0.30 : 0.33;
+        bx = ps.x + (ps.x / r) * out;
+        by = ps.y + (ps.y / r) * out;
+      }
+      return { ...ps, bx, by };
+    });
+    for (let pass = 0; pass < 4; pass++) {
+      for (let i = 0; i < placed.length; i++) {
+        for (let j = i + 1; j < placed.length; j++) {
+          const dx = placed[j].bx - placed[i].bx;
+          const dy = placed[j].by - placed[i].by;
+          const ox = 0.88 - Math.abs(dx);
+          const oy = 0.37 - Math.abs(dy);
+          if (ox > 0 && oy > 0) {
+            if (oy <= ox) {
+              const s = dy >= 0 ? 1 : -1;
+              const push = oy * 0.55;
+              placed[i].by -= s * push;
+              placed[j].by += s * push;
+            } else {
+              const s = dx >= 0 ? 1 : -1;
+              const push = ox * 0.55;
+              placed[i].bx -= s * push;
+              placed[j].bx += s * push;
+            }
+          }
+        }
+      }
+    }
+    placed.forEach(p => {
+      const sp = makeClusterBadgeSprite(p.label, p.rType);
+      sp.position.set(p.bx, p.by, 0.02);
+      dartBadgeGroup.add(sp);
+    });
   }
-  // 2. Render crisp bed-code pills right inside the top prompt bar (never reveals point totals!)
+
+  // 2. Render crisp, ring-color-coded bed-code pills in the top prompt bar (never reveals point totals!)
   if (elVisitDartPills) {
-    const nums = ['①', '②', '③'];
     const anchorSet = new Set(Array.isArray(anchorIdx) ? anchorIdx : []);
-    const lbl = labelPrefix || (list.length === 2 ? '2 DARTS:' : '3 DARTS:');
+    const lbl = labelPrefix || (list.length === 2 ? '2 DARTS:' : list.length === 1 ? 'HIT:' : '3 DARTS:');
     const chipsHtml = list.map((code, i) => {
-      const isMiss = code === 'MISS';
+      const rType = dartBedRingType(code);
+      const isMiss = rType === 'miss';
       const isTwin = !isMiss && counts[code] >= 2;
+      const freshCls = highlightLast && i === list.length - 1 ? ' vdp-fresh' : '';
       const cls = isMiss
-        ? 'vdp-chip miss'
+        ? `vdp-chip miss${freshCls}`
         : anchorSet.has(i)
-          ? `vdp-chip anchor${isTwin ? ' twin' : ''}`
+          ? `vdp-chip ring-${rType} anchor${isTwin ? ' twin' : ''}${freshCls}`
           : (i === oddIdx && anchorSet.size > 0)
-            ? 'vdp-chip odd'
-            : `vdp-chip${isTwin ? ' twin' : ''}`;
-      const disp = isMiss ? 'MISS (0)' : code;
+            ? `vdp-chip ring-${rType} odd${freshCls}`
+            : `vdp-chip ring-${rType}${isTwin ? ' twin' : ''}${freshCls}`;
+      const disp = isMiss ? 'MISS' : code;
       return `<span class="${cls}"><span class="vdp-num">${nums[i] || (i + 1)}</span>${disp}</span>`;
     }).join('');
+    let pendingHtml = '';
+    if (totalSlots > list.length) {
+      for (let i = list.length; i < totalSlots; i++) {
+        pendingHtml += `<span class="vdp-chip pending"><span class="vdp-num">${nums[i] || (i + 1)}</span>·</span>`;
+      }
+    }
     const multHtml = multBadges.map(t => `<span class="vdp-mult">${t}</span>`).join('');
-    elVisitDartPills.innerHTML = `<span class="vdp-lbl">${lbl}</span>${chipsHtml}${multHtml}`;
+    elVisitDartPills.innerHTML = `<span class="vdp-lbl">${lbl}</span>${chipsHtml}${pendingHtml}${multHtml}`;
     elVisitDartPills.classList.add('visible');
   }
 }
@@ -2850,6 +2932,9 @@ const elTheaterDemo   = document.getElementById('theater-demo');
 const elTheaterGo     = document.getElementById('theater-go');
 const elTheaterReplay = document.getElementById('theater-replay');
 const elTheaterX      = document.getElementById('theater-x');
+const elTheaterDeck   = document.getElementById('theater-deck');
+const elTheaterPager  = document.getElementById('theater-pager');
+const elTheaterMFoot  = document.getElementById('theater-m-foot');
 const elKevDemoBanner   = document.getElementById('kev-demo-banner');
 const elKevDemoBadge    = document.getElementById('kev-demo-badge');
 const elKevDemoStep     = document.getElementById('kev-demo-step');
@@ -3642,9 +3727,15 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
     if (g) g.textContent = '⬇';
   }
   if (elAimOcheHint) {
-    elAimOcheHint.textContent = state.isTouch
-      ? `Pull to PAUSE on ${bed.sector || 'BULL'} · Lift on GREEN`
-      : `Pull to PAUSE on ${bed.sector || 'BULL'} · Lift on GREEN (or Hold Space)`;
+    const isLand = document.body.classList.contains('phone-landscape');
+    const isNarrow = window.innerWidth <= 780;
+    elAimOcheHint.textContent = isLand
+      ? 'Pull → PAUSE · Lift GREEN'
+      : isNarrow
+        ? `Pull to PAUSE (${bed.sector || 'BULL'}) · Lift GREEN`
+        : state.isTouch
+          ? `Pull to PAUSE on ${bed.sector || 'BULL'} · Lift on GREEN`
+          : `Pull to PAUSE on ${bed.sector || 'BULL'} · Lift on GREEN (or Hold Space)`;
   }
 
   const bankedBevs = (state.flowBank && state.flowBank.bevTokens) || 0;
@@ -3959,23 +4050,29 @@ function updateAimGauge(dt) {
       elAimOcheArcGreen.style.height = `${bounds.vSweet * 100}%`;
     }
     if (elAimOcheHint) {
-      const resetNote = oche.resetsUsed < OCHE_MAX_RESETS_PER_DART ? ' · slide up to reset' : '';
+      const isLand = document.body.classList.contains('phone-landscape');
+      const compactPad = isLand || window.innerWidth <= 780;
+      const resetNote = !compactPad && oche.resetsUsed < OCHE_MAX_RESETS_PER_DART ? ' · slide up to reset' : '';
       if (isOverheld) {
-        elAimOcheHint.textContent = `OVER-HELD (TREMOR)! Lift now${resetNote}`;
+        elAimOcheHint.textContent = `TREMOR! Lift now${resetNote}`;
       } else if (isSweeping) {
-        const lineTag = drop.horizZone === 'green' ? 'LINE DEAD ON' : drop.horizZone === 'amber' ? 'ON WIRE' : `WIDE (${drop.bed.sector || 'OUT'})`;
-        const passTag = oche.arcT > 1.0 ? 'PASS 2' : 'PASS 1';
+        const lineTag = drop.horizZone === 'green' ? 'DEAD ON' : drop.horizZone === 'amber' ? 'ON WIRE' : `WIDE (${drop.bed.sector || 'OUT'})`;
+        const passTag = oche.arcT > 1.0 ? 'P2' : 'P1';
         elAimOcheHint.textContent = inSweetV
-          ? `${lineTag} · GREEN WINDOW — LIFT!`
+          ? `${lineTag} · GREEN — LIFT!`
           : `${lineTag} (${passTag}) · ${effV > 0 ? 'HIGH' : 'LOW'}`;
       } else if (oche.state === 'pulling') {
         elAimOcheHint.textContent = oche.pullNorm < OCHE_DRAW_CANCEL_THRESHOLD
-          ? `Pull down to PAUSE as line crosses ${aimGauge.aimedBed.sector || 'BULL'}…`
-          : `Cross PAUSE LINE to lock ${drop.bed.sector || drop.bed.code}!`;
+          ? (isLand ? `Pull to PAUSE (${aimGauge.aimedBed.sector || 'BULL'})…` : `Pull down to PAUSE on ${aimGauge.aimedBed.sector || 'BULL'}…`)
+          : `Cross PAUSE to lock ${drop.bed.sector || drop.bed.code}!`;
       } else {
-        elAimOcheHint.textContent = state.isTouch
-          ? `Pull to PAUSE on ${aimGauge.aimedBed.sector || 'BULL'} · Lift on GREEN`
-          : `Pull to PAUSE on ${aimGauge.aimedBed.sector || 'BULL'} · Lift on GREEN (or Hold Space)`;
+        elAimOcheHint.textContent = isLand
+          ? 'Pull → PAUSE · Lift GREEN'
+          : compactPad
+            ? `Pull to PAUSE (${aimGauge.aimedBed.sector || 'BULL'}) · Lift GREEN`
+            : state.isTouch
+              ? `Pull to PAUSE on ${aimGauge.aimedBed.sector || 'BULL'} · Lift on GREEN`
+              : `Pull to PAUSE on ${aimGauge.aimedBed.sector || 'BULL'} · Lift on GREEN (or Hold Space)`;
       }
     }
     if (isOverheld) {
@@ -4272,6 +4369,185 @@ function releaseAimGauge() {
   finalizeSkillThrowDrop({ effU, effV, focusRes: aimGauge.focusRes, isOche: false });
 }
 
+function playTheaterBanter() {
+  const ctx = state.theaterCtx;
+  if (!ctx || !ctx.lesson || !ctx.lesson.banter) return;
+  if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
+  const b = ctx.lesson.banter;
+  if (GOLDEN_44_RE.test(b.text)) { GOLDEN_44_RE.lastIndex = 0; audio.playGolden44Chime(); }
+  if (b.reply && b.reply.clipId) {
+    trev.speakNow(b.text, b.clipId, () => {
+      if (state.theaterOpen && state.theaterCtx === ctx) {
+        trev.speakNow(b.reply.text, b.reply.clipId);
+      }
+    });
+  } else {
+    trev.speakNow(b.text, b.clipId);
+  }
+}
+
+function goToTheaterSlide(idx, { smooth = true } = {}) {
+  const ctx = state.theaterCtx;
+  if (!elTheaterDeck || !ctx) return;
+  const total = ctx.slideCount || 1;
+  const clamped = Math.max(0, Math.min(total - 1, idx));
+  ctx.slideIdx = clamped;
+  const w = elTheaterDeck.clientWidth || 1;
+  elTheaterDeck.scrollTo({ left: clamped * w, behavior: smooth ? 'smooth' : 'auto' });
+  syncTheaterMobileDeckUI();
+}
+
+function syncTheaterMobileDeckUI() {
+  const ctx = state.theaterCtx;
+  if (!ctx || !elTheaterPager || !elTheaterMFoot) return;
+  const idx = ctx.slideIdx || 0;
+  const total = ctx.slideCount || 1;
+  const isLast = idx >= total - 1;
+  const lesson = ctx.lesson || {};
+  const isReview = Boolean(ctx.isReview);
+  const goLabel = isReview ? 'Back to the Board →' : (lesson.ctaLabel || 'Step Up to the Oche! →');
+  const skipLabel = isReview ? 'Close' : (lesson.skipLabel || 'Skip');
+  const shortSkip = isReview ? 'Close' : (lesson.isWelcomeTour ? 'Start L0' : 'Skip');
+  const hasDemo = Boolean(lesson.isWelcomeTour || (lesson.boardDemoId && KEV_BOARD_DEMOS[lesson.boardDemoId]));
+  const demoLabel = lesson.isWelcomeTour ? '🎯 60s Tutorial' : '🎬 Watch Kev';
+
+  elTheaterPager.innerHTML = `
+    <div class="tp-dots" role="tablist" aria-label="Briefing pages">
+      ${Array.from({ length: total }, (_, i) => `
+        <button class="tp-dot-btn${i === idx ? ' active' : i < idx ? ' done' : ''}" type="button" data-tslide="${i}" aria-label="Slide ${i + 1} of ${total}" aria-selected="${i === idx}">
+          <span class="tp-dot"></span>
+        </button>
+      `).join('')}
+    </div>
+    <span class="tp-count">${idx + 1} / ${total}${idx === 0 && total > 1 ? ' · Swipe' : ''}</span>
+  `;
+  elTheaterPager.querySelectorAll('[data-tslide]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      goToTheaterSlide(parseInt(btn.dataset.tslide, 10) || 0);
+    });
+  });
+
+  if (isLast) {
+    elTheaterMFoot.innerHTML = `
+      <div class="tmf-primary-row">
+        <button class="theater-go tmf-go" type="button" data-tmact="go">${goLabel}</button>
+      </div>
+      <div class="tmf-sub-row">
+        ${total > 1 ? '<button class="theater-skip tmf-back" type="button" data-tmact="prev">← Back</button>' : ''}
+        ${hasDemo ? `<button class="theater-demo-btn visible tmf-demo" type="button" data-tmact="demo">${demoLabel}</button>` : ''}
+        <button class="theater-skip tmf-skip" type="button" data-tmact="skip">${shortSkip}</button>
+      </div>
+    `;
+  } else {
+    elTheaterMFoot.innerHTML = `
+      <div class="tmf-primary-row">
+        <button class="theater-skip tmf-back" type="button" data-tmact="${idx > 0 ? 'prev' : 'skip'}">${idx > 0 ? '← Back' : shortSkip}</button>
+        <button class="theater-go tmf-next" type="button" data-tmact="next">Next (${idx + 1}/${total}) →</button>
+      </div>
+      <div class="tmf-sub-row">
+        <button class="tmf-quick-btn" type="button" data-tmact="go">⚡ ${isReview ? 'Back to Board' : (lesson.isWelcomeTour ? '60s Skill Check' : 'Play Now →')}</button>
+        ${hasDemo ? `<button class="tmf-quick-btn emerald" type="button" data-tmact="demo">${demoLabel}</button>` : ''}
+      </div>
+    `;
+  }
+  elTheaterMFoot.querySelectorAll('[data-tmact]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const act = btn.dataset.tmact;
+      if (act === 'next') goToTheaterSlide(idx + 1);
+      else if (act === 'prev') goToTheaterSlide(idx - 1);
+      else if (act === 'go') closeTrevTheater('go');
+      else if (act === 'demo') closeTrevTheater('demo');
+      else if (act === 'skip') closeTrevTheater('skip');
+    });
+  });
+}
+
+function buildTheaterMobileDeck(lesson, hostSpec) {
+  if (!elTheaterDeck || !state.theaterCtx) return;
+  const slides = [];
+  const titleHtml = formatRichPubText(lesson.title, { playChime: false });
+  const quoteHtml = `“${formatRichPubText(lesson.quote, { playChime: false })}”`;
+  const purposeHtml = formatRichPubText(adaptCopyForInput(lesson.purpose || ''), { playChime: false });
+
+  // Slide 0: Host Portrait + Title + Spoken Quote + Purpose
+  slides.push(`
+    <section class="theater-slide theater-slide-intro">
+      <div class="ts-hero-row">
+        <div class="ts-portrait-wrap">
+          <img class="theater-slide-img" data-mhero-img src="${hostSpec.img()}" alt="${hostSpec.alt}" />
+        </div>
+        <div class="ts-hero-meta">
+          <span class="ts-hero-badge" data-mhero-badge>${hostSpec.badge}</span>
+          <h2 class="ts-title">${titleHtml}</h2>
+        </div>
+      </div>
+      <div class="ts-quote" data-mhero-quote>${quoteHtml}</div>
+      ${purposeHtml ? `<div class="ts-purpose"><strong>Goal:</strong> ${purposeHtml}</div>` : ''}
+    </section>
+  `);
+
+  // Slides 1..N: 1 crisp readable Rule Card per swipe (zero internal scrolling!)
+  const cards = lesson.cards || [];
+  cards.forEach((c, ci) => {
+    slides.push(`
+      <section class="theater-slide theater-slide-card">
+        <div class="ts-card-kicker">KEY RULE ${ci + 1} OF ${cards.length}</div>
+        <div class="ts-card-icon" aria-hidden="true">${c.icon || '🎯'}</div>
+        <h3 class="ts-card-title">${formatRichPubText(adaptCopyForInput(c.title), { playChime: false })}</h3>
+        <p class="ts-card-body">${formatRichPubText(adaptCopyForInput(c.body), { playChime: false })}</p>
+      </section>
+    `);
+  });
+
+  // Optional Banter Cameo Slide (so L4–L9 Bev/Kev banter NEVER clips at the fold!)
+  if (lesson.banter) {
+    const bSpec = FAMILY_CAST[lesson.banter.who] || FAMILY_CAST.kev;
+    const hearLbl = lesson.banter.reply
+      ? `🔊 Hear ${bSpec.id === 'bev' ? 'Bev & Kev' : 'Banter'}`
+      : `🔊 Hear ${bSpec.id === 'kev' ? 'Kev' : bSpec.id === 'bev' ? 'Bev' : 'Trev'}`;
+    slides.push(`
+      <section class="theater-slide theater-slide-banter">
+        <div class="ts-card-kicker">PUB BAR CHATTER</div>
+        <div class="ts-banter-head">
+          <img class="ts-banter-img" src="${bSpec.img()}" alt="${bSpec.alt}" />
+          <span class="ts-banter-lbl">${lesson.banter.label || bSpec.name}</span>
+        </div>
+        <div class="ts-banter-quote">“${formatRichPubText(lesson.banter.text, { playChime: false })}”</div>
+        <button class="ts-banter-btn" type="button" data-mbanter-play>${hearLbl}</button>
+      </section>
+    `);
+  }
+
+  elTheaterDeck.innerHTML = slides.join('');
+  elTheaterDeck.scrollLeft = 0;
+  state.theaterCtx.slideCount = slides.length;
+  state.theaterCtx.slideIdx = 0;
+  const mbBtn = elTheaterDeck.querySelector('[data-mbanter-play]');
+  if (mbBtn) mbBtn.addEventListener('click', (e) => { e.stopPropagation(); playTheaterBanter(); });
+  syncTheaterMobileDeckUI();
+}
+
+if (elTheaterDeck) {
+  let _tDeckRaf = 0;
+  elTheaterDeck.addEventListener('scroll', () => {
+    if (_tDeckRaf) return;
+    _tDeckRaf = requestAnimationFrame(() => {
+      _tDeckRaf = 0;
+      const ctx = state.theaterCtx;
+      if (!state.theaterOpen || !ctx) return;
+      const w = elTheaterDeck.clientWidth;
+      if (!w) return;
+      const nextIdx = Math.max(0, Math.min((ctx.slideCount || 1) - 1, Math.round(elTheaterDeck.scrollLeft / w)));
+      if (nextIdx !== ctx.slideIdx) {
+        ctx.slideIdx = nextIdx;
+        syncTheaterMobileDeckUI();
+      }
+    });
+  }, { passive: true });
+}
+
 /* ---------- Full-Screen Pub Family Chalk-Talk Theater (Trev, Kev & Bev!) ---------- */
 function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = false } = {}) {
   const lesson = TREV_THEATER_LESSONS[lessonId];
@@ -4284,7 +4560,7 @@ function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = fals
   trev.cancelExchange();
   state.theaterOpen = true;
   state.theaterClosing = false;
-  state.theaterCtx = { lessonId, onGo, onSkip, isReview, lesson };
+  state.theaterCtx = { lessonId, onGo, onSkip, isReview, lesson, slideIdx: 0, slideCount: 1 };
 
   // Progressive Family Cast Unlocks: Trev solo on L0–L2, Kev joins at L3+, Bev joins at L5+!
   if (['LEVEL_3', 'LEVEL_4', 'LEVEL_5', 'LEVEL_6', 'LEVEL_7', 'LEVEL_8', 'LEVEL_9'].includes(lessonId)) {
@@ -4295,15 +4571,26 @@ function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = fals
   }
 
   const hostSpec = FAMILY_CAST[lesson.speaker] || FAMILY_CAST.trev;
-  const applyTheaterSpeaker = (spec, quoteTxt) => {
+  buildTheaterMobileDeck(lesson, hostSpec);
+  const applyTheaterSpeaker = (spec, quoteTxt, customBadge = null) => {
     elTheater.classList.remove('char-trev', 'char-bev', 'char-kev');
     elTheater.classList.add(spec.cls);
+    const badgeTxt = customBadge || spec.badge;
+    const formattedQuote = `“${formatRichPubText(quoteTxt, { playChime: false })}”`;
     if (trev.elTheaterImg) {
       trev.elTheaterImg.src = spec.img();
       trev.elTheaterImg.alt = spec.alt;
     }
-    if (elTheaterBadge) elTheaterBadge.textContent = spec.badge;
-    if (elTheaterQuote) elTheaterQuote.innerHTML = `“${formatRichPubText(quoteTxt, { playChime: false })}”`;
+    if (elTheaterBadge) elTheaterBadge.textContent = badgeTxt;
+    if (elTheaterQuote) elTheaterQuote.innerHTML = formattedQuote;
+    if (elTheaterDeck) {
+      const mImg = elTheaterDeck.querySelector('[data-mhero-img]');
+      const mBadge = elTheaterDeck.querySelector('[data-mhero-badge]');
+      const mQuote = elTheaterDeck.querySelector('[data-mhero-quote]');
+      if (mImg) { mImg.src = spec.img(); mImg.alt = spec.alt; }
+      if (mBadge) mBadge.textContent = badgeTxt;
+      if (mQuote) mQuote.innerHTML = formattedQuote;
+    }
   };
   applyTheaterSpeaker(hostSpec, lesson.quote);
   if (elTheaterTag)   elTheaterTag.textContent = lesson.tag;
@@ -4361,8 +4648,7 @@ function openTrevTheater(lessonId, { onGo = null, onSkip = null, isReview = fals
   if (lesson.introLead && !isReview) {
     state.introducedKevLive = true;
     const leadSpec = FAMILY_CAST[lesson.introLead.who] || FAMILY_CAST.trev;
-    applyTheaterSpeaker(leadSpec, lesson.introLead.text);
-    if (elTheaterBadge) elTheaterBadge.textContent = 'Coach Trev · Proud Dad Introducing Kev!';
+    applyTheaterSpeaker(leadSpec, lesson.introLead.text, 'Coach Trev · Proud Dad Introducing Kev!');
     if (trev.voiceOn && audio.enabled && trev.voiceMode === 'cockney') {
       trev.speakNow(lesson.introLead.text, lesson.introLead.clipId, () => {
         setTimeout(speakMainHost, 280);
@@ -5208,8 +5494,25 @@ function renderTutorialStep(idx) {
   showNumpad(false);
   applyTutorialSpotlights(step);
 
-  if (elTutTag) elTutTag.textContent = step.tag;
-  if (elTutHeadline) elTutHeadline.innerHTML = formatRichPubText(adaptCopyForInput(step.headline), { playChime: false });
+  const isMobilePortrait = window.innerWidth <= 780 && !document.body.classList.contains('phone-landscape');
+  const mobileStepCopy = isMobilePortrait ? ({
+    cabinet: {
+      tag: 'STEP 1/6 · AROUND THE OCHE',
+      headline: 'Targets & dart hits sit up top · 3D board in middle · Coach Trev below!',
+      trevText: "Get your bearings, mate! Your target and landed darts show right up top, the 3D board fills the middle, and I'm down here whenever you want a tip!",
+    },
+    controls: {
+      tag: 'STEP 2/6 · LEVELS & PUB TOOLS',
+      headline: 'Top-Left = Levels & 8 Brass Pips · Top-Right = 💡 Cue & ☰ Menu!',
+      trevText: "Check up top! Left switches levels and tracks your 8 brass pips. Right has Cue for a live board hint, Menu for Challenges & Settings, plus your Flow bar!",
+    },
+  })[step.id] : null;
+  const effTag = (mobileStepCopy && mobileStepCopy.tag) || step.tag;
+  const effHeadline = (mobileStepCopy && mobileStepCopy.headline) || step.headline;
+  const effTrevText = (mobileStepCopy && mobileStepCopy.trevText) || step.trevText;
+
+  if (elTutTag) elTutTag.textContent = effTag;
+  if (elTutHeadline) elTutHeadline.innerHTML = formatRichPubText(adaptCopyForInput(effHeadline), { playChime: false });
 
   // Build bottom progress dots + step action buttons
   if (elTutFoot) {
@@ -5275,9 +5578,9 @@ function renderTutorialStep(idx) {
 
   updateHudStats();
   if (typeof renderHandDarts === 'function') renderHandDarts();
-  setFeedback(`Trev's Guided Tutorial (${step.stepNum}/${step.totalSteps}): ${step.headline}`, 'cue');
+  setFeedback(`Trev's Guided Tutorial (${step.stepNum}/${step.totalSteps}): ${effHeadline}`, 'cue');
 
-  trev.say(step.trevText, {
+  trev.say(effTrevText, {
     speaker: 'trev',
     mood: step.mode === 'choose_start' ? 'toast' : 'cheer',
     holdMs: 4200,
@@ -11508,18 +11811,19 @@ function commit301Dart(aimedBed, landedBed, pt, zone = null) {
     onLand: !state.ghostMode ? () => {
       if (sweetHit) {
         audio.playSweetSpot();
-        spawnCallout(landed.code === 'BULL' ? 'BULLSEYE! +50' : `DEAD ON! +${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'gold' });
+        spawnCallout(landed.code === 'BULL' ? 'BULLSEYE! · 50' : `${landed.code} · DEAD ON!`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'gold' });
       } else if (landed.code === 'MISS') {
-        spawnCallout('OUTSIDE WIRE! (0)', { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
+        spawnCallout('MISS · OUTSIDE WIRE', { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
       } else if (zone === 'red' && pulled) {
-        spawnCallout(`WIRE PULL! ${landed.code}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
+        spawnCallout(`${landed.code} · WIRE PULL!`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
       } else {
-        spawnCallout(`+${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.14, style: 'ok' });
+        spawnCallout(`${landed.code} · +${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.14, style: 'ok' });
       }
     } : null,
   });
   ch.darts.push(landed.code);
   ch.dartCoords.push({ code: landed.code, x: dartPt.x, y: dartPt.y });
+  setVisitDartReadout(ch.darts, ch.dartCoords, { labelPrefix: 'YOU:', totalSlots: 3, highlightLast: true });
   ch.visitTotal += landed.value;
   state.dartsLeft = Math.max(0, 3 - ch.darts.length);
   if (!state.ghostMode) {
@@ -11695,7 +11999,10 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
       audio.playPubGroan();
     }
     throwDartTo(dartPt.x, dartPt.y, { kind: landed.ring === 'MISS' ? 'S' : landed.ring, wireTink: true });
-    spawnCallout(wasMatchDoubleAttempt ? '😱 OOOOOH! BUSTED DOUBLE!' : 'BUST!!', { center: true, style: 'warn' });
+    ch.darts.push(landed.code);
+    ch.dartCoords.push({ code: landed.code, x: dartPt.x, y: dartPt.y });
+    setVisitDartReadout(ch.darts, ch.dartCoords, { labelPrefix: 'BUST:', highlightLast: true });
+    spawnCallout(wasMatchDoubleAttempt ? `😱 BUST! (${landed.code})` : `BUST! (${landed.code})`, { center: true, style: 'warn' });
     state.dartsLeft = 0;
     m.playerRows = m.playerRows || [{ scored: null, rem: 501 }];
     m.playerRows.push({ scored: 'BUST', rem: ch.startScore });
@@ -11740,21 +12047,22 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     clutch: isWin || is180DartHit,
     onLand: (!state.ghostMode && !isWin) ? () => {
       if (resM.ignoredNotIn) {
-        spawnCallout('NEED DOUBLE IN · 0', { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
+        spawnCallout(`${landed.code} · NEED DOUBLE IN`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
       } else if (sweetHit) {
         audio.playSweetSpot();
-        spawnCallout(landed.code === 'BULL' ? 'BULLSEYE! +50' : `DEAD ON! +${landed.value}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'gold' });
+        spawnCallout(landed.code === 'BULL' ? 'BULLSEYE! · 50' : `${landed.code} · DEAD ON!`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'gold' });
       } else if (landed.code === 'MISS') {
-        spawnCallout('OUTSIDE WIRE · 0', { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
+        spawnCallout('MISS · OUTSIDE WIRE', { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
       } else if (zone === 'red' && pulled) {
-        spawnCallout(`WIRE PULL! ${landed.code}`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
+        spawnCallout(`${landed.code} · WIRE PULL!`, { x: dartPt.x, y: dartPt.y + 0.16, style: 'warn' });
       } else {
-        spawnCallout(`+${resM.scoredValue}`, { x: dartPt.x, y: dartPt.y + 0.14, style: 'ok' });
+        spawnCallout(`${landed.code} · +${resM.scoredValue}`, { x: dartPt.x, y: dartPt.y + 0.14, style: 'ok' });
       }
     } : null,
   });
   ch.darts.push(landed.code);
   ch.dartCoords.push({ code: landed.code, x: dartPt.x, y: dartPt.y });
+  setVisitDartReadout(ch.darts, ch.dartCoords, { labelPrefix: 'YOU:', totalSlots: 3, highlightLast: true });
   ch.visitTotal += resM.scoredValue;
   ch.liveRem = newRem;
   state.remainingScore = newRem;
@@ -11979,6 +12287,7 @@ function commitSectorComboDart(landedBed, pt, zone = null) {
   const ring = landedBed ? landedBed.ring : 'MISS';
   ch.darts.push(code);
   ch.dartCoords.push({ code, x: pt.x, y: pt.y });
+  setVisitDartReadout(ch.darts, ch.dartCoords, { labelPrefix: 'YOU:', totalSlots: 3, highlightLast: true });
   state.dartsLeft = Math.max(0, 3 - ch.darts.length);
   const ringHex = code === 'MISS' ? 0xf0685e : zone === 'green' ? 0x7ae09f : zone === 'red' ? 0xf0a152 : 0xf3cc7d;
   throwDartTo(pt.x, pt.y, { kind: ring, wireTink: code === 'MISS', ringHex, accent: ch.darts.length === 3 ? 0x2b4a69 : 0x8f231e });
@@ -14443,22 +14752,7 @@ if (elTheaterReplay) elTheaterReplay.addEventListener('click', () => {
   if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
   trev.speakNow(ctx.lesson.quote, ctx.lesson.clipId, null, null, { forceReplay: true });
 });
-if (elTheaterBanterBtn) elTheaterBanterBtn.addEventListener('click', () => {
-  const ctx = state.theaterCtx;
-  if (!ctx || !ctx.lesson || !ctx.lesson.banter) return;
-  if (!audio.ctx) { audio.unlock(); syncSoundPillUI(); }
-  const b = ctx.lesson.banter;
-  if (GOLDEN_44_RE.test(b.text)) { GOLDEN_44_RE.lastIndex = 0; audio.playGolden44Chime(); }
-  if (b.reply && b.reply.clipId) {
-    trev.speakNow(b.text, b.clipId, () => {
-      if (state.theaterOpen && state.theaterCtx === ctx) {
-        trev.speakNow(b.reply.text, b.reply.clipId);
-      }
-    });
-  } else {
-    trev.speakNow(b.text, b.clipId);
-  }
-});
+if (elTheaterBanterBtn) elTheaterBanterBtn.addEventListener('click', () => playTheaterBanter());
 if (elTheater) elTheater.addEventListener('click', (e) => { if (e.target === elTheater) closeTrevTheater('skip'); });
 
 if (elMFinishPill) elMFinishPill.addEventListener('click', () => {
@@ -14908,6 +15202,7 @@ function startExtraChallenge(challengeId) {
   state.challenge = { kind: 'extra_challenge', id: 'EC_' + challengeId, phase: 'throw', darts: [], dartCoords: [], speedMs: 18000 };
   clearDarts();
   clearGroup(overlayGroup);
+  clearVisitDartReadout();
   renderExtraChallengeUI();
   setFeedback(`${meta.title} live! ${meta.desc}`, 'cue');
 }
@@ -15114,6 +15409,12 @@ function commitExtraChallengeDart(aimedBed, landedBed, pt, zone = 'amber', stabi
     checkWrongBedNeighbour(aimedBed, landedBed);
   }
 
+  if (state.challenge && state.challenge.kind === 'extra_challenge') {
+    const ecCode = landedBed ? landedBed.code : 'MISS';
+    state.challenge.darts.push(ecCode);
+    state.challenge.dartCoords.push({ code: ecCode, x: pt.x, y: pt.y });
+    setVisitDartReadout(state.challenge.darts, state.challenge.dartCoords, { labelPrefix: 'HITS:', totalSlots: 3, highlightLast: true });
+  }
   ec.st = nextSt;
   if (nextSt.done) {
     const finalScore = id === 'bobs27' ? Math.max(0, nextSt.score) : id === 'catch40' ? nextSt.points : (nextSt.highestCleared || 0);
@@ -15136,6 +15437,11 @@ function commitExtraChallengeDart(aimedBed, landedBed, pt, zone = 'amber', stabi
       state.busy = false;
       if (!state.extraChallenge) return;
       clearDarts();
+      clearVisitDartReadout();
+      if (state.challenge && state.challenge.kind === 'extra_challenge') {
+        state.challenge.darts = [];
+        state.challenge.dartCoords = [];
+      }
       renderExtraChallengeUI();
     }, 850);
   } else {

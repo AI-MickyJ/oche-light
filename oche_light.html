@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/oche.css?v=65" />
+  <link rel="stylesheet" href="./assets/oche.css?v=66" />
 </head>
 <body>
 <canvas id="stage-canvas"></canvas>
@@ -288,6 +288,9 @@
           <button id="theater-banter-btn" class="theater-banter-btn" type="button">🔊 Hear</button>
         </div>
       </div>
+      <div id="theater-deck" class="theater-mobile-deck" role="region" aria-label="Swipeable briefing cards"></div>
+      <div id="theater-pager" class="theater-pager" aria-label="Briefing slide progress"></div>
+      <div id="theater-m-foot" class="theater-m-foot"></div>
       <div class="theater-foot">
         <button id="theater-skip" class="theater-skip" type="button">Already Played — Skip</button>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
@@ -531,6 +534,6 @@
   </div>
 </div>
 
-<script type="module" src="./src/main.mjs?v=65"></script>
+<script type="module" src="./src/main.mjs?v=66"></script>
 </body>
 </html>

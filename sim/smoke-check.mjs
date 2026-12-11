@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=65'), 'Audio/module cache-buster must be bumped to ?v=65');
+  assert(allAppSource.includes('?v=66'), 'Audio/module cache-buster must be bumped to ?v=66');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=65'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=65');
+    assert(swTxt.includes("CACHE_TAG = 'v=66'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=66');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1365,7 +1365,11 @@ async function run() {
     assert(tFast >= 0.86 && tFast < tMid && tMid === 1.0 && tSlow > tMid && tSlow <= 1.16, `computeOcheDrawTempoMult must map brisk->snappy and calm->calmer within [0.86,1.16] (got ${tFast}/${tMid}/${tSlow})`);
     assert(idxHtml.includes('id="aim-oche-pad"') && idxHtml.includes('id="aim-oche-puck"') && idxHtml.includes('id="aim-oche-arc-rail"') && idxHtml.includes('id="aim-oche-rhythm-pill"'), 'index.html must include Oche Grip Pad, puck, vertical release rail & rhythm pill');
     assert(mainSrc.includes('aimOcheBracket') && mainSrc.includes('aimDispersionGroup') && mainSrc.includes('ocheHandDartGroup') && mainSrc.includes('diagnoseOcheThrow(') && mainSrc.includes('computeOcheDrawTempoMult(') && mainSrc.includes('consumeLaunchPos') && mainSrc.includes('data-pwarefresh') && mainSrc.includes('commitOcheRelease(') && mainSrc.includes('scheduleOcheAutoRelock('), 'main.mjs must wire 3D hand dart, launch hand-off, tempo coupling, honest dispersion ring, diagnosis, PWA cache refresh & sequential Oche flow');
-    console.log('PASS: Phase C Learning Ladder, Studio Cockney Bev, Smooth Adaptive Aiming & Complete Sequential Oche Throw (?v=65) verified');
+    assert(idxHtml.includes('id="theater-deck"') && idxHtml.includes('id="theater-pager"') && idxHtml.includes('id="theater-m-foot"'), 'index.html must include mobile Story Deck elements (#theater-deck, #theater-pager, #theater-m-foot)');
+    assert(mainSrc.includes('function buildTheaterMobileDeck(') && mainSrc.includes('function goToTheaterSlide(') && mainSrc.includes('function dartBedRingType(') && mainSrc.includes('totalSlots: 3'), 'main.mjs must wire mobile swipe Story Deck & progressive 3-slot ring-coded Dart Hit HUD');
+    const cssSrcV66 = fs.readFileSync(path.join(ROOT, 'assets', 'oche.css'), 'utf8');
+    assert(cssSrcV66.includes('.theater-mobile-deck') && cssSrcV66.includes('scroll-snap-type: x mandatory') && cssSrcV66.includes('.vdp-chip.ring-t') && cssSrcV66.includes('.vdp-chip.vdp-fresh'), 'oche.css must include mobile Story Deck scroll-snap & ring-coded Dart Hit pill rules');
+    console.log('PASS: Phase C Learning Ladder, Studio Cockney Bev, Sequential Oche Throw, Mobile Story Deck & High-Visibility Dart Hit HUD (?v=66) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }
