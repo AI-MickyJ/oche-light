@@ -1,9 +1,9 @@
-import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=69';
-import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=69';
-import { mastery } from '../game/mastery.mjs?v=69';
-import { audio, formatRichPubText } from '../audio/mix.mjs?v=69';
-import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=69';
-import { TREV_IMG_URI } from './trev-portrait.mjs?v=69';
+import { bedValue, buildCroupierSnap, getFdiRule, getKevDemoForContext, GOLDEN_44_VISUAL_LINKS, KEV_BOARD_DEMOS, RED_OUTLAW_SCORES } from '../engine.mjs?v=70';
+import { DIFFICULTY_PROFILES } from '../game/config.mjs?v=70';
+import { mastery } from '../game/mastery.mjs?v=70';
+import { audio, formatRichPubText } from '../audio/mix.mjs?v=70';
+import { trevClips, kokoro, KOKORO_VOICES } from '../audio/voices.mjs?v=70';
+import { TREV_IMG_URI } from './trev-portrait.mjs?v=70';
 
 const _castDeps = {
   getState: () => ({}),
@@ -178,7 +178,7 @@ export const TREV_DECKS = {
     { cid: 'trev_stick_bev_3', who: 'trev', txt: "Blimey, still rattling the spider wire, pal — hold tight, I'm calling Bev over from the bar!" },
   ],
   bev_scold: [
-    { cid: 'bev_voice_scold_1', who: 'bev', txt: "Too right he will! Step aside Trevor — alright sweetheart, take a breath, stop rushing the sums, and stick the next arrow straight in!" },
+    { cid: 'bev_voice_scold_1', who: 'bev', txt: "Dead right he will! Step aside Trevor — alright sweetheart, take a breath, stop rushing the sums, and stick the next arrow straight in!" },
     { cid: 'bev_voice_scold_2', who: 'bev', txt: "Trevor sent me over, love! Don't let that wire bounce wind you up — listen to Kev's trick, trust your head, and show my husband how it's done!" },
     { cid: 'bev_voice_scold_3', who: 'bev', txt: "Honestly, if I can count a round of gins at closing time, you can nail this bed, sweetheart! Deep breath, look at the yellow cue, and go again!" },
   ],

@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=69'), 'Audio/module cache-buster must be bumped to ?v=69');
+  assert(allAppSource.includes('?v=70'), 'Audio/module cache-buster must be bumped to ?v=70');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=69'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=69');
+    assert(swTxt.includes("CACHE_TAG = 'v=70'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=70');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1373,7 +1373,7 @@ async function run() {
     assert(mainSrc.includes('function syncMobileDrawerNav(') && mainSrc.includes('state._pWin') && mainSrc.includes('oche-pulling') && mainSrc.includes('m-coach-peek'), 'main.mjs must wire dynamic 3D board window solver, 5-tab mobile Pub Hub, pull-focus dimming & Coach chip');
     assert(cssSrcV66.includes('.drawer-m-nav') && cssSrcV66.includes('.dm-tab') && cssSrcV66.includes('m-coach-peek') && cssSrcV66.includes('body.oche-pulling'), 'oche.css must style 1-Bar mobile HUD, 5-tab bottom Pub Hub, Coach chip & pull-focus dimming');
     console.log('PASS: Mobile-Native 1-Bar HUD, Dynamic 3D Board Window Solver, 5-Tab Pub Hub, Story Deck & Dart Hit HUD (?v=67) verified');
-    // 9. ?v=69 Oche Throw Clinic, Thumb-Arc Deadzone, Honest Drawback Timer, Rim-Lit Hand Dart, STTP High Marker & Left-Handed Mode
+    // 9. ?v=70 Oche Throw Clinic, Thumb-Arc Deadzone, Honest Drawback Timer, Rim-Lit Hand Dart, STTP High Marker & Left-Handed Mode
     assert(engine.computeOcheThumbSteer(0, 0.74, 18) === 0 && engine.computeOcheThumbSteer(12, 0.74, 18) === 0 && engine.computeOcheThumbSteer(-18, 0.74, 18) === 0, 'computeOcheThumbSteer must return 0 inside ±18px thumb-arc deadzone');
     const stRight = engine.computeOcheThumbSteer(60, 0.74, 18);
     const stLeft  = engine.computeOcheThumbSteer(-60, 0.74, 18);
@@ -1409,7 +1409,12 @@ async function run() {
     }
     const ocheDrift = engine.grade3BeatClinicThrow(engine.TREV_3BEAT_CLINIC_STEPS[0], { bed: engine.parseBedCode('S5') }, 'amber', true);
     assert(ocheDrift.feedback.includes('PAUSE LINE') && !ocheDrift.feedback.includes('Beat 2'), `Oche Clinic grading must use Oche terminology (got: ${ocheDrift.feedback})`);
-    console.log('PASS: Oche Throw Clinic, Thumb Deadzone, Honest Tempo, Rim-Lit Hand Dart, High Marker, Left-Handed & Brand-Purity (?v=69) verified');
+    for (const cid of ['trev_oche_intro', 'trev_oche_t20', 'trev_oche_t19', 'trev_oche_t18', 'trev_oche_bull', 'trev_oche_done', 'tut_step5_oche']) {
+      const mp3 = path.join(ROOT, 'assets', 'trev_voice', `${cid}.mp3`);
+      assert(cid in voiceManifest.clips && fs.existsSync(mp3) && fs.statSync(mp3).size > 5000, `Voiced Oche Clinic / Tutorial Step 5 clip ${cid}.mp3 missing or empty`);
+    }
+    assert(engine.TREV_THEATER_LESSONS.AIM_OCHE_INTRO.clipId === 'trev_oche_intro' && engine.TREV_3BEAT_CLINIC_STEPS.every(s => s.ocheClipId), 'AIM_OCHE_INTRO & all 4 Oche Clinic steps must wire voiced Trev clipIds');
+    console.log('PASS: Oche Throw Clinic (Voiced 7 MP3s), Thumb Deadzone, Honest Tempo, Rim-Lit Hand Dart, High Marker, Left-Handed & Brand-Purity (?v=70) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

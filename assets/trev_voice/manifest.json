@@ -59,7 +59,7 @@
       "file": "stage_1.mp3",
       "speaker": "trev",
       "text": "Level 1 — gotta know your doubles in your sleep, mate! Hit the double I call, or call what a glowing double's worth!",
-      "bytes": 44204
+      "bytes": 44780
     },
     "stage_2": {
       "file": "assets/trev_voice/stage_2.mp3",
@@ -178,7 +178,7 @@
     "pint_classic": {
       "file": "assets/trev_voice/pint_classic.mp3",
       "text": "Blimey, mate, you are so accurate I'd let you have a go at knocking this off — except I don't want to part with a perfectly good pint!",
-      "bytes": 45356,
+      "bytes": 50732,
       "speaker": "trev"
     },
     "pint_london": {
@@ -190,13 +190,13 @@
     "pint_tab": {
       "file": "assets/trev_voice/pint_tab.mp3",
       "text": "Five clean shots in a row! Keep this up and I'm putting you on the pub team — first round's on the house, pal!",
-      "bytes": 37100,
+      "bytes": 38252,
       "speaker": "trev"
     },
     "streak_8a": {
       "file": "assets/trev_voice/streak_8a.mp3",
       "text": "Leave it out, pal! You're making treble twenty look like a dinner plate — Ally Pally's gonna be ringing your mobile in a minute!",
-      "bytes": 46124,
+      "bytes": 43244,
       "speaker": "trev"
     },
     "streak_8b": {
@@ -214,7 +214,7 @@
     "tonplus_1": {
       "file": "assets/trev_voice/tonplus_1.mp3",
       "text": "Boom! Ton-plus checkout, clean as a whistle — I'm getting the next round in, mate!",
-      "bytes": 26156,
+      "bytes": 35372,
       "speaker": "trev"
     },
     "tonplus_2": {
@@ -238,7 +238,7 @@
     "ton_big_2": {
       "file": "assets/trev_voice/ton_big_2.mp3",
       "text": "Heavy scoring, pal! That'll make 'em sweat over by the bar!",
-      "bytes": 24812,
+      "bytes": 25964,
       "speaker": "trev"
     },
     "miss_01": {
@@ -292,7 +292,7 @@
     "miss_09": {
       "file": "assets/trev_voice/miss_09.mp3",
       "text": "Not quite, mate — keep your head up, the rhythm's coming together nicely.",
-      "bytes": 23468,
+      "bytes": 29036,
       "speaker": "trev"
     },
     "miss_10": {
@@ -346,7 +346,7 @@
     "wire_miss_4": {
       "file": "assets/trev_voice/wire_miss_4.mp3",
       "text": "Giving the surround a bit of wear and tear there, mate! Deep breath, bring it inside the wire.",
-      "bytes": 34412,
+      "bytes": 35948,
       "speaker": "trev"
     },
     "wire_pull_1": {
@@ -424,7 +424,7 @@
     "flow_hot_1": {
       "file": "assets/trev_voice/flow_hot_1.mp3",
       "text": "Lightning chalking, mate! You're right in the flow now — watch your aim bars slow down and open wide!",
-      "bytes": 39020,
+      "bytes": 40172,
       "speaker": "trev"
     },
     "flow_hot_2": {
@@ -568,7 +568,7 @@
     "bev_praise_1": {
       "file": "assets/trev_voice/bev_praise_1.mp3",
       "text": "Lovely arrow, mate! Even my missus Bev would put the tea towel down to clap that one — love her to bits, she never claps mine!",
-      "bytes": 44780,
+      "bytes": 53804,
       "speaker": "trev"
     },
     "bev_praise_2": {
@@ -647,7 +647,7 @@
       "file": "bev_darts_unlock.mp3",
       "speaker": "trev",
       "text": "Wahey! You've unlocked Bev's leopard-print flights, mate — love her to bits, don't tell her I nicked the pattern off her cardigan!",
-      "bytes": 43052
+      "bytes": 46700
     },
     "intro_menu_tour": {
       "file": "assets/trev_voice/intro_menu_tour.mp3",
@@ -695,7 +695,7 @@
       "file": "assets/trev_voice/trev_stick_bev_2.mp3",
       "text": "Right, that's it! Bev, come over here and sort this one out, they're bouncing off the wires!",
       "speaker": "trev",
-      "bytes": 32108
+      "bytes": 37484
     },
     "trev_stick_bev_3": {
       "file": "assets/trev_voice/trev_stick_bev_3.mp3",
@@ -760,8 +760,8 @@
     "bev_voice_scold_1": {
       "file": "bev_voice_scold_1.mp3",
       "speaker": "bev",
-      "text": "Too right he will! Step aside, Trevor. Alright sweetheart, take a breath, stop rushing the sums, and stick the next arrow straight in!",
-      "bytes": 52460
+      "text": "Dead right he will! Step aside, Trevor. Alright sweetheart, take a breath, stop rushing the sums, and stick the next arrow straight in!",
+      "bytes": 63404
     },
     "bev_voice_scold_2": {
       "file": "bev_voice_scold_2.mp3",
@@ -827,7 +827,7 @@
       "file": "bev_voice_nerves.mp3",
       "text": "Deep breath, darling! Ignore the noisy lot at the bar, steady hand, pin that double, and the next gin's on Trevor!",
       "speaker": "bev",
-      "bytes": 45164
+      "bytes": 46508
     },
     "bev_voice_tap": {
       "file": "bev_voice_tap.mp3",
@@ -869,7 +869,7 @@
       "file": "assets/trev_voice/trev_match_leg_win.mp3",
       "text": "Lovely jubbly! That's a leg in the bag, one more for the Pub Night Cup!",
       "speaker": "trev",
-      "bytes": 25196
+      "bytes": 30572
     },
     "trev_match_leg_loss": {
       "file": "trev_match_leg_loss.mp3",
@@ -947,7 +947,7 @@
       "file": "assets/trev_voice/trev_tap_generic.mp3",
       "text": "Have a good look at the board, mate, or hit the Cue button up top if you're blank!",
       "speaker": "trev",
-      "bytes": 24236
+      "bytes": 23660
     },
     "kev_memorise_doubles_heart": {
       "file": "kev_memorise_doubles_heart.mp3",
@@ -1091,7 +1091,7 @@
       "file": "bev_voice_odd_leave.mp3",
       "text": "Ooh, dropped inside to an odd number — no panic, love! Tap an odd single with your last dart to leave a lovely fat double for when you come back!",
       "speaker": "bev",
-      "bytes": 59180
+      "bytes": 62060
     },
     "bev_voice_miss_honest": {
       "file": "bev_voice_miss_honest.mp3",
@@ -1408,7 +1408,7 @@
     "trev_doubles_dough": {
       "file": "trev_doubles_dough.mp3",
       "speaker": "trev",
-      "bytes": 49580,
+      "bytes": 39212,
       "text": "Trebles for show, doubles for dough, mate! They can hit all the tons they like — it's the outer ring that buys the pints!"
     },
     "trev_141_nine": {
@@ -1860,6 +1860,48 @@
       "speaker": "bev",
       "text": "Right on the wire, darling — you've got Bev in the Bank! Hit Call Bev and I'll steady your arm right now!",
       "bytes": 41132
+    },
+    "trev_oche_intro": {
+      "file": "trev_oche_intro.mp3",
+      "speaker": "trev",
+      "bytes": 112172,
+      "text": "Hold on mate — before you throw your first live arrow, let me show you the Oche Pullback & Release! Watch the line glide across the board, pull down past the PAUSE LINE to lock your aim, then lift in the GREEN window! Let's take 4 quick practice arrows at 20, 19, 18, and the Bullseye!"
+    },
+    "trev_oche_t20": {
+      "file": "trev_oche_t20.mp3",
+      "speaker": "trev",
+      "bytes": 87404,
+      "text": "First up, the big one — 12 o'clock, Treble 20! Tap that glowing 20 bed, watch the line glide clear of 5 and 1, pull straight down past the PAUSE LINE to lock your aim, then lift inside GREEN!"
+    },
+    "trev_oche_t19": {
+      "file": "trev_oche_t19.mp3",
+      "speaker": "trev",
+      "bytes": 83756,
+      "text": "Lovely stuff! Now drop downstairs to Treble 19 at 7 o'clock! Notice the line swap to 7 and 3 — pull straight past PAUSE LINE when dead on 19, then lift smoothly in the GREEN window!"
+    },
+    "trev_oche_t18": {
+      "file": "trev_oche_t18.mp3",
+      "speaker": "trev",
+      "bytes": 88556,
+      "text": "Nice rhythm, sunshine! Target three is Treble 18 at 1 o'clock — your go-to cover treble! Wait for the line to clear 1 and 4, pull cleanly to PAUSE LINE, and lift in GREEN!"
+    },
+    "trev_oche_bull": {
+      "file": "trev_oche_bull.mp3",
+      "speaker": "trev",
+      "bytes": 77228,
+      "text": "Last one — dead centre, the Red Bullseye! Smallest target on the board, mate: steady calm pull past PAUSE LINE dead centre, then lift cleanly on the GREEN tick!"
+    },
+    "trev_oche_done": {
+      "file": "trev_oche_done.mp3",
+      "speaker": "trev",
+      "bytes": 43436,
+      "text": "Cracking work at the oche, mate! Pull to the pause line, lock your plane, lift in the green — proper darts!"
+    },
+    "tut_step5_oche": {
+      "file": "tut_step5_oche.mp3",
+      "speaker": "trev",
+      "bytes": 81836,
+      "text": "Bang on! Now try a real live Oche Throw! Tap T20, watch the line glide across 20, pull straight down past the PAUSE LINE to lock your aim, then lift inside the GREEN window!"
     }
   },
   "cast": {
@@ -1867,5 +1909,5 @@
     "bev": "Genuine Essex / East London Female (Billericay/Romford, 11.45s)",
     "kev": "Archival East London Pre-Teen Boy (9.84s)"
   },
-  "count": 309
+  "count": 316
 }

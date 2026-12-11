@@ -4375,6 +4375,7 @@ export const TREV_THEATER_LESSONS = {
     isOcheIntro: true,
     tag: 'COACH TREV · OCHE THROW CLINIC',
     title: 'How the Oche Pullback & Release Works',
+    clipId: 'trev_oche_intro',
     quote: "Hold on mate — before you throw your first live arrow, let me show you the Oche Pullback & Release! Watch the line glide across the board, pull down past the PAUSE LINE to lock your aim, then lift in the GREEN window! Let's take 4 quick practice arrows at 20, 19, 18, and the Bullseye!",
     purpose: 'Master the Oche Light Pullback & Release (Align on Pull → Pause Lock → Release Height) with 4 relaxed practice arrows before throwing for keeps.',
     cards: [
@@ -6583,7 +6584,7 @@ export const KEV_BOARD_DEMOS = {
   },
 };
 
-// Phase B (?v=69): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
+// Phase B (?v=70): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
 // so Kev speaks one crisp sentence per step with exact board sync & full Prev/Next beat audio!
 export const KEV_DEMO_BEAT_CLIPS = {
   kev_tip_croupier: [
@@ -7836,6 +7837,7 @@ export const TREV_3BEAT_CLINIC_STEPS = [
     acceptSectors: [20],
     neighbors: '5 & 1',
     clipId: 'trev_3beat_t20',
+    ocheClipId: 'trev_oche_t20',
     trevLine: "First up, the big one — 12 o'clock, Treble 20! Tap that glowing 20 bed, lock Beat 1 Focus in the green, keep your Line clear of 5 and 1, and drop Beat 3 Height right into the treble!",
     ocheLine: "First up, the big one — 12 o'clock, Treble 20! Tap that glowing 20 bed, watch the line glide clear of 5 and 1, pull straight down past the PAUSE LINE to lock your aim, then lift inside GREEN!",
     leftSteps: [
@@ -7856,6 +7858,7 @@ export const TREV_3BEAT_CLINIC_STEPS = [
     acceptSectors: [19],
     neighbors: '7 & 3',
     clipId: 'trev_3beat_t19',
+    ocheClipId: 'trev_oche_t19',
     trevLine: "Lovely stuff! Now drop downstairs to Treble 19 at 7 o'clock! Watch those neighbour markers swap to 7 and 3 on your Line bar — lock green Focus first, then let it fly!",
     ocheLine: "Lovely stuff! Now drop downstairs to Treble 19 at 7 o'clock! Notice the line swap to 7 and 3 — pull straight past PAUSE LINE when dead on 19, then lift smoothly in the GREEN window!",
     leftSteps: [
@@ -7876,6 +7879,7 @@ export const TREV_3BEAT_CLINIC_STEPS = [
     acceptSectors: [18],
     neighbors: '1 & 4',
     clipId: 'trev_3beat_t18',
+    ocheClipId: 'trev_oche_t18',
     trevLine: "Nice rhythm, sunshine! Target three is Treble 18 at 1 o'clock — your go-to cover treble! Keep your Line between 1 and 4, then release Beat 3 Height cleanly in!",
     ocheLine: "Nice rhythm, sunshine! Target three is Treble 18 at 1 o'clock — your go-to cover treble! Wait for the line to clear 1 and 4, pull cleanly to PAUSE LINE, and lift in GREEN!",
     leftSteps: [
@@ -7896,6 +7900,7 @@ export const TREV_3BEAT_CLINIC_STEPS = [
     acceptSectors: [25],
     neighbors: '25 Outer Bull',
     clipId: 'trev_3beat_bull',
+    ocheClipId: 'trev_oche_bull',
     trevLine: "Last one — dead centre, the Red Bullseye! Smallest target on the board, mate: nail Beat 1 Focus in the green so both bars crawl nice and slow, then stick it right in the middle!",
     ocheLine: "Last one — dead centre, the Red Bullseye! Smallest target on the board, mate: steady calm pull past PAUSE LINE dead centre, then lift cleanly on the GREEN tick!",
     leftSteps: [
