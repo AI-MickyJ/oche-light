@@ -281,11 +281,11 @@ export const GOLDEN_44 = [
   { score: 78, group: 'yellow70', route: ['T18', 'D12'], alts: [], miss: 60, link: ['T18','D12'], cue: '70s FDI (T+D=30 / 10-8=2 -> D12): T18 D12 (mirror of 72), miss 60' },
   { score: 79, group: 'yellow70', route: ['T19', 'D11'], alts: [['T13','D20']], miss: 60, link: ['T19','D11'], cue: '70s FDI (T+D=30 / 10-9=1 -> D11): T19 D11 (quarter to = D11!), miss 60' },
 
-  // Yellow FDIs — 80s & 95 (T + D = 35, miss 70 / 80)
+  // Yellow FDIs — 80s (T + D = 35, miss 70) + Promoted Bull Staircase 95 (T15 Bull)
   { score: 85, group: 'yellow80', route: ['T15', 'D20'], alts: [], miss: 70, link: ['T15','D20'], cue: '80s FDI (T+D=35): T15 (45) + D20 (40), miss 70' },
   { score: 87, group: 'yellow80', route: ['T17', 'D18'], alts: [], miss: 70, link: ['T17','D18'], cue: '80s FDI (T+D=35): T17 D18 (17 up to 18), miss 70' },
   { score: 89, group: 'yellow80', route: ['T19', 'D16'], alts: [], miss: 70, link: ['T19','D16'], cue: '80s FDI (T+D=35): T19 D16 (one bed 7 between 19 & 16), miss 70' },
-  { score: 95, group: 'yellow80', route: ['T15', 'BULL'], alts: [['T19','D19']], miss: 80, link: ['T15','BULL'], cue: 'Promoted FDI (Jan 2026): T15 Bull (miss 80) [or T19 D19]' },
+  { score: 95, group: 'green', route: ['T15', 'BULL'], alts: [['T19','D19']], miss: 80, link: ['T15','BULL'], cue: 'Bull Staircase (2-dart Bull!): T15 (45) + Bull (50) [or T19 D19], miss 80' },
 
   // Red Outlaws (5 No-Pattern Numbers — drip-fed & interleaved!)
   { score: 73, group: 'red', route: ['T19', 'D8'], alts: [], miss: 54, cue: 'Red Outlaw: T19 (57) + D8 (16) · Miss S19 -> 54' },
@@ -303,56 +303,391 @@ export function isLiveFinishScore(rem) {
 }
 
 // Complete 6-Family Grouping of all 44 Golden 44 2-Dart Finishes (60–100 minus 99 = 40, plus 101/104/107/110 = 44!)
+// Ordered in true shrink-the-mountain progression: Greens & Bulls first -> 60s (all 10) -> 70s (6) -> 80s (4) -> 5 Red Outlaws!
 export const GOLDEN_44_FAMILIES = [
   {
-    id: 'red',
-    badge: '🔴 5 RED OUTLAWS',
-    title: '5 Red Outlaws (Memorise Cold)',
-    color: '#f28b82',
-    rule: 'No shortcut formula — lock these 5 by sight first!',
-    scores: [73, 81, 83, 86, 93],
+    id: 'green',
+    badge: '🟢 GREEN QUICK WINS',
+    title: 'Tens, Say-60, Treble+40 & 71/77 Twins',
+    color: '#8ee8ae',
+    rule: 'Tens (60/80/100), Say-60s (drop 60 straight to a double), Treble+40 (leaves Tops), plus 71 & 77 Non-FDI Twins!',
+    scores: [60, 71, 77, 80, 82, 84, 88, 91, 92, 94, 96, 97, 98, 100],
+  },
+  {
+    id: 'bull',
+    badge: '🎯 BULL STAIRCASE',
+    title: '5 Two-Dart Bull Finishes (Treble + Bull)',
+    color: '#b7c9ff',
+    rule: '95 (T15), 101 (T17), 104 (T18), 107 (T19), 110 (T20) — every two-dart Bull finish climbs straight up the trebles!',
+    scores: [95, 101, 104, 107, 110],
   },
   {
     id: 'r25',
     badge: '🟡 RULE OF 25',
-    title: '60s FDIs (T + D = 25 · Miss = 50)',
+    title: '60s FDIs + 70 (ALL 10 · T + D = 25 · Miss = 50)',
     color: '#f6d57a',
-    rule: 'Stick a 1 in front of the last digit for your treble, then add to 25 for the double!',
-    scores: [61, 62, 63, 64, 65, 66, 67, 68, 69],
+    rule: 'ALL of the 60s (61–69) plus zero-ending 70 work — zero exceptions! Put 1 in front of the last digit, then add to 25.',
+    scores: [61, 62, 63, 64, 65, 66, 67, 68, 69, 70],
   },
   {
     id: 'r30',
     badge: '🟡 RULE OF 30',
     title: '70s FDIs (T + D = 30 / 10−d · Miss = 60)',
     color: '#f6d57a',
-    rule: 'Stick a 1 in front, then add to 30 (or 10 minus the last digit = your double)! Skips 71, 73, 77.',
+    rule: 'Put 1 in front, then add to 30 (or 10 minus last digit = double)! Skips ONLY 3 odd holes: 71, 73 (Outlaw), and 77.',
     scores: [72, 74, 75, 76, 78, 79],
   },
   {
     id: 'r35',
     badge: '🟡 RULE OF 35',
-    title: '80s & 95 FDIs (T + D = 35 · Miss = 70/80)',
+    title: '80s High Odds + 90 (ONLY 4 · T + D = 35 · Miss = 70)',
     color: '#f6d57a',
-    rule: '85, 87, 89 add to 35 (T15 D20 · T17 D18 · T19 D16), plus promoted 95 = T15 Bull!',
-    scores: [85, 87, 89, 95],
+    rule: 'In the 80s, ONLY the 3 high odds 85, 87, 89 (+ zero-ending 90) use Rule of 35! Evens 80/84/88 = Say-60; 81/83/86 = Outlaws.',
+    scores: [85, 87, 89, 90],
   },
   {
-    id: 'green',
-    badge: '🟢 GREEN QUICK WINS',
-    title: 'Zero-Endings, Say-60, Treble+40 & 71/77 Twins',
-    color: '#8ee8ae',
-    rule: 'Tens open T20 (60=S20 D20), Say-60s drop 60 straight to a double, Treble+40 leaves Tops, 71/77 dodge odd doubles!',
-    scores: [60, 70, 71, 77, 80, 82, 84, 88, 90, 91, 92, 94, 96, 97, 98, 100],
-  },
-  {
-    id: 'bull',
-    badge: '🎯 BULL STAIRCASE',
-    title: '4 Two-Dart Ton-Pluses (Treble + Bull)',
-    color: '#b7c9ff',
-    rule: '101 (T17), 104 (T18), 107 (T19), 110 (T20) — step up 1 treble at a time (+3 pts each) into Bull (50)!',
-    scores: [101, 104, 107, 110],
+    id: 'red',
+    badge: '🔴 5 RED OUTLAWS',
+    title: '5 Red Outlaws (Memorise Cold)',
+    color: '#f28b82',
+    rule: 'The ONLY 5 pattern-breakers in all 44 finishes (73, 81, 83, 86, 93) — lock these 5 cold!',
+    scores: [73, 81, 83, 86, 93],
   },
 ];
+
+// Level 6 Collectible 5-Stamp Pub Journey (shrink-the-mountain order + decade boundary mastery!)
+export const GOLDEN_44_STAMPS = [
+  {
+    id: 's1_greens',
+    index: 0,
+    icon: '🟢',
+    short: '1·Greens',
+    title: 'Stamp 1 · Green Quick Wins & Bulls',
+    color: '#8ee8ae',
+    mantra: 'Shrink 44 down to 25 first! Tens (60/80/100), Say-60 (84–98), Treble+40 (82/91/94/97) & the 5 Bull finishes.',
+    targetReps: 5,
+    hasFlash: false,
+    scores: [60, 80, 100, 84, 88, 92, 96, 98, 82, 91, 94, 97, 95, 101, 104, 107, 110],
+    coreScores: [80, 84, 92, 96, 97, 95, 101, 104, 107, 110],
+  },
+  {
+    id: 's2_r25',
+    index: 1,
+    icon: '🟡',
+    short: '2·60s (25)',
+    title: 'Stamp 2 · 60s Rule of 25 (All 10!)',
+    color: '#f6d57a',
+    mantra: 'ALL of the 60s (61–69) plus 70 obey Rule of 25 — zero exceptions! Put 1 in front → partner adds to 25 (miss = 50).',
+    targetReps: 5,
+    hasFlash: false,
+    scores: [61, 62, 63, 64, 65, 66, 67, 68, 69, 70],
+    coreScores: [61, 62, 63, 64, 65, 66, 67, 68, 69, 70],
+  },
+  {
+    id: 's3_r30',
+    index: 2,
+    icon: '🟡',
+    short: '3·70s (30)',
+    title: 'Stamp 3 · 70s Rule of 30 (+ 3 Odd Holes)',
+    color: '#f6d57a',
+    mantra: '70s add to 30 (or 10 − last digit = double) — EXCEPT 3 odd holes: 71 & 77 (Twins) and 73 (Red Outlaw)!',
+    targetReps: 6,
+    hasFlash: true,
+    scores: [72, 74, 75, 76, 78, 79, 71, 77, 73],
+    coreScores: [72, 74, 75, 76, 78, 79],
+    boundaryScores: [71, 77, 73],
+  },
+  {
+    id: 's4_r35',
+    index: 3,
+    icon: '🟡',
+    short: '4·80s (35)',
+    title: 'Stamp 4 · 80s Rule of 35 (Only 3 High Odds!)',
+    color: '#f6d57a',
+    mantra: 'In the 80s, ONLY 85, 87, 89 (+90) use Rule of 35! Evens 80/84/88 = Say-60; 82 = T14 D20; 81/83/86 = Red Outlaws.',
+    targetReps: 6,
+    hasFlash: true,
+    scores: [85, 87, 89, 90, 80, 82, 84, 88, 81, 83, 86],
+    coreScores: [85, 87, 89, 90],
+    boundaryScores: [84, 88, 82, 81, 83, 86],
+  },
+  {
+    id: 's5_red5',
+    index: 4,
+    icon: '🔴',
+    short: '5·Red 5',
+    title: 'Stamp 5 · The 5 Red Outlaws Cold',
+    color: '#f28b82',
+    mantra: 'Only FIVE outlaws break every rule: 73, 81, 83, 86, and 93. Lock all five cold to unlock the 10-Shot Golden 44 Trial!',
+    targetReps: 6,
+    hasFlash: true,
+    scores: [73, 81, 83, 86, 93],
+    coreScores: [73, 81, 83, 86, 93],
+    requireAllCore: true,
+  },
+];
+export const G44_STAMP_BY_ID = Object.fromEntries(GOLDEN_44_STAMPS.map(s => [s.id, s]));
+
+export function getLevel6StampProgress(rawStamps = null, { legacyCleared = false } = {}) {
+  const src = (rawStamps && typeof rawStamps === 'object') ? rawStamps : {};
+  const list = GOLDEN_44_STAMPS.map(spec => {
+    const rec = (src[spec.id] && typeof src[spec.id] === 'object') ? src[spec.id] : {};
+    const doneReps = Math.max(0, Number(rec.reps) || 0);
+    const coreHit = Array.isArray(rec.coreHit) ? Array.from(new Set(rec.coreHit.map(Number))) : [];
+    const slateDone = Boolean(rec.slateDone);
+    const flashDone = !spec.hasFlash || Boolean(rec.flashDone);
+    const allCoreDone = !spec.requireAllCore || spec.coreScores.every(sc => coreHit.includes(sc));
+    const stamped = Boolean(rec.stamped) || (doneReps >= spec.targetReps && allCoreDone);
+    return {
+      ...spec,
+      doneReps: Math.min(spec.targetReps, doneReps),
+      rawReps: doneReps,
+      coreHit,
+      allCoreDone,
+      slateDone,
+      flashDone,
+      stamped,
+    };
+  });
+  const stampsEarned = list.filter(s => s.stamped).length;
+  const firstUnstamped = list.find(s => !s.stamped) || list[list.length - 1];
+  const trialUnlocked = stampsEarned >= GOLDEN_44_STAMPS.length || Boolean(legacyCleared);
+  const bridgedPips = trialUnlocked
+    ? 8
+    : Math.min(7, Math.round((stampsEarned / GOLDEN_44_STAMPS.length) * 8));
+  return {
+    stamps: list,
+    stampsEarned,
+    totalStamps: GOLDEN_44_STAMPS.length,
+    nextStampId: firstUnstamped.id,
+    trialUnlocked,
+    bridgedPips,
+  };
+}
+
+// Interactive Welsh Chalkboard Rule Discovery puzzles ("Fill the Slate" — 20-30s active rule construction!)
+export function buildFillSlatePuzzle(stampId) {
+  if (stampId === 's1_greens') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · STAMP 1/5',
+      title: 'Shrink 44 Down to 25 (Green Quick Wins)',
+      mantra: 'Before memorising rules, knock out 19 easy outs: Tens (60/80/100), Say-60 (T20 + double), Treble+40 (leaves Tops) & the 5 Bull finishes!',
+      stripLabel: '4 EASY SHORTCUT FAMILIES (19 OF THE 44 OUTS!)',
+      strip: [
+        { score: 60, tag: 'S20 D20', cls: 'green' },
+        { score: 80, tag: 'T20 D10', cls: 'green' },
+        { score: 84, tag: 'Say 60', cls: 'green' },
+        { score: 92, tag: 'Say 60', cls: 'green' },
+        { score: 96, tag: 'Say 60', cls: 'green' },
+        { score: 97, tag: 'T19+40', cls: 'green' },
+        { score: 95, tag: 'T15 Bull', cls: 'bull' },
+        { score: 101, tag: 'T17 Bull', cls: 'bull' },
+        { score: 104, tag: 'T18 Bull', cls: 'bull' },
+        { score: 110, tag: 'T20 Bull', cls: 'bull' },
+      ],
+      blanks: [
+        { score: 80, prefix: '80  =  T20 (60)  +', suffix: '', answer: 'D10', choices: ['D10', 'D20', 'D5', 'D15'], tip: '60 + 20 = 80 → T20 D10!' },
+        { score: 92, prefix: '92  =  T20 (60)  +', suffix: '', answer: 'D16', choices: ['D16', 'D14', 'D18', 'D12'], tip: 'Say "60" for T20 → 32 left = D16!' },
+        { score: 97, prefix: '97  =', suffix: '+  D20 (40)', answer: 'T19', choices: ['T19', 'T18', 'T17', 'T20'], tip: 'Treble + 40: 97 − 40 = 57 → T19 D20!' },
+        { score: 104, prefix: '104  =', suffix: '+  Bull (50)', answer: 'T18', choices: ['T18', 'T17', 'T19', 'T16'], tip: 'Bull Staircase: 104 − 50 = 54 → T18 Bull!' },
+      ],
+    };
+  }
+  if (stampId === 's2_r25') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · STAMP 2/5',
+      title: '60s · Rule of 25 (ALL 10 Work — Zero Holes!)',
+      mantra: 'Every single number from 61 to 69 (plus 70) obeys Rule of 25! Stick a 1 in front of the last digit for your Treble, then add to 25 for your Double.',
+      stripLabel: '61–70 DECADE STRIP · 10 OUT OF 10 USE RULE OF 25 (MISS ALWAYS = 50!)',
+      strip: [61, 62, 63, 64, 65, 66, 67, 68, 69, 70].map(sc => {
+        const f = getFdiRule(sc);
+        return { score: sc, tag: `${f.treble} ${f.dbl}`, cls: 'rule' };
+      }),
+      blanks: [
+        { score: 61, prefix: '61  →  T11  +', suffix: '(11 + ? = 25)', answer: 'D14', choices: ['D14', 'D12', 'D16', 'D11'], tip: '11 + 14 = 25 → T11 D14 (adjacent beds on the board!)' },
+        { score: 64, prefix: '64  →  T14  +', suffix: '(14 + ? = 25)', answer: 'D11', choices: ['D11', 'D14', 'D16', 'D9'], tip: '14 + 11 = 25 → T14 D11 (mirror of 61!)' },
+        { score: 68, prefix: '68  →  T18  +', suffix: '(18 + ? = 25)', answer: 'D7', choices: ['D7', 'D8', 'D12', 'D9'], tip: '18 + 7 = 25 → T18 D7 (straight across the wheel spoke!)' },
+        { score: 70, prefix: '70  →  T20  +', suffix: '(20 + ? = 25)', answer: 'D5', choices: ['D5', 'D10', 'D15', 'D4'], tip: 'Zero-ending 70: 20 + 5 = 25 → T20 D5 (miss leaves 50 Bull!)' },
+      ],
+    };
+  }
+  if (stampId === 's3_r30') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · STAMP 3/5',
+      title: '70s · Rule of 30 — Spot the ONLY 3 Holes!',
+      mantra: '70s add to 30 (shortcut: 10 minus the last digit = your Double!) — EXCEPT 3 odd holes: 71 & 77 (dodge odd doubles) and 73 (Red Outlaw)!',
+      stripLabel: '70–79 DECADE STRIP · GOLD = RULE OF 30 · CIRCLED = ONLY 3 HOLES!',
+      strip: [
+        { score: 70, tag: 'R25', cls: 'muted' },
+        { score: 71, tag: 'TWIN', cls: 'twin', hole: true },
+        { score: 72, tag: 'T12 D18', cls: 'rule' },
+        { score: 73, tag: 'OUTLAW', cls: 'red', hole: true },
+        { score: 74, tag: 'T14 D16', cls: 'rule' },
+        { score: 75, tag: 'T15 D15', cls: 'rule' },
+        { score: 76, tag: 'T16 D14', cls: 'rule' },
+        { score: 77, tag: 'TWIN', cls: 'twin', hole: true },
+        { score: 78, tag: 'T18 D12', cls: 'rule' },
+        { score: 79, tag: 'T19 D11', cls: 'rule' },
+      ],
+      blanks: [
+        { score: 72, prefix: '72  →  T12  +', suffix: '(12 + ? = 30)', answer: 'D18', choices: ['D18', 'D16', 'D12', 'D14'], tip: '12 + 18 = 30 (or 10 − 2 = 8 → D18)!' },
+        { score: 75, prefix: '75  →  T15  +', suffix: '(15 + ? = 30)', answer: 'D15', choices: ['D15', 'D10', 'D16', 'D12'], tip: '"All the 15s!" 15 + 15 = 30 → T15 D15!' },
+        { score: 79, prefix: '79  →  T19  +', suffix: '(19 + ? = 30)', answer: 'D11', choices: ['D11', 'D12', 'D6', 'D16'], tip: '19 + 11 = 30 (10 − 9 = 1 → D11 Quarter To!)' },
+        { score: 73, prefix: '73 breaks Rule 30 → Red Outlaw: T19 +', suffix: '', answer: 'D8', choices: ['D8', 'D17', 'D10', 'D12'], tip: '73 is a hole! T13 leaves ugly D17, so play Red Outlaw T19 (57) + D8 (16)!' },
+      ],
+    };
+  }
+  if (stampId === 's4_r35') {
+    return {
+      stampId,
+      kicker: 'CHALKBOARD DISCOVERY · STAMP 4/5',
+      title: '80s · ONLY the 3 High Odds (85, 87, 89) Use Rule 35!',
+      mantra: 'Memorise the 80s in 3 clean buckets: ONLY 85, 87, 89 (+90) use Rule of 35 · Evens 80/84/88 = Say-60 (T20) · 81/83/86 = Red Outlaws!',
+      stripLabel: '80–90 DECADE STRIP · GOLD = ONLY 4 RULE-35s · GREEN = SAY-60 · RED = OUTLAWS',
+      strip: [
+        { score: 80, tag: 'Say 60', cls: 'green' },
+        { score: 81, tag: 'OUTLAW', cls: 'red', hole: true },
+        { score: 82, tag: 'T14 D20', cls: 'green' },
+        { score: 83, tag: 'OUTLAW', cls: 'red', hole: true },
+        { score: 84, tag: 'Say 60', cls: 'green' },
+        { score: 85, tag: 'T15 D20', cls: 'rule' },
+        { score: 86, tag: 'OUTLAW', cls: 'red', hole: true },
+        { score: 87, tag: 'T17 D18', cls: 'rule' },
+        { score: 88, tag: 'Say 60', cls: 'green' },
+        { score: 89, tag: 'T19 D16', cls: 'rule' },
+        { score: 90, tag: 'T20 D15', cls: 'rule' },
+      ],
+      blanks: [
+        { score: 85, prefix: '85  →  T15  +', suffix: '(15 + ? = 35)', answer: 'D20', choices: ['D20', 'D15', 'D16', 'D18'], tip: '15 + 20 = 35 → T15 (45) + D20 (40) = 85!' },
+        { score: 87, prefix: '87  →  T17  +', suffix: '(17 + ? = 35)', answer: 'D18', choices: ['D18', 'D16', 'D14', 'D20'], tip: '17 + 18 = 35 → T17 (51) + D18 (36) = 87!' },
+        { score: 89, prefix: '89  →  T19  +', suffix: '(19 + ? = 35)', answer: 'D16', choices: ['D16', 'D18', 'D14', 'D12'], tip: '19 + 16 = 35 → T19 (57) + D16 (32) = 89!' },
+        { score: 84, prefix: '84 is NOT Rule 35 → Say "60": T20 +', suffix: '', answer: 'D12', choices: ['D12', 'D14', 'D16', 'D10'], tip: 'Evens 80/84/88 skip Rule 35 — just drop T20 (60) → 24 left = D12!' },
+      ],
+    };
+  }
+  return {
+    stampId: 's5_red5',
+    kicker: 'CHALKBOARD DISCOVERY · STAMP 5/5',
+    title: 'Wanted: The ONLY 5 Red Outlaws in All 44!',
+    mantra: 'Every other 2-dart finish follows a rule — only FIVE scores break the pattern: 73, 81, 83, 86, and 93. Notice 3 of them open on T19!',
+    stripLabel: 'THE 5 RED OUTLAWS · MEMORISE THESE FIVE COLD',
+    strip: [
+      { score: 73, tag: 'T19 D8', cls: 'red' },
+      { score: 81, tag: 'T19 D12', cls: 'red' },
+      { score: 83, tag: 'T17 D16', cls: 'red' },
+      { score: 86, tag: 'T18 D16', cls: 'red' },
+      { score: 93, tag: 'T19 D18', cls: 'red' },
+    ],
+    blanks: [
+      { score: 73, prefix: '73  →  T19 (57)  +', suffix: '', answer: 'D8', choices: ['D8', 'D12', 'D16', 'D6'], tip: '57 + 16 = 73 → T19 D8!' },
+      { score: 81, prefix: '81  →  T19 (57)  +', suffix: '', answer: 'D12', choices: ['D12', 'D16', 'D8', 'D18'], tip: '57 + 24 = 81 → T19 D12!' },
+      { score: 83, prefix: '83  →', suffix: '+  D16 (32)', answer: 'T17', choices: ['T17', 'T18', 'T19', 'T15'], tip: '51 + 32 = 83 → T17 D16!' },
+      { score: 86, prefix: '86  →', suffix: '+  D16 (32)', answer: 'T18', choices: ['T18', 'T17', 'T19', 'T16'], tip: '54 + 32 = 86 → T18 D16!' },
+      { score: 93, prefix: '93  →  T19 (57)  +', suffix: '', answer: 'D18', choices: ['D18', 'D16', 'D14', 'D20'], tip: '57 + 36 = 93 → T19 D18 (step down 19 → 18)!' },
+    ],
+  };
+}
+
+// Pub Coaster Flash ("Spot the Rule!") — 25s rapid classification blitz for decade boundaries!
+export function buildCoasterFlashDeck(stampId, rng = Math.random) {
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  if (stampId === 's3_r30') {
+    const buckets = [
+      { id: 'r30', icon: '🟡', label: 'Rule of 30', sub: 'T + D = 30 (10−d)' },
+      { id: 'twin', icon: '🟢', label: '70s Twin', sub: 'Dodges odd double' },
+      { id: 'red', icon: '🔴', label: 'Red Outlaw', sub: 'Breaks rule (T19)' },
+    ];
+    const r30Pick = shuffle([72, 74, 75, 76, 78, 79]).slice(0, 3);
+    const scores = shuffle([...r30Pick, 71, 77, 73]);
+    const cards = scores.map(sc => {
+      const it = G44_BY_SCORE[sc];
+      const fdi = getFdiRule(sc);
+      const bucket = sc === 73 ? 'red' : (sc === 71 || sc === 77) ? 'twin' : 'r30';
+      const explain = bucket === 'r30'
+        ? `${sc} obeys Rule of 30: ${fdi.treble} + ${fdi.dbl} (${fdi.tNum}+${fdi.dNum}=30)!`
+        : bucket === 'twin'
+          ? `${sc} skips Rule of 30 to avoid an odd double → ${it.route.join(' ')}!`
+          : `73 is Red Outlaw #1 → ${it.route.join(' ')} (never T13 D17)!`;
+      return { score: sc, bucket, route: it.route.join(' '), explain };
+    });
+    return {
+      stampId,
+      kicker: 'PUB COASTER FLASH · 70s BOUNDARY BLITZ',
+      title: 'Spot the Rule in the 70s!',
+      prompt: 'Slam the right beer coaster — does this 70s score follow Rule of 30, or is it one of the 3 odd holes?',
+      buckets,
+      cards,
+    };
+  }
+  if (stampId === 's4_r35') {
+    const buckets = [
+      { id: 'r35', icon: '🟡', label: 'Rule of 35', sub: '3 high odds (+90)' },
+      { id: 'green', icon: '🟢', label: 'Say-60 / Green', sub: 'T20 drop / T14 D20' },
+      { id: 'red', icon: '🔴', label: 'Red Outlaw', sub: 'No shortcut rule' },
+    ];
+    const r35Pick = shuffle([85, 87, 89, 90]).slice(0, 2);
+    const grnPick = shuffle([80, 82, 84, 88]).slice(0, 2);
+    const redPick = shuffle([81, 83, 86]).slice(0, 2);
+    const scores = shuffle([...r35Pick, ...grnPick, ...redPick]);
+    const cards = scores.map(sc => {
+      const it = G44_BY_SCORE[sc];
+      const fdi = getFdiRule(sc);
+      const bucket = fdi && fdi.sum === 35 ? 'r35' : it.group === 'red' ? 'red' : 'green';
+      const explain = bucket === 'r35'
+        ? `${sc} is one of the 4 Rule-of-35s: ${fdi.treble} + ${fdi.dbl} (${fdi.tNum}+${fdi.dNum}=35)!`
+        : bucket === 'red'
+          ? `${sc} is a Red Outlaw → ${it.route.join(' ')}!`
+          : `${sc} is a Green shortcut → ${it.route.join(' ')} (not Rule of 35)!`;
+      return { score: sc, bucket, route: it.route.join(' '), explain };
+    });
+    return {
+      stampId,
+      kicker: 'PUB COASTER FLASH · 80s BOUNDARY BLITZ',
+      title: 'Spot the Rule in the 80s!',
+      prompt: 'Which 80s bucket owns this finish? Slam the right coaster fast!',
+      buckets,
+      cards,
+    };
+  }
+  const buckets = [
+    { id: 'r25', icon: '🟡', label: 'Rule of 25', sub: '60s (+70)' },
+    { id: 'r30', icon: '🟡', label: 'Rule of 30', sub: '70s (bar 3 holes)' },
+    { id: 'r35', icon: '🟡', label: 'Rule of 35', sub: '80s high odds (+90)' },
+    { id: 'red', icon: '🔴', label: 'Red Outlaw', sub: '1 of the 5 outlaws' },
+  ];
+  const r25Pick = shuffle([61, 63, 64, 67, 68, 69, 70]).slice(0, 1);
+  const r30Pick = shuffle([72, 74, 75, 76, 78, 79]).slice(0, 1);
+  const r35Pick = shuffle([85, 87, 89, 90]).slice(0, 1);
+  const redPick = shuffle([73, 81, 83, 86, 93]).slice(0, 3);
+  const scores = shuffle([...r25Pick, ...r30Pick, ...r35Pick, ...redPick]);
+  const cards = scores.map(sc => {
+    const it = G44_BY_SCORE[sc];
+    const fdi = getFdiRule(sc);
+    const bucket = it.group === 'red' ? 'red' : fdi.sum === 25 ? 'r25' : fdi.sum === 30 ? 'r30' : 'r35';
+    const explain = bucket === 'red'
+      ? `${sc} is a Red Outlaw → ${it.route.join(' ')}!`
+      : `${sc} is Rule of ${fdi.sum} → ${fdi.treble} + ${fdi.dbl} (${fdi.tNum}+${fdi.dNum}=${fdi.sum})!`;
+    return { score: sc, bucket, route: it.route.join(' '), explain };
+  });
+  return {
+    stampId: 's5_red5',
+    kicker: 'PUB COASTER FLASH · DECADES VS OUTLAWS',
+    title: 'Which Rule Owns This Finish?',
+    prompt: 'Mixed decades vs the 5 Red Outlaws — slam the right coaster before the pint settles!',
+    buckets,
+    cards,
+  };
+}
 
 export function getGolden44FamilyId(score) {
   const fam = GOLDEN_44_FAMILIES.find(f => f.scores.includes(score));
@@ -4092,15 +4427,15 @@ const PIP_ACT_META = {
   LEVEL_5: [
     { act: 1, tag: 'PART 1/3 · CORE FORMULAS', short: 'D20, D16 (−2) & D18 (+4)', focus: 'Last-digit setups + lower/upper-half split' },
     { act: 2, tag: 'PART 2/3 · 50 PLAYBOOK & WEDGES', short: '50 Playbook, 46/48 & Aim High', focus: 'T10 D10, 10/6 & 16/8 wedges + Bull bust traps' },
-    { act: 3, tag: 'PART 3/3 · BELOW-60 + MISS RULE', short: 'All Below-60 & −20 Add-Back', focus: 'D14/D12 + early single-miss −20 recovery before Trial!' },
+    { act: 3, tag: 'PART 3/3 · ALL BELOW-60 COLD', short: 'All Doubles & Setups Cold', focus: 'D20, D16, D18, D14, D12 & D4 cold setups before Trial!' },
   ],
   LEVEL_6: [
-    { act: 1, tag: 'PART 1/3 · RULE 25 → RED 5', short: '60s FDIs First, Then 5 Red Outlaws', focus: 'Rule of 25 (T+D=25) first, then 73/81/83/86/93' },
-    { act: 2, tag: 'PART 2/3 · RULES 30 & 35', short: '70s (Comp-10) & 80s FDIs', focus: 'Rule of 30 / 10−d + Rule of 35 + 95 FDI' },
-    { act: 3, tag: 'PART 3/3 · UNLABELLED COLD MIX', short: 'Golden 44 Cold Discrimination', focus: 'Rule labels OFF — identify FDI, Red Outlaw or Green yourself!' },
+    { act: 1, tag: 'STAMPS 1–2 · GREENS & 60s (25)', short: 'Shrink 44 + All 10 Rule of 25', focus: 'Green Quick Wins, Bull Staircase & all 61–70 Rule of 25' },
+    { act: 2, tag: 'STAMPS 3–4 · 70s (30) & 80s (35)', short: 'Decade Rules + Boundary Holes', focus: '70s (bar 71/73/77) & 80s (only 85/87/89 + 90) with Coaster Flash' },
+    { act: 3, tag: 'STAMP 5 · 5 RED OUTLAWS COLD', short: 'All 5 Outlaws + 10-Shot Trial', focus: '73, 81, 83, 86, 93 cold + unlabelled 10-shot Golden 44 Trial!' },
   ],
   LEVEL_7: [
-    { act: 1, tag: 'PART 1/3 · RULE OF 40 & 90–95', short: '+40 Bridge & 90–95 Bull/25', focus: 'Drop the 1, add +40 for T20 (101–170) + 90–95 center leaves' },
+    { act: 1, tag: 'PART 1/3 · RULE OF 40 & MISS −20', short: '+40 Bridge, 90–95 & −20 Miss', focus: 'Drop the 1, add +40 for T20, 90–95 Bull/25 & −20 single-miss add-back' },
     { act: 2, tag: 'PART 2/3 · +43 & TWO-T19 (−14)', short: 'Rule of 43 & 114 (−14) Bridge', focus: 'T19 (+40,+3) bridges + Two-T19 (−14) instant double finder' },
     { act: 3, tag: 'PART 3/3 · FULL 101–170 COLD', short: 'T18 Starts & Mixed 101–170', focus: '122/128/108 T18 starts + full 101–170 cold mix before Trial' },
   ],

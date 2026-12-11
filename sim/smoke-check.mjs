@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=70'), 'Audio/module cache-buster must be bumped to ?v=70');
+  assert(allAppSource.includes('?v=71'), 'Audio/module cache-buster must be bumped to ?v=71');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=70'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=70');
+    assert(swTxt.includes("CACHE_TAG = 'v=71'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=71');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1404,7 +1404,7 @@ async function run() {
       .replace(/\/\/[^\n]*/g, '')
       .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/\b(advanceLeitnerBox|LEITNER_INTERVAL_DAYS)\b/g, '');
-    for (const banned of ['Mardle', 'STTP', 'Straight to the Point', '@yourdarts', 'yourdarts', 'Golf Clash', 'NBA 2K', 'Daniel Poole', 'Leitner', 'Supercell', 'Brawl Stars', 'Clash Royale', 'Duolingo']) {
+    for (const banned of ['Mardle', 'STTP', 'Straight to the Point', '@yourdarts', 'yourdarts', 'Golf Clash', 'NBA 2K', 'Daniel Poole', 'Leitner', 'Supercell', 'Brawl Stars', 'Clash Royale', 'Duolingo', 'WaniKani', 'Brilliant\\.org', 'Chess\\.com']) {
       assert(!new RegExp(banned, 'i').test(strippedAppSrc), `Player-facing code must never mention external influence "${banned}" — keep 100% Oche Light branded!`);
     }
     const ocheDrift = engine.grade3BeatClinicThrow(engine.TREV_3BEAT_CLINIC_STEPS[0], { bed: engine.parseBedCode('S5') }, 'amber', true);
@@ -1415,6 +1415,63 @@ async function run() {
     }
     assert(engine.TREV_THEATER_LESSONS.AIM_OCHE_INTRO.clipId === 'trev_oche_intro' && engine.TREV_3BEAT_CLINIC_STEPS.every(s => s.ocheClipId), 'AIM_OCHE_INTRO & all 4 Oche Clinic steps must wire voiced Trev clipIds');
     console.log('PASS: Oche Throw Clinic (Voiced 7 MP3s), Thumb Deadzone, Honest Tempo, Rim-Lit Hand Dart, High Marker, Left-Handed & Brand-Purity (?v=70) verified');
+  }
+  // 20. Golden 44 5-Stamp Journey, Fill-the-Slate, Pub Coaster Flash, Taxonomy Alignment & Retrieval-First (?v=71)
+  {
+    const famById = Object.fromEntries(engine.GOLDEN_44_FAMILIES.map(f => [f.id, f]));
+    assert(famById.r25.scores.length === 10 && famById.r25.scores.every(s => engine.getFdiRule(s)?.sum === 25), 'r25 family must hold all 10 Rule-of-25 scores (61..70)');
+    assert(famById.r30.scores.length === 6 && famById.r30.scores.every(s => engine.getFdiRule(s)?.sum === 30), 'r30 family must hold all 6 Rule-of-30 scores (72,74,75,76,78,79)');
+    assert(famById.r35.scores.length === 4 && famById.r35.scores.every(s => engine.getFdiRule(s)?.sum === 35), 'r35 family must hold all 4 Rule-of-35 scores (85,87,89,90)');
+    assert(famById.bull.scores.length === 5 && famById.bull.scores.every(s => engine.G44_BY_SCORE[s]?.route[1] === 'BULL'), 'bull family must hold all 5 two-dart Bull finishes (95,101,104,107,110)');
+    assert(famById.red.scores.length === 5 && famById.red.scores.every(s => engine.RED_OUTLAW_SCORES.includes(s)), 'red family must hold all 5 Red Outlaws');
+    assert(famById.green.scores.length === 14, `green family must hold 14 Quick Wins (got ${famById.green.scores.length})`);
+    assert(engine.GOLDEN_44_STAMPS.length === 5, 'Expected 5 Level 6 Golden 44 Pub Stamps');
+    for (const sp of engine.GOLDEN_44_STAMPS) {
+      const puzzle = engine.buildFillSlatePuzzle(sp.id);
+      assert(puzzle && puzzle.blanks.length >= 4 && puzzle.strip.length >= 5, `Fill-the-Slate puzzle invalid for ${sp.id}`);
+      for (const b of puzzle.blanks) {
+        const g44 = engine.G44_BY_SCORE[b.score];
+        assert(g44 && g44.route.includes(b.answer), `Fill-the-Slate blank ${b.score} answer ${b.answer} must match G44_BY_SCORE route (${g44?.route?.join(' ')})`);
+        assert(b.choices.includes(b.answer) && b.choices.length === 4, `Fill-the-Slate blank ${b.score} must offer 4 choices including ${b.answer}`);
+      }
+      if (sp.hasFlash) {
+        const deck = engine.buildCoasterFlashDeck(sp.id, engine.createSeededRng(42));
+        assert(deck && deck.cards.length === 6 && deck.buckets.length >= 3, `Coaster Flash deck invalid for ${sp.id}`);
+        const validBuckets = new Set(deck.buckets.map(b => b.id));
+        for (const c of deck.cards) {
+          assert(validBuckets.has(c.bucket) && engine.G44_BY_SCORE[c.score], `Coaster Flash card ${c.score} has invalid bucket ${c.bucket}`);
+        }
+      }
+    }
+    // Verify Stamp 5 requires ALL 5 Red Outlaws cold & MasteryEngine test-out unlocks cleanly
+    const cfgMod = await import(pathToFileURL(path.join(ROOT, 'src', 'game', 'config.mjs')).href);
+    assert(cfgMod.LEVEL_TRIAL_TARGETS.LEVEL_6 === 10, `Expected 10-shot Level 6 Trial (got ${cfgMod.LEVEL_TRIAL_TARGETS.LEVEL_6})`);
+    const { MasteryEngine } = await import(pathToFileURL(path.join(ROOT, 'src', 'game', 'mastery.mjs')).href);
+    const store = {};
+    const prevLS = globalThis.localStorage;
+    globalThis.localStorage = {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+    };
+    try {
+      const m = new MasteryEngine();
+      assert(m.getLevel6StampProgress().stampsEarned === 0 && !m.getLevel6StampProgress().trialUnlocked, 'Fresh player starts at 0/5 Level 6 Stamps');
+      // 6 hits on ONLY 73 must NOT stamp s5_red5 until all 5 Red Outlaws are hit!
+      for (let i = 0; i < 6; i++) m.recordLevel6StampRep('s5_red5', 73);
+      assert(!m.getLevel6StampProgress().stamps.find(s => s.id === 's5_red5').stamped, 'Stamp 5 must NOT complete from repeating only 1 Red Outlaw');
+      for (const sc of [81, 83, 86, 93]) m.recordLevel6StampRep('s5_red5', sc);
+      assert(m.getLevel6StampProgress().stamps.find(s => s.id === 's5_red5').stamped, 'Stamp 5 must complete once all 5 Red Outlaws are hit cold');
+      m.unlockLevel6ViaTestOut();
+      const afterTO = m.getLevel6StampProgress();
+      assert(afterTO.stampsEarned === 5 && afterTO.trialUnlocked && m.getPips('LEVEL_6') === 8, 'Quick-15 Test Out must unlock all 5 Stamps and 10-shot Trial');
+    } finally {
+      if (prevLS === undefined) delete globalThis.localStorage;
+      else globalThis.localStorage = prevLS;
+    }
+    const mainSrcV71 = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+    assert(idxHtml.includes('id="pub-mode-backdrop"') && mainSrcV71.includes('wasVisuallyAssisted') && mainSrcV71.includes('hideRuleSum'), 'index.html & main.mjs must wire #pub-mode-backdrop, retrieval-first pip gating & hidden-sum fdi_pair');
+    console.log('PASS: Golden 44 5-Stamp Journey, Fill-the-Slate, Coaster Flash, Taxonomy Parity, 10-Shot Trial & Retrieval-First (?v=71) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

@@ -4,7 +4,7 @@
 import {
   GOLDEN_44, G44_BY_SCORE, GOLDEN_44_FAMILIES, GOLDEN_44_VISUAL_LINKS,
   getFdiRule, gradeGolden44Exam,
-} from '../engine.mjs?v=70';
+} from '../engine.mjs?v=71';
 
 let _elBackdrop = null;
 let _elTitle = null;
@@ -103,20 +103,50 @@ function renderTileDetail(score, mastery) {
 
 export function openGolden44WallChart({
   mastery,
+  activeStampId = null,
   onStartExam,
   onWatchGreensDemo,
+  onSelectStamp = null,
+  onOpenSlate = null,
+  onOpenFlash = null,
   onClose = null,
 } = {}) {
   ensureDom();
   if (!_elBackdrop || !_elBody) return;
-  _lastCtx = { mastery, onStartExam, onWatchGreensDemo, onClose };
+  _lastCtx = { mastery, activeStampId, onStartExam, onWatchGreensDemo, onSelectStamp, onOpenSlate, onOpenFlash, onClose };
 
   const render = () => {
     const sum = getGolden44Summary(mastery);
     const examStats = mastery && typeof mastery.getG44ExamStats === 'function' ? mastery.getG44ExamStats() : { attempts: 0, bestFull44: 0, bestPct: 0, perfect44Count: 0 };
-    if (_elTitle) _elTitle.textContent = '🗺️ THE GOLDEN 44 · WALL CHART & RECALL EXAM';
+    const stampProg = mastery && typeof mastery.getLevel6StampProgress === 'function' ? mastery.getLevel6StampProgress() : null;
+    if (_elTitle) _elTitle.textContent = '🗺️ THE GOLDEN 44 · WALL CHART & 5 PUB STAMPS';
 
     const pctCold = Math.round((sum.cold / sum.total) * 100);
+    const curStampId = activeStampId || (stampProg ? stampProg.nextStampId : 's1_greens');
+    const stampsBarHtml = stampProg ? `
+      <div class="g44-stamps-panel">
+        <div class="g44-stamps-head">
+          <span>🍺 <strong>LEVEL 6 PUB STAMPS: ${stampProg.stampsEarned} / ${stampProg.totalStamps}</strong>${stampProg.trialUnlocked ? ' · 🏆 10-SHOT TRIAL UNLOCKED!' : ' · Collect all 5 (or ace Quick-15 Test Out ≥13/15)!'}</span>
+        </div>
+        <div class="g44-stamps-row">
+          ${stampProg.stamps.map(sp => {
+            const isCur = sp.id === curStampId;
+            return `
+              <div class="g44-stamp-card${sp.stamped ? ' stamped' : ''}${isCur ? ' current' : ''}">
+                <button type="button" class="g44-stamp-main" data-g44-stamp="${sp.id}" title="${esc(sp.mantra)}">
+                  <span class="g44-sp-top">${sp.stamped ? '✓' : sp.icon} ${esc(sp.short)}</span>
+                  <span class="g44-sp-sub">${sp.stamped ? 'STAMPED' : `${sp.doneReps}/${sp.targetReps} cold`}</span>
+                </button>
+                <div class="g44-sp-tools">
+                  <button type="button" class="g44-sp-mini" data-g44-slate="${sp.id}" title="Open Fill-the-Slate chalkboard discovery">✍️ Slate</button>
+                  ${sp.hasFlash ? `<button type="button" class="g44-sp-mini" data-g44-flash="${sp.id}" title="Play 25s Pub Coaster Flash">🍺 Flash</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
     const familyHtml = GOLDEN_44_FAMILIES.map(fam => {
       const famCold = fam.scores.filter(s => getTileState(s, mastery).status === 'cold').length;
       const tiles = fam.scores.map(sc => {
@@ -170,15 +200,38 @@ export function openGolden44WallChart({
         </div>
         <div class="g44-cta-row">
           <button type="button" id="g44-run-full" class="g44-cta primary">🎯 Full 44 Recall Exam (Zero Hints)</button>
-          <button type="button" id="g44-run-q15" class="g44-cta">⚡ Quick 15 Sprint</button>
+          <button type="button" id="g44-run-q15" class="g44-cta">⚡ Quick 15${stampProg && !stampProg.trialUnlocked ? ' Test Out (13/15)' : ' Sprint'}</button>
           <button type="button" id="g44-run-weak" class="g44-cta">🔧 Drill Unmastered (${Math.min(sum.weakScores.length || 12, 44)})</button>
           <button type="button" id="g44-watch-greens" class="g44-cta ghost">🎬 Watch Kev: Greens &amp; 71/77</button>
           <button type="button" id="g44-toggle-fog" class="g44-cta ghost">${_studyReveal ? '🙈 Hide Unmastered Routes' : '👁️ Reveal All Routes'}</button>
         </div>
       </div>
+      ${stampsBarHtml}
       ${renderTileDetail(_selectedScore, mastery)}
       <div class="g44-families-wrap">${familyHtml}</div>
     `;
+
+    _elBody.querySelectorAll('[data-g44-stamp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.g44Stamp;
+        closeGolden44Modal({ silent: true });
+        if (typeof onSelectStamp === 'function') onSelectStamp(sid);
+      });
+    });
+    _elBody.querySelectorAll('[data-g44-slate]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.g44Slate;
+        closeGolden44Modal({ silent: true });
+        if (typeof onOpenSlate === 'function') onOpenSlate(sid);
+      });
+    });
+    _elBody.querySelectorAll('[data-g44-flash]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.g44Flash;
+        closeGolden44Modal({ silent: true });
+        if (typeof onOpenFlash === 'function') onOpenFlash(sid);
+      });
+    });
 
     _elBody.querySelectorAll('.g44-tile').forEach(btn => {
       btn.addEventListener('click', () => {

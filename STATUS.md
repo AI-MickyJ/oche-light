@@ -1,8 +1,8 @@
 # OCHE LIGHT — Project Status & Round Tracker
 
-- **Active Branch:** `exp/v11-antigravity-project-setup` (branched cleanly off `main` `49aea1a`)
-- **Latest Live Release on `main`:** `?v=70` (`49aea1a`) — Authentic East London Cockney Bev Voice Rollout (33 Clips), Reusable Prosody Auditor (`tools/prosody_audit.py`), 38 Cast Flow Repairs & 7 New Voiced Coach Trev Oche Clinic Clips (`316/316` LUFS PASS)
-- **Zero-Build Sync:** `index.html === oche_light.html` (`552` lines) + `assets/oche.css` + `18` native ES modules under `src/` + `316` Whisper- & Prosody-verified studio MP3s (`316/316` LUFS PASS) + `sw.js` (`?v=70` unified, `0` build step)
+- **Active Branch:** `exp/v12-golden44-mastery-modes` (branched cleanly off `main` `670cc35`, `?v=71`)
+- **Latest Live Release on `main`:** `?v=70` (`49aea1a` + `670cc35` Antigravity guardrails) — Authentic East London Cockney Bev Voice Rollout (33 Clips), Reusable Prosody Auditor (`tools/prosody_audit.py`), 38 Cast Flow Repairs & 7 New Voiced Coach Trev Oche Clinic Clips (`316/316` LUFS PASS)
+- **Zero-Build Sync:** `index.html === oche_light.html` (`565` lines) + `assets/oche.css` + `19` native ES modules under `src/` + `316` Whisper- & Prosody-verified studio MP3s (`316/316` LUFS PASS) + `sw.js` (`?v=71` unified, `0` build step)
 - **Antigravity Workspace Config:** Root `AGENTS.md` + scoped `src/AGENTS.md` & `assets/trev_voice/AGENTS.md` + `4` project skills (`.agents/skills/`) + `3` lifecycle hooks (`.agents/hooks.json`) + `.gitignore`
 
 ## Roadmap Checkpoints
@@ -10,8 +10,17 @@
 - [x] **Aiming & Feel Overhaul (`?v=59`–`?v=65`):** Studio-dry voice bus, realistic mahogany chalk tray & felt wiper, constant-glide aiming, Sequential 1-Gesture Oche Pullback & Release (`5`/`20`/`1` wide sweep, 2-pass cadence, honest dispersion ring, draw-tempo coupling, hand-to-flight launch, PWA Refresh Cache) → *archived in [STATUS_ARCHIVE.md](docs/archive/STATUS_ARCHIVE.md)*
 - [x] **Mobile-Native UX, Oche Clinic, Brand Purity & Voice Prosody (`?v=66`–`?v=70`):** Swipe Story Deck, High-Visibility Dart Hit HUD & 3D pins, 1-Bar Portrait Broadcast Header, Dynamic 3D Board Window Solver, 5-Tab Bottom Pub Hub, Voiced Oche Clinic (`316/316` MP3s), High Marker on Doubles, Left-Handed Mode, Brand-Purity Guard, Cockney Bev Rollout & Cast Flow Audit
 - [x] **Antigravity Best-Practice Setup (`exp/v11-antigravity-project-setup`):** Hierarchical `AGENTS.md` rules, 4 progressive-disclosure `.agents/skills/` runbooks + deterministic `?v=N` bump/sync helpers, `.agents/hooks.json` (`SessionStart` orientation, `PreToolUse` main-branch guard, non-looping `Stop` integrity gate), `.gitignore`, and `STATUS.md` context hygiene
+- [x] **Golden 44 5-Stamp Journey, Fill-the-Slate, Coaster Flash & Retrieval-First (`?v=71`, `exp/v12-golden44-mastery-modes`):** Restructured Level 6 into 5 collectible Pub Coaster Stamps (*Greens & Bulls → 60s All-10 Rule 25 → 70s Rule 30 + 3 Odd Holes → 80s Only `85/87/89 + 90` → All 5 Red Outlaws*), added reusable Welsh Chalkboard **Fill the Slate** & **Pub Coaster Flash** modes (`src/ui/pub-modes.mjs`), 10-shot Cold Trial + Quick-15 Test Out, global **Guided-Glow** retrieval-first pip fix, hidden-sum `fdi_pair`, `70/90/95` Wall Chart taxonomy parity, and Level 5→7 Miss-Rule (`−20`) relocation
 
 ## Verified Recent Milestones
+
+### Golden 44 5-Stamp Journey, Fill-the-Slate, Pub Coaster Flash & Retrieval-First (`?v=71`, `exp/v12-golden44-mastery-modes`)
+- **5 Collectible Level 6 Pub Stamps (`GOLDEN_44_STAMPS` in `src/engine.mjs`, `src/game/mastery.mjs`):** Replaced the 8-shot Level 6 bottleneck with a shrink-the-mountain 5-Stamp journey wired straight into the **Golden 44 Wall Chart** (`src/ui/golden44.mjs`), Right Welsh Chalkboard, and 5-dot mobile HUD (`1·Greens & Bulls` → `2·60s (All 10 Rule 25)` → `3·70s (Rule 30 + 71/73/77 holes)` → `4·80s (ONLY 85/87/89 + 90 Rule 35)` → `5·All 5 Red Outlaws 73/81/83/86/93`), capped by a **10-shot Cold Trial** + **Quick-15 Test Out (`≥13/15`)**.
+- **2 New Diegetic Pub Learning Modes (`src/ui/pub-modes.mjs`, `#pub-mode-backdrop`):**
+  - **✍️ Fill the Slate:** 20–30s Welsh chalkboard rule discovery showing full decade strips (`61–70`, `70–79` with circled holes, `80–90` colour-grouped, `5 Red Outlaws`) with spoiler-masked `???` active blanks (`4` big chalk-chip choices + keys `1–4`, 1-click Skip).
+  - **🍺 Pub Coaster Flash ("Spot the Rule!"):** 25s rapid boundary classifier with zero answer-number spoilers, live streak flames, gentle 1-line explanations, and automatic re-queue of missed boundaries.
+- **Global Pedagogy & Taxonomy Cleanups:** Fixed the **Guided-Glow free-pip leak** across Levels 1–8 (`4.5s` delayed retrieval, visually assisted reps mark *Seen* + resurface cold in `2` turns without awarding free pips/stamps); hid `25/30/35` on late/Trial `fdi_pair` rounds; unified `GOLDEN_44_FAMILIES` (`14` Green, `5` Bull incl. `95`, `10` Rule-25 incl. `70`, `6` Rule-30, `4` Rule-35 incl. `90`, `5` Red Outlaws); and relocated `116/104/86` `MISS_RULE_ITEMS` from Level 5 into Level 7 where checkout trebles live.
+- **Verification (`?v=71`):** `verify-sync.mjs` (**PASS**, `19` ES modules), `node sim/smoke-check.mjs` (**ALL PASS**, `328` named local imports + expanded brand-purity guard), `node sim/run-matches.mjs` (**2,000 matches PASS** in `54ms`), `node sim/run-human-sim.mjs` (**14,400 legs PASS**), and live Chrome E2E across `1280×700`, `390×844`, `375×667`, and `844×390` (`0` console/page errors, `0/50` non-200 HTTP requests, `17–22` draw calls, `75.2 FPS`, visually verified `final_step_54.png` & `final_step_99.png`).
 
 ### Antigravity Project Setup & Guardrails (`exp/v11-antigravity-project-setup`, `?v=70` unchanged)
 - **Hierarchical Rules:** Refreshed root `AGENTS.md` (`< 7 KB`) and added directory-scoped `src/AGENTS.md` and `assets/trev_voice/AGENTS.md` encoding every recurring direction and quality invariant mined from all 281 project prompts.
