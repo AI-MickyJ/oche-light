@@ -13,7 +13,7 @@ import {
   sampleAimWave, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, getAdaptiveAimLabel, sampleDartGrouping,
   OCHE_DRAW_PAUSE_THRESHOLD, OCHE_DRAW_CANCEL_THRESHOLD, OCHE_MAX_RESETS_PER_DART,
   ocheConfigForDifficulty, sampleOcheReleaseV, sampleOcheSway, evaluateOchePause, evaluateOcheRhythm,
-  computeOcheDrawTempoMult, evaluateBoardSwitchFriction, computeOcheDispersionRadius, diagnoseOcheThrow,
+  computeOcheThumbSteer, computeOcheDrawTempoMult, evaluateBoardSwitchFriction, computeOcheDispersionRadius, diagnoseOcheThrow,
   multiAxisConfigForDifficulty, evaluateFocusBeat, getEffectiveCorridorBounds, applyBedAimProfile, computeMultiAxisDrop,
   DEFAULT_MATH_FLOW, computeMathFlowModifier, applyMathFlowToConfig,
   DEFAULT_FLOW_METER, MAX_BEV_BANK, BEV_STEADY_HAND_BUFF, createDefaultFlowBank, flowStateFromMeter, updateFlowMeter,
@@ -21,7 +21,7 @@ import {
   BOBS_27_TARGETS, createBobs27State, stepBobs27Dart,
   CATCH_40_SCORES, createCatch40State, stepCatch40Dart,
   createClimb121State, stepClimb121Dart,
-  FAV_DOUBLES, preferredDoubleSetup, evaluateBedLie, getWireBiasInfo,
+  FAV_DOUBLES, preferredDoubleSetup, evaluateBedLie, getWireBiasInfo, getDoubleMarkerBias,
   buildOchePrepPrompt, BOARD_AUDIT_101_109, GAUNTLET_170_SCORES, build170GauntletStep,
   explainAltRouteTradeoff,
   getLevelIntroDemo, getPipBandForStage, computeComplexityParMs, DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, computeAdaptiveMultiplier,
@@ -37,33 +37,33 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=67';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=67';
+} from './engine.mjs?v=68';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=68';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=67';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=67';
-import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=67';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=67';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=67';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=67';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=67';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=67';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=67';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=67';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=67';
+} from './game/config.mjs?v=68';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=68';
+import { PubAudio, audio, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=68';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=68';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=68';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=68';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=68';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=68';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=68';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=68';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=68';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=67';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=67';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=67';
-import { createDartRig } from './render/dart-rig.mjs?v=67';
+} from './render/textures.mjs?v=68';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=68';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=68';
+import { createDartRig } from './render/dart-rig.mjs?v=68';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2331,6 +2331,8 @@ const state = {
   rivalPressure: false,
   aimMode: mastery.data.aimMode || 'oche', // 'oche' (Pullback & Release) | '2beat' | '3beat' | 'scatter'
   useAimGauge: (mastery.data.aimMode || 'oche') !== 'scatter',
+  leftHanded: !!mastery.data.leftHanded,
+  clinicUseOche: false,
   visitRhythm: { lastThrowAt: 0, lastIntervalMs: 0, streak: 0, label: null },
   lastThrownBed: null,
   lastOcheDiag: null,
@@ -2433,6 +2435,7 @@ const state = {
     timerId: null,
   },
 };
+document.body.classList.toggle('left-handed', !!state.leftHanded);
 
 const RIVAL_ALIASES = { dave: 'big_dave', rita: 'pub_shark', guvnor: 'treble_hunter' };
 const RIVAL_LADDER = ['big_dave', 'steady_eddie', 'nervy_nigel', 'treble_hunter', 'pub_shark'];
@@ -2813,6 +2816,8 @@ bindMasteryHooks({
       state.dartSet = mastery.data.dartSet || 'pub_brass';
       state.aimMode = mastery.data.aimMode || 'oche';
       state.useAimGauge = state.aimMode !== 'scatter';
+      state.leftHanded = !!mastery.data.leftHanded;
+      document.body.classList.toggle('left-handed', state.leftHanded);
       state.visitRhythm = { lastThrowAt: 0, lastIntervalMs: 0, streak: 0, label: null };
       if (state.ocheRelockTimerId) { clearTimeout(state.ocheRelockTimerId); state.ocheRelockTimerId = null; }
       state.placement = null;
@@ -3412,12 +3417,13 @@ function ensureOcheHandDartMesh() {
     ocheHandDartGroup.remove(ocheHandDartMesh);
     disposeDartMesh(ocheHandDartMesh);
   }
-  ocheHandDartMesh = buildDartMesh(0x8f231e);
+  ocheHandDartMesh = buildDartMesh(0x8f231e, { foreground: true });
   ocheHandDartMesh.rotation.y = Math.PI; // local -Z (steel tip) -> group +Z for lookAt(target)
   ocheHandDartGroup.add(ocheHandDartMesh);
   ocheHandDartSetId = setId;
 }
 
+const _ocheHandRay = new THREE.Vector3();
 function syncOcheHandDart3D(drop, pullNorm = 0, vertV = 0, tremor = 0, isOverheld = false) {
   if (!drop || !aimGauge.active || !aimGauge.isOche) {
     ocheHandDartGroup.visible = false;
@@ -3426,22 +3432,30 @@ function syncOcheHandDart3D(drop, pullNorm = 0, vertV = 0, tremor = 0, isOverhel
   ensureOcheHandDartMesh();
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
   const isPortrait = aspect < 0.85;
-  const dz = (isPortrait ? 5.25 : 4.15) - pullNorm * 0.72;
-  const halfH = dz * Math.tan(THREE.MathUtils.degToRad((camera.fov || 36) * 0.5));
-  const halfW = halfH * aspect;
-  // Exact frustum projection so the 3D dart stays 100% visible above the Oche Pad on 390x844 mobile portrait AND zero-occlusion on desktop!
+  const handSign = state.leftHanded ? -1 : 1;
+  const dz = (isPortrait ? 5.15 : 4.15) - pullNorm * 0.72;
+  // Exact camera-unprojected screen placement: anchor the dart TIP ~72px above #aim-gauge-panel so the full barrel + flight clear the panel cleanly!
+  let basePortraitNdcY = -0.14;
+  if (isPortrait && elAimPanel && elAimPanel.classList.contains('visible')) {
+    const pTop = elAimPanel.getBoundingClientRect().top;
+    if (pTop > 100) {
+      const dartTipScreenY = Math.max(120, pTop - 76);
+      basePortraitNdcY = Math.max(-0.34, Math.min(0.36, 1 - (dartTipScreenY / Math.max(1, window.innerHeight)) * 2));
+    }
+  }
   const ndcX = isPortrait
-    ? (0.48 + Math.max(-0.22, Math.min(0.22, drop.x * 0.11)))
-    : (0.16 + Math.max(-0.28, Math.min(0.28, drop.x * 0.14)));
+    ? (handSign * 0.72 + Math.max(-0.14, Math.min(0.14, drop.x * 0.07)))
+    : (handSign * 0.16 + Math.max(-0.28, Math.min(0.28, drop.x * 0.14)));
   const ndcY = isPortrait
-    ? (-0.31 - pullNorm * 0.045 + vertV * 0.03)
+    ? (basePortraitNdcY - pullNorm * 0.025 + vertV * 0.022)
     : (-0.58 - pullNorm * 0.06 + vertV * 0.04);
-  const handX = camera.position.x + ndcX * halfW + tremor * 0.10;
-  const handY = camera.position.y + ndcY * halfH + (isOverheld ? Math.sin(clockSec * 36) * 0.018 : 0);
-  const handZ = camera.position.z - dz;
-  ocheHandDartGroup.position.set(handX, handY, handZ);
+  camera.updateMatrixWorld();
+  _ocheHandRay.set(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
+  ocheHandDartGroup.position.copy(camera.position).addScaledVector(_ocheHandRay, dz);
+  ocheHandDartGroup.position.x += tremor * 0.10;
+  if (isOverheld) ocheHandDartGroup.position.y += Math.sin(clockSec * 36) * 0.018;
   ocheHandDartGroup.lookAt(drop.x, drop.y + vertV * 0.22, 0);
-  ocheHandDartGroup.scale.setScalar(isPortrait ? 0.82 : 1.04);
+  ocheHandDartGroup.scale.setScalar(isPortrait ? 0.84 : 1.04);
   ocheHandDartGroup.visible = true;
 }
 
@@ -3609,11 +3623,13 @@ function relockLastAim() {
 
 function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   clearOcheAutoRelock();
-  // First-encounter onboarding: walk the player through Coach Trev's 3-Beat Clinic ONLY if using legacy 2-Beat/3-Beat modes!
+  // First-encounter onboarding: walk brand-new players through Trev's 4-Throw Aiming Clinic (adapts to Oche Throw OR 3-Beat!)
+  const needsClinic = state.aimMode === 'oche'
+    ? (!mastery.data.seenOcheClinic && !mastery.data.seen3BeatClinic)
+    : !mastery.data.seen3BeatClinic;
   if (
-    !mastery.data.seen3BeatClinic &&
+    needsClinic &&
     state.aimMode !== 'scatter' &&
-    state.aimMode !== 'oche' &&
     !state.ghostMode &&
     !state.tutorialActive &&
     !state.clinicActive &&
@@ -3635,7 +3651,7 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   state.mathFlow = mf;
 
   const sides = getScreenAxisLabels(bed, pt);
-  const isOche = mode !== 'clinic' && state.aimMode === 'oche';
+  const isOche = mode === 'clinic' ? Boolean(state.clinicUseOche) : state.aimMode === 'oche';
   const is2Beat = !isOche && mode !== 'clinic' && state.aimMode === '2beat';
   const now = performance.now();
   const ch = state.challenge;
@@ -3649,8 +3665,9 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   const blockedT20 = bed.code === 'T19' ? evaluateBedLie(priorDarts, 'T20', remScore) : null;
   const cleanCoverSwitch = Boolean(blockedT20 && blockedT20.lie === 'blocked');
 
-  // MECHANIC #5: Asymmetric Wire-Bias Safe Aiming ("20/5 Wire" on 106/109, "Give S20/S18 Respect", Bottom-Wire D18/D16)
-  const wireBias = mode === '501' ? getWireBiasInfo(remScore, state.dartsLeft, bed.code) : null;
+  // MECHANIC #5: Asymmetric Wire-Bias Safe Aiming (501 routes) + STTP "High Marker" on Doubles (2+ darts in hand!)
+  const wireBias = (mode === '501' ? getWireBiasInfo(remScore, state.dartsLeft, bed.code) : null)
+    || ((mode !== 'tutorial' && mode !== 'clinic') ? getDoubleMarkerBias(bed.code, state.dartsLeft) : null);
 
   state.lastAimBed = bed;
   state.lastAimXY = pt;
@@ -3716,6 +3733,7 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
     steerU: 0,
     lockedHorizU: null,
     pullStartedAt: 0,
+    pullMoveStartedAt: 0,
     drawTempoMult: 1.0,
     resetsUsed: 0,
     resetConsumedThisPull: false,
@@ -3785,10 +3803,10 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   elAimTarget.textContent = mode === 'finish'
     ? `FINISH · ${bed.code} (${state.dartsLeft > 1 ? `DART 2/3` : `FINAL DART`})`
     : mode === 'clinic'
-      ? `3-BEAT CLINIC · TARGET ${bed.code}`
+      ? `${isOche ? 'OCHE CLINIC' : '3-BEAT CLINIC'} · TARGET ${bed.code}`
       : `AIMING ${bed.code} · DART ${dartNum}/3`;
   if (mode === 'clinic') {
-    elAimFlowPill.textContent = '3-BEAT CLINIC';
+    elAimFlowPill.textContent = isOche ? 'OCHE CLINIC' : '3-BEAT CLINIC';
     elAimFlowPill.className = 'aim-flow-pill visible practice';
   } else if (isPracticePace && mode !== 'tutorial') {
     elAimFlowPill.textContent = 'PRACTICE PACE';
@@ -3842,7 +3860,12 @@ function startAimGauge(mode, bed, rawXY, finishCtx = null) {
   } else if (cleanCoverSwitch) {
     setFeedback('Smart switch to T19 cover around the blocked T20 bed!', 'ok');
   } else if (mode === 'clinic') {
-    setFeedback(`3-Beat Clinic (Relaxed Pace) — lock 1·Focus in GREEN to slow & widen Line and Height on ${bed.code}!`, 'cue');
+    setFeedback(
+      isOche
+        ? `Oche Clinic (Relaxed Pace) — pull past PAUSE LINE as the line crosses ${bed.sector || 'BULL'}, then lift inside GREEN!`
+        : `3-Beat Clinic (Relaxed Pace) — lock 1·Focus in GREEN to slow & widen Line and Height on ${bed.code}!`,
+      'cue'
+    );
   } else if (isOche) {
     const ryTag = aimGauge.oche.rhythmPreview && aimGauge.oche.rhythmPreview.streak >= 1 ? ` (${aimGauge.oche.rhythmPreview.label}!)` : '';
     const swTag = aimGauge.oche.boardSwitch && aimGauge.oche.boardSwitch.label ? ` · ${aimGauge.oche.boardSwitch.label}` : '';
@@ -4271,6 +4294,7 @@ function resetOchePullState(feedbackMsg = null, { consumedReset = false } = {}) 
   oche.steerU = 0;
   oche.lockedHorizU = null;
   oche.pullStartedAt = 0;
+  oche.pullMoveStartedAt = 0;
   oche.drawTempoMult = 1.0;
   oche.resetConsumedThisPull = false;
   oche.arcT = 0;
@@ -5522,9 +5546,27 @@ function renderTutorialStep(idx) {
       trevText: "Check up top! Left switches levels and tracks your 8 brass pips. Right has Cue for a live board hint, Menu for Challenges & Settings, plus your Flow bar!",
     },
   })[step.id] : null;
-  const effTag = (mobileStepCopy && mobileStepCopy.tag) || step.tag;
-  const effHeadline = (mobileStepCopy && mobileStepCopy.headline) || step.headline;
-  const effTrevText = (mobileStepCopy && mobileStepCopy.trevText) || step.trevText;
+  const isOcheStep5 = step.id === 'aim_meter' && state.aimMode === 'oche';
+  const ocheStep5Copy = isOcheStep5 ? {
+    tag: 'STEP 5/6 · OCHE PULLBACK & RELEASE',
+    headline: 'Tap T20, pull down past PAUSE LINE on 20, then lift on GREEN!',
+    trevText: "Bang on! Now try a real live Oche Throw! Tap T20, watch the line glide across 20, pull straight down past the PAUSE LINE to lock your aim, then lift inside the GREEN window!",
+    leftSlate: {
+      header: 'HANDS-ON · OCHE THROW',
+      big: 'THROW T20',
+      sub: '1. Align Plane · 2. Pause Lock · 3. Lift GREEN',
+      lines: [
+        '• Tap T20 on the board to open the Oche Grip Pad',
+        '• Pull down past PAUSE LINE as the line crosses 20',
+        '• Lift in GREEN (early floats high, late drops low!)',
+      ],
+      footer: 'Tap T20 and pull back to throw!',
+    },
+  } : null;
+  const effTag = (ocheStep5Copy && ocheStep5Copy.tag) || (mobileStepCopy && mobileStepCopy.tag) || step.tag;
+  const effHeadline = (ocheStep5Copy && ocheStep5Copy.headline) || (mobileStepCopy && mobileStepCopy.headline) || step.headline;
+  const effTrevText = (ocheStep5Copy && ocheStep5Copy.trevText) || (mobileStepCopy && mobileStepCopy.trevText) || step.trevText;
+  const effLeftSlate = (ocheStep5Copy && ocheStep5Copy.leftSlate) || step.leftSlate;
 
   if (elTutTag) elTutTag.textContent = effTag;
   if (elTutHeadline) elTutHeadline.innerHTML = formatRichPubText(adaptCopyForInput(effHeadline), { playChime: false });
@@ -5560,7 +5602,7 @@ function renderTutorialStep(idx) {
     });
   }
 
-  if (step.leftSlate) renderChalkboard(step.leftSlate);
+  if (effLeftSlate) renderChalkboard(effLeftSlate);
   if (step.rightSlate) renderRightTutorialSlate(step.rightSlate);
   else renderProgressSlate();
 
@@ -5600,9 +5642,9 @@ function renderTutorialStep(idx) {
     mood: step.mode === 'choose_start' ? 'toast' : 'cheer',
     holdMs: 4200,
     forceOpen: true,
-    speak: true,
+    speak: !isOcheStep5,
     allowInGhost: true,
-    clipId: step.clipId,
+    clipId: isOcheStep5 ? null : step.clipId,
   });
   // Reposition Trev's callout pin AFTER his updated quote text renders & expands the speech bubble!
   requestAnimationFrame(() => requestAnimationFrame(positionTrevTutorialPin));
@@ -5707,23 +5749,26 @@ function stopTrevTutorial(targetStage = null, { skipReload = false } = {}) {
   }
 }
 
-/* ---------- Coach Trev's 3-Beat Aiming System Clinic (20 -> 19 -> 18 -> Bullseye!) ---------- */
+/* ---------- Coach Trev's Interactive Aiming Clinic (adapts seamlessly to Oche Throw OR 3-Beat: 20 -> 19 -> 18 -> Bull!) ---------- */
 function open3BeatIntroTheater(pendingThrow = null) {
   state.clinicPendingThrow = pendingThrow || null;
-  openTrevTheater('AIM_3BEAT_INTRO', {
+  const useOche = state.aimMode === 'oche';
+  state.clinicUseOche = useOche;
+  openTrevTheater(useOche ? 'AIM_OCHE_INTRO' : 'AIM_3BEAT_INTRO', {
     isReview: false,
     onGo: () => {
-      start3BeatClinic({ pendingThrow });
+      start3BeatClinic({ pendingThrow, useOche });
     },
     onSkip: () => {
       mastery.data.seen3BeatClinic = true;
+      if (useOche) mastery.data.seenOcheClinic = true;
       mastery.save();
       const pt = state.clinicPendingThrow;
       state.clinicPendingThrow = null;
       if (pt && pt.bed) {
         startAimGauge(pt.mode, pt.bed, pt.rawXY, pt.finishCtx);
       } else {
-        setFeedback('Skipped 3-Beat Clinic — replay anytime in Menu → Challenges or Settings!', 'cue');
+        setFeedback(`Skipped ${useOche ? 'Oche Throw' : '3-Beat'} Clinic — replay anytime in Menu → Challenges or Settings!`, 'cue');
       }
     },
   });
@@ -5743,7 +5788,7 @@ function render3BeatClinicRightSlate() {
     return `• ${st.big.padEnd(4, ' ')} · Waiting`;
   });
   renderRightTutorialSlate({
-    header: '3-BEAT CLINIC SCORECARD',
+    header: state.clinicUseOche ? 'OCHE CLINIC SCORECARD' : '3-BEAT CLINIC SCORECARD',
     big: `${Math.min(results.length, 4)} / 4`,
     sub: '20 · 19 · 18 · BULLSEYE',
     lines: rows,
@@ -5753,19 +5798,29 @@ function render3BeatClinicRightSlate() {
 function renderClinicLeftSlate(step, beatIdx = 0) {
   if (!step) return;
   const V = actionVerb();
-  const chalkSteps = (step.leftSteps || []).map((st, i) => ({
+  const isOcheClinic = Boolean(state.clinicUseOche);
+  const rawSteps = isOcheClinic
+    ? [
+        { badge: '①', text: `Watch line glide across ${step.big} (${step.neighbors})` },
+        { badge: '②', text: 'Pull straight down past PAUSE LINE to lock plane' },
+        { badge: '③', text: 'Lift inside GREEN window (Early=High, Late=Low)' },
+      ]
+    : (step.leftSteps || []);
+  const chalkSteps = rawSteps.map((st, i) => ({
     ...st,
     state: i < beatIdx ? 'done' : i === beatIdx ? 'active' : 'next',
   }));
-  const foot = beatIdx === 0
-    ? `${V} ${step.label} — lock Beat 1 Focus in GREEN!`
-    : beatIdx === 1
-      ? `Beat 2 Line: stop dead-centre (${step.neighbors})!`
-      : beatIdx === 2
-        ? `Beat 3 Height: release right into ${step.label}!`
-        : `Arrow stuck! Next target coming up...`;
+  const foot = isOcheClinic
+    ? (beatIdx >= 3 ? 'Arrow stuck! Next target coming up...' : `Pull past PAUSE on ${step.big} → Lift on GREEN!`)
+    : beatIdx === 0
+      ? `${V} ${step.label} — lock Beat 1 Focus in GREEN!`
+      : beatIdx === 1
+        ? `Beat 2 Line: stop dead-centre (${step.neighbors})!`
+        : beatIdx === 2
+          ? `Beat 3 Height: release right into ${step.label}!`
+          : `Arrow stuck! Next target coming up...`;
   renderLeftSlate({
-    header: `3-BEAT CLINIC · ${step.idx + 1}/4`,
+    header: `${isOcheClinic ? 'OCHE CLINIC' : '3-BEAT CLINIC'} · ${step.idx + 1}/4`,
     big: step.big,
     sub: `${step.label} (${step.clock})`,
     chalkSteps,
@@ -5780,7 +5835,7 @@ function anchorClinicStepGauge(step) {
   renderClinicLeftSlate(step, 0);
   startAimGauge('clinic', targetBed, targetXY, {
     onDone: (drop, focusRes) => {
-      const graded = grade3BeatClinicThrow(step, drop, focusRes ? focusRes.zone : 'amber');
+      const graded = grade3BeatClinicThrow(step, drop, focusRes ? focusRes.zone : 'amber', Boolean(state.clinicUseOche));
       state.clinicResults[step.idx] = { target: step.code, big: step.big, ...graded };
       audio.playBell('ok');
       if (graded.grade === 'exact') {
@@ -5832,10 +5887,13 @@ function render3BeatClinicStep(idx) {
   showBoardOverlays({ highlights });
 
   const V = actionVerb();
-  elPromptSub.textContent = `COACH TREV · 3-BEAT CLINIC (${idx + 1}/4)`;
+  const isOcheClinic = Boolean(state.clinicUseOche);
+  elPromptSub.textContent = `COACH TREV · ${isOcheClinic ? 'OCHE CLINIC' : '3-BEAT CLINIC'} (${idx + 1}/4)`;
   elScoreBig.textContent = step.big;
-  elPromptTask.textContent = `${V} glowing ${step.label} (${step.clock}) to launch the 3-Beat bars!`;
-  setMethodBadge(`BEAT 1 FOCUS → BEAT 2 LINE → BEAT 3 HEIGHT`, 'fdi-60');
+  elPromptTask.textContent = isOcheClinic
+    ? `${V} glowing ${step.label} (${step.clock}) → Pull to PAUSE → Lift GREEN!`
+    : `${V} glowing ${step.label} (${step.clock}) to launch the 3-Beat bars!`;
+  setMethodBadge(isOcheClinic ? 'ALIGN ON PULL → PAUSE LOCK → LIFT GREEN' : 'BEAT 1 FOCUS → BEAT 2 LINE → BEAT 3 HEIGHT', 'fdi-60');
   if (elTimerFill) {
     elTimerFill.style.transform = 'scaleX(1)';
     elTimerFill.className = 'timer-fill learn';
@@ -5850,13 +5908,13 @@ function render3BeatClinicStep(idx) {
   if (typeof renderHandDarts === 'function') renderHandDarts();
   updateHudStats();
 
-  trev.say(step.trevLine, {
+  trev.say(isOcheClinic ? (step.ocheLine || step.trevLine) : step.trevLine, {
     speaker: 'trev',
     mood: idx === 3 ? 'toast' : 'cheer',
     holdMs: 6500,
     forceOpen: true,
-    speak: true,
-    clipId: step.clipId,
+    speak: !isOcheClinic,
+    clipId: isOcheClinic ? null : step.clipId,
   });
   setFeedback(
     `Target ${idx + 1}/4: ${V} glowing ${step.label} (${step.clock}) — or tap Aim ${step.big} Now!`,
@@ -5886,7 +5944,7 @@ function handle3BeatClinicBoardClick(bed) {
   }
 }
 
-function start3BeatClinic({ pendingThrow = null } = {}) {
+function start3BeatClinic({ pendingThrow = null, useOche = null } = {}) {
   if (state.advanceTimerId) { clearTimeout(state.advanceTimerId); state.advanceTimerId = null; }
   if (state.tutorialActive) stopTrevTutorial(null, { skipReload: true });
   if (state.kevDemoActive) stopKevBoardDemo({ restoreChallenge: false });
@@ -5896,6 +5954,7 @@ function start3BeatClinic({ pendingThrow = null } = {}) {
   dismissWelcome();
   elLevelUp.classList.remove('show');
   if (pendingThrow) state.clinicPendingThrow = pendingThrow;
+  state.clinicUseOche = useOche !== null ? Boolean(useOche) : (state.aimMode === 'oche');
   state.clinicActive = true;
   state.clinicIdx = 0;
   state.clinicResults = [];
@@ -5908,7 +5967,9 @@ function start3BeatClinic({ pendingThrow = null } = {}) {
 
 function finish3BeatClinic() {
   if (state.clinicTimer) { clearTimeout(state.clinicTimer); state.clinicTimer = null; }
+  const isOcheClinic = Boolean(state.clinicUseOche);
   mastery.data.seen3BeatClinic = true;
+  if (isOcheClinic) mastery.data.seenOcheClinic = true;
   mastery.save();
   const summaryRows = TREV_3BEAT_CLINIC_STEPS.map((st, i) => {
     const r = state.clinicResults[i];
@@ -5919,17 +5980,19 @@ function finish3BeatClinic() {
   clearGroup(overlayGroup);
   audio.playCrowdRoar(1.0);
   spawnBurst(0, 0.25, 'gold');
-  spawnCallout('🏆 3-BEAT RHYTHM DIALLED IN!', { center: true, style: 'big' });
+  spawnCallout(isOcheClinic ? '🏆 OCHE THROW DIALLED IN!' : '🏆 3-BEAT RHYTHM DIALLED IN!', { center: true, style: 'big' });
   render3BeatClinicRightSlate();
   trev.say(
-    "Cracking work at the oche, mate! You've got the 3-beat rhythm now: Focus, Line, Height! Let's play proper darts!",
-    { speaker: 'trev', mood: 'toast', holdMs: 7500, forceOpen: true, speak: true, clipId: 'trev_3beat_done' }
+    isOcheClinic
+      ? "Cracking work at the oche, mate! Pull to the pause line, lock your plane, lift in the green — proper darts!"
+      : "Cracking work at the oche, mate! You've got the 3-beat rhythm now: Focus, Line, Height! Let's play proper darts!",
+    { speaker: 'trev', mood: 'toast', holdMs: 7500, forceOpen: true, speak: !isOcheClinic, clipId: isOcheClinic ? null : 'trev_3beat_done' }
   );
   const pending = state.clinicPendingThrow;
   state.clinicPendingThrow = null;
   updateHudStats();
   showLevelUpBanner(
-    `🎯 3-Beat Aiming Clinic Complete!${exactHits > 0 ? ` (${exactHits}/4 Pinpoint!)` : ''}`,
+    `🎯 ${isOcheClinic ? 'Oche Throw Clinic' : '3-Beat Aiming Clinic'} Complete!${exactHits > 0 ? ` (${exactHits}/4 Pinpoint!)` : ''}`,
     `Your 4 practice arrows — ${summaryRows}. Ready to throw for real!`,
     [
       {
@@ -7102,7 +7165,7 @@ function updateHudStats() {
   document.body.classList.toggle('stage-basics-0', state.stage === 'LEVEL_0' && !state.extraChallenge);
   const gm = matchGameMeta();
   const extraLbl = state.clinicActive
-    ? `🎯 3-Beat Clinic (${Math.min(4, state.clinicIdx + 1)}/4)`
+    ? `🎯 ${state.clinicUseOche ? 'Oche Clinic' : '3-Beat Clinic'} (${Math.min(4, state.clinicIdx + 1)}/4)`
     : state.chalkerMatch
     ? (state.chalkerMatch.careerShiftId === 'CHALKER_301'
         ? '📝 Chalker Shift I (301)'
@@ -7156,7 +7219,7 @@ function updateHudStats() {
     elComboExitBtn.classList.toggle('visible', showComboExit);
     if (showComboExit) {
       if (state.clinicActive) {
-        elComboExitBtn.textContent = `Exit 3-Beat Clinic (${Math.min(4, state.clinicIdx + 1)}/4) ×`;
+        elComboExitBtn.textContent = `Exit ${state.clinicUseOche ? 'Oche Clinic' : '3-Beat Clinic'} (${Math.min(4, state.clinicIdx + 1)}/4) ×`;
       } else if (state.g44Exam && state.g44Exam.active) {
         elComboExitBtn.textContent = `Exit 44 Exam (${state.g44Exam.index}/${state.g44Exam.total}) ×`;
       } else {
@@ -14287,7 +14350,7 @@ window.addEventListener('keydown', (e) => {
         }
         return;
       }
-      stop3BeatClinic({ markSeen: true, restore: true, feedback: 'Exited 3-Beat Clinic — replay anytime in Menu → Challenges or Settings!' });
+      stop3BeatClinic({ markSeen: true, restore: true, feedback: `Exited ${state.clinicUseOche ? 'Oche Clinic' : '3-Beat Clinic'} — replay anytime in Menu → Challenges or Settings!` });
       return;
     }
     if (state.tutorialActive) { stopTrevTutorial(state.tutorialReturnStage || 'LEVEL_0'); return; }
@@ -14368,6 +14431,9 @@ window.addEventListener('keydown', (e) => {
         aimGauge.oche.state = 'pulling';
         aimGauge.oche.viaSpace = true;
         aimGauge.oche.spaceDownAt = performance.now();
+        aimGauge.oche.pullStartedAt = aimGauge.oche.spaceDownAt;
+        aimGauge.oche.pullMoveStartedAt = aimGauge.oche.spaceDownAt;
+        aimGauge.oche.drawTempoMult = 1.0;
         aimGauge.oche.pullNorm = 0.14;
         aimGauge.oche.maxPullNorm = 0.14;
         aimGauge.oche.arcT = 0;
@@ -14634,7 +14700,7 @@ if (elComboExitBtn) elComboExitBtn.addEventListener('click', () => {
   elComboExitBtn.blur();
   claimPlayerControl();
   if (state.clinicActive) {
-    stop3BeatClinic({ markSeen: true, restore: true, feedback: 'Exited 3-Beat Clinic — replay anytime in Menu → Challenges or Settings!' });
+    stop3BeatClinic({ markSeen: true, restore: true, feedback: `Exited ${state.clinicUseOche ? 'Oche Clinic' : '3-Beat Clinic'} — replay anytime in Menu → Challenges or Settings!` });
     return;
   }
   if (state.g44Exam && state.g44Exam.active) {
@@ -14816,6 +14882,7 @@ if (elAimOchePad) {
     oche.steerU = 0;
     oche.lockedHorizU = null;
     oche.pullStartedAt = performance.now();
+    oche.pullMoveStartedAt = 0;
     oche.drawTempoMult = 1.0;
     oche.resetConsumedThisPull = false;
     oche.arcT = 0;
@@ -14837,15 +14904,21 @@ if (elAimOchePad) {
     const gain = (oche.ocheCfg && Number.isFinite(oche.ocheCfg.steerGain)) ? oche.ocheCfg.steerGain : 0.74;
     oche.pullNorm = Math.max(0, Math.min(1, dy / pullSpanPx));
     oche.maxPullNorm = Math.max(oche.maxPullNorm, oche.pullNorm);
-    // Horizontal steering applies during the pullback BEFORE crossing Pause (locking plane cleanly at Pause!)
+    // Horizontal steering with +-18px touch thumb-arc deadzone (prevents natural one-handed thumb curve pulling into 5/1!)
     if (oche.state === 'pulling') {
-      oche.steerU = Math.max(-0.78, Math.min(0.78, (dx / 90) * gain));
+      oche.steerU = computeOcheThumbSteer(dx, gain, state.isTouch ? 18 : 10);
+      if (!oche.pullMoveStartedAt && oche.pullNorm >= 0.12) {
+        oche.pullMoveStartedAt = performance.now();
+      } else if (oche.pullNorm < 0.08) {
+        oche.pullMoveStartedAt = 0;
+      }
     }
     if (oche.state === 'pulling' && oche.pullNorm >= OCHE_DRAW_PAUSE_THRESHOLD) {
       // Update live horizU first with current steerU, then LOCK horizontal plane (5 <-> 20 <-> 1) right at PAUSE!
       updateAimGauge(0);
       oche.lockedHorizU = aimGauge.horizU;
-      oche.drawTempoMult = computeOcheDrawTempoMult(performance.now() - (oche.pullStartedAt || performance.now()));
+      const moveStart = oche.pullMoveStartedAt || oche.pullStartedAt || performance.now();
+      oche.drawTempoMult = computeOcheDrawTempoMult(performance.now() - moveStart);
       oche.state = 'paused';
       oche.arcT = 0;
       oche.overheldSec = 0;
@@ -15190,7 +15263,7 @@ function finishWarmUpRun() {
   showLevelUpBanner(
     isFirstPint ? `🍺 First Pint Warm-Up Complete! (${ok}/${total})` : `🎯 Bottleneck Drill Complete! (${ok}/${total})`,
     isFirstPint
-      ? `Spaced Leitner arrows refreshed (${ok}/${total} clean)${bonusTxt} Ready for your next Career session!`
+      ? `Warm-up arrows refreshed (${ok}/${total} clean)${bonusTxt} Ready for your next Career session!`
       : `Targeted your slowest/missed beds (${ok}/${total} clean). Ready to step back into ${retSt ? retSt.short : returnStage}!`,
     [
       { label: `Back to ${retSt ? retSt.short : 'Career'} →`, onClick: () => selectStage(returnStage, true, false) },
@@ -15674,7 +15747,7 @@ function renderDrawer() {
         ${renderCareerChalkerCard('CHALKER_301')}
         <div class="chapter-head">
           <span>3 · Checkouts &amp; Board IQ</span>
-          <span class="ch-sub">@yourdarts Formulas, Bogeys &amp; League 501 Marker</span>
+          <span class="ch-sub">Oche Light Formulas, Bogeys &amp; League 501 Marker</span>
         </div>
         ${checkoutStages.map(renderStageCard).join('')}
         ${renderCareerChalkerCard('CHALKER_501')}
@@ -15722,7 +15795,7 @@ function renderDrawer() {
             <div class="sc-title">📋 At the Real Board · Live Oche Companion</div>
             <span class="sc-tag">Open Anytime ✓</span>
           </div>
-          <div class="sc-desc">Throwing at a real dartboard? Chalk 501/301 visits or tap individual darts for instant @yourdarts checkouts, miss-rule recovery &amp; mental subtraction drills.</div>
+          <div class="sc-desc">Throwing at a real dartboard? Chalk 501/301 visits or tap individual darts for instant Oche Light checkouts, miss-rule recovery &amp; mental subtraction drills.</div>
         </button>
         ${(EXTRA_CHALLENGES || []).map(ec => {
           const unlocked = mastery.isChallengeUnlocked(ec.id);
@@ -15751,14 +15824,16 @@ function renderDrawer() {
             <div class="sc-title">🍺 First Pint Warm-Up (5 Spaced Arrows)</div>
             <span class="sc-tag">${dueCount > 0 ? `${Math.min(5, dueCount)} Due · 2× XP + 55% Flow` : (firstPintDone ? 'Done Today ✓ · Replay' : '2× XP + 55% Flow')}</span>
           </div>
-          <div class="sc-desc">Positive-only Leitner spaced review (1d → 3d → 7d → 21d) of your due &amp; slowest beds — zero star decay, instant +55% Flow warm-up!</div>
+          <div class="sc-desc">Smart spaced review (1d → 3d → 7d → 21d) of your due &amp; slowest beds — zero star decay, instant +55% Flow warm-up!</div>
         </button>
         <button class="arcade-card ${state.clinicActive ? 'active' : ''}" data-arcade="clinic3beat">
           <div class="sc-top">
-            <div class="sc-title">🎯 Trev's 3-Beat Aiming Clinic (20 · 19 · 18 · Bull)</div>
-            <span class="sc-tag">${mastery.data.seen3BeatClinic ? 'Completed ✓ · Replay' : 'Focus · Line · Height'}</span>
+            <div class="sc-title">${state.aimMode === 'oche' ? "🎯 Trev's Oche Throw Clinic (20 · 19 · 18 · Bull)" : "🎯 Trev's 3-Beat Aiming Clinic (20 · 19 · 18 · Bull)"}</div>
+            <span class="sc-tag">${(state.aimMode === 'oche' ? mastery.data.seenOcheClinic : mastery.data.seen3BeatClinic) ? 'Completed ✓ · Replay' : (state.aimMode === 'oche' ? 'Line · Pause · Release' : 'Focus · Line · Height')}</span>
           </div>
-          <div class="sc-desc">Coach Trev walks you through all 3 aiming bars (Focus, Line &amp; Height) with 4 live practice arrows at 20, 19, 18 &amp; Bullseye!</div>
+          <div class="sc-desc">${state.aimMode === 'oche'
+            ? 'Coach Trev walks you through the Oche Light Pullback &amp; Release (Line, Pause &amp; Height) with 4 live practice arrows at 20, 19, 18 &amp; Bullseye!'
+            : 'Coach Trev walks you through all 3 aiming bars (Focus, Line &amp; Height) with 4 live practice arrows at 20, 19, 18 &amp; Bullseye!'}</div>
         </button>
         <div id="sector-combo-bar" class="combo-drill-picker" title="Level 3 Target-Sector Combos: pick 20–15, Random or 20→18 Switch with Machine or Your Throw">
           <div class="cdp-head">
@@ -16005,6 +16080,16 @@ function renderDrawer() {
             <button class="seg-btn" data-arcade="clinic3beat" type="button">🎯 Clinic</button>
           </div>
         </div>
+        <div class="setting-row">
+          <div>
+            <div><span>Throwing Hand (Oche Rail &amp; 3D Hand)</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Mirrors the vertical HI/LO release rail, 3D foreground dart &amp; mobile Coach chip</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${!state.leftHanded ? 'active' : ''}" data-handed="right">Right</button>
+            <button class="seg-btn ${state.leftHanded ? 'active' : ''}" data-handed="left">Left</button>
+          </div>
+        </div>
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
             <div><span>Favorite Double (Levels 5–9)</span></div>
@@ -16248,6 +16333,16 @@ function renderDrawer() {
     elDrawerBody.querySelectorAll('[data-hint]').forEach(b => b.addEventListener('click', () => {
       state.hintMode = b.dataset.hint; renderDrawer(); loadChallenge(nextChallengeForStage(state.stage));
     }));
+    elDrawerBody.querySelectorAll('[data-handed]').forEach(b => b.addEventListener('click', () => {
+      state.leftHanded = b.dataset.handed === 'left';
+      mastery.data.leftHanded = state.leftHanded;
+      mastery.save();
+      document.body.classList.toggle('left-handed', state.leftHanded);
+      renderDrawer();
+      setFeedback(state.leftHanded
+        ? '🤚 Left-Handed mode ON — Oche rail & 3D hand mirrored to the left!'
+        : '🤚 Right-Handed mode ON — Oche rail & 3D hand on the right!', 'cue');
+    }));
     elDrawerBody.querySelectorAll('[data-autocall]').forEach(b => b.addEventListener('click', () => {
       toggleAutoCall(b.dataset.autocall === '1'); renderDrawer();
     }));
@@ -16483,10 +16578,10 @@ function renderDrawer() {
           <li><strong>Your Oche, Zero Auto-Play:</strong> Nothing flies on the board until YOU throw it! Take <strong>Trev's 60s Interactive Tutorial</strong> anytime from Pub Ladder, or opt in to <em>Attract Demo (Auto-Play)</em> if you want to watch worked shots.</li>
           ${isT
             ? `<li><strong>Touch Aiming:</strong> <strong>Press and slide your finger</strong> across the 3D dartboard — a floating fingertip badge previews the exact bed (e.g., <em>T14 · 42</em>). <strong>Lift to throw</strong> (slide off the board to cancel).</li>
-               <li><strong>3-Beat Oche Rhythm (Levels 4 &amp; 9):</strong> Tap a bed to anchor your target, then tap the throw button to lock <strong>1·Focus/Grip</strong> (green widens &amp; slows your throw), <strong>2·Horizontal Line</strong>, and <strong>3·Vertical Height</strong>! Prefer faster darts? Switch to <strong>2-Beat</strong> or <strong>Instant Scatter</strong> in Pub Ladder. Tap the floating <strong>Aim Again</strong> pill between darts to re-lock!</li>
-               <li><strong>Pub Till &amp; Chalk Assist:</strong> Tap digits on the <strong>3×4 Pub Till</strong> (Auto-Call snaps exact scores right in, or tap <strong>CALL</strong>). Tap <strong>Snap Known Pair</strong> or <strong>Hop</strong> above the keypad anytime to practise the <code>@yourdarts</code> shortcuts live!</li>`
+               <li><strong>Oche Light Pullback &amp; Release (Levels 4 &amp; 9):</strong> Tap a bed to anchor your target, watch the line glide across your sector, <strong>pull straight down past the PAUSE LINE</strong> to lock horizontal line, and <strong>lift inside the GREEN window</strong> for dead-level height! Prefer classic bars? Switch to <strong>2-Beat</strong>, <strong>3-Beat</strong>, or <strong>Instant</strong> anytime in Options.</li>
+               <li><strong>Pub Till &amp; Chalk Assist:</strong> Tap digits on the <strong>3×4 Pub Till</strong> (Auto-Call snaps exact scores right in, or tap <strong>CALL</strong>). Tap <strong>Snap Known Pair</strong> or <strong>Hop</strong> above the keypad anytime to practise the <strong>Oche Light</strong> shortcuts live!</li>`
             : `<li><strong>Mouse Aiming:</strong> Hover any segment on the 3D dartboard to preview it (e.g., <em>T14 · 42</em>), then click to throw.</li>
-               <li><strong>3-Beat Oche Rhythm (Levels 4 &amp; 9):</strong> Click a bed to anchor your target, then click or press <strong>Space</strong> to lock <strong>1·Focus/Grip</strong> (green widens &amp; slows your throw), <strong>2·Horizontal Line</strong>, and <strong>3·Vertical Height</strong>! Prefer faster darts? Switch to <strong>2-Beat</strong> or <strong>Instant Scatter</strong> in Pub Ladder. Press <strong>Space</strong> between darts to re-lock your last bed!</li>
+               <li><strong>Oche Light Pullback &amp; Release (Levels 4 &amp; 9):</strong> Click a bed to anchor your target, watch the line glide across your sector, <strong>pull down past PAUSE LINE</strong> (or hold <strong>Space</strong>) to lock horizontal line, and <strong>lift inside GREEN</strong> for dead-level height! Prefer classic bars? Switch to <strong>2-Beat</strong>, <strong>3-Beat</strong>, or <strong>Instant</strong> anytime in Options.</li>
                <li><strong>Pub Till &amp; Chalk Assist:</strong> Type scores on your keyboard + <strong>Enter</strong> (<strong>Tab</strong> = Snap Known Pair / Chunk Hop), or click the 3×4 Pub Till (Auto-Call snaps exact answers in!).</li>`}
           <li><strong>Oche Flow Power-Up Bar &rarr; Easier Aiming:</strong> Chain right answers in a row — especially fast ones! — to power up your <strong>FLOW</strong> bar from <code>0%</code> to <code>100%</code>. At <strong>✦ SHARP (55%+)</strong> and <strong>⚡ IN THE ZONE (85–100%)</strong>, aiming bars run up to <strong>24% slower</strong> with <strong>+28% wider green sweet spots</strong> for trebles &amp; doubles! Missing wires, wrong answers, or busts drain Flow proportionally (never a 1-hit wipeout).</li>
           <li><strong>Practice Pace vs. Match 501 + 🍸 Bev in the Bank:</strong> Practice drills (Levels 3–8 &amp; <code>Throw Finish: On</code>) run at a calmer, wider <strong>Practice Pace</strong> with zero game nerves. Real <strong>Match 501</strong> turns up the stakes! Hit <strong>100% Flow</strong> in prior rounds to bank up to <strong>3 Bevs (🍸)</strong> — then ${isT ? 'tap <strong>🍸 Call Bev</strong>' : 'press <strong>V</strong> (or click <strong>🍸 Call Bev</strong>)'} on a clutch Match 501 double to clear game nerves &amp; activate <strong>Bev's Steady Hand</strong> (<code>-24%</code> speed, <code>+30%</code> green zone) for the whole visit! Miss 3+ doubles in a row and Bev automatically steps over to back you up.</li>
@@ -16494,7 +16589,7 @@ function renderDrawer() {
         </ul>
       </div>
       <div class="howto-card">
-        <h4>2. The 10-Level Pub Career (Level 0 &rarr; Level 9 · Complete @yourdarts System!)</h4>
+        <h4>2. The 10-Level Pub Career (Level 0 &rarr; Level 9 · Complete Oche Light System!)</h4>
         <ul>
           <li><strong>Level 0 · Meet the Board <em>(Skippable Pure Beginner)</em>:</strong> Learn the 4 rings (Double/Treble/25/Bull), clock-face geography &amp; wire neighbors, and Odd&rarr;Even Double-Out basics!</li>
           <li><strong>Level 1 · Doubles by Heart:</strong> Memorise every Double (<code>D1–D20</code> &amp; <code>Bull=50</code>) cold + Halving Escapes. Sectors <code>20–15</code> &amp; neighbors weighted <strong>1.4&times;</strong>!</li>
@@ -16525,7 +16620,7 @@ function renderDrawer() {
       </div>`}
       <div class="banner-actions">
         <button id="ht-tutorial" class="chip-btn">🎯 Start Trev's 60s Tutorial</button>
-        <button id="ht-clinic3beat" class="chip-btn ghost">🎯 3-Beat Aiming Clinic (20·19·18·Bull)</button>
+        <button id="ht-clinic3beat" class="chip-btn ghost">${state.aimMode === 'oche' ? '🎯 Oche Throw Clinic (20·19·18·Bull)' : '🎯 3-Beat Aiming Clinic (20·19·18·Bull)'}</button>
         <button id="ht-start-0a" class="chip-btn ghost">Start Level 0 (Meet the Board)</button>
         <button id="ht-calib" class="chip-btn ghost">Run 60s Skill Check</button>
       </div>

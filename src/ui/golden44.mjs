@@ -4,7 +4,7 @@
 import {
   GOLDEN_44, G44_BY_SCORE, GOLDEN_44_FAMILIES, GOLDEN_44_VISUAL_LINKS,
   getFdiRule, gradeGolden44Exam,
-} from '../engine.mjs?v=67';
+} from '../engine.mjs?v=68';
 
 let _elBackdrop = null;
 let _elTitle = null;
@@ -251,7 +251,7 @@ export function openGolden44ExamReport({
       <div class="g44-rep-stats">
         <div class="g44-rep-big">${rep.okCount} / ${rep.total} Checked Out (${rep.pct}%)</div>
         <div class="g44-rep-meta">
-          <span>🎯 @yourdarts Pro Exact: <strong>${rep.proCount}/${rep.total}</strong> (${rep.proPct}%)</span>
+          <span>🎯 Oche Light Pro Exact: <strong>${rep.proCount}/${rep.total}</strong> (${rep.proPct}%)</span>
           <span>🤝 Valid Pub Alts: <strong>${rep.altCount}</strong></span>
           <span>⏱ Avg Speed: <strong>${avgSec}</strong></span>
         </div>

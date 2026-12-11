@@ -454,7 +454,7 @@ async function run() {
   const usedClipIds = [
     ...[...rawScript.matchAll(/clipId:\s*['"]([a-z0-9_]+)['"]/g)].map(m => m[1]),
     ...[...rawScript.matchAll(/cid:\s*['"]([a-z0-9_]+)['"]/g)].map(m => m[1]),
-    ...Object.values(engine.TREV_THEATER_LESSONS).map(l => l.clipId),
+    ...Object.values(engine.TREV_THEATER_LESSONS).filter(l => l.clipId).map(l => l.clipId),
     ...Object.values(engine.TREV_THEATER_LESSONS).filter(l => l.banter?.clipId).map(l => l.banter.clipId),
     ...Object.values(engine.KEV_BOARD_DEMOS).map(d => d.clipId),
     ...Object.values(engine.KEV_BOARD_DEMOS).flatMap(d => (d.beats || []).filter(b => b.clipId).map(b => b.clipId)),
@@ -567,7 +567,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=67'), 'Audio/module cache-buster must be bumped to ?v=67');
+  assert(allAppSource.includes('?v=68'), 'Audio/module cache-buster must be bumped to ?v=68');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -779,7 +779,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=67'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=67');
+    assert(swTxt.includes("CACHE_TAG = 'v=68'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=68');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1373,6 +1373,43 @@ async function run() {
     assert(mainSrc.includes('function syncMobileDrawerNav(') && mainSrc.includes('state._pWin') && mainSrc.includes('oche-pulling') && mainSrc.includes('m-coach-peek'), 'main.mjs must wire dynamic 3D board window solver, 5-tab mobile Pub Hub, pull-focus dimming & Coach chip');
     assert(cssSrcV66.includes('.drawer-m-nav') && cssSrcV66.includes('.dm-tab') && cssSrcV66.includes('m-coach-peek') && cssSrcV66.includes('body.oche-pulling'), 'oche.css must style 1-Bar mobile HUD, 5-tab bottom Pub Hub, Coach chip & pull-focus dimming');
     console.log('PASS: Mobile-Native 1-Bar HUD, Dynamic 3D Board Window Solver, 5-Tab Pub Hub, Story Deck & Dart Hit HUD (?v=67) verified');
+    // 9. ?v=68 Oche Throw Clinic, Thumb-Arc Deadzone, Honest Drawback Timer, Rim-Lit Hand Dart, STTP High Marker & Left-Handed Mode
+    assert(engine.computeOcheThumbSteer(0, 0.74, 18) === 0 && engine.computeOcheThumbSteer(12, 0.74, 18) === 0 && engine.computeOcheThumbSteer(-18, 0.74, 18) === 0, 'computeOcheThumbSteer must return 0 inside ±18px thumb-arc deadzone');
+    const stRight = engine.computeOcheThumbSteer(60, 0.74, 18);
+    const stLeft  = engine.computeOcheThumbSteer(-60, 0.74, 18);
+    assert(stRight > 0.25 && stRight < 0.45 && Math.abs(stLeft + stRight) < 1e-9 && engine.computeOcheThumbSteer(300, 0.74, 18) === 0.72, `computeOcheThumbSteer must steer smoothly, symmetrically & cap at 0.72 beyond deadzone (got R=${stRight}, L=${stLeft})`);
+    const hmD16 = engine.getDoubleMarkerBias('D16', 2);
+    const hmD16Last = engine.getDoubleMarkerBias('D16', 1);
+    const hmT20 = engine.getDoubleMarkerBias('T20', 3);
+    assert(hmD16 && hmD16.isDoubleMarker && hmD16.xyShift && hmD16.shiftV > 0, 'getDoubleMarkerBias(D16, 2) must return STTP High Marker outward bias');
+    assert(hmD16Last === null && hmT20 === null, 'getDoubleMarkerBias must return null on Dart 3 (dartsLeft=1) or non-double beds');
+    // Verify High Marker shifts radially OUTWARD on D16 (greater distance from bull than D16 center)
+    const d16Pt = engine.bedToXY('D16');
+    const d16R0 = Math.hypot(d16Pt.x, d16Pt.y);
+    const d16R1 = Math.hypot(d16Pt.x + hmD16.xyShift.x, d16Pt.y + hmD16.xyShift.y);
+    assert(d16R1 > d16R0 + 0.025, `High Marker bias on D16 must shift aim radially outward (r0=${d16R0.toFixed(3)} -> r1=${d16R1.toFixed(3)})`);
+    // Verify Double evaluateBedLie: outside marker = OPEN MARKER (+10%), inner single = LOW FLIGHT BLOCK
+    const d16OutMarker = engine.evaluateBedLie([{ bed: 'MISS', x: d16Pt.x * 1.045, y: d16Pt.y * 1.045 }], 'D16');
+    const d16LowBlock  = engine.evaluateBedLie([{ bed: 'S16',  x: d16Pt.x * 0.945, y: d16Pt.y * 0.945 }], 'D16');
+    assert(d16OutMarker && d16OutMarker.lie === 'guide' && d16OutMarker.tag.includes('OPEN MARKER') && d16OutMarker.vertMult > 1.05, `Outside wire marker on D16 must grant OPEN MARKER bonus (got ${JSON.stringify(d16OutMarker)})`);
+    assert(d16LowBlock && d16LowBlock.lie === 'blocked' && d16LowBlock.tag.includes('LOW FLIGHT BLOCK') && d16LowBlock.vertMult < 1.0, `Inside blocking single on D16 must trigger LOW FLIGHT BLOCK (got ${JSON.stringify(d16LowBlock)})`);
+    assert(engine.TREV_THEATER_LESSONS && engine.TREV_THEATER_LESSONS.AIM_OCHE_INTRO && engine.TREV_THEATER_LESSONS.AIM_OCHE_INTRO.cards.length >= 3, 'AIM_OCHE_INTRO lesson must exist in TREV_THEATER_LESSONS');
+    const dartRigSrc = fs.readFileSync(path.join(ROOT, 'src', 'render', 'dart-rig.mjs'), 'utf8');
+    assert(dartRigSrc.includes('foreground = false') && dartRigSrc.includes("'_fg'"), 'dart-rig.mjs must support foreground rim-lit brass material lift');
+    assert(mainSrc.includes('computeOcheThumbSteer(') && mainSrc.includes('getDoubleMarkerBias(') && mainSrc.includes('pullMoveStartedAt') && mainSrc.includes('clinicUseOche') && mainSrc.includes('data-handed'), 'main.mjs must wire thumb deadzone, honest drawback motion timer, High Marker, Oche Clinic & Left-Handed toggle');
+    assert(cssSrcV66.includes('body.left-handed .aim-oche-wrap') && cssSrcV66.includes('body.left-handed:not(.phone-landscape).aim-open .trev-dock'), 'oche.css must include Left-Handed Oche rail & mobile Coach Chip mirroring rules');
+    // Golden Rule Brand-Purity Guard: zero external influence/creator/game names in player-facing strings!
+    const strippedAppSrc = allAppSource
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/[^\n]*/g, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\b(advanceLeitnerBox|LEITNER_INTERVAL_DAYS)\b/g, '');
+    for (const banned of ['Mardle', 'STTP', 'Straight to the Point', '@yourdarts', 'yourdarts', 'Golf Clash', 'NBA 2K', 'Daniel Poole', 'Leitner', 'Supercell', 'Brawl Stars', 'Clash Royale', 'Duolingo']) {
+      assert(!new RegExp(banned, 'i').test(strippedAppSrc), `Player-facing code must never mention external influence "${banned}" — keep 100% Oche Light branded!`);
+    }
+    const ocheDrift = engine.grade3BeatClinicThrow(engine.TREV_3BEAT_CLINIC_STEPS[0], { bed: engine.parseBedCode('S5') }, 'amber', true);
+    assert(ocheDrift.feedback.includes('PAUSE LINE') && !ocheDrift.feedback.includes('Beat 2'), `Oche Clinic grading must use Oche terminology (got: ${ocheDrift.feedback})`);
+    console.log('PASS: Oche Throw Clinic, Thumb Deadzone, Honest Tempo, Rim-Lit Hand Dart, High Marker, Left-Handed & Brand-Purity (?v=68) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

@@ -1,8 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import { getDartSetSpec } from '../game/config.mjs?v=67';
-import { getFlightPatternTexture } from './textures.mjs?v=67';
-import { mergeStaticGeometries, makeTransformMatrix } from './geometry.mjs?v=67';
-import { audio } from '../audio/mix.mjs?v=67';
+import { getDartSetSpec } from '../game/config.mjs?v=68';
+import { getFlightPatternTexture } from './textures.mjs?v=68';
+import { mergeStaticGeometries, makeTransformMatrix } from './geometry.mjs?v=68';
+import { audio } from '../audio/mix.mjs?v=68';
 
 // Shared static dart sub-geometries (built once, never re-allocated per throw!)
 // Collapses each 3D dart from 15 draw calls -> JUST 3 draw calls (metal body, stem, 4 merged flight vanes)!
@@ -93,7 +93,7 @@ const _pos = new THREE.Vector3();
 const _tangent = new THREE.Vector3();
 const _lookTarget = new THREE.Vector3();
 
-function buildDartMesh(accentHex = 0x8f231e) {
+function buildDartMesh(accentHex = 0x8f231e, { foreground = false } = {}) {
   const g = new THREE.Group();
   g.castShadow = false;
   const isPlayerDart = accentHex === null || accentHex === undefined || accentHex === 0x8f231e;
@@ -104,26 +104,34 @@ function buildDartMesh(accentHex = 0x8f231e) {
   const trimColor = spec ? spec.trimHex : 0xe6c47a;
   const pTex = getFlightPatternTexture(spec ? spec.pattern : 'solid', flightBaseHex, trimColor);
 
+  const fgSuffix = foreground ? '_fg' : '';
   const metalRough = spec && spec.id === 'black_tungsten' ? 0.40 : spec && spec.id === 'oxblood_gold' ? 0.24 : 0.30;
-  const metalMat = getCachedMaterial(`metal_${metalRough}`, () => new THREE.MeshStandardMaterial({
+  const metalMat = getCachedMaterial(`metal_${metalRough}${fgSuffix}`, () => new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: metalRough,
-    metalness: 0.88,
-    envMapIntensity: 1.35,
+    roughness: foreground ? Math.max(0.18, metalRough - 0.10) : metalRough,
+    metalness: foreground ? 0.64 : 0.88,
+    envMapIntensity: foreground ? 2.1 : 1.35,
+    emissive: foreground ? 0xa67428 : 0x000000,
+    emissiveIntensity: foreground ? 0.92 : 0,
   }));
-  const shaftMat = getCachedMaterial(`shaft_${shaftHex}`, () => new THREE.MeshStandardMaterial({
-    color: shaftHex,
-    roughness: 0.56,
-    metalness: 0.18,
-    envMapIntensity: 0.85,
+  const shaftMat = getCachedMaterial(`shaft_${shaftHex}${fgSuffix}`, () => new THREE.MeshStandardMaterial({
+    color: foreground ? 0x625444 : shaftHex,
+    roughness: foreground ? 0.42 : 0.56,
+    metalness: 0.22,
+    envMapIntensity: foreground ? 1.55 : 0.85,
+    emissive: foreground ? 0x705028 : 0x000000,
+    emissiveIntensity: foreground ? 0.68 : 0,
   }));
-  const flightMat = getCachedMaterial(`flight_${spec ? spec.pattern : 'solid'}_${flightBaseHex}_${trimColor}`, () => new THREE.MeshStandardMaterial({
+  const flightMat = getCachedMaterial(`flight_${spec ? spec.pattern : 'solid'}_${flightBaseHex}_${trimColor}${fgSuffix}`, () => new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: pTex,
-    roughness: 0.62,
+    roughness: foreground ? 0.45 : 0.62,
     metalness: 0.08,
-    envMapIntensity: 0.55,
+    envMapIntensity: foreground ? 1.35 : 0.55,
+    emissive: foreground ? 0xffe4b5 : 0x000000,
+    emissiveMap: foreground ? pTex : null,
+    emissiveIntensity: foreground ? 0.78 : 0,
     side: THREE.DoubleSide,
   }));
 

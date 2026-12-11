@@ -10,7 +10,7 @@ import {
   parseBedCode,
   resolveMatchDart,
   getRealOcheAdvice,
-} from '../engine.mjs?v=67';
+} from '../engine.mjs?v=68';
 
 const QUICK_VISITS = [26, 41, 45, 60, 81, 85, 100, 140];
 const QUICK_LOOKUPS = [170, 129, 107, 99, 84, 74, 68, 50, 49, 32];
@@ -264,7 +264,7 @@ function renderAdviceCard(advice, { hideRoute = false } = {}) {
           <span class="roc-badge">🧠 MENTAL SUBTRACTION QUIZ</span>
         </div>
         <div class="roc-adv-headline">${comp.pendingSub.before} − ${comp.pendingSub.scored} = ?</div>
-        <div class="roc-adv-cue">Chalk the remaining score on the keypad below to reveal your @yourdarts route!</div>
+        <div class="roc-adv-cue">Chalk the remaining score on the keypad below to reveal your Oche Light pro route!</div>
       </div>
     `;
   }

@@ -6,6 +6,11 @@
 - Never stage or commit untracked scratch art files (`trev.png`, `trev_3darts.png`, `trev_cutout.webp`).
 - Work cleanly on feature branches (`exp/*`); never commit, merge, or push directly to `main` without explicit user instruction.
 
+## Player-Facing Brand Purity (Non-Negotiable)
+- **100% Oche Light Branded Copy:** Every player-facing string (HUD labels, menus, tutorials, clinics, cues, tooltips, modals, subtitles, and voice scripts) MUST make natural sense to a pub darts player and be branded strictly as **Oche Light** (e.g., *Oche Light Pullback & Release*, *High Marker*, *Smart Spaced Warm-Up*, *Oche Light Pro Routes*).
+- **Zero External Influences or Dev Plumbing in UI:** NEVER name external creators, YouTubers, coaches, reference games, academic terms, or AI/TTS plumbing in player-facing text — including `Mardle` / `Wayne Mardle`, `STTP` / `Straight to the Point`, `Daniel Poole`, `@yourdarts`, `Golf Clash`, `NBA 2K`, `Supercell`, `Duolingo`, `Leitner`, `Qwen3-TTS`, or `Kokoro-82M`. Keep design provenance strictly in `docs/research/` or code comments.
+- **Automated Gate:** `sim/smoke-check.mjs` enforces a brand-purity regex check across all non-comment source code — keep that guard expanding whenever new research influences are adopted.
+
 ## Architecture & Domain Integrity
 - Preserve existing `localStorage` schemas (`oche_light_mastery_v1`, voice/audio/preferred-double/Flow-Bev settings) with backward-compatible migrations.
 - Preserve the 10-level `@yourdarts` curriculum (`LEVEL_0`..`LEVEL_9` + `CALIBRATION`), 19 interactive Kev Watch→Try It! 3D demos, 6-step Coach Trev Tutorial, `Pub Trial` flow, Oche Flow Power-Up Bar (`0%..100%`), Practice vs. Match Pace, Bev in the Bank (`🍸 ×0..3`), and Live Touch vs. Desktop adaptive instructions.

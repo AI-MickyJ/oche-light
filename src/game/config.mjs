@@ -95,7 +95,7 @@ export const DIFFICULTY_PROFILES = {
   league: {
     id: 'league', label: 'Pub League', short: 'League',
     timerMult: 1.25, hintPauseMs: 3400, masteryMult: 1.0, ghostStepSec: 1.55,
-    desc: 'Balanced @yourdarts training clock — builds smooth oche rhythm',
+    desc: 'Balanced Oche Light training clock — builds smooth oche rhythm',
   },
   pro: {
     id: 'pro', label: 'Pro Oche', short: 'Pro',
@@ -313,7 +313,7 @@ export const STAGE_BRIEFING_CARDS = {
   },
   LEVEL_9: {
     tag: 'FINAL LEVEL 9 · CHAMPIONSHIP 501', title: 'Full 501 Match + Board-Management Auditor',
-    goal: 'Beat pub rival "Big Dave" from 501 to 0 (Double Out)! Throw with the 3-Beat Oche Rhythm, chalk every visit onto the 2-column pub scoreboard, and pass live @yourdarts method tests!',
+    goal: 'Beat pub rival "Big Dave" from 501 to 0 (Double Out)! Throw from the oche, chalk every visit onto the 2-column pub scoreboard, and nail every live checkout route!',
     html: `<strong>How Trev Grades Your 501 Match IQ:</strong><br/>
       &bull; <strong>Live 2-Column Pub Chalkboard:</strong> Every visit gets chalked under <code>SCORED | TO GO</code> with classic chalk strike-throughs — take your time on the generous maths clock!<br/>
       &bull; <strong>Live No-Peek 25 / 30 / 35 FDIs:</strong> Nail the FDI treble on <code>61–90</code> and the score holds without peeking — solve <code>T + D(?) = 25/30/35</code> for <strong>+25 XP</strong>!<br/>

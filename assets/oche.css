@@ -1468,6 +1468,8 @@
   }
   .aim-gauge-panel.oche-mode .aim-row { display: none !important; }
   .aim-gauge-panel.oche-mode .aim-oche-wrap { display: flex; }
+  /* Left-Handed Ergonomics: mirror vertical HI/LO release rail to the LEFT edge of the Oche grip pad! */
+  body.left-handed .aim-oche-wrap { flex-direction: row-reverse; }
   .aim-gauge-panel.oche-mode .aim-throw-btn { display: none; }
   .aim-oche-rhythm-pill {
     display: none; flex: 1; align-items: center; justify-content: center; gap: 5px;
@@ -2458,8 +2460,9 @@
       bottom: max(8px, env(safe-area-inset-bottom));
       width: calc(100vw - 16px); padding: 6px 9px 7px; gap: 4px;
     }
-    .aim-top { font-size: 11.5px; }
-    .aim-live-bed { font-size: 12.5px; padding: 2px 8px; }
+    .aim-top { font-size: 11px; gap: 5px; }
+    .aim-top > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .aim-live-bed { font-size: 11.5px; padding: 2px 7px; white-space: nowrap; flex-shrink: 0; }
     .aim-flow-strip { padding: 3px 6px; font-size: 11px; gap: 6px; }
     .aim-track { height: 14px; }
     .aim-row { padding: 2px 5px; }
@@ -2489,6 +2492,16 @@
       left: 8px; right: 8px;
       bottom: var(--m-deck-h, 220px);
       z-index: 26; gap: 7px;
+    }
+    /* Left-Handed Portrait Ergonomics: mirror Coach Avatar Chip to lower-RIGHT opposite the lower-LEFT 3D hand dart! */
+    body.left-handed:not(.phone-landscape).numpad-open .trev-dock,
+    body.left-handed:not(.phone-landscape).aim-open .trev-dock {
+      flex-direction: row; justify-content: flex-end;
+    }
+    body.left-handed:not(.phone-landscape).numpad-open .trev-bubble::after,
+    body.left-handed:not(.phone-landscape).aim-open .trev-bubble::after {
+      left: auto; right: -7px;
+      border-left: none; border-right: 1.5px solid #c9a362;
     }
     body:not(.phone-landscape).numpad-open .trev-stage,
     body:not(.phone-landscape).aim-open .trev-stage {

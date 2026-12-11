@@ -1469,6 +1469,18 @@ export function evaluateOcheRhythm(prevThrowAtMs = 0, nowMs = 0, prevIntervalMs 
   return { streak: 0, label: null, swayMult: 1.0, windowMult: 1.0, sigmaMult: 1.0, intervalMs };
 }
 
+// Thumb-arc deadzone steering helper (eliminates natural 12-18 deg one-handed phone thumb-curve drift!)
+// First +-18px of horizontal drift during downward pull is ignored; beyond 18px allows deliberate micro-trim.
+export function computeOcheThumbSteer(dxPx = 0, gain = 0.74, deadzonePx = 18) {
+  if (!Number.isFinite(dxPx)) return 0;
+  const dz = Math.max(0, Number.isFinite(deadzonePx) ? deadzonePx : 18);
+  const absDx = Math.abs(dxPx);
+  if (absDx <= dz) return 0;
+  const g = Number.isFinite(gain) ? gain : 0.74;
+  const eff = ((absDx - dz) / 88) * g;
+  return Math.sign(dxPx) * +Math.min(0.72, eff).toFixed(4);
+}
+
 // Drawback-Speed Tempo Coupling (Wayne Mardle Rhythm + NBA 2K25):
 // Your own pull-down pace into the STTP Pause Line gently sets your forward release cadence!
 // Brisk pull (~150ms, Michael Smith) -> crisp 0.88x arc; calm deliberate pull (~580ms, Rob Cross) -> calmer 1.14x arc.
@@ -2952,10 +2964,51 @@ export function preferredDoubleSetup(score, favDouble = 'D20') {
   };
 }
 
-// Physical 3D Blocked Bed vs. Guide Dart ("Perfect Lie") evaluator for Trebles (T20..T16)
+// Physical 3D Blocked Bed vs. Guide Dart ("Perfect Lie") evaluator for Trebles (T20..T16) & STTP Double Markers (D1..D20)
 export function evaluateBedLie(dartsSoFar, targetBedCode, remScore = null) {
   if (!Array.isArray(dartsSoFar) || !dartsSoFar.length || !targetBedCode) return null;
   const p = parseBedCode(targetBedCode);
+  if (!p) return null;
+
+  // STTP Double Marker recognition: an outside-wire miss near the targeted double leaves an open marker (+10% window);
+  // a dart stuck directly inside the inner double wire slightly obstructs the bed!
+  if (p.ring === 'D' && p.sector >= 1 && p.sector <= 20) {
+    const dCenter = bedToXY(targetBedCode, { jitter: 0 });
+    const rC = Math.hypot(dCenter.x, dCenter.y) || 1;
+    const urx = dCenter.x / rC, ury = dCenter.y / rC;
+    for (let i = dartsSoFar.length - 1; i >= 0; i--) {
+      const d = dartsSoFar[i];
+      if (!d || typeof d.x !== 'number' || typeof d.y !== 'number') continue;
+      const dist = Math.hypot(d.x - dCenter.x, d.y - dCenter.y);
+      if (dist > 0.34) continue;
+      const radialOff = (d.x - dCenter.x) * urx + (d.y - dCenter.y) * ury;
+      const dCode = d.bed || d.code || '';
+      if ((dCode === 'MISS' || dCode === targetBedCode) && radialOff >= 0.015) {
+        return {
+          lie: 'guide',
+          targetBed: targetBedCode,
+          focusMult: 1.10,
+          vertMult: 1.10,
+          horizMult: 1.06,
+          tag: '🎯 OPEN MARKER (+10%)',
+          cue: `Clean outside marker on ${targetBedCode} — bed is wide open! Follow your marker straight in (+10% window)!`,
+        };
+      }
+      if (dCode === `S${p.sector}` && dist <= 0.20 && radialOff < -0.02) {
+        return {
+          lie: 'blocked',
+          targetBed: targetBedCode,
+          focusMult: 0.94,
+          vertMult: 0.90,
+          horizMult: 0.95,
+          tag: '🧱 LOW FLIGHT BLOCK',
+          cue: `Low dart sits in front of ${targetBedCode} — aim cleanly around the flight (or use High Marker next time)!`,
+        };
+      }
+    }
+    return null;
+  }
+
   if (p.ring !== 'T' || p.sector < 15) return null;
 
   // Find latest dart landed in this exact treble bed with recorded (x, y)
@@ -3013,6 +3066,29 @@ export function evaluateBedLie(dartsSoFar, targetBedCode, remScore = null) {
     cue: stayDbl
       ? `Perfect Lie on T20! Follow your guide dart straight back into T20 for ${stayDbl}!`
       : `Clean guide dart on ${targetBedCode} — +12% grouping stability if you follow it straight in!`,
+  };
+}
+
+// STTP "High Marker" Double Bias (Daniel Poole — How to Hit a Double):
+// With 2+ darts in hand at any Double (D1-D20), bias gently toward the outer wire so a miss leaves an open marker!
+// With 1 dart left, returns null (aim dead center!).
+export function getDoubleMarkerBias(targetBedCode, dartsLeft = 1) {
+  if (!targetBedCode || (dartsLeft || 0) < 2) return null;
+  const p = parseBedCode(targetBedCode);
+  if (!p || p.ring !== 'D' || !p.sector || p.sector === 25) return null;
+  const center = bedToXY(targetBedCode, { jitter: 0 });
+  const r = Math.hypot(center.x, center.y) || 1;
+  const urx = center.x / r, ury = center.y / r;
+  return {
+    id: `MARKER_HIGH_${targetBedCode}`,
+    axis: 'radial',
+    isDoubleMarker: true,
+    shiftU: 0,
+    shiftV: 0.10,
+    xyShift: { x: +(urx * 0.034).toFixed(4), y: +(ury * 0.034).toFixed(4) },
+    btnLabel: '🎯 High Marker [B]',
+    tag: `HIGH MARKER ${targetBedCode}`,
+    cue: `High Marker on ${targetBedCode}: aim the outer half so an outside miss leaves the bed wide open (+10% marker bonus on your next dart)!`,
   };
 }
 
@@ -4291,6 +4367,23 @@ export const TREV_THEATER_LESSONS = {
     ],
     ctaLabel: '⚡ Take 60s Skill Check (Recommended) →',
     skipLabel: '🌱 Pure Beginner — Start at Level 0',
+  },
+  AIM_OCHE_INTRO: {
+    id: 'AIM_OCHE_INTRO',
+    speaker: 'trev',
+    is3BeatIntro: true,
+    isOcheIntro: true,
+    tag: 'COACH TREV · OCHE THROW CLINIC',
+    title: 'How the Oche Pullback & Release Works',
+    quote: "Hold on mate — before you throw your first live arrow, let me show you the Oche Pullback & Release! Watch the line glide across the board, pull down past the PAUSE LINE to lock your aim, then lift in the GREEN window! Let's take 4 quick practice arrows at 20, 19, 18, and the Bullseye!",
+    purpose: 'Master the Oche Light Pullback & Release (Align on Pull → Pause Lock → Release Height) with 4 relaxed practice arrows before throwing for keeps.',
+    cards: [
+      { icon: '↔️', title: '1. Align Plane on Pull', body: 'Watch the line glide across the board (5 ↔ 20 ↔ 1). Pull straight down past PAUSE LINE as it crosses your target — pulling off-line sends darts wide into neighbours!' },
+      { icon: '⏸️', title: '2. Brief Drawback Pause', body: 'Crossing PAUSE LINE locks your horizontal line and starts the smooth 2-pass release arc. Your pull pace sets your cadence — slide back up once if you want to step back.' },
+      { icon: '↕️', title: '3. Lift in GREEN (Early = High, Late = Low)', body: 'Lift your thumb (or Spacebar) inside the GREEN window for a dead-level strike! Early floats high, late drops low — stay steady across 3 darts for ⚡ IN RHYTHM & 🔥 LOCKED GROOVE.' },
+    ],
+    ctaLabel: '🎯 Practice 4 Oche Throws with Trev (20 · 19 · 18 · Bull) →',
+    skipLabel: 'Skip — I Know the Oche Throw',
   },
   AIM_3BEAT_INTRO: {
     id: 'AIM_3BEAT_INTRO',
@@ -6471,7 +6564,7 @@ export const KEV_BOARD_DEMOS = {
     ],
     practice: {
       mode: 'click_beds',
-      prompt: 'Your turn! Check out 77 the @yourdarts way: T19 → D10 (dodging odd D13)!',
+      prompt: 'Your turn! Check out 77 the Oche Light way: T19 → D10 (dodging odd D13)!',
       steps: [
         { bed: 'T19', hint: 'On 77, skip Rule of 30 and open on Treble 19 (57)!' },
         { bed: 'D10', hint: '77 − 57 = 20 → tap Double 10!' },
@@ -6490,7 +6583,7 @@ export const KEV_BOARD_DEMOS = {
   },
 };
 
-// Phase B (?v=67): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
+// Phase B (?v=68): Bite-sized per-beat audio clips (3–7s each) for Kev's 12 longest 3D board demos
 // so Kev speaks one crisp sentence per step with exact board sync & full Prev/Next beat audio!
 export const KEV_DEMO_BEAT_CLIPS = {
   kev_tip_croupier: [
@@ -6690,7 +6783,7 @@ export const TREV_TUTORIAL_STEPS = [
       big: 'LEVELS 0–9',
       sub: 'Click the dropdown top-left anytime!',
       lines: [
-        '• Career (0–9): step-by-step @yourdarts ladder',
+        '• Career (0–9): step-by-step Oche Light ladder',
         '• Challenges: Bob\'s 27, Catch 40, 121 & Drills',
         '• 8 lit brass pips unlock each Pub Trial & Stars!',
       ],
@@ -7744,6 +7837,7 @@ export const TREV_3BEAT_CLINIC_STEPS = [
     neighbors: '5 & 1',
     clipId: 'trev_3beat_t20',
     trevLine: "First up, the big one — 12 o'clock, Treble 20! Tap that glowing 20 bed, lock Beat 1 Focus in the green, keep your Line clear of 5 and 1, and drop Beat 3 Height right into the treble!",
+    ocheLine: "First up, the big one — 12 o'clock, Treble 20! Tap that glowing 20 bed, watch the line glide clear of 5 and 1, pull straight down past the PAUSE LINE to lock your aim, then lift inside GREEN!",
     leftSteps: [
       { badge: '①', text: 'Beat 1 Focus: tap GREEN to calm & widen the bars!', state: 'active' },
       { badge: '②', text: 'Beat 2 Line: centre between 5 & 1 wires!', state: 'next' },
@@ -7763,6 +7857,7 @@ export const TREV_3BEAT_CLINIC_STEPS = [
     neighbors: '7 & 3',
     clipId: 'trev_3beat_t19',
     trevLine: "Lovely stuff! Now drop downstairs to Treble 19 at 7 o'clock! Watch those neighbour markers swap to 7 and 3 on your Line bar — lock green Focus first, then let it fly!",
+    ocheLine: "Lovely stuff! Now drop downstairs to Treble 19 at 7 o'clock! Notice the line swap to 7 and 3 — pull straight past PAUSE LINE when dead on 19, then lift smoothly in the GREEN window!",
     leftSteps: [
       { badge: '①', text: 'Beat 1 Focus: steady green grip first!', state: 'active' },
       { badge: '②', text: 'Beat 2 Line: stay cleanly between 7 & 3!', state: 'next' },
@@ -7782,6 +7877,7 @@ export const TREV_3BEAT_CLINIC_STEPS = [
     neighbors: '1 & 4',
     clipId: 'trev_3beat_t18',
     trevLine: "Nice rhythm, sunshine! Target three is Treble 18 at 1 o'clock — your go-to cover treble! Keep your Line between 1 and 4, then release Beat 3 Height cleanly in!",
+    ocheLine: "Nice rhythm, sunshine! Target three is Treble 18 at 1 o'clock — your go-to cover treble! Wait for the line to clear 1 and 4, pull cleanly to PAUSE LINE, and lift in GREEN!",
     leftSteps: [
       { badge: '①', text: 'Beat 1 Focus: calm green lock = wide corridor!', state: 'active' },
       { badge: '②', text: 'Beat 2 Line: dodge 1 & 4 either side of 18!', state: 'next' },
@@ -7801,6 +7897,7 @@ export const TREV_3BEAT_CLINIC_STEPS = [
     neighbors: '25 Outer Bull',
     clipId: 'trev_3beat_bull',
     trevLine: "Last one — dead centre, the Red Bullseye! Smallest target on the board, mate: nail Beat 1 Focus in the green so both bars crawl nice and slow, then stick it right in the middle!",
+    ocheLine: "Last one — dead centre, the Red Bullseye! Smallest target on the board, mate: steady calm pull past PAUSE LINE dead centre, then lift cleanly on the GREEN tick!",
     leftSteps: [
       { badge: '①', text: 'Beat 1 Focus: GREEN is vital on the tiny Bull!', state: 'active' },
       { badge: '②', text: 'Beat 2 Line: centre the needle dead straight!', state: 'next' },
@@ -7809,7 +7906,7 @@ export const TREV_3BEAT_CLINIC_STEPS = [
   },
 ];
 
-export function grade3BeatClinicThrow(step, drop, focusZone = 'amber') {
+export function grade3BeatClinicThrow(step, drop, focusZone = 'amber', isOche = false) {
   const landedCode = (drop && drop.bed && drop.bed.code) ? drop.bed.code : 'MISS';
   const landedSec = (drop && drop.bed) ? drop.bed.sector : 0;
   const landedRing = (drop && drop.bed) ? drop.bed.ring : 'MISS';
@@ -7822,7 +7919,9 @@ export function grade3BeatClinicThrow(step, drop, focusZone = 'amber') {
       grade: 'exact',
       landedCode,
       callout: `🎯 PINNED ${landedCode}!`,
-      feedback: `BOOM! Right into ${landedCode} — textbook Focus → Line → Height rhythm!`,
+      feedback: isOche
+        ? `BOOM! Right into ${landedCode} — textbook Oche Pullback, Pause & GREEN release!`
+        : `BOOM! Right into ${landedCode} — textbook Focus → Line → Height rhythm!`,
     };
   }
   if (isBullOuter) {
@@ -7830,7 +7929,9 @@ export function grade3BeatClinicThrow(step, drop, focusZone = 'amber') {
       grade: 'close',
       landedCode: '25',
       callout: '✓ OUTER BULL (25)!',
-      feedback: `Right on the green 25 ring! Just a hair tighter on Line & Height and you're dead in the Red 50!`,
+      feedback: isOche
+        ? `Right on the green 25 ring! Just a hair steadier on the Pause & GREEN release and you're dead in the Red 50!`
+        : `Right on the green 25 ring! Just a hair tighter on Line & Height and you're dead in the Red 50!`,
     };
   }
   if (isSameSector) {
@@ -7838,12 +7939,18 @@ export function grade3BeatClinicThrow(step, drop, focusZone = 'amber') {
       grade: 'line',
       landedCode,
       callout: `✓ STRAIGHT LINE (${landedCode})`,
-      feedback: `Dead straight in the ${step.sector} wedge (${landedCode})! Beat 2 Line was spot-on — Beat 3 Height dials it right into ${step.code}!`,
+      feedback: isOche
+        ? `Dead straight in the ${step.sector} wedge (${landedCode})! Your plane lock was spot-on — lifting right on the GREEN tick drops it straight into ${step.code}!`
+        : `Dead straight in the ${step.sector} wedge (${landedCode})! Beat 2 Line was spot-on — Beat 3 Height dials it right into ${step.code}!`,
     };
   }
-  const beatTip = focusZone === 'red'
-    ? 'Snatching Beat 1 Focus in the red sped the bars up — aim for green on Beat 1 first!'
-    : `Drifted slightly into ${landedCode} (${landedRing === 'MISS' ? 'off the board' : 'neighbour wedge'}) — Beat 2 Line keeps you inside ${step.neighbors}!`;
+  const beatTip = isOche
+    ? (focusZone === 'red'
+        ? 'Over-holding past the Pause Line brought hand tremor — lift cleanly in the GREEN window!'
+        : `Drifted slightly into ${landedCode} (${landedRing === 'MISS' ? 'off the board' : 'neighbour wedge'}) — pull straight past PAUSE LINE as the line crosses ${step.big} to stay off ${step.neighbors}!`)
+    : (focusZone === 'red'
+        ? 'Snatching Beat 1 Focus in the red sped the bars up — aim for green on Beat 1 first!'
+        : `Drifted slightly into ${landedCode} (${landedRing === 'MISS' ? 'off the board' : 'neighbour wedge'}) — Beat 2 Line keeps you inside ${step.neighbors}!`);
   return {
     grade: 'drift',
     landedCode,

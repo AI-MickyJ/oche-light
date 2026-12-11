@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox } from '../engine.mjs?v=67';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=67';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox } from '../engine.mjs?v=68';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=68';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -67,9 +67,10 @@ export class MasteryEngine {
       levelPips: {}, levelStars: {}, seenIntros: {}, seenLessons: {}, seenMenuTour: false, adaptive: {},
       adaptiveAim: { ...DEFAULT_ADAPTIVE_AIM }, aimMode: 'oche', migratedOcheAim: true,
       autoCall: true, dartSet: 'pub_brass', matchFinishThrow: false, venueMood: 'auto',
+      leftHanded: false,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0,
-      seen3BeatClinic: false, seenDesirableDiffTip: false,
+      seen3BeatClinic: false, seenOcheClinic: false, seenDesirableDiffTip: false,
       firstPintLastDate: null, firstPintCompletedCount: 0,
       records: createDefaultRecords(),
       daily: createDefaultDaily(),
@@ -90,7 +91,9 @@ export class MasteryEngine {
           migratedL10: true,
           matchFinishThrow: parsed.matchFinishThrow !== undefined ? !!parsed.matchFinishThrow : false,
           careerMode: parsed.careerMode === 'free_roam' ? 'free_roam' : 'progressive',
+          leftHanded: !!parsed.leftHanded,
           seen3BeatClinic: !!parsed.seen3BeatClinic,
+          seenOcheClinic: !!parsed.seenOcheClinic,
           seenDesirableDiffTip: !!parsed.seenDesirableDiffTip,
           firstPintLastDate: parsed.firstPintLastDate || null,
           firstPintCompletedCount: Number(parsed.firstPintCompletedCount) || 0,
