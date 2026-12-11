@@ -6,7 +6,7 @@
 import {
   getDailyGrade,
   formatDailyShareText,
-} from '../engine.mjs?v=75';
+} from '../engine.mjs?v=76';
 
 let elBackdrop = null;
 let elBody = null;

@@ -6,8 +6,8 @@ import {
   buildExtendedFillSlatePuzzle,
   buildExtendedCoasterFlashDeck,
   ALL_STAMP_BY_ID,
-} from '../engine.mjs?v=75';
-import { audio } from '../audio/mix.mjs?v=75';
+} from '../engine.mjs?v=76';
+import { audio } from '../audio/mix.mjs?v=76';
 
 let _elBackdrop = null;
 let _elTitle = null;

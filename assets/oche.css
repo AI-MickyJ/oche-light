@@ -3934,6 +3934,57 @@
   .juke-t-sub { font-size: 10px; color: #bba887; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 540px) { .juke-grid { grid-template-columns: 1fr; } }
 
+  /* First-Time Mobile Portrait Sideways / Widescreen Discovery Hints (Portrait Phones Only!) */
+  @keyframes phoneTiltHint {
+    0%, 18%, 100% { transform: rotate(0deg); }
+    38%, 68% { transform: rotate(-90deg); }
+  }
+  .ts-landscape-tip {
+    display: none;
+    align-items: center; gap: 8px;
+    padding: 6px 10px; border-radius: 8px;
+    background: linear-gradient(165deg, rgba(58, 39, 18, 0.80), rgba(28, 19, 11, 0.92));
+    border: 1px solid rgba(242, 207, 126, 0.54);
+    color: #f7ebd2; font-size: 12.5px; line-height: 1.32;
+  }
+  .ts-landscape-tip strong { color: #ffe394; }
+  .ts-rotate-ico, .ltb-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; font-size: 16px; line-height: 1;
+    animation: phoneTiltHint 3.2s ease-in-out infinite;
+  }
+  @media (max-width: 780px) {
+    .ts-landscape-tip { display: flex; }
+  }
+  @media (max-width: 780px) and (max-height: 700px) {
+    .theater-slide-intro { gap: 8px; }
+    .ts-quote { padding: 10px 13px; font-size: 14px; line-height: 1.4; }
+    .ts-purpose { padding: 8px 11px; font-size: 13px; line-height: 1.36; }
+  }
+  body.phone-landscape .ts-landscape-tip { display: none !important; }
+
+  .landscape-tip-banner {
+    display: none; grid-column: 1 / -1; align-items: center; gap: 8px; pointer-events: auto;
+    padding: 5px 9px; border-radius: 8px;
+    background: linear-gradient(175deg, rgba(48, 32, 16, 0.95), rgba(22, 15, 9, 0.97));
+    border: 1px solid rgba(242, 207, 126, 0.66);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 232, 168, 0.14);
+    color: #f8edd6; font-size: 12px; line-height: 1.28;
+  }
+  .landscape-tip-banner.show { display: flex; }
+  .landscape-tip-banner strong { color: #ffe394; }
+  .landscape-tip-banner .chip-x { min-width: 26px; min-height: 26px; padding: 0; font-size: 16px; }
+  .ltb-copy { flex: 1; min-width: 0; }
+  @media (min-width: 781px) {
+    .landscape-tip-banner, .landscape-tip-banner.show { display: none !important; }
+  }
+  body.phone-landscape .landscape-tip-banner,
+  body.aim-open .landscape-tip-banner,
+  body.numpad-open .landscape-tip-banner { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .ts-rotate-ico, .ltb-ico { animation: none; }
+  }
+
   /* End-of-cascade mobile readability & touch-target floor for late-declared modals (Golden 44, Real Oche, Chalk Pad, Pub Modes) */
   @media (max-width: 780px) {
     .g44-stamps-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }

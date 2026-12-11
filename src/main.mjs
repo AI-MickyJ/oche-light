@@ -37,34 +37,34 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=75';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=75';
+} from './engine.mjs?v=76';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=76';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=75';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=75';
-import { PubAudio, audio, JUKEBOX_TRACKS, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=75';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=75';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=75';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=75';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=75';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=75';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=75';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=75';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=75';
-import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=75';
+} from './game/config.mjs?v=76';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=76';
+import { PubAudio, audio, JUKEBOX_TRACKS, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=76';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=76';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=76';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=76';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=76';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=76';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=76';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=76';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=76';
+import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=76';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=75';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=75';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=75';
-import { createDartRig } from './render/dart-rig.mjs?v=75';
+} from './render/textures.mjs?v=76';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=76';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=76';
+import { createDartRig } from './render/dart-rig.mjs?v=76';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -2900,6 +2900,7 @@ bindMasteryHooks({
       state.clinicIdx = 0;
       state.clinicResults = [];
       state.clinicPendingThrow = null;
+      if (typeof hideLandscapeTip === 'function') hideLandscapeTip();
     }
     if (trev && typeof trev.syncCastDock === 'function') {
       trev.setSpeaker('trev');
@@ -2943,6 +2944,8 @@ window.__OCHE_PERF__ = {
 const elDrawerBody  = document.getElementById('drawer-body');
 const elTouchAim    = document.getElementById('touch-aim-pill');
 const elWelcome     = document.getElementById('welcome-banner');
+const elLandscapeTip = document.getElementById('landscape-tip-banner');
+const elLandscapeTipClose = document.getElementById('landscape-tip-close');
 const elLevelUp     = document.getElementById('levelup-banner');
 const elLevelUpRivalImg = document.getElementById('levelup-rival-img');
 const elLevelUpTitle = document.getElementById('levelup-title');
@@ -4593,6 +4596,7 @@ function buildTheaterMobileDeck(lesson, hostSpec) {
           <h2 class="ts-title">${titleHtml}</h2>
         </div>
       </div>
+      ${lesson.isWelcomeTour ? `<div class="ts-landscape-tip" id="ts-landscape-tip" aria-label="Sideways widescreen tip"><span class="ts-rotate-ico" aria-hidden="true">📱</span><span><strong>Tip:</strong> Flip sideways anytime for <strong>Widescreen Pub View</strong> (bigger 3D board + side keypad).</span></div>` : ''}
       <div class="ts-quote" data-mhero-quote>${quoteHtml}</div>
       ${purposeHtml ? `<div class="ts-purpose"><strong>Goal:</strong> ${purposeHtml}</div>` : ''}
     </section>
@@ -4810,6 +4814,9 @@ function closeTrevTheater(action = 'go') {
       }
       if (action === 'skip' && typeof ctx.onSkip === 'function') ctx.onSkip();
       else if (action === 'go' && typeof ctx.onGo === 'function') ctx.onGo();
+    }
+    if (!state.theaterOpen && !state.tutorialActive && mastery.data.seenMenuTour && !mastery.data.seenLandscapeTip) {
+      setTimeout(() => showLandscapeTipOnce(), 650);
     }
   }, 320);
 }
@@ -5818,6 +5825,9 @@ function stopTrevTutorial(targetStage = null, { skipReload = false } = {}) {
   } else {
     selectStage('LEVEL_0', true, false);
   }
+  if (!state.theaterOpen && !mastery.data.seenLandscapeTip) {
+    setTimeout(() => showLandscapeTipOnce(), 650);
+  }
 }
 
 /* ---------- Coach Trev's Interactive Aiming Clinic (adapts seamlessly to Oche Throw OR 3-Beat: 20 -> 19 -> 18 -> Bull!) ---------- */
@@ -6232,6 +6242,9 @@ function closeStageBriefing() {
   elBriefBg.classList.remove('open');
   state.lastPlayerInputAt = performance.now();
   updateRelockPill();
+  if (!state.theaterOpen && !state.tutorialActive && mastery.data.seenMenuTour && !mastery.data.seenLandscapeTip) {
+    setTimeout(() => showLandscapeTipOnce(), 450);
+  }
 }
 
 function setBridgeBadge(fdi, suffix = '') {
@@ -17218,9 +17231,11 @@ function renderDrawer() {
           <li><strong>Your Oche, Zero Auto-Play:</strong> Nothing flies on the board until YOU throw it! Take <strong>Trev's 60s Interactive Tutorial</strong> anytime from Pub Ladder, or opt in to <em>Attract Demo (Auto-Play)</em> if you want to watch worked shots.</li>
           ${isT
             ? `<li><strong>Touch Aiming:</strong> <strong>Press and slide your finger</strong> across the 3D dartboard — a floating fingertip badge previews the exact bed (e.g., <em>T14 · 42</em>). <strong>Lift to throw</strong> (slide off the board to cancel).</li>
+               <li><strong>Portrait &amp; Sideways Widescreen:</strong> Play one-handed in <strong>Portrait</strong> or flip your phone sideways anytime for <strong>Widescreen Pub View</strong> (larger 3D board with side-docked Oche &amp; Pub Till).</li>
                <li><strong>Oche Light Pullback &amp; Release (Levels 4 &amp; 9):</strong> Tap a bed to anchor your target, watch the line glide across your sector, <strong>pull straight down past the PAUSE LINE</strong> to lock horizontal line, and <strong>lift inside the GREEN window</strong> for dead-level height! Prefer classic bars? Switch to <strong>2-Beat</strong>, <strong>3-Beat</strong>, or <strong>Instant</strong> anytime in Options.</li>
                <li><strong>Pub Till &amp; Chalk Assist:</strong> Tap digits on the <strong>3×4 Pub Till</strong> (Auto-Call snaps exact scores right in, or tap <strong>CALL</strong>). Tap <strong>Snap Known Pair</strong> or <strong>Hop</strong> above the keypad anytime to practise the <strong>Oche Light</strong> shortcuts live!</li>`
             : `<li><strong>Mouse Aiming:</strong> Hover any segment on the 3D dartboard to preview it (e.g., <em>T14 · 42</em>), then click to throw.</li>
+               ${(isMobilePortraitViewport() || document.body.classList.contains('phone-landscape')) ? '<li><strong>Portrait &amp; Sideways Widescreen:</strong> Play one-handed in <strong>Portrait</strong> or flip your phone sideways anytime for <strong>Widescreen Pub View</strong> (larger 3D board with side-docked Oche &amp; Pub Till).</li>' : ''}
                <li><strong>Oche Light Pullback &amp; Release (Levels 4 &amp; 9):</strong> Click a bed to anchor your target, watch the line glide across your sector, <strong>pull down past PAUSE LINE</strong> (or hold <strong>Space</strong>) to lock horizontal line, and <strong>lift inside GREEN</strong> for dead-level height! Prefer classic bars? Switch to <strong>2-Beat</strong>, <strong>3-Beat</strong>, or <strong>Instant</strong> anytime in Options.</li>
                <li><strong>Pub Till &amp; Chalk Assist:</strong> Type scores on your keyboard + <strong>Enter</strong> (<strong>Tab</strong> = Snap Known Pair / Chunk Hop), or click the 3×4 Pub Till (Auto-Call snaps exact answers in!).</li>`}
           <li><strong>Oche Flow Power-Up Bar &rarr; Easier Aiming:</strong> Chain right answers in a row — especially fast ones! — to power up your <strong>FLOW</strong> bar from <code>0%</code> to <code>100%</code>. At <strong>✦ SHARP (55%+)</strong> and <strong>⚡ IN THE ZONE (85–100%)</strong>, aiming bars run up to <strong>24% slower</strong> with <strong>+28% wider green sweet spots</strong> for trebles &amp; doubles! Missing wires, wrong answers, or busts drain Flow proportionally (never a 1-hit wipeout).</li>
@@ -17334,11 +17349,42 @@ function isPhoneLandscapeViewport(w = window.innerWidth, h = window.innerHeight)
   return aspect >= 1.48 && (h <= 540 || (coarse && h <= 640));
 }
 
+function isMobilePortraitViewport(w = window.innerWidth, h = window.innerHeight) {
+  return w <= 780 && h > w && !isPhoneLandscapeViewport(w, h);
+}
+
+function hideLandscapeTip() {
+  if (state.landscapeTipTimer) { clearTimeout(state.landscapeTipTimer); state.landscapeTipTimer = null; }
+  if (elLandscapeTip) elLandscapeTip.classList.remove('show');
+}
+
+function showLandscapeTipOnce() {
+  if (!elLandscapeTip || mastery.data.seenLandscapeTip) return false;
+  if (!isMobilePortraitViewport() || state.theaterOpen || state.tutorialActive || state.briefingOpen || (elBriefBg && elBriefBg.classList.contains('open'))) return false;
+  mastery.data.seenLandscapeTip = true;
+  mastery.save();
+  elLandscapeTip.classList.add('show');
+  if (state.landscapeTipTimer) clearTimeout(state.landscapeTipTimer);
+  state.landscapeTipTimer = setTimeout(() => { hideLandscapeTip(); }, 7500);
+  return true;
+}
+if (elLandscapeTipClose) elLandscapeTipClose.addEventListener('click', (e) => { e.stopPropagation(); hideLandscapeTip(); });
+if (elLandscapeTip) elLandscapeTip.addEventListener('click', () => hideLandscapeTip());
+
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
   const phoneLand = isPhoneLandscapeViewport(w, h);
   document.body.classList.toggle('phone-landscape', phoneLand);
+  if (phoneLand) {
+    hideLandscapeTip();
+    if (!mastery.data.seenLandscapeTip) {
+      mastery.data.seenLandscapeTip = true;
+      mastery.save();
+    }
+  } else if (!isMobilePortraitViewport(w, h)) {
+    hideLandscapeTip();
+  }
   if (phoneLand) {
     // Wing-Docked Phone Landscape (wide & short, e.g. 844x390 / 915x412 / high-DPI Android 1180x560):
     // Center column is 100% clear top-to-bottom so the 3D Dartboard expands ~40% larger (~81% screen height)!
@@ -17753,7 +17799,7 @@ function animate(now) {
   // between the unified 1-Bar Broadcast Header and whatever bottom deck (Oche Pad / Pub Till / Coach Card) is currently visible!
   const isPortraitWindow = !document.body.classList.contains('phone-landscape') && (window.innerWidth <= 780 || camera.aspect < 0.95);
   if (isPortraitWindow) {
-    const winKey = `${window.innerWidth}x${window.innerHeight}:${aimGauge.active ? 1 : 0}:${elNumpad.classList.contains('visible') ? 1 : 0}:${state.tutorialActive ? 1 : 0}:${state.kevDemoActive ? 1 : 0}`;
+    const winKey = `${window.innerWidth}x${window.innerHeight}:${aimGauge.active ? 1 : 0}:${elNumpad.classList.contains('visible') ? 1 : 0}:${state.tutorialActive ? 1 : 0}:${state.kevDemoActive ? 1 : 0}:${elLandscapeTip && elLandscapeTip.classList.contains('show') ? 1 : 0}`;
     if (!state._pWin || state._pWin.key !== winKey || (now - state._pWin.at) > 180) {
       const w = window.innerWidth;
       const h = Math.max(1, window.innerHeight);

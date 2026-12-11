@@ -571,7 +571,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=75'), 'Audio/module cache-buster must be bumped to ?v=75');
+  assert(allAppSource.includes('?v=76'), 'Audio/module cache-buster must be bumped to ?v=76');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -783,7 +783,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=75'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=75');
+    assert(swTxt.includes("CACHE_TAG = 'v=76'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=76');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1732,6 +1732,32 @@ async function run() {
     }
     assert(!idxHtml.includes('id="corner-jukebox-panel"'), 'Corner Jukebox panel must stay inside Menu -> Settings (zero main-HUD clutter)');
     console.log('PASS: Diegetic Corner Jukebox (6 Vinyls), 4-Venue Diffused Pub Ambience Loops, Worldized Cabinet DSP & Settings Controls (?v=75) verified');
+  }
+  // 24. First-Time Mobile Portrait Sideways / Widescreen Discovery Hints Gate (?v=76)
+  {
+    assert(idxHtml.includes('id="landscape-tip-banner"') && idxHtml.includes('id="landscape-tip-close"'), 'index.html must include one-time #landscape-tip-banner inside .hud-top');
+    const css76 = fs.readFileSync(path.join(ROOT, 'assets', 'oche.css'), 'utf8');
+    assert(css76.includes('.ts-landscape-tip') && css76.includes('body.phone-landscape .ts-landscape-tip { display: none !important; }') && css76.includes('.landscape-tip-banner') && css76.includes('grid-column: 1 / -1;') && css76.includes('@media (min-width: 781px)'), 'oche.css must hide landscape discovery hints on desktop & active phone-landscape and span .hud-top cleanly');
+    const mainSrc76 = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+    for (const token of ['id="ts-landscape-tip"', 'function isMobilePortraitViewport(', 'function showLandscapeTipOnce(', 'function hideLandscapeTip(', 'state.briefingOpen', 'seenLandscapeTip', 'Portrait &amp; Sideways Widescreen']) {
+      assert(mainSrc76.includes(token), `src/main.mjs missing landscape discovery hook: ${token}`);
+    }
+    const { MasteryEngine: MasteryV76 } = await import(pathToFileURL(path.join(ROOT, 'src', 'game', 'mastery.mjs')).href);
+    const st76 = {};
+    const prevLS76 = globalThis.localStorage;
+    globalThis.localStorage = { getItem: (k) => (k in st76 ? st76[k] : null), setItem: (k, v) => { st76[k] = String(v); }, removeItem: (k) => { delete st76[k]; } };
+    try {
+      const m76 = new MasteryV76();
+      assert(m76.data.seenLandscapeTip === false, 'Fresh MasteryEngine must default seenLandscapeTip to false');
+      m76.data.seenLandscapeTip = true;
+      m76.save();
+      const m76Reload = new MasteryV76();
+      assert(m76Reload.data.seenLandscapeTip === true, 'MasteryEngine must persist seenLandscapeTip cleanly across reloads');
+    } finally {
+      if (prevLS76 === undefined) delete globalThis.localStorage;
+      else globalThis.localStorage = prevLS76;
+    }
+    console.log('PASS: First-Time Mobile Portrait Sideways/Widescreen Discovery Hints & Persistence (?v=76) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

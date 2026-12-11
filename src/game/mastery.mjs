@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox, GOLDEN_44_STAMPS, G44_STAMP_BY_ID, getLevel6StampProgress, STAGE_STAMPS, ALL_STAMP_BY_ID, getStageStampProgress } from '../engine.mjs?v=75';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=75';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox, GOLDEN_44_STAMPS, G44_STAMP_BY_ID, getLevel6StampProgress, STAGE_STAMPS, ALL_STAMP_BY_ID, getStageStampProgress } from '../engine.mjs?v=76';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=76';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -70,7 +70,7 @@ export class MasteryEngine {
       leftHanded: false,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0,
-      seen3BeatClinic: false, seenOcheClinic: false, seenDesirableDiffTip: false,
+      seen3BeatClinic: false, seenOcheClinic: false, seenDesirableDiffTip: false, seenLandscapeTip: false,
       firstPintLastDate: null, firstPintCompletedCount: 0,
       records: createDefaultRecords(),
       daily: createDefaultDaily(),
@@ -95,6 +95,7 @@ export class MasteryEngine {
           seen3BeatClinic: !!parsed.seen3BeatClinic,
           seenOcheClinic: !!parsed.seenOcheClinic,
           seenDesirableDiffTip: !!parsed.seenDesirableDiffTip,
+          seenLandscapeTip: !!parsed.seenLandscapeTip,
           firstPintLastDate: parsed.firstPintLastDate || null,
           firstPintCompletedCount: Number(parsed.firstPintCompletedCount) || 0,
           placedLevels: { ...(parsed.placedLevels || {}) },

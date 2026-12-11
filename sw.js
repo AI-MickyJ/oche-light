@@ -5,8 +5,8 @@
    - Automatically purges stale oche-light-v* caches on release updates
    ============================================================================ */
 
-const CACHE_VERSION = 'v75';
-const CACHE_TAG = 'v=75';
+const CACHE_VERSION = 'v76';
+const CACHE_TAG = 'v=76';
 const CACHE_NAME = `oche-light-${CACHE_VERSION}`;
 
 const CORE_PRECACHE_URLS = [
