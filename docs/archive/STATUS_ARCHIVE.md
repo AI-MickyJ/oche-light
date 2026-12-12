@@ -1,6 +1,27 @@
-# OCHE LIGHT — Archived Status & Historical Metrics (?v=29 through ?v=65)
+# OCHE LIGHT — Archived Status & Historical Metrics (?v=29 through ?v=70)
 
-> Preserved verbatim from `STATUS.md` to keep active session context crisp. See `STATUS.md` for current live state (?v=66+).
+> Preserved verbatim from `STATUS.md` to keep active session context crisp. See `STATUS.md` for current live state (?v=71+).
+
+### Antigravity Project Setup & Guardrails (`exp/v11-antigravity-project-setup`, `?v=70` unchanged)
+- **Hierarchical Rules:** Refreshed root `AGENTS.md` (`< 7 KB`) and added directory-scoped `src/AGENTS.md` and `assets/trev_voice/AGENTS.md` encoding every recurring direction and quality invariant mined from all 281 project prompts.
+- **4 Progressive-Disclosure Skills (`.agents/skills/`):** `oche-release-qa` (with executable `scripts/bump-version.mjs` and `scripts/verify-sync.mjs`), `oche-voice-production`, `oche-mobile-ux-audit`, and `oche-aiming-and-math-check`.
+- **3 Deterministic Lifecycle Hooks (`.agents/hooks.json`):** `oche-session-context` (`SessionStart`), `oche-guard-main-branch` (`PreToolUse` on `run_command` blocking commits/merges/pushes directly on `main`), and `oche-pre-stop-integrity` (non-looping `Stop` gate catching unsynced HTML, mismatched `sw.js` `?v=N`, or brand-purity regressions when app files are modified).
+- **Repo Hygiene:** Added `.gitignore` and archived `?v=29`–`?v=65` logs into `docs/archive/STATUS_ARCHIVE.md` (reducing `STATUS.md` from `90 KB` → `< 12 KB`).
+
+### Authentic Cockney Bev Rollout, Prosody Auditor, 38 Cast Repairs & 7 Voiced Oche Clinic Clips (`?v=70`, `49aea1a`)
+- **Reusable Speech Prosody & Flow Auditor (`tools/prosody_audit.py`):** Local Whisper word-timestamp + acoustic tail scorer (`0..100`) + `format_natural_tts()` breath-first punctuation.
+- **User-Approved East London Cockney Bev Rollout (`33/33` Clips):** Replaced posh commercial-VO Bev with audition-approved **Candidate A Fixed (Neah)** across all 33 Bev clips (`mean -17.32 LUFS`, max peak `-1.6 dBTP`) plus ear-verified fixes on `bev_voice_scold_1` (*"Dead right he will!"*), `bev_voice_nerves`, `bev_voice_odd_leave`, and `bev_voice_wire_dart3`.
+- **38 Promoted Cast Flow Repairs & 7 New Voiced Oche Clinic Clips (`309 → 316` MP3s):** Audited `309/309` clips, repaired 38 cast outliers, and wired `trev_oche_intro`, `trev_oche_t20`, `trev_oche_t19`, `trev_oche_t18`, `trev_oche_bull`, `trev_oche_done`, and `tut_step5_oche` (`88.2–100.0/100` flow).
+- **Verification (`?v=70`):** `node tools/audiocheck.mjs --strict` (**`316/316 PASS`**, mean `-16.84 LUFS`, `0` peak violations), `node sim/smoke-check.mjs` (**ALL PASS**), `node sim/run-matches.mjs` (**2,000 matches PASS** in `52ms`), and deep live Chrome E2E on bare `http://localhost:8767/index.html` (`0` errors, `28/28` HTTP `200`, `final_step_305.png`).
+
+### Oche Throw Clinic, Touch Ergonomics, High Marker, Left-Handed Mode & Brand-Purity Guard (`?v=68`, `54004c3`)
+- Added `AIM_OCHE_INTRO` (`seenOcheClinic`), `computeOcheThumbSteer` (`±18px` touch deadzone), honest `pullMoveStartedAt` tempo timer, `getDoubleMarkerBias` (`🎯 High Marker [B]` + Double `evaluateBedLie`), camera-unprojected rim-lit 3D foreground hand dart (`0` extra draw calls), Left-Handed mirroring (`body.left-handed`), and automated **Player-Facing Brand Purity** regex gate in `sim/smoke-check.mjs`.
+
+### Mobile-Native 1-Bar Broadcast HUD, Dynamic 3D Board Window Solver & 5-Tab Bottom Pub Hub (`?v=67`)
+- Collapsed 3 stacked portrait header plates into a 2-row Broadcast Header (`136.6px`), expanding the open 3D board window on `390×844` from `300px` → `470.4px` (`+57%`), added exact frustum solver (`state._pWin`), 5-tab thumb-zone Pub Hub (`#drawer-m-nav`), `44×44px` Collapsible Coach Avatar Chip, and pull-focus dimming (`body.oche-pulling`). Verified across `1280×700`, `390×844`, `375×667`, and `844×390` (`0px` overflow, `0` errors).
+
+### Mobile Swipe-Card Story Deck & High-Visibility Dart Hit HUD (`?v=66`)
+- Added `scroll-snap-type: x mandatory` pre-level Mobile Story Deck (`19–20px` titles, `16px` copy, `44–46px` CTAs), live progressive 3-slot Dart Hit HUD (`YOU: ① D5 · ② S20 · ③ ·`), luminous 3D landed-bed highlights + AABB de-collided 3D floating pin badges, and global mobile touch/typography floor (`36–46px`).
 
 - **Sequential Oche Throw Final Polish — Mobile 3D Hand Dart, Hand-to-Flight Launch, Draw-Tempo Coupling & PWA Cache Refresh (`exp/v5-sequential-oche-throw`, `?v=65`):**
   - **Drawback-Speed Tempo Coupling (`computeOcheDrawTempoMult` in `src/engine.mjs`, `src/main.mjs`):** Coupled the player's physical pullback duration (`oche.pullStartedAt` → `PAUSE LINE`) into the vertical release arc duration (`120ms → 0.87×` crisp snap, `320ms → 1.00×` natural cadence, `720ms → 1.15×` calm draw, clamped `[0.86, 1.16]`), giving tactile *NBA 2K25* rhythm coupling without breaking calibration.

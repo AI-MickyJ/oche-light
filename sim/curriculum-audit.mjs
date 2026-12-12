@@ -17,12 +17,8 @@ const ROOT = path.resolve(__dirname, '..');
 
 const LEAK_RE = /\b(undefined|NaN|null|\[object Object\]|S-\d+)\b/;
 
-// Tracked Wave 2 spoken clips already queued for Audition-Board re-recording
-// (any OTHER voice clip with bad arithmetic will fail immediately!)
-const WAVE_2_VOICE_QUEUE = new Set([
-  'trap_163',
-  'kev_demo_bogey_2',
-]);
+// All 316 manifest.json voice clips are strictly audited with ZERO allowlist exceptions!
+const WAVE_2_VOICE_QUEUE = new Set();
 
 // Parse and verify every explicit numeric equation `A op B = C` in a prose string
 export function findBrokenEquations(text, ctx = '<text>') {

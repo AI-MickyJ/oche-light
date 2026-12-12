@@ -459,6 +459,21 @@ export async function runDartsInvariants({ silent = false } = {}) {
     c121D9 = engine.stepClimb121Dart(c121D9, engine.parseBedCode('S1'));  // rem 60, 1 left
     c121D9 = engine.stepClimb121Dart(c121D9, engine.parseBedCode('T20')); // rem 0 non-double -> dart 9 bust!
     assert(c121D9.bust === true && c121D9.roundEnded === true && c121D9.target === 121, '121 Climb dart-9 bust must set bust && roundEnded');
+
+    // Pro EV Masterclass drill reducer & audit501Decision Pro EV coaching check
+    let pev = engine.createProEvDrillState({ tier: 'county' });
+    assert(pev.totalCards >= 10 && pev.currentCard && pev.maxPoints === pev.totalCards * 3, 'Pro EV Masterclass must build valid county deck');
+    const firstCard = pev.currentCard;
+    pev = engine.stepProEvDrillDart(pev, engine.parseBedCode(firstCard.proBed));
+    assert(pev.outcome === 'pro_ev' && pev.points === 3 && pev.proEvHits === 1, 'Pro EV Masterclass stat-optimal pick must score +3 pts');
+    const secondCard = pev.currentCard;
+    pev = engine.stepProEvDrillDart(pev, engine.parseBedCode(secondCard.shortcutBed));
+    assert(pev.outcome === 'shortcut' && pev.points === 4 && pev.shortcutHits === 1, 'Pro EV Masterclass shortcut pick must score +1 pt');
+
+    const aProEv65 = engine.audit501Decision(65, 3, engine.parseBedCode('BULL'), 200, 'Big Dave', 'D20', { routingMode: 'pro_ev', skillTier: 'county' });
+    assert(aProEv65 && aProEv65.grade === 'great' && aProEv65.tag === 'PRO EV', `audit501Decision(65, 3d, BULL, pro_ev) must grade great/PRO EV, got ${JSON.stringify(aProEv65)}`);
+    const aUpg65 = engine.audit501Decision(65, 3, engine.parseBedCode('T15'), 200, 'Big Dave', 'D20', { routingMode: 'pro_ev', skillTier: 'county' });
+    assert(aUpg65 && aUpg65.grade === 'alt' && aUpg65.tag === 'PRO EV UPGRADE', `audit501Decision(65, 3d, T15, pro_ev) must gently suggest PRO EV UPGRADE, got ${JSON.stringify(aUpg65)}`);
   }
 
   // 7d. Universal Free-Roam Reflection Check across EVERY playable is*Unlocked() method on MasteryEngine
@@ -479,7 +494,8 @@ export async function runDartsInvariants({ silent = false } = {}) {
         isChalkerShiftUnlocked: 'CHALKER_501',
         isMatchGameUnlocked: '501',
         isRivalUnlocked: 'pub_shark',
-        isChallengeUnlocked: 'climb121',
+        isChallengeUnlocked: 'pro_ev',
+        isProAnalyticsUnlocked: undefined,
       };
       for (const methodName of unlockMethods) {
         assert(methodName in probeArgs, `New unlock method MasteryEngine.${methodName}() must be registered in sim/darts-invariants.mjs Free-Roam parity check!`);

@@ -21,6 +21,7 @@ import {
   BOBS_27_TARGETS, createBobs27State, stepBobs27Dart,
   CATCH_40_SCORES, createCatch40State, stepCatch40Dart,
   createClimb121State, stepClimb121Dart,
+  createProEvDrillState, stepProEvDrillDart,
   FAV_DOUBLES, preferredDoubleSetup, getOneDartSetup62to70, isBogeyWatchScore, getBogeyCoverInfo, evaluateBedLie, getWireBiasInfo, getDoubleMarkerBias,
   buildOchePrepPrompt, BOARD_AUDIT_101_109, GAUNTLET_170_SCORES, build170GauntletStep,
   explainAltRouteTradeoff,
@@ -37,34 +38,34 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=78';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=78';
+} from './engine.mjs?v=79';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=79';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DIFFICULTY_ORDER, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=78';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=78';
-import { PubAudio, audio, JUKEBOX_TRACKS, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=78';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=78';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=78';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=78';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=78';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=78';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=78';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=78';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=78';
-import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=78';
+} from './game/config.mjs?v=79';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=79';
+import { PubAudio, audio, JUKEBOX_TRACKS, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=79';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=79';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=79';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=79';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=79';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=79';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=79';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=79';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=79';
+import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=79';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=78';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=78';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=78';
-import { createDartRig } from './render/dart-rig.mjs?v=78';
+} from './render/textures.mjs?v=79';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=79';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=79';
+import { createDartRig } from './render/dart-rig.mjs?v=79';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -7441,7 +7442,7 @@ function updateHudStats() {
     : state.dailyRun
     ? `🗓️ Daily #${state.dailyRun.dayNumber}`
     : state.extraChallenge
-      ? (state.extraChallenge.id === 'bobs27' ? "🎯 Bob's 27" : state.extraChallenge.id === 'catch40' ? '🎯 Catch 40' : '🔥 121 Climb')
+      ? (state.extraChallenge.id === 'bobs27' ? "🎯 Bob's 27" : state.extraChallenge.id === 'catch40' ? '🎯 Catch 40' : state.extraChallenge.id === 'pro_ev' ? '📊 Pro EV Masterclass' : '🔥 121 Climb')
       : null;
   elStageLabel.textContent = extraLbl
     ? extraLbl
@@ -7549,7 +7550,9 @@ function updateHudStats() {
       ? `BOB'S 27 · ${ec.st.score}pt`
       : ec.id === 'catch40'
         ? `CATCH 40 · ${ec.st.points}pt`
-        : `121 CLIMB · TARGET ${ec.st.target}`;
+        : ec.id === 'pro_ev'
+          ? `PRO EV · ${ec.st.points}/${ec.st.maxPoints}pt`
+          : `121 CLIMB · TARGET ${ec.st.target}`;
   } else if (state.stage === 'CALIBRATION') {
     elPipRow.style.display = 'flex';
     elPipRow.classList.add('force-show');
@@ -9995,6 +9998,18 @@ function applyChallengeHint(auto = false) {
       setFeedback(fdi && ch.usedFdiTreble
         ? `Cue: ${fdi.tNum} + ${fdi.dNum} = ${fdi.sum} -> finish on ${fdi.dbl}!`
         : `Cue: Finish on ${outBed} (${state.remainingScore})!`, 'cue');
+    }
+  } else if (ch.kind === 'extra_challenge' && state.extraChallenge && state.extraChallenge.id === 'pro_ev') {
+    const card = state.extraChallenge.st && state.extraChallenge.st.currentCard;
+    if (card) {
+      const act = card.activeStats || card.stats[state.extraChallenge.st.tier] || card.stats.county;
+      showBoardOverlays({
+        highlights: [
+          { code: card.proBed, color: 0x79d499, opacity: 0.62, pulse: true },
+          { code: card.shortcutBed, color: 0xf3cc7d, opacity: 0.36 },
+        ],
+      });
+      setFeedback(`Pro EV Cue (${card.score}, ${card.dartsLeft}d): Green = Stat-Optimal ${card.proBed} (${act.proPct}%, +${act.gainPp} pp) · Gold = Shortcut ${card.shortcutBed} (${act.shortcutPct}%)!`, 'cue');
     }
   } else if (ch.kind === 'bogey') {
     const it = ch.item;
@@ -12487,7 +12502,10 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
   const rv = currentRival();
   const remBefore = ch.liveRem;
   const isCheckoutZone = remBefore <= 189;
-  const audit = isCheckoutZone ? audit501Decision(remBefore, state.dartsLeft, aimedBed, m.rivalScore, rv.name, state.favDouble) : null;
+  const audit = isCheckoutZone ? audit501Decision(remBefore, state.dartsLeft, aimedBed, m.rivalScore, rv.name, state.favDouble, {
+    routingMode: mastery.getRoutingMode(),
+    skillTier: mastery.getProSkillTier(),
+  }) : null;
 
   if (tac.biasUsed && !state.ghostMode && !ch.awardedBiasXp) {
     ch.awardedBiasXp = true;
@@ -12728,14 +12746,16 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     } else if (audit.grade === 'alt' && audit.tradeoff && !state.ghostMode && !wasMatchDoubleAttempt) {
       spawnCallout(`ALT ROUTE · ${audit.tradeoff.shortTag}`, { x: 0, y: 0.42, style: 'gold' });
       trev.onAltRouteHandover(audit.tradeoff);
+    } else if (audit.grade === 'alt' && audit.tag === 'PRO EV UPGRADE' && !state.ghostMode) {
+      spawnCallout(`📊 PRO EV +${audit.proEv ? audit.proEv.gainPp : ''}pp`, { x: 0, y: 0.42, style: 'gold' });
     } else if (audit.grade === 'great' && !state.ghostMode) {
       if (pulled && !slip && checkWrongBedNeighbour(aimedBed, landed)) {
         // Trev delivered cheeky "Wrong bed, don't tell 'em!"
-      } else if (audit.tag === 'BOGEY COVER' || audit.tag === '1-DART SWITCH' || audit.tag === 'FDI BRIDGE' || audit.tag === 'RIVAL PRESSURE' || audit.tag === 'SPLASH DODGE') {
+      } else if (audit.tag === 'PRO EV' || audit.tag === 'BOGEY COVER' || audit.tag === '1-DART SWITCH' || audit.tag === 'FDI BRIDGE' || audit.tag === 'RIVAL PRESSURE' || audit.tag === 'SPLASH DODGE') {
         mastery.data.xp = (mastery.data.xp || 0) + 15;
         mastery.save();
         spawnCallout(`${audit.tag} ✓ +15 XP`, { x: 0, y: 0.42, style: 'gold' });
-        trev.say(`Lovely jubbly — proper match brain! ${audit.msg}`, { mood: 'cheer', holdMs: 2000, speak: true, clipId: 'trev_audit_good' });
+        trev.say(`Lovely jubbly — proper match brain! ${audit.msg}`, { mood: 'cheer', holdMs: 2400, speak: true, clipId: 'trev_audit_good' });
       }
     }
   } else {
@@ -12998,8 +13018,13 @@ function handleBoardClick(bed, rawXY) {
   const x = rawXY ? rawXY.x : fallbackXY.x;
   const y = rawXY ? rawXY.y : fallbackXY.y;
 
-  // 0X. Unlockable Extra Classic Darts Challenges (Bob's 27, Catch 40, 121 Climb)
+  // 0X. Unlockable Extra Classic Darts Challenges (Bob's 27, Catch 40, 121 Climb, Pro EV Masterclass)
   if (ch.kind === 'extra_challenge' && state.extraChallenge) {
+    if (state.extraChallenge.id === 'pro_ev') {
+      // Tactical routing masterclass: grade the player's exact chosen bed with zero scatter!
+      commitExtraChallengeDart(bed, bed, { x, y }, 'green', 1.0);
+      return;
+    }
     if (state.useAimGauge && !state.ghostMode) {
       startAimGauge('extra_challenge', bed, { x, y });
       return;
@@ -15979,7 +16004,9 @@ function startExtraChallenge(challengeId) {
     ? createBobs27State()
     : challengeId === 'catch40'
       ? createCatch40State({ sprintCount: 10 })
-      : createClimb121State({ start: 121, dartsAllowed: 9 });
+      : challengeId === 'pro_ev'
+        ? createProEvDrillState({ tier: mastery.getProSkillTier() })
+        : createClimb121State({ start: 121, dartsAllowed: 9 });
   state.extraChallenge = { id: challengeId, st, meta };
   state.challenge = { kind: 'extra_challenge', id: 'EC_' + challengeId, phase: 'throw', darts: [], dartCoords: [], speedMs: 18000 };
   clearDarts();
@@ -16060,6 +16087,44 @@ function renderExtraChallengeUI() {
         { badge: '★', text: 'Use Golden 44 & Rule of 25/30/35 routes!', state: 'next' },
       ],
       footer: `Score: ${st.points} pts · Best: ${mastery.getChallengeBest('catch40')} pts`,
+    });
+  } else if (id === 'pro_ev') {
+    const card = st.currentCard;
+    if (!card) return;
+    const tierLbl = st.tier === 'pub' ? 'Pub' : st.tier === 'pro' ? 'Pro' : 'County';
+    const act = card.activeStats || card.stats[st.tier] || card.stats.county;
+    state.dartsLeft = card.dartsLeft;
+    state.remainingScore = card.score;
+    elPromptSub.textContent = `Pro EV Masterclass · #${st.idx + 1}/${st.totalCards} (${tierLbl} Tier · ${card.dartsLeft}d Left)`;
+    elScoreBig.textContent = String(card.score);
+    elPromptTask.textContent = `${card.dartsLeft} dart${card.dartsLeft > 1 ? 's' : ''} on ${card.score} — ${V.toLowerCase()} the highest-EV Pro target! (Shortcut = ${card.shortcutBed})`;
+    clearGroup(overlayGroup);
+    setMethodBadge(`📊 ${card.principle.toUpperCase()}`, 'fdi-70');
+    const prevCard = st.lastCard;
+    const prevLines = prevCard ? [
+      `Last (${prevCard.score}, ${prevCard.dartsLeft}d): Shortcut ${(prevCard.activeStats || prevCard.stats[st.tier]).shortcutPct}% vs Pro EV ${(prevCard.activeStats || prevCard.stats[st.tier]).proPct}%`,
+      `Pro EV Route: ${prevCard.proRoute}`,
+    ] : [
+      `Mental Shortcuts capture ${st.shortcutEfficiencyPct}% of theoretical optimum`,
+      `Pick the Stat-Optimal opener (+${act.gainPp} pp edge at ${tierLbl} tier!)`,
+      'Pro EV = 3 pts · Mental Shortcut = 1 pt · Press [H] for Cue',
+    ];
+    renderChalkboard({
+      header: `PRO EV · ${tierLbl.toUpperCase()} TIER`,
+      big: `${card.score} (${card.dartsLeft}d)`,
+      sub: `${card.principle} · ${st.points}/${st.maxPoints} pts`,
+      lines: prevLines,
+    });
+    renderLeftSlate({
+      header: 'SHORTCUT VS. PRO EV',
+      big: `${st.points} pts`,
+      sub: `Shot #${st.idx + 1}/${st.totalCards} · Best ${mastery.getChallengeBest('pro_ev')} pts`,
+      chalkSteps: [
+        { badge: '⚡', text: `Mental Shortcut (${card.shortcutRoute}): ${card.whyShortcutEasier}`, state: 'done' },
+        { badge: '📊', text: `Upgrade Challenge: Find the Stat-Optimal bed (+${act.gainPp} pp EV!)`, state: 'active' },
+        { badge: '★', text: '3 pts Stat-Optimal · 1 pt Shortcut · 0 pts Miss', state: 'next' },
+      ],
+      footer: `Switch Pub/County/Pro tier anytime in Settings`,
     });
   } else {
     const rem = st.rem;
@@ -16150,6 +16215,26 @@ function commitExtraChallengeDart(aimedBed, landedBed, pt, zone = 'amber', stabi
       calloutTxt = landedBed.code === 'MISS' ? 'MISS · 0' : `${landedBed.code} -> ${nextSt.rem}`;
       fbTxt = `${landedBed.code} (${landedBed.value}) leaves ${nextSt.rem} (${6 - nextSt.dartInTarget} darts left).`;
     }
+  } else if (id === 'pro_ev') {
+    nextSt = stepProEvDrillDart(prevSt, aimedBed);
+    const lc = nextSt.lastCard;
+    const ls = lc ? (lc.activeStats || lc.stats[prevSt.tier] || lc.stats.county) : null;
+    clearBoardNow = true;
+    if (nextSt.outcome === 'pro_ev') {
+      isClutch = true;
+      calloutTxt = `📊 PRO EV! +3 PTS (+${ls ? ls.gainPp : ''}pp)`;
+      calloutStyle = 'gold';
+      fbTxt = `Stat-Optimal ${aimedBed.code} on ${lc.score} (${lc.dartsLeft}d)! ${ls.shortcutPct}% -> ${ls.proPct}% (+${ls.gainPp} pp): ${lc.whyProHigherEv}`;
+    } else if (nextSt.outcome === 'shortcut') {
+      calloutTxt = `⚡ SHORTCUT +1 PT (PRO: ${lc.proBed})`;
+      calloutStyle = 'ok';
+      fbTxt = `Clean Shortcut (${lc.shortcutRoute}, ${ls.shortcutPct}%) — Pro EV upgrade is ${lc.proRoute} (${ls.proPct}%, +${ls.gainPp} pp): ${lc.whyProHigherEv}`;
+    } else {
+      isWireBounce = true;
+      calloutTxt = `PRO EV: ${lc.proBed}`;
+      calloutStyle = 'warn';
+      fbTxt = `Not ${aimedBed.code}! On ${lc.score} (${lc.dartsLeft}d), Shortcut is ${lc.shortcutRoute} (${ls.shortcutPct}%) and Stat-Optimal Pro EV is ${lc.proRoute} (${ls.proPct}%, +${ls.gainPp} pp)!`;
+    }
   } else {
     nextSt = stepClimb121Dart(prevSt, landedBed);
     if (nextSt.outcome === 'cleared') {
@@ -16211,13 +16296,18 @@ function commitExtraChallengeDart(aimedBed, landedBed, pt, zone = 'amber', stabi
   }
   ec.st = nextSt;
   if (nextSt.done) {
-    const finalScore = id === 'bobs27' ? Math.max(0, nextSt.score) : id === 'catch40' ? nextSt.points : (nextSt.highestCleared || 0);
+    const finalScore = id === 'bobs27' ? Math.max(0, nextSt.score) : (id === 'catch40' || id === 'pro_ev') ? nextSt.points : (nextSt.highestCleared || 0);
     if (finalScore > 0) mastery.recordChallengeBest(id, finalScore);
     const won = id === 'bobs27' ? nextSt.status === 'won' : true;
     const title = id === 'bobs27'
       ? (won ? `Bob's 27 Survived! (${nextSt.score} pts)` : `Bob's 27 Bust on ${prevSt.target}`)
-      : `Catch 40 Complete! (${nextSt.points}/${nextSt.maxPoints} pts)`;
-    showLevelUpBanner(title, `Personal Best: ${mastery.getChallengeBest(id)} pts`, [
+      : id === 'pro_ev'
+        ? `Pro EV Masterclass Complete! (${nextSt.points}/${nextSt.maxPoints} pts)`
+        : `Catch 40 Complete! (${nextSt.points}/${nextSt.maxPoints} pts)`;
+    const subMsg = id === 'pro_ev'
+      ? `Stat-Optimal: ${nextSt.proEvHits}/${nextSt.totalCards} · Shortcuts: ${nextSt.shortcutHits} · Personal Best: ${mastery.getChallengeBest(id)} pts`
+      : `Personal Best: ${mastery.getChallengeBest(id)} pts`;
+    showLevelUpBanner(title, subMsg, [
       { label: `Play ${ec.meta.title} Again`, onClick: () => startExtraChallenge(id) },
       { label: 'Challenges Menu', ghost: true, onClick: () => { state.drawerSubTab = 'arcade'; openDrawer('stages'); } },
     ]);
@@ -16692,6 +16782,34 @@ function renderDrawer() {
         </div>
         <div class="setting-row" style="flex-wrap:wrap">
           <div>
+            <div><strong>Routing Coach (Match Night)</strong></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${
+              !mastery.isProAnalyticsUnlocked()
+                ? 'Mental Shortcuts active (96.5% EV efficiency) — earn 1★ on Level 8, 15★ total, or Free Roam to unlock Stat-Optimal Pro EV!'
+                : mastery.getRoutingMode() === 'pro_ev'
+                  ? '📊 Pro Analytics ON — rewards & coaches statistically proven Bellman-optimal routes for your skill tier!'
+                  : '⚡ Mental Shortcuts ON — fast 6-rule shortcuts (93.7–97.8% optimal EV with zero oche-freeze)'
+            }</div>
+          </div>
+          <div class="seg-group" style="flex-wrap:wrap">
+            <button class="seg-btn ${mastery.getRoutingMode() === 'shortcuts' ? 'active' : ''}" data-routingmode="shortcuts">⚡ Shortcuts</button>
+            <button class="seg-btn ${mastery.getRoutingMode() === 'pro_ev' ? 'active' : ''}" data-routingmode="pro_ev">${mastery.isProAnalyticsUnlocked() ? '📊 Pro EV' : '🔒 Pro EV'}</button>
+          </div>
+        </div>
+        ${mastery.isProAnalyticsUnlocked() ? `
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
+            <div><span>Pro EV Skill Dispersion Tier</span></div>
+            <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">Tailors exact checkout % &amp; Pro EV routes to Pub (~55 avg), County (~75 avg), or Tour Pro (~100 avg)</div>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn ${mastery.getProSkillTier() === 'pub' ? 'active' : ''}" data-protier="pub">Pub</button>
+            <button class="seg-btn ${mastery.getProSkillTier() === 'county' ? 'active' : ''}" data-protier="county">County</button>
+            <button class="seg-btn ${mastery.getProSkillTier() === 'pro' ? 'active' : ''}" data-protier="pro">Pro</button>
+          </div>
+        </div>` : ''}
+        <div class="setting-row" style="flex-wrap:wrap">
+          <div>
             <div><strong>Pace Clock</strong> ${state.difficulty === 'adaptive' ? `<span style="color:#a5f0be;font-size:10.5px">(${adaptMult.toFixed(2)}× live)</span>` : ''}</div>
             <div style="font-size:11px;color:var(--chalk-dim);margin-top:2px">${prof.desc}</div>
           </div>
@@ -17030,8 +17148,26 @@ function renderDrawer() {
       renderDrawer();
       updateHudStats();
       setFeedback(m === 'free_roam'
-        ? '🔓 Free Roam enabled — all 10 levels & Match Night rivals unlocked!'
+        ? '🔓 Free Roam enabled — all 10 levels, Challenges & Pro EV Analytics unlocked!'
         : '🔒 Progressive Career active — pass Pub Trials (or Test Out) to unlock higher levels!', 'cue');
+    }));
+    elDrawerBody.querySelectorAll('[data-routingmode]').forEach(b => b.addEventListener('click', () => {
+      const want = b.dataset.routingmode;
+      if (want === 'pro_ev' && !mastery.isProAnalyticsUnlocked()) {
+        setFeedback('📊 Pro EV Analytics unlocks at Level 8 (1★), 15 Brass Stars, or Free Roam!', 'warn');
+        return;
+      }
+      const mode = mastery.setRoutingMode(want);
+      renderDrawer();
+      setFeedback(mode === 'pro_ev'
+        ? '📊 Pro Analytics (Stat-Optimal EV) ON — Kev now grades & coaches statistically optimal upgrades in Match Night!'
+        : '⚡ Mental Shortcuts ON — fast low-load pub rules active!', 'ok');
+    }));
+    elDrawerBody.querySelectorAll('[data-protier]').forEach(b => b.addEventListener('click', () => {
+      const tid = mastery.setProSkillTier(b.dataset.protier);
+      renderDrawer();
+      if (state.extraChallenge && state.extraChallenge.id === 'pro_ev') startExtraChallenge('pro_ev');
+      setFeedback(`📊 Pro EV dispersion tier set to ${tid === 'pub' ? 'Pub Regular' : tid === 'pro' ? 'Tour Pro' : 'League / County'}!`, 'ok');
     }));
     elDrawerBody.querySelectorAll('[data-mgame]').forEach(b => b.addEventListener('click', () => {
       const gid = b.dataset.mgame;

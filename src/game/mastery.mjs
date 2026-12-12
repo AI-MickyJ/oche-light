@@ -1,5 +1,5 @@
-import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox, GOLDEN_44_STAMPS, G44_STAMP_BY_ID, getLevel6StampProgress, STAGE_STAMPS, ALL_STAMP_BY_ID, getStageStampProgress } from '../engine.mjs?v=78';
-import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=78';
+import { DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, DEFAULT_ADAPTIVE_AIM, updateAdaptiveAim, updateDailyStreak, MATCH_CIRCUIT_UNLOCKS, advanceLeitnerBox, GOLDEN_44_STAMPS, G44_STAMP_BY_ID, getLevel6StampProgress, STAGE_STAMPS, ALL_STAMP_BY_ID, getStageStampProgress } from '../engine.mjs?v=79';
+import { STORAGE_KEY, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, PRACTICE_PIPS_NEEDED, PUB_RANKS, DIFFICULTY_PROFILES, EXTRA_CHALLENGES, STAGES } from './config.mjs?v=79';
 
 const _masteryHooks = { onReset: null };
 export function bindMasteryHooks(hooks = {}) {
@@ -70,6 +70,7 @@ export class MasteryEngine {
       leftHanded: false,
       metKev: false, metBev: false, bevFinishingIntroDone: false,
       careerMode: 'progressive', placementDone: false, placedStage: null, placedLevels: {}, unlockedMaxIdx: 0,
+      routingMode: 'shortcuts', proSkillTier: 'county',
       seen3BeatClinic: false, seenOcheClinic: false, seenDesirableDiffTip: false, seenLandscapeTip: false,
       firstPintLastDate: null, firstPintCompletedCount: 0,
       records: createDefaultRecords(),
@@ -91,6 +92,8 @@ export class MasteryEngine {
           migratedL10: true,
           matchFinishThrow: parsed.matchFinishThrow !== undefined ? !!parsed.matchFinishThrow : false,
           careerMode: parsed.careerMode === 'free_roam' ? 'free_roam' : 'progressive',
+          routingMode: parsed.routingMode === 'pro_ev' ? 'pro_ev' : 'shortcuts',
+          proSkillTier: ['pub', 'county', 'pro'].includes(parsed.proSkillTier) ? parsed.proSkillTier : 'county',
           leftHanded: !!parsed.leftHanded,
           seen3BeatClinic: !!parsed.seen3BeatClinic,
           seenOcheClinic: !!parsed.seenOcheClinic,
@@ -560,6 +563,27 @@ export class MasteryEngine {
     this.data.careerMode = mode === 'free_roam' ? 'free_roam' : 'progressive';
     this.save();
     return this.data.careerMode;
+  }
+  isProAnalyticsUnlocked() {
+    if (this.isFreeRoam()) return true;
+    return this.getStars('LEVEL_8') >= 1 || this.totalStars() >= 15;
+  }
+  getRoutingMode() {
+    if (this.data.routingMode === 'pro_ev' && this.isProAnalyticsUnlocked()) return 'pro_ev';
+    return 'shortcuts';
+  }
+  setRoutingMode(mode) {
+    this.data.routingMode = mode === 'pro_ev' ? 'pro_ev' : 'shortcuts';
+    this.save();
+    return this.getRoutingMode();
+  }
+  getProSkillTier() {
+    return ['pub', 'county', 'pro'].includes(this.data.proSkillTier) ? this.data.proSkillTier : 'county';
+  }
+  setProSkillTier(tier) {
+    this.data.proSkillTier = ['pub', 'county', 'pro'].includes(tier) ? tier : 'county';
+    this.save();
+    return this.data.proSkillTier;
   }
   isStagePlaced(stageId) {
     return Boolean(this.data.placedLevels && this.data.placedLevels[stageId]);

@@ -195,6 +195,18 @@ export const EXTRA_CHALLENGES = [
     desc: '9 darts to pin 121 Double-Out. Clear it to climb to 122, 123, 124…; fail to step back −1 (floor 121).',
     unit: 'highest',
   },
+  {
+    id: 'pro_ev',
+    title: 'Pro EV Masterclass',
+    name: 'Pro EV Masterclass',
+    icon: '📊',
+    subtitle: 'Stat-Optimal Routing',
+    unlockStage: 'LEVEL_8',
+    unlockStars: 1,
+    unlockHint: 'Earn 1★ on Level 8 (Board Management) to unlock',
+    desc: 'Graduate from easy mental shortcuts to statistically proven highest-EV routes across 61–188 (1–3 darts) with exact checkout %!',
+    unit: 'pts',
+  },
 ];
 
 export const PUB_RANKS = [

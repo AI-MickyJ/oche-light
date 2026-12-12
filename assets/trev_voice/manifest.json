@@ -51,8 +51,8 @@
     },
     "stage_cal": {
       "file": "assets/trev_voice/stage_cal.mp3",
-      "text": "Twelve quick arrows across Levels one to six so I can see where you're sharp and where you need a hand. Don't overthink it — just throw natural, mate!",
-      "bytes": 52844,
+      "text": "Six to ten quick arrows across the board so I can see where you're sharp and where you need a hand. Don't overthink it — just throw natural, mate!",
+      "bytes": 76364,
       "speaker": "trev"
     },
     "stage_1": {
@@ -483,8 +483,8 @@
     },
     "trap_163": {
       "file": "assets/trev_voice/trap_163.mp3",
-      "text": "Blimey, no! Never chuck twenty-five on two-two-eight, two-six-eight, or three-oh-eight — leaves bogey one-six-three! Stick to single eighteen for the Big Fish.",
-      "bytes": 63212,
+      "text": "Blimey, no! After two twenties on 228, 268, or 308 you're left on 188 — never chuck 25 there, because 188 minus 25 leaves bogey 163! Stick to Single 18 for the Big Fish.",
+      "bytes": 137420,
       "speaker": "trev"
     },
     "trap_99": {
@@ -957,9 +957,9 @@
     },
     "kev_tip_sods": {
       "file": "assets/trev_voice/kev_tip_sods.mp3",
-      "text": "Sod's Law check! Always count how many darts are left in your hand! If you're down to one dart left in the sixties, bin the FDI and go treble ten to leave double sixteen or double twenty next visit!",
+      "text": "Sod's Law check! Always count how many darts are left in your hand! Down to one dart on 62, 66, or 70? Bin the 2-dart route and throw Treble 10 to leave Double 16, Double 18, or Tops next visit!",
       "speaker": "kev",
-      "bytes": 94124
+      "bytes": 183788
     },
     "lesson_l0": {
       "file": "lesson_l0.mp3",
@@ -994,8 +994,8 @@
     "kev_lesson_l5_below60": {
       "file": "kev_lesson_l5_below60.mp3",
       "speaker": "kev",
-      "text": "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — plus the drop-20 single-miss rescue so one stray dart never stalls your visit!",
-      "bytes": 96044
+      "text": "Level 5 turns any score under 60 straight into your favourite double with one tiny last-digit trick — plus the 50 Playbook, safe wedges on 46 and 48, and aiming high above the treble wire!",
+      "bytes": 159308
     },
     "kev_lesson_l6_g44": {
       "file": "kev_lesson_l6_g44.mp3",
@@ -1198,8 +1198,8 @@
     "kev_below60_d20": {
       "file": "kev_below60_d20.mp3",
       "speaker": "kev",
-      "text": "Want Tops from below 60? Just read how far above 40 you are! 57 is 17 above 40, so Single 17 then Tops. On 52 or 56, aim high above the treble wire!",
-      "bytes": 99884
+      "text": "Want Tops from below 60? Just read how far above 40 you are! 57 is 17 above 40, so Single 17 then Tops. And when you need Single 20 on 52, 56, or 60, aim high above the treble wire so you can't bust!",
+      "bytes": 187820
     },
     "kev_below60_d18": {
       "file": "kev_below60_d18.mp3",
@@ -1756,8 +1756,8 @@
     "kev_demo_bogey_2": {
       "file": "kev_demo_bogey_2.mp3",
       "speaker": "kev",
-      "text": "Golden warning: never throw 25 on 228, 268, or 308 — that leaves dead bogey 163!",
-      "bytes": 60140
+      "text": "Golden warning: when two 20s from 228, 268, or 308 leave you on 188, never throw 25 — 188 minus 25 leaves dead bogey 163!",
+      "bytes": 156428
     },
     "kev_demo_audit_0": {
       "file": "kev_demo_audit_0.mp3",

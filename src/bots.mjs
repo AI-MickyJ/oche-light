@@ -21,7 +21,8 @@ import {
   resolve501Dart,
   resolveMatchDart,
   audit501Decision,
-} from './engine.mjs?v=78';
+} from './engine.mjs?v=79';
+import { getProEvUpgradeCard } from './pro-routes.mjs?v=79';
 
 const CLEAN_DOUBLES = [32, 40, 36, 16, 20, 24, 28, 8, 12];
 const AWKWARD_SPLIT_MAP = {
@@ -53,7 +54,7 @@ export const BOT_PROFILES = {
     name: 'Steady Eddie',
     archetype: 'Steady Scorer',
     short: 'EDDIE',
-    portrait: './assets/rivals/steady_eddie.webp?v=78',
+    portrait: './assets/rivals/steady_eddie.webp?v=79',
     ladderOrder: 2,
     tagline: 'Methodical T20/S20 rhythm & crisp D16/D20 setups',
     avgLabel: '~67 Avg',
@@ -89,7 +90,7 @@ export const BOT_PROFILES = {
     name: 'Big Dave',
     archetype: 'Pub Veteran',
     short: 'DAVE',
-    portrait: './assets/rivals/big_dave.webp?v=78',
+    portrait: './assets/rivals/big_dave.webp?v=79',
     ladderOrder: 1,
     tagline: 'Streaky pub veteran — big tons mixed with 26s, gritty on doubles',
     avgLabel: '~64 Avg',
@@ -125,7 +126,7 @@ export const BOT_PROFILES = {
     name: '"Razor" Rita',
     archetype: 'Pub Shark',
     short: 'RITA',
-    portrait: './assets/rivals/pub_shark.webp?v=78',
+    portrait: './assets/rivals/pub_shark.webp?v=79',
     ladderOrder: 5,
     tagline: 'Tactical pub shark — sharp FDIs, bogey covers & ice-cold outs',
     avgLabel: '~76 Avg',
@@ -161,7 +162,7 @@ export const BOT_PROFILES = {
     name: 'Nervy Nigel',
     archetype: 'Power Scorer',
     short: 'NIGEL',
-    portrait: './assets/rivals/nervy_nigel.webp?v=78',
+    portrait: './assets/rivals/nervy_nigel.webp?v=79',
     ladderOrder: 3,
     tagline: 'Heavy T20 scorer whose arm twitches on match-winning doubles',
     avgLabel: '~71 Avg',
@@ -197,7 +198,7 @@ export const BOT_PROFILES = {
     name: "The Guv'nor",
     archetype: 'Treble Hunter',
     short: 'GUV',
-    portrait: './assets/rivals/treble_hunter.webp?v=78',
+    portrait: './assets/rivals/treble_hunter.webp?v=79',
     ladderOrder: 4,
     tagline: 'High-variance aggressor chasing T19/T18 switches & Bull finishes',
     avgLabel: '~73 Avg',
@@ -378,8 +379,15 @@ export function chooseBotAimBed(bot, { rem, dartsLeft, rivalScore, priorDarts = 
         // Pub habit: reflexively throws T20 on non-T20 Golden 44 numbers (e.g. 74, 83, 89) — never on 60/61 where T20 self-busts!
         return parseBedCode('T20');
       }
+      // Advanced Stat-Optimal Pro EV routing for elite rivals ("Razor" Rita) on proven high-EV divergences!
+      if (smart && bot.id === 'pub_shark') {
+        const proEv = getProEvUpgradeCard(rem, dartsLeft);
+        if (proEv && proEv.stats && proEv.stats.pro && proEv.stats.pro.gainPp >= 1.4 && proEv.proBed) {
+          return parseBedCode(proEv.proBed);
+        }
+      }
       if ((bot.bullAggression > 0.5 || trailingHard) && rem === 82 && rng() < 0.55) return parseBedCode('BULL');
-      if ((bot.bullAggression > 0.5 || trailingHard) && rem === 95) return parseBedCode('T15');
+      if ((bot.bullAggression > 0.5 || trailingHard) && rem === 95) return parseBedCode(dartsLeft === 2 ? 'T19' : 'BULL');
       return parseBedCode(g.route[0]);
     }
     if (rem >= 62) {
@@ -401,6 +409,12 @@ export function chooseBotAimBed(bot, { rem, dartsLeft, rivalScore, priorDarts = 
         if (trapKeys.length && rng() < 0.82) return parseBedCode(trapKeys[0]);
       }
       if (smart) {
+        if (bot.id === 'pub_shark') {
+          const proEv = getProEvUpgradeCard(rem, 3);
+          if (proEv && proEv.stats && proEv.stats.pro && proEv.stats.pro.gainPp >= 1.4 && proEv.proBed) {
+            return parseBedCode(proEv.proBed);
+          }
+        }
         if (tp) {
           if ((bot.bullAggression > 0.5 || trailingHard) && tp.open.includes('BULL') && rng() < 0.55) {
             return parseBedCode('BULL');

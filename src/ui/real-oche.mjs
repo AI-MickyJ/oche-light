@@ -14,7 +14,11 @@ import {
   parseBedCode,
   resolveMatchDart,
   getRealOcheAdvice,
-} from '../engine.mjs?v=78';
+} from '../engine.mjs?v=79';
+import {
+  SHORTCUT_EFFICIENCY_PCT,
+  getProEvComparison,
+} from '../pro-routes.mjs?v=79';
 
 const QUICK_VISITS = [26, 41, 45, 60, 81, 85, 100, 140];
 const QUICK_LOOKUPS = [170, 129, 107, 99, 84, 74, 68, 50, 49, 32];
@@ -40,6 +44,8 @@ const comp = {
   lookupDarts: 3,
   lookupBuf: '',
   favDouble: 'D20',
+  routingView: 'shortcuts', // 'shortcuts' | 'pro_ev'
+  proTier: 'county',        // 'pub' | 'county' | 'pro'
   statusMsg: '',
   statusTone: 'cue',
   legWon: false,
@@ -372,6 +378,41 @@ function renderAdviceCard(advice, { hideRoute = false } = {}) {
     ? `<div class="roc-trap-strip">⚠️ ${advice.trapWarning}</div>`
     : '';
 
+  // Statistically proven Pro EV comparison strip (exact 2D Gaussian Bellman MDP checkout %!)
+  const ev = getProEvComparison(advice.score, advice.dartsLeft, comp.proTier, advice.route[0]);
+  let evHtml = '';
+  if (ev) {
+    const eff = SHORTCUT_EFFICIENCY_PCT[ev.tier] || 96.5;
+    const metricLbl = ev.metric === 'nextVisitOut' ? 'Next-Visit Out' : 'This-Visit Out';
+    if (ev.isUpgrade && ev.upgradeCard) {
+      const u = ev.upgradeCard;
+      const showProHero = comp.routingView === 'pro_ev';
+      evHtml = `
+        <div class="roc-ev-strip${showProHero ? ' pro-active' : ''}">
+          <div class="roc-ev-head">
+            <span>📊 <strong>PRO EV (${ev.tierLabel})</strong> · ${u.principle}</span>
+            <span class="roc-ev-delta">+${ev.gainPp.toFixed(1)} pp</span>
+          </div>
+          <div class="roc-ev-bars">
+            <div><span class="roc-ev-lbl">⚡ Shortcut (${u.shortcutRoute}):</span> <strong>${ev.shortcutPct.toFixed(1)}%</strong></div>
+            <div><span class="roc-ev-lbl">📊 Stat-Optimal (${u.proRoute}):</span> <strong class="ev-win">${ev.optimalPct.toFixed(1)}%</strong> <span class="roc-ev-sub">(${metricLbl})</span></div>
+          </div>
+          <div class="roc-ev-why"><b>Why shortcut is easier:</b> ${u.whyShortcutEasier}</div>
+          <div class="roc-ev-why"><b>Why Pro EV wins more legs:</b> ${u.whyProHigherEv}</div>
+        </div>
+      `;
+    } else {
+      evHtml = `
+        <div class="roc-ev-strip parity">
+          <div class="roc-ev-head">
+            <span>📊 <strong>${ev.tierLabel} Stats</strong> · ${metricLbl}: <strong>${ev.optimalPct.toFixed(1)}%</strong> · Avg Visits: <strong>${ev.vTurns.toFixed(2)}</strong></span>
+            <span class="roc-ev-tag">Shortcut ≈ Optimal (${eff}% avg)</span>
+          </div>
+        </div>
+      `;
+    }
+  }
+
   return `
     <div class="roc-advice-card cat-${advice.category}">
       <div class="roc-adv-top">
@@ -384,6 +425,7 @@ function renderAdviceCard(advice, { hideRoute = false } = {}) {
       ${fdiHtml}
       ${missHtml}
       ${trapHtml}
+      ${evHtml}
     </div>
   `;
 }
@@ -396,6 +438,18 @@ function renderCompanion() {
   const favBtns = FAV_DOUBLES.map(d =>
     `<button type="button" class="seg-btn ${comp.favDouble === d ? 'active' : ''}" data-rocfav="${d}">${d}</button>`
   ).join('');
+  const tierBtns = ['pub', 'county', 'pro'].map(tid =>
+    `<button type="button" class="seg-btn ${comp.proTier === tid ? 'active' : ''}" data-rocprotier="${tid}">${tid === 'pub' ? 'Pub' : tid === 'county' ? 'County' : 'Pro'}</button>`
+  ).join('');
+  const routingBtns = `
+    <div class="roc-ev-bar">
+      <div class="seg-group">
+        <button type="button" class="seg-btn ${comp.routingView === 'shortcuts' ? 'active' : ''}" data-rocrouting="shortcuts">⚡ Shortcuts</button>
+        <button type="button" class="seg-btn ${comp.routingView === 'pro_ev' ? 'active' : ''}" data-rocrouting="pro_ev">📊 Pro EV</button>
+      </div>
+      <div class="seg-group" title="Skill dispersion tier for exact checkout %">${tierBtns}</div>
+    </div>
+  `;
 
   if (comp.tab === 'lookup') {
     const advice = getRealOcheAdvice(comp.lookupScore, comp.lookupDarts, comp.favDouble);
@@ -406,6 +460,7 @@ function renderCompanion() {
         </div>
         <div class="seg-group">${favBtns}</div>
       </div>
+      ${routingBtns}
 
       <div class="roc-lookup-score-bar">
         <div>
@@ -534,6 +589,14 @@ function bindBodyHandlers() {
   elBody.querySelectorAll('[data-rocfav]').forEach(b => b.addEventListener('click', () => {
     comp.favDouble = b.dataset.rocfav;
     if (typeof comp.onFavDoubleChange === 'function') comp.onFavDoubleChange(comp.favDouble);
+    renderCompanion();
+  }));
+  elBody.querySelectorAll('[data-rocrouting]').forEach(b => b.addEventListener('click', () => {
+    comp.routingView = b.dataset.rocrouting === 'pro_ev' ? 'pro_ev' : 'shortcuts';
+    renderCompanion();
+  }));
+  elBody.querySelectorAll('[data-rocprotier]').forEach(b => b.addEventListener('click', () => {
+    comp.proTier = ['pub', 'county', 'pro'].includes(b.dataset.rocprotier) ? b.dataset.rocprotier : 'county';
     renderCompanion();
   }));
   elBody.querySelectorAll('[data-rocstart]').forEach(b => b.addEventListener('click', () => {

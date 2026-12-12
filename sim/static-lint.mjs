@@ -899,24 +899,34 @@ export async function runStaticLint({ silent = false, overrideFiles = null } = {
       engine.parseBedCode('D14')
     )),
   ]);
+  const proEvInit = engine.createProEvDrillState({ tier: 'county' });
+  const proEvStep = engine.stepProEvDrillDart(proEvInit, engine.parseBedCode(proEvInit.currentCard.proBed));
+  const proEvKeys = new Set([
+    ...Object.keys(proEvInit),
+    ...Object.keys(proEvStep),
+  ]);
   const bobsOutcomes = extractOutcomeLiterals(engineSrc, 'stepBobs27Dart');
   const catchOutcomes = extractOutcomeLiterals(engineSrc, 'stepCatch40Dart');
   const climbOutcomes = extractOutcomeLiterals(engineSrc, 'stepClimb121Dart');
+  const proEvOutcomes = new Set(['done', 'pro_ev', 'shortcut', 'miss']);
 
   const commitEcBody = extractFunctionBody(mainSrc, 'commitExtraChallengeDart');
   if (!commitEcBody) {
     errors.push('Could not locate commitExtraChallengeDart() in src/main.mjs for contract verification');
   } else {
-    // Split into the 3 branches: bobs27, catch40, climb121
+    // Split into the 4 branches: bobs27, catch40, pro_ev, climb121
     const iCatch = commitEcBody.indexOf("id === 'catch40'");
+    const iProEv = commitEcBody.indexOf("id === 'pro_ev'");
     const iClimb = commitEcBody.indexOf('stepClimb121Dart(');
     const bobsPart = iCatch > 0 ? commitEcBody.slice(0, iCatch) : '';
-    const catchPart = iCatch > 0 && iClimb > iCatch ? commitEcBody.slice(iCatch, iClimb) : '';
+    const catchPart = iCatch > 0 && iProEv > iCatch ? commitEcBody.slice(iCatch, iProEv) : '';
+    const proEvPart = iProEv > 0 && iClimb > iProEv ? commitEcBody.slice(iProEv, iClimb) : '';
     const climbPart = iClimb > 0 ? commitEcBody.slice(iClimb, commitEcBody.indexOf('throwDartTo(', iClimb)) : '';
 
     for (const [label, part, keys, outcomes] of [
       ['commitExtraChallengeDart/bobs27', bobsPart, bobsKeys, bobsOutcomes],
       ['commitExtraChallengeDart/catch40', catchPart, catchKeys, catchOutcomes],
+      ['commitExtraChallengeDart/pro_ev', proEvPart, proEvKeys, proEvOutcomes],
       ['commitExtraChallengeDart/climb121', climbPart, climbKeys, climbOutcomes],
     ]) {
       checkVarPropertyAccesses(part, 'nextSt', keys, label, errors);
@@ -940,6 +950,7 @@ export async function runStaticLint({ silent = false, overrideFiles = null } = {
       for (const ln of parts) {
         if (ln.includes("BOB'S 27")) checkVarPropertyAccesses(ln, 'st', bobsKeys, 'updateHudStats/bobs27', errors);
         else if (ln.includes('CATCH 40')) checkVarPropertyAccesses(ln, 'st', catchKeys, 'updateHudStats/catch40', errors);
+        else if (ln.includes('PRO EV')) checkVarPropertyAccesses(ln, 'st', proEvKeys, 'updateHudStats/pro_ev', errors);
         else if (ln.includes('121 CLIMB')) checkVarPropertyAccesses(ln, 'st', climbKeys, 'updateHudStats/climb121', errors);
       }
       contractChecks++;

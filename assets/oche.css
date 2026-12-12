@@ -3985,6 +3985,39 @@
     .ts-rotate-ico, .ltb-ico { animation: none; }
   }
 
+  /* Real Oche Pro Analytics (Shortcut vs. Stat-Optimal EV) */
+  .roc-ev-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    flex-wrap: wrap; margin: 4px 0 8px;
+  }
+  .roc-ev-strip {
+    margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+    background: rgba(122, 224, 159, 0.08); border: 1px solid rgba(122, 224, 159, 0.30);
+    font-size: 12px; line-height: 1.42; color: var(--chalk);
+  }
+  .roc-ev-strip.pro-active {
+    background: rgba(247, 214, 120, 0.13); border-color: rgba(247, 214, 120, 0.55);
+  }
+  .roc-ev-strip.parity {
+    background: rgba(255, 245, 220, 0.05); border-color: rgba(255, 245, 220, 0.18);
+  }
+  .roc-ev-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 4px; color: var(--gold-bright, #f7d678); font-size: 11.5px;
+  }
+  .roc-ev-strip.parity .roc-ev-head { margin-bottom: 0; color: var(--chalk); }
+  .roc-ev-delta {
+    padding: 1px 7px; border-radius: 99px; font-weight: 700; font-size: 11px;
+    background: rgba(122, 224, 159, 0.22); color: #9cf2bd;
+  }
+  .roc-ev-tag { font-size: 11px; color: var(--chalk-dim); }
+  .roc-ev-bars { display: flex; flex-direction: column; gap: 2px; margin-bottom: 5px; }
+  .roc-ev-lbl { color: var(--chalk-dim); }
+  .roc-ev-bars .ev-win { color: #8ff0b3; }
+  .roc-ev-sub { color: var(--chalk-dim); font-size: 11px; }
+  .roc-ev-why { font-size: 11.5px; color: var(--chalk); margin-top: 2px; }
+  .roc-ev-why b { color: var(--gold-bright, #f7d678); }
+
   /* End-of-cascade mobile readability & touch-target floor for late-declared modals (Golden 44, Real Oche, Chalk Pad, Pub Modes) */
   @media (max-width: 780px) {
     .g44-stamps-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -572,7 +572,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=78'), 'Audio/module cache-buster must be bumped to ?v=78');
+  assert(allAppSource.includes('?v=79'), 'Audio/module cache-buster must be bumped to ?v=79');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -784,7 +784,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=78'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=78');
+    assert(swTxt.includes("CACHE_TAG = 'v=79'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=79');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1938,6 +1938,32 @@ async function run() {
       assert(ciSrc.includes(runner), `GitHub Actions qa.yml must run ${runner}`);
     }
     console.log('PASS: Permanent 6-Layer QA Shield (Invariants Oracle, Static Lint, Curriculum Audit, Self-Mutation Proof, Stop Hook & CI ?v=78) verified');
+  }
+  // 27. Wave 2 Voice Accuracy Sync & Statistically Optimal Pro EV Routing Tier Gate (?v=79)
+  {
+    const proRoutes = await import(pathToFileURL(path.join(ROOT, 'src', 'pro-routes.mjs')).href);
+    assert(proRoutes.PRO_EV_UPGRADES.length >= 16, `Expected >=16 verified Pro EV upgrade cards, got ${proRoutes.PRO_EV_UPGRADES.length}`);
+    assert(proRoutes.SHORTCUT_EFFICIENCY_PCT.pub > 90 && proRoutes.SHORTCUT_EFFICIENCY_PCT.county > 95 && proRoutes.SHORTCUT_EFFICIENCY_PCT.pro > 97, 'Shortcut efficiency metrics must match Bellman MDP bounds');
+    assert(proRoutes.DOUBLE_VALUE_RANKING[0].bed === 'D16', 'D16 (32) must rank #1 in computed Double Value Hierarchy');
+    const ev65 = proRoutes.getProEvComparison(65, 3, 'county', 'T15');
+    assert(ev65 && ev65.isUpgrade && ev65.optimalBed === 'BULL' && ev65.gainPp >= 3.5, `65 (3d) County Pro EV must recommend BULL (+3.5+ pp), got ${JSON.stringify(ev65)}`);
+    const ev80 = proRoutes.getProEvComparison(80, 2, 'county', 'T20');
+    assert(ev80 && ev80.isUpgrade && ev80.optimalBed === 'D20' && ev80.gainPp >= 1.0, `80 (2d) County Pro EV must recommend D20-D20 (+1.0+ pp), got ${JSON.stringify(ev80)}`);
+    const ev132 = proRoutes.getProEvComparison(132, 3, 'pro', 'T20');
+    assert(ev132 && ev132.isUpgrade && ev132.optimalBed === 'BULL' && ev132.gainPp >= 3.0, `132 (3d) Pro EV must recommend BULL (+3.0+ pp), got ${JSON.stringify(ev132)}`);
+
+    // Wave 2 voice accuracy assertions in manifest.json (zero stale 12-shot / Miss-Rule-L5 / D20-in-60s / unlinked-163 scripts!)
+    assert(/Six to ten/i.test(voiceManifest.clips.stage_cal.text) && !/Twelve/i.test(voiceManifest.clips.stage_cal.text), 'Wave 2 stage_cal must say Six to ten (not Twelve)');
+    assert(!/drop-20/i.test(voiceManifest.clips.kev_lesson_l5_below60.text) && /50 Playbook/i.test(voiceManifest.clips.kev_lesson_l5_below60.text), 'Wave 2 kev_lesson_l5_below60 must match Level 5 scope');
+    assert(/62, 66, or 70/i.test(voiceManifest.clips.kev_tip_sods.text), 'Wave 2 kev_tip_sods must specify exact 62, 66, or 70 T10 Hub');
+    assert(/Single 20 on 52, 56, or 60/i.test(voiceManifest.clips.kev_below60_d20.text), 'Wave 2 kev_below60_d20 must tie Aim High explicitly to S20 on 52/56/60');
+    assert(/188/.test(voiceManifest.clips.trap_163.text) && /188/.test(voiceManifest.clips.kev_demo_bogey_2.text), 'Wave 2 trap_163 & kev_demo_bogey_2 must explicitly link two 20s -> 188 -> 163');
+
+    const mainSrc79 = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+    const roSrc79 = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'real-oche.mjs'), 'utf8');
+    assert(mainSrc79.includes('data-routingmode=') && mainSrc79.includes('data-protier=') && mainSrc79.includes("challengeId === 'pro_ev'"), 'main.mjs must wire Routing Coach settings, skill tier & Pro EV Masterclass challenge');
+    assert(roSrc79.includes('data-rocrouting=') && roSrc79.includes('data-rocprotier=') && roSrc79.includes('getProEvComparison('), 'real-oche.mjs must wire Shortcuts vs Pro EV toggle, tier selector & comparison card');
+    console.log('PASS: Wave 2 Voice Accuracy Sync (6 clips) & Statistically Optimal Pro EV Routing Tier (?v=79) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

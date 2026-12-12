@@ -5,8 +5,8 @@
    - Automatically purges stale oche-light-v* caches on release updates
    ============================================================================ */
 
-const CACHE_VERSION = 'v78';
-const CACHE_TAG = 'v=78';
+const CACHE_VERSION = 'v79';
+const CACHE_TAG = 'v=79';
 const CACHE_NAME = `oche-light-${CACHE_VERSION}`;
 
 const CORE_PRECACHE_URLS = [
@@ -22,6 +22,7 @@ const CORE_PRECACHE_URLS = [
   './assets/trev_voice/manifest.json',
   `./src/main.mjs?${CACHE_TAG}`,
   `./src/engine.mjs?${CACHE_TAG}`,
+  `./src/pro-routes.mjs?${CACHE_TAG}`,
   `./src/bots.mjs?${CACHE_TAG}`,
   `./src/game/config.mjs?${CACHE_TAG}`,
   `./src/game/mastery.mjs?${CACHE_TAG}`,

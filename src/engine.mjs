@@ -3,6 +3,13 @@
    Zero browser/DOM dependencies: safe to import from index.html AND Node.js sims.
    ============================================================================ */
 
+import {
+  getProEvComparison,
+  isProEvOptimalOpener,
+  getProEvMasterclassDeck,
+  SHORTCUT_EFFICIENCY_PCT,
+} from './pro-routes.mjs?v=79';
+
 export const SECTORS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 export const SECTOR_INDEX = Object.fromEntries(SECTORS.map((s, i) => [s, i]));
 
@@ -3635,10 +3642,43 @@ export function getBogeyCoverInfo(rem) {
   return { single: `S${teenNum}`, teenNum, targetLeave, bogeyIfS20: rem - 20 };
 }
 
-// Live @yourdarts Board-Management Auditor for Level 7 (Championship 501)
-export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName = 'Big Dave', favDouble = 'D20') {
+// Live Oche Light Board-Management & Pro EV Auditor for Match Night (501 / 301)
+export function audit501Decision(rem, dartsLeft, aimedBed, rivalScore, rivalName = 'Big Dave', favDouble = 'D20', opts = {}) {
   const leaves = rem - aimedBed.value;
   const cleanDoubles = new Set([40, 36, 32, 28, 24, 20, 16, 12, 8]);
+  const routingMode = (opts && opts.routingMode === 'pro_ev') ? 'pro_ev' : 'shortcuts';
+  const skillTier = (opts && ['pub', 'county', 'pro'].includes(opts.skillTier)) ? opts.skillTier : 'county';
+
+  // 0. Statistically Proven Pro EV Opener Recognition (Never punish a verified MDP-optimal play; praise in Pro EV mode!)
+  const proEvHit = isProEvOptimalOpener(rem, dartsLeft, aimedBed.code, skillTier);
+  if (proEvHit && proEvHit.card && proEvHit.stats && (proEvHit.stats.gainPp >= 0.8 || (proEvHit.card.stats.pro && proEvHit.card.stats.pro.gainPp >= 1.2))) {
+    const isProOnlyEdge = proEvHit.stats.gainPp < 0.8;
+    const shownStats = isProOnlyEdge ? proEvHit.card.stats.pro : proEvHit.stats;
+    const tierNote = isProOnlyEdge ? 'Tour Pro' : (skillTier === 'pub' ? 'Pub' : skillTier === 'pro' ? 'Pro' : 'County');
+    // In Pro EV mode (or when the Pro EV play would otherwise be flagged as an alt/miss), reward it directly!
+    if (routingMode === 'pro_ev' || !isCheckoutable1Dart(leaves) || aimedBed.ring === 'D' || aimedBed.code === 'BULL' || aimedBed.code === '25' || rem > 170) {
+      return {
+        grade: 'great',
+        tag: 'PRO EV',
+        proEv: { card: proEvHit.card, stats: shownStats, tier: skillTier },
+        msg: `Elite Pro EV (${tierNote})! ${aimedBed.code} on ${rem} (${dartsLeft}d) lifts checkout EV from ${shownStats.shortcutPct}% -> ${shownStats.proPct}% (+${shownStats.gainPp} pp) — ${proEvHit.card.principle}!`,
+      };
+    }
+  }
+
+  // 0b. In Advanced Pro Analytics Mode (`routingMode === 'pro_ev'`), gently coach high-leverage EV upgrades when the player uses the simpler Mental Shortcut!
+  if (routingMode === 'pro_ev') {
+    const evComp = getProEvComparison(rem, dartsLeft, skillTier, aimedBed.code);
+    if (evComp && evComp.isUpgrade && evComp.upgradeCard && aimedBed.code === evComp.upgradeCard.shortcutBed && evComp.gainPp >= 1.2) {
+      const u = evComp.upgradeCard;
+      return {
+        grade: 'alt',
+        tag: 'PRO EV UPGRADE',
+        proEv: evComp,
+        msg: `Clean Mental Shortcut (${evComp.shortcutPct}%), mate — Pro EV upgrade: ${u.proRoute} lifts ${rem} (${dartsLeft}d) to ${evComp.optimalPct}% (+${evComp.gainPp} pp)!`,
+      };
+    }
+  }
 
   // 1. Bogey Danger Band on Dart 3 (ONLY the 7 scores where S20 leaves a bogey: 179,182,183,185,186,188,189!)
   if (dartsLeft === 1 && isBogeyWatchScore(rem)) {
@@ -5634,7 +5674,7 @@ export const TREV_THEATER_LESSONS = {
     tag: 'LEVEL 5 · KEV EXPLAINS BELOW-60 DOUBLE SMITHS (3 STAMPS)',
     title: 'Below-60 Double Setups, 50 Playbook & Safe Wedges',
     clipId: 'kev_below60_d20',
-    quote: "Want Tops from below 60? Just read how far above 40 you are! 57 is 17 above 40, so Single 17 then Tops. On 52 or 56, aim high above the treble wire!",
+    quote: "Want Tops from below 60? Just read how far above 40 you are! 57 is 17 above 40, so Single 17 then Tops. And when you need Single 20 on 52, 56, or 60, aim high above the treble wire so you can't bust!",
     purpose: 'Master Below-60 setups in 3 bite-sized Pub Stamps: Core Double Formulas → 50 Playbook, 46/48 Safe Wedges & Traps → All Pub Doubles Cold.',
     cards: [
       { icon: '🔧', title: 'Stamp 1 · Core Last-Digit Tricks', body: 'D20: straight off 40 (47→S7) · D16: −2 (Lower 33–41 → 1–9; Upper 42–51 → stick 1 in front, cap 52!) · D18: +4.' },
@@ -6324,7 +6364,7 @@ export const KEV_BOARD_DEMOS = {
     shortLabel: 'D20 (Off 40)',
     clipId: 'kev_below60_d20',
     defaultDurSec: 16.96,
-    captionText: "Want Tops (D20) from below 60? Just read straight off 40! Need 57? That's 17 above 40 → S17 D20! On 52 or 56, aim HIGH above the treble wire so you never bust!",
+    captionText: "Want Tops from below 60? Just read how far above 40 you are! 57 is 17 above 40, so Single 17 then Tops. And when you need Single 20 on 52, 56, or 60, aim high above the treble wire so you can't bust!",
     beats: [
       {
         at: 0.00, clear: true,
@@ -6996,8 +7036,8 @@ export const KEV_BOARD_DEMOS = {
     title: "Sod's Law: 1 Dart Left in the 60s → T10 Hub!",
     shortLabel: "Sod's Law (T10)",
     clipId: 'kev_tip_sods',
-    defaultDurSec: 11.5,
-    captionText: "Sod's Law check: Always count darts in hand! Down to 1 dart left on 62–70? Bin the 2-dart FDI and go T10 Hub (62→D16, 66→D18, 70→D20)!",
+    defaultDurSec: 14.5,
+    captionText: "Sod's Law check! Always count how many darts are left in your hand! Down to one dart on 62, 66, or 70? Bin the 2-dart route and throw Treble 10 to leave Double 16, Double 18, or Tops next visit!",
     beats: [
       {
         at: 0.05, clear: true,
@@ -7766,7 +7806,7 @@ export const KEV_DEMO_BEAT_CLIPS = {
   kev_bogey_stat: [
     { clipId: 'kev_demo_bogey_0', durSec: 7.4, sayText: "Remember the 147 snooker break! In the 160s, only 161, 164, 167, 160, and 170 finish — the other six plus 159 are impossible bogeys!" },
     { clipId: 'kev_demo_bogey_1', durSec: 6.6, sayText: "Dodge them with Teen Cover! On 189, Single 19 leaves 170. On 179, Single 19 leaves 160 instead of bogey 159!" },
-    { clipId: 'kev_demo_bogey_2', durSec: 5.6, sayText: "Golden warning: never throw 25 on 228, 268, or 308 — that leaves dead bogey 163!" },
+    { clipId: 'kev_demo_bogey_2', durSec: 12.9, sayText: "Golden warning: when two 20s from 228, 268, or 308 leave you on 188, never throw 25 — 188 minus 25 leaves dead bogey 163!" },
   ],
   kev_tip_board_audit: [
     { clipId: 'kev_demo_audit_0', durSec: 5.4, sayText: "Look at 104 with three darts! Treble 18 is a trap because a stray Single 1 leaves dead 103!" },
@@ -8365,6 +8405,66 @@ export function stepClimb121Dart(st, landedBed) {
     outcome: 'scored',
     bust: false,
     roundEnded: false,
+  };
+}
+
+// 4. PRO EV MASTERCLASS — Advanced Stat-Optimal Routing Drill (Mental Shortcut vs Bellman MDP Optimum)
+export function createProEvDrillState({ tier = 'county' } = {}) {
+  const tid = ['pub', 'county', 'pro'].includes(tier) ? tier : 'county';
+  const cards = getProEvMasterclassDeck(tid);
+  const first = cards[0] || null;
+  return {
+    mode: 'pro_ev',
+    tier: tid,
+    cards,
+    idx: 0,
+    totalCards: cards.length,
+    currentCard: first,
+    points: 0,
+    maxPoints: cards.length * 3,
+    proEvHits: 0,
+    shortcutHits: 0,
+    misses: 0,
+    history: [],
+    status: cards.length ? 'playing' : 'done',
+    done: cards.length === 0,
+    outcome: 'ready',
+    pointsEarned: 0,
+    lastBed: null,
+    lastCard: null,
+    shortcutEfficiencyPct: SHORTCUT_EFFICIENCY_PCT[tid] || 96.5,
+  };
+}
+
+export function stepProEvDrillDart(st, aimedBed) {
+  if (!st || st.done || st.status !== 'playing' || !st.currentCard) {
+    return { ...st, outcome: 'done', pointsEarned: 0 };
+  }
+  const bed = typeof aimedBed === 'string' ? parseBedCode(aimedBed) : (aimedBed || parseBedCode('MISS'));
+  const card = st.currentCard;
+  const isProEv = Array.isArray(card.proAccept) && card.proAccept.includes(bed.code);
+  const isShortcut = !isProEv && bed.code === card.shortcutBed;
+  const pointsEarned = isProEv ? 3 : isShortcut ? 1 : 0;
+  const outcome = isProEv ? 'pro_ev' : isShortcut ? 'shortcut' : 'miss';
+  const history = (st.history || []).slice();
+  history.push({ id: card.id, score: card.score, dartsLeft: card.dartsLeft, picked: bed.code, outcome, pointsEarned });
+  const nextIdx = st.idx + 1;
+  const done = nextIdx >= st.cards.length;
+  return {
+    ...st,
+    idx: done ? st.idx : nextIdx,
+    currentCard: done ? null : st.cards[nextIdx],
+    points: st.points + pointsEarned,
+    proEvHits: st.proEvHits + (isProEv ? 1 : 0),
+    shortcutHits: st.shortcutHits + (isShortcut ? 1 : 0),
+    misses: st.misses + (outcome === 'miss' ? 1 : 0),
+    history,
+    status: done ? 'done' : 'playing',
+    done,
+    outcome,
+    pointsEarned,
+    lastBed: bed.code,
+    lastCard: card,
   };
 }
 
