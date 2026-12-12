@@ -6,11 +6,14 @@
 
 import {
   FAV_DOUBLES,
+  BOGEY_NUMBERS,
   bedValue,
   parseBedCode,
   resolveMatchDart,
   getRealOcheAdvice,
-} from '../engine.mjs?v=76';
+} from '../engine.mjs?v=77';
+
+const IMPOSSIBLE_3D_VISITS = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
 
 const QUICK_VISITS = [26, 41, 45, 60, 81, 85, 100, 140];
 const QUICK_LOOKUPS = [170, 129, 107, 99, 84, 74, 68, 50, 49, 32];
@@ -115,12 +118,28 @@ function applyVisitScore(rawVal) {
     return;
   }
   const val = Math.round(Number(rawVal));
-  if (!Number.isFinite(val) || val < 0 || val > 180) {
-    setStatus('Enter a valid 3-dart visit score between 0 and 180.', 'warn');
+  if (!Number.isFinite(val) || val < 0 || val > 180 || IMPOSSIBLE_3D_VISITS.has(val)) {
+    setStatus(
+      IMPOSSIBLE_3D_VISITS.has(val)
+        ? `${val} is not a possible 3-dart visit total in darts (try 0–180 excluding 163, 166, 169, 172, 173, 175, 176, 178, 179).`
+        : 'Enter a valid 3-dart visit score between 0 and 180.',
+      'warn'
+    );
     renderCompanion();
     return;
   }
   const remAfter = comp.score - val;
+  if (remAfter === 0 && (comp.score > 170 || BOGEY_NUMBERS.has(comp.score))) {
+    setStatus(
+      comp.score > 170
+        ? `Cannot check out ${comp.score} on a Double Out — the maximum 3-dart checkout is 170!`
+        : `Cannot check out ${comp.score} in 3 darts — ${comp.score} is a Bogey Number (no Double-Out finish)!`,
+      'warn'
+    );
+    comp.entryBuf = '';
+    renderCompanion();
+    return;
+  }
   if (remAfter < 0 || remAfter === 1) {
     pushUndo();
     comp.dartsThrown += 3;
@@ -199,6 +218,8 @@ function applySingleDart(code) {
 
   if (res.bust) {
     const dartsUsed = comp.visitDarts.length + 1;
+    const priorVisitScored = comp.visitDarts.reduce((s, d) => s + d.val, 0);
+    comp.totalScored = Math.max(0, comp.totalScored - priorVisitScored);
     comp.score = beforeVisit;
     comp.visits.unshift({
       before: beforeVisit,
@@ -464,7 +485,21 @@ function bindBodyHandlers() {
   if (resetBtn) resetBtn.addEventListener('click', () => resetLeg(comp.startScore));
 
   elBody.querySelectorAll('[data-rocinput]').forEach(b => b.addEventListener('click', () => {
-    comp.inputMode = b.dataset.rocinput;
+    const nextMode = b.dataset.rocinput;
+    if (nextMode !== comp.inputMode && comp.visitDarts.length > 0) {
+      const visitSum = comp.visitDarts.reduce((s, d) => s + d.val, 0);
+      comp.visits.unshift({
+        before: comp.visitStartScore,
+        scored: visitSum,
+        after: comp.score,
+        label: comp.visitDarts.map(d => d.code).join(' · '),
+        dartsCount: comp.visitDarts.length,
+        bust: false,
+      });
+      comp.visitStartScore = comp.score;
+      comp.visitDarts = [];
+    }
+    comp.inputMode = nextMode;
     comp.pendingSub = null;
     comp.entryBuf = '';
     renderCompanion();

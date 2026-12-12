@@ -3,7 +3,7 @@
    ============================================================================ */
 export const STAGES = [
   { id: 'CALIBRATION', chapter: 'diagnostic', short: '60s Placement', title: 'Oche Warm-Up (60s Placement Check)', tag: 'Diagnostic',
-    desc: '12 quick shots across Levels 0–8 to pinpoint your ideal starting level and queue slow beds for spaced review.' },
+    desc: '6–10 smart shots across Levels 0–8 to pinpoint your ideal starting level and queue slow beds for spaced review.' },
   { id: 'LEVEL_0', chapter: 'basics', short: 'Level 0 · Meet the Board', title: 'Level 0 · Meet the Board (Pure Beginner)', tag: 'Skippable',
     desc: 'Learn the 4 rings (Double/Treble/25/Bull), clock-face number map & wire neighbors, plus Odd→Even Double-Out basics!' },
   { id: 'LEVEL_1', chapter: 'basics', short: 'Level 1 · Doubles', title: 'Level 1 · Doubles by Heart', tag: '1.4× Weighted',
@@ -291,9 +291,9 @@ export const STAGE_BRIEFING_CARDS = {
     goal: 'Collect all 5 Pub Coaster Stamps using Fill-the-Slate discovery, Coaster Flash sorting & cold 3D board recall — then ace the 10-shot Golden 44 Trial!',
     html: `<strong>5 Bite-Sized Pub Stamps (Shrink 44 &rarr; Master Every Boundary!):</strong>
       <div class="briefing-grid" style="grid-template-columns:1fr">
-        <div class="b-chip" style="text-align:left"><b>Stamp 1 · Green Quick Wins &amp; Bulls:</b> Shrink 44 down to 25 — Tens, Say-60, Treble+40 &amp; all 5 Bull finishes (<code>95/101/104/107/110</code>)!</div>
+        <div class="b-chip" style="text-align:left"><b>Stamp 1 · Green Quick Wins &amp; Bulls:</b> Shrink 44 down to 27 — 17 easy outs: Tens, Say-60, Treble+40 &amp; all 5 Bull finishes (<code>95/101/104/107/110</code>)!</div>
         <div class="b-chip" style="text-align:left"><b>Stamp 2 · 60s Rule of 25 (All 10!):</b> <code>61–69 + 70</code> — zero exceptions! Put 1 in front &rarr; add to <b>25</b> (miss leaves <b>50</b>).</div>
-        <div class="b-chip" style="text-align:left"><b>Stamp 3 · 70s Rule of 30 (+ 3 Odd Holes):</b> Add to <b>30</b> (<code>10&minus;d</code>) — skips ONLY <code>71, 73, 77</code>!</div>
+        <div class="b-chip" style="text-align:left"><b>Stamp 3 · 70s Rule of 30 (+ 3 Odd Holes):</b> Add to <b>30</b> (stick 1 in front of <code>10&minus;d</code>) — skips ONLY <code>71, 73, 77</code>!</div>
         <div class="b-chip" style="text-align:left"><b>Stamp 4 · 80s Rule of 35 (Only 3 High Odds!):</b> ONLY <code>85, 87, 89</code> (+<code>90</code>) add to <b>35</b> — evens = Say-60, <code>81/83/86</code> = Outlaws!</div>
         <div class="b-chip" style="text-align:left"><b>Stamp 5 · 5 Red Outlaws Cold:</b> Lock all five (<code>73, 81, 83, 86, 93</code>) &rarr; unlock the <b>10-Shot Golden 44 Trial</b> (or test out via <b>Quick 15</b>)!</div>
       </div>`,
@@ -311,7 +311,7 @@ export const STAGE_BRIEFING_CARDS = {
     html: `<strong>3 Tactical Matchcraft Pillars:</strong><br/>
       &bull; <strong>Darts-in-Hand (Sod's Law):</strong> <code>1 dart</code> left on <code>62–70</code> &rarr; bin FDI, go <code>T10 Hub</code>! Drop <code>&lt;70</code> safely + bottom-wire <code>76/64</code>.<br/>
       &bull; <strong>Splash Audits (101–129):</strong> <code>129/126/123/119/107/103 &rarr; T19</code> · <code>128/122 &rarr; T18</code> · <code>104</code> (3d) <code>&rarr; T19/T16</code> · <code>101</code> (3d) <code>&rarr; T20</code>.<br/>
-      &bull; <strong>7 Bogeys (147 Snooker Break):</strong> <code>161/164/167</code> are sweet; dodge <code>159/162/163/165/166/168/169</code> via Teen Cover <code>S(10+d)</code> (<strong>NEVER 25 on 228/268/308!</strong>).`,
+      &bull; <strong>7 Bogeys (147 Snooker Break):</strong> <code>161/164/167</code> are sweet; dodge <code>159/162/163/165/166/168/169</code> via Teen Cover <code>S(10+d)</code> (<strong>NEVER 25 on 188 left — e.g. 228/268/308 after two 20s!</strong>).`,
   },
   LEVEL_9: {
     tag: 'FINAL LEVEL 9 · CHAMPIONSHIP 501', title: 'Full 501 Match + Board-Management Auditor',

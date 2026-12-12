@@ -149,7 +149,8 @@ async function run() {
   assert(engine.audit501Decision(129, 3, engine.parseBedCode('T20'), 240).grade === 'bad', '129->T20 splash trap');
   assert(engine.audit501Decision(129, 3, engine.parseBedCode('T19'), 240).grade === 'great', '129->T19 bridge');
   assert(engine.audit501Decision(68, 1, engine.parseBedCode('T18'), 240).grade === 'bad', '68 1d FDI habit');
-  assert(engine.audit501Decision(68, 1, engine.parseBedCode('T10'), 240).grade === 'great', '68 1d T10 switch');
+  assert(engine.audit501Decision(68, 1, engine.parseBedCode('T16'), 240).grade === 'great', '68 1d T16 -> D10 switch');
+  assert(engine.audit501Decision(66, 1, engine.parseBedCode('T10'), 240).grade === 'great', '66 1d T10 -> D18 switch');
 
   const cfg = engine.aimConfigForDifficulty('league');
   const t20 = engine.parseBedCode('T20');
@@ -308,7 +309,7 @@ async function run() {
   assert(op169 === null, 'Oche prep skips bogey 169');
 
   // 5-Treble Board Audit (101..109) & 170 Down Gauntlet (170..130, 34 finishable scores skipping bogeys)
-  assert(engine.BOARD_AUDIT_101_109.length === 8, `Expected 8 BOARD_AUDIT_101_109 items (got ${engine.BOARD_AUDIT_101_109.length})`);
+  assert(engine.BOARD_AUDIT_101_109.length === 9, `Expected 9 BOARD_AUDIT_101_109 items (got ${engine.BOARD_AUDIT_101_109.length})`);
   const ba107 = engine.BOARD_AUDIT_101_109.find(x => x.score === 107);
   assert(ba107 && ba107.best === 'T19' && ba107.traps.T20, 'Board Audit 107 best T19 & T20 trap');
   assert(engine.GAUNTLET_170_SCORES.length === 34 && engine.GAUNTLET_170_SCORES[0] === 170 && engine.GAUNTLET_170_SCORES[33] === 130, `Expected 34 GAUNTLET_170_SCORES 170..130 (got ${engine.GAUNTLET_170_SCORES.length})`);
@@ -571,7 +572,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=76'), 'Audio/module cache-buster must be bumped to ?v=76');
+  assert(allAppSource.includes('?v=77'), 'Audio/module cache-buster must be bumped to ?v=77');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -783,7 +784,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=76'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=76');
+    assert(swTxt.includes("CACHE_TAG = 'v=77'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=77');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -812,7 +813,7 @@ async function run() {
   assert(engine.getRealOcheAdvice(188, 1, 'D20').route[0] === 'S18' && /25/.test(engine.getRealOcheAdvice(188, 1, 'D20').trapWarning || ''), 'Real Oche 188 1d -> S18 + 25 trap');
   assert(engine.getRealOcheAdvice(129, 3, 'D20').route[0] === 'T19', 'Real Oche 129 3d -> T19');
   assert(engine.getRealOcheAdvice(107, 3, 'D20').route[0] === 'T19' && engine.getRealOcheAdvice(107, 3, 'D20').trapWarning, 'Real Oche 107 3d -> T19 + splash trap');
-  assert(engine.getRealOcheAdvice(68, 1, 'D20').route[0] === 'T10', 'Real Oche 68 1d -> T10 FDI abandonment');
+  assert(engine.getRealOcheAdvice(68, 1, 'D20').route[0] === 'T16' && engine.getRealOcheAdvice(66, 1, 'D20').route[0] === 'T10', 'Real Oche 68 1d -> T16 (D10) & 66 1d -> T10 (D18) FDI abandonment');
   assert(engine.getRealOcheAdvice(49, 2, 'D16').route.join(',') === 'S17,D16' && engine.getRealOcheAdvice(49, 2, 'D20').route.join(',') === 'S9,D20', 'Real Oche 49 adapts to favDouble');
   assert(engine.getRealOcheAdvice(50, 1, 'D20').route[0] === 'BULL', 'Real Oche 50 1d -> BULL');
   // Strict outer double-wire physics regression: HI on Tops (D20) MUST score MISS (0), never fake D20 checkout!
@@ -1077,9 +1078,9 @@ async function run() {
 
       // Free Roam Settings override opens everything
       m.setCareerMode('free_roam');
-      assert(m.isStageUnlocked('LEVEL_8') && m.isRivalUnlocked('pub_shark') && m.isMatchGameUnlocked('501'), 'Free Roam must unlock all stages, formats & rivals');
+      assert(m.isStageUnlocked('LEVEL_8') && m.isRivalUnlocked('pub_shark') && m.isMatchGameUnlocked('501') && m.isChallengeUnlocked('climb121'), 'Free Roam must unlock all stages, formats, rivals & Extra Challenges');
       m.setCareerMode('progressive');
-      assert(!m.isStageUnlocked('LEVEL_8') && !m.isRivalUnlocked('pub_shark'), 'Switching back to Progressive restores lock gates');
+      assert(!m.isStageUnlocked('LEVEL_8') && !m.isRivalUnlocked('pub_shark') && !m.isChallengeUnlocked('climb121'), 'Switching back to Progressive restores lock gates');
 
       // Legacy save migration never locks returning players out of levels they already reached!
       store['oche_light_mastery_v1'] = JSON.stringify({ levelPips: { LEVEL_6: 8 }, levelStars: { LEVEL_5: 1 }, lastStage: 'LEVEL_6' });
@@ -1758,6 +1759,115 @@ async function run() {
       else globalThis.localStorage = prevLS76;
     }
     console.log('PASS: First-Time Mobile Portrait Sideways/Widescreen Discovery Hints & Persistence (?v=76) verified');
+  }
+  // 25. Darts Rules, Checkout Math, Bot AI & Gameplay Integrity Regression Lock (?v=77)
+  {
+    // 25a. preferredDoubleSetup(3) never returns negative beds (e.g. S-1) on ANY favourite double
+    for (const fav of ['D20', 'D16', 'D18']) {
+      for (let sc = 3; sc <= 59; sc++) {
+        if (sc <= 40 && sc % 2 === 0) continue;
+        if (sc === 50) continue;
+        const p = engine.preferredDoubleSetup(sc, fav);
+        const pb = engine.parseBedCode(p.single);
+        assert(pb && pb.ring === 'S' && pb.sector >= 1 && pb.sector <= 20, `preferredDoubleSetup(${sc}, ${fav}) returned invalid bed "${p.single}"`);
+        const remAfter = sc - pb.value;
+        assert(remAfter >= 2 && remAfter <= 40 && remAfter % 2 === 0, `preferredDoubleSetup(${sc}, ${fav}) ${p.single} leaves invalid double ${remAfter}`);
+      }
+    }
+    assert(engine.preferredDoubleSetup(3, 'D16').single === 'S1' && engine.preferredDoubleSetup(3, 'D18').single === 'S1', 'Score 3 on D16/D18 must return S1 -> D1');
+
+    // 25b. Exact 1-dart setups for 62..70 leave clean even doubles (zero odd leaves!)
+    for (let s = 62; s <= 70; s++) {
+      const rec = engine.getOneDartSetup62to70(s);
+      const b = engine.parseBedCode(rec.bed);
+      const left = s - b.value;
+      assert(b && left >= 8 && left <= 40 && left % 2 === 0 && rec.leave === left, `getOneDartSetup62to70(${s}) invalid: ${JSON.stringify(rec)}`);
+    }
+    for (const oddS of [63, 65, 67, 69]) {
+      const badT10 = engine.audit501Decision(oddS, 1, engine.parseBedCode('T10'), 200, 'Big Dave', 'D20');
+      assert(badT10 && badT10.grade === 'bad' && badT10.tag === 'ODD LEAVE', `audit501Decision(${oddS}, 1d, T10) must flag ODD LEAVE, got ${JSON.stringify(badT10)}`);
+    }
+
+    // 25c. Exact Bogey Watch scores (ONLY 179, 182, 183, 185, 186, 188, 189) & 179 -> S19 (160)
+    const expectedWatch = [179, 182, 183, 185, 186, 188, 189];
+    for (let s = 175; s <= 195; s++) {
+      assert(engine.isBogeyWatchScore(s) === expectedWatch.includes(s), `isBogeyWatchScore(${s}) mismatch`);
+    }
+    assert(engine.getBogeyCoverInfo(179).single === 'S19' && engine.getBogeyCoverInfo(179).targetLeave === 160, '179 bogey cover must be S19 -> 160 (never S9 -> 170)');
+    assert(engine.audit501Decision(188, 1, engine.parseBedCode('T20'), 200).grade === 'bad', '188 1d T20 must be flagged as bogey-risking trap');
+    for (const safeS of [180, 181, 184, 187]) {
+      const adv = engine.getRealOcheAdvice(safeS, 1, 'D20');
+      assert(!/BOGEY COVER/i.test(adv.badge), `getRealOcheAdvice(${safeS}, 1d) must not falsely claim BOGEY COVER`);
+    }
+
+    // 25d. audit501Decision blind-spot closures: 60, 50, 2..40 non-double exact-0, 99, 101..109 (incl. 108)
+    assert(engine.audit501Decision(60, 1, engine.parseBedCode('T20'), 200).grade === 'bad', '60 -> T20 must be flagged as bust aim');
+    assert(engine.audit501Decision(60, 1, engine.parseBedCode('S20'), 200).grade === 'great', '60 -> S20 must be graded great');
+    assert(engine.audit501Decision(50, 2, engine.parseBedCode('T20'), 200).grade === 'bad', '50 (2d) -> T20 bust must be flagged bad');
+    assert(engine.audit501Decision(50, 1, engine.parseBedCode('S18'), 200).grade === 'bad', '50 (1d) -> S18 skipping Bull must be flagged bad');
+    assert(engine.audit501Decision(2, 2, engine.parseBedCode('S2'), 200).grade === 'bad', '2 -> S2 exact-0 non-double bust must be flagged bad');
+    assert(engine.audit501Decision(99, 3, engine.parseBedCode('T16'), 200).grade === 'alt', '99 (3d) -> T16 leaving 51 must be graded alt (not bad)');
+    assert(engine.audit501Decision(108, 3, engine.parseBedCode('T20'), 200).grade === 'bad', '108 (3d) -> T20 splash trap must be flagged bad');
+    assert(engine.audit501Decision(108, 3, engine.parseBedCode('T18'), 200).grade === 'great', '108 (3d) -> T18 must be graded great');
+    assert(engine.audit501Decision(105, 3, engine.parseBedCode('T16'), 200).grade === 'great', '105 (3d) -> T16 must be graded great');
+    assert(engine.audit501Decision(102, 3, engine.parseBedCode('T19'), 200).grade === 'bad', '102 (3d) -> T19 splash trap must be flagged bad');
+
+    // 25e. getRealOcheAdvice bogey 3-dart routes all leave exact 40 (D20) & 2-dart 120 says "2 darts left"
+    for (const bg of [169, 168, 166, 165, 163, 162, 159]) {
+      const adv = engine.getRealOcheAdvice(bg, 3, 'D20');
+      const total = adv.route.reduce((s, c) => s + engine.bedValue(c), 0);
+      assert(bg - total === 40, `Real Oche 3-dart bogey ${bg} route ${adv.route.join(' ')} leaves ${bg - total} != 40 (D20)`);
+    }
+    const adv120_2d = engine.getRealOcheAdvice(120, 2, 'D20');
+    assert(!/1 dart left/i.test(`${adv120_2d.headline} ${adv120_2d.cue}`) && /2 darts left/i.test(adv120_2d.cue), `Real Oche 120 (2d) must say "2 darts left" in cue, got "${adv120_2d.cue}"`);
+    assert(engine.getRealOcheAdvice(108, 3, 'D20').route[0] === 'T18', 'Real Oche 108 (3d) must open T18');
+
+    // 25f. Clinic Outer Bull '25' grading & resolveFinishMissStep on 50 -> S2/S4/S6/S8
+    const g25Clinic = engine.grade3BeatClinicThrow(engine.TREV_3BEAT_CLINIC_STEPS[3], { bed: { code: '25', sector: 25, ring: 'OBULL' } }, 'green');
+    assert(g25Clinic.grade === 'close' && g25Clinic.landedCode === '25', 'Clinic Outer Bull code "25" must grade as close');
+    const miss50S4 = engine.resolveFinishMissStep(50, engine.parseBedCode('BULL'), engine.parseBedCode('S4'), 1);
+    assert(miss50S4.outcome === 'odd_setup' && miss50S4.remLeft === 46, `50 -> S4 with 2 darts must offer Dart-3 setup recovery (got ${JSON.stringify(miss50S4)})`);
+
+    // 25g. Bot AI checks: zero self-bust on 60/61; Rita avoids 3-dart 101/104 splash traps; 1-dart 60 aims S20
+    const rita = bots.BOT_PROFILES.pub_shark;
+    const dave = bots.BOT_PROFILES.big_dave;
+    const rngBot = engine.createSeededRng(77);
+    assert(bots.chooseBotAimBed(rita, { rem: 60, dartsLeft: 1, rivalScore: 200, rng: rngBot }).code === 'S20', 'Rita 1-dart 60 must aim S20 (not T20 bust)');
+    for (let k = 0; k < 25; k++) {
+      assert(bots.chooseBotAimBed(dave, { rem: 60, dartsLeft: 1, rivalScore: 200, rng: rngBot }).code !== 'T20', 'Big Dave 1-dart 60 must never self-bust on T20');
+      assert(bots.chooseBotAimBed(dave, { rem: 61, dartsLeft: 1, rivalScore: 200, rng: rngBot }).code !== 'T20', 'Big Dave 1-dart 61 must never self-bust on T20');
+    }
+    assert(bots.chooseBotAimBed(rita, { rem: 101, dartsLeft: 3, rivalScore: 200, rng: () => 0 }).code === 'T20', 'Rita 3-dart 101 must open splash-safe T20 (not 2-dart T17)');
+    assert(['T19', 'T16'].includes(bots.chooseBotAimBed(rita, { rem: 104, dartsLeft: 3, rivalScore: 200, rng: () => 0 }).code), 'Rita 3-dart 104 must open splash-safe T19/T16 (not T18)');
+
+    // 25h. Source-level locks across main.mjs, real-oche.mjs & pub-modes.mjs
+    const mainSrc77 = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+    const roSrc77 = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'real-oche.mjs'), 'utf8');
+    const pmSrc77 = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'pub-modes.mjs'), 'utf8');
+    for (const token of [
+      'sp.scores[idx] === 170',
+      'ch.startScore <= 181',
+      "nextSt.outcome === 'cleared'",
+      'nextSt.bust && nextSt.targetCompleted',
+      'nextSt.bust && nextSt.roundEnded',
+      '!ch.isG44Exam',
+      '!state.dailyRun',
+      'ch.scoringDarts',
+      'const rivalWasInBefore = m.rivalIsIn !== false;',
+      "if ((state.matchGame || '501') === '501') mastery.record501Win",
+      "if (ch.recoveryMode === 'live_double')",
+      "highlights.push({ code: '25'",
+      '121 CLIMB · TARGET ${ec.st.target}',
+    ]) {
+      assert(mainSrc77.includes(token), `src/main.mjs missing Wave 1 integrity fix token: ${token}`);
+    }
+    assert(!mainSrc77.includes('sp.scores[turn]'), 'src/main.mjs must not reference undeclared sp.scores[turn]');
+    assert(!mainSrc77.includes("code: 'OBULL'"), 'src/main.mjs must use canonical Outer Bull code "25", not "OBULL"');
+    for (const token of ['IMPOSSIBLE_3D_VISITS', 'BOGEY_NUMBERS.has(comp.score)', 'priorVisitScored']) {
+      assert(roSrc77.includes(token), `src/ui/real-oche.mjs missing darts-rules validation token: ${token}`);
+    }
+    assert(pmSrc77.includes("cell.tag === 'OUTLAW' ? 'OUTLAW' : cell.tag === 'TWIN' ? 'TWIN' : 'Rule ?'"), 'src/ui/pub-modes.mjs must only mask OUTLAW/TWIN cells with those labels');
+    console.log('PASS: Darts Rules, Checkout Math, Bot AI & Gameplay Integrity Regression Lock (?v=77) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

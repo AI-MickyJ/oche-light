@@ -6,8 +6,8 @@ import {
   buildExtendedFillSlatePuzzle,
   buildExtendedCoasterFlashDeck,
   ALL_STAMP_BY_ID,
-} from '../engine.mjs?v=76';
-import { audio } from '../audio/mix.mjs?v=76';
+} from '../engine.mjs?v=77';
+import { audio } from '../audio/mix.mjs?v=77';
 
 let _elBackdrop = null;
 let _elTitle = null;
@@ -135,7 +135,7 @@ export function openFillSlateModal({
       const holeCls = cell.hole ? ' is-hole' : '';
       const actCls = isActive ? ' is-active' : (isSolved ? ' is-done' : '');
       const displayTag = (isFutureBlank && !(isActive && st.locked))
-        ? (isActive ? '???' : (cell.hole ? (cell.cls === 'red' ? 'OUTLAW' : 'TWIN') : 'Rule ?'))
+        ? (isActive ? '???' : (cell.hole ? (cell.tag === 'OUTLAW' ? 'OUTLAW' : cell.tag === 'TWIN' ? 'TWIN' : 'Rule ?') : 'Rule ?'))
         : cell.tag;
       return `
         <div class="pm-strip-cell cls-${cell.cls}${holeCls}${actCls}">

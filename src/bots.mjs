@@ -8,6 +8,10 @@ import {
   BOGEY_NUMBERS,
   G44_BY_SCORE,
   TON_PLUS_BY_SCORE,
+  BOARD_AUDIT_101_109,
+  getOneDartSetup62to70,
+  isBogeyWatchScore,
+  getBogeyCoverInfo,
   bedValue,
   parseBedCode,
   bedToXY,
@@ -17,7 +21,7 @@ import {
   resolve501Dart,
   resolveMatchDart,
   audit501Decision,
-} from './engine.mjs?v=76';
+} from './engine.mjs?v=77';
 
 const CLEAN_DOUBLES = [32, 40, 36, 16, 20, 24, 28, 8, 12];
 const AWKWARD_SPLIT_MAP = {
@@ -49,7 +53,7 @@ export const BOT_PROFILES = {
     name: 'Steady Eddie',
     archetype: 'Steady Scorer',
     short: 'EDDIE',
-    portrait: './assets/rivals/steady_eddie.webp?v=76',
+    portrait: './assets/rivals/steady_eddie.webp?v=77',
     ladderOrder: 2,
     tagline: 'Methodical T20/S20 rhythm & crisp D16/D20 setups',
     avgLabel: '~67 Avg',
@@ -85,7 +89,7 @@ export const BOT_PROFILES = {
     name: 'Big Dave',
     archetype: 'Pub Veteran',
     short: 'DAVE',
-    portrait: './assets/rivals/big_dave.webp?v=76',
+    portrait: './assets/rivals/big_dave.webp?v=77',
     ladderOrder: 1,
     tagline: 'Streaky pub veteran — big tons mixed with 26s, gritty on doubles',
     avgLabel: '~64 Avg',
@@ -121,7 +125,7 @@ export const BOT_PROFILES = {
     name: '"Razor" Rita',
     archetype: 'Pub Shark',
     short: 'RITA',
-    portrait: './assets/rivals/pub_shark.webp?v=76',
+    portrait: './assets/rivals/pub_shark.webp?v=77',
     ladderOrder: 5,
     tagline: 'Tactical pub shark — sharp FDIs, bogey covers & ice-cold outs',
     avgLabel: '~76 Avg',
@@ -157,7 +161,7 @@ export const BOT_PROFILES = {
     name: 'Nervy Nigel',
     archetype: 'Power Scorer',
     short: 'NIGEL',
-    portrait: './assets/rivals/nervy_nigel.webp?v=76',
+    portrait: './assets/rivals/nervy_nigel.webp?v=77',
     ladderOrder: 3,
     tagline: 'Heavy T20 scorer whose arm twitches on match-winning doubles',
     avgLabel: '~71 Avg',
@@ -193,7 +197,7 @@ export const BOT_PROFILES = {
     name: "The Guv'nor",
     archetype: 'Treble Hunter',
     short: 'GUV',
-    portrait: './assets/rivals/treble_hunter.webp?v=76',
+    portrait: './assets/rivals/treble_hunter.webp?v=77',
     ladderOrder: 4,
     tagline: 'High-variance aggressor chasing T19/T18 switches & Bull finishes',
     avgLabel: '~73 Avg',
@@ -350,31 +354,35 @@ export function chooseBotAimBed(bot, { rem, dartsLeft, rivalScore, priorDarts = 
     return parseBedCode(pickSingleSetup(rem, bot.favoriteDoubles));
   }
 
-  // 4. 1-Dart FDI Abandonment on 62..70
+  // 4. 1-Dart FDI Abandonment on 62..70 (plus safe 1-dart 60 & 61 setups!)
+  if (dartsLeft === 1 && rem === 60) {
+    return parseBedCode('S20');
+  }
+  if (dartsLeft === 1 && rem === 61) {
+    return parseBedCode(smart ? '25' : 'S20');
+  }
   if (dartsLeft === 1 && rem >= 62 && rem <= 70) {
     if (smart) {
-      if (rem === 62 || rem === 66 || rem === 70) return parseBedCode('T10');
-      if (rem === 64 || rem === 68) return parseBedCode('T16');
-      return parseBedCode(pickSingleSetup(rem, [40, 36, 32, 24]));
+      return parseBedCode(getOneDartSetup62to70(rem).bed);
     }
     // Non-tactical pub habit: throws the 2-dart FDI treble with only 1 dart left!
     const g = G44_BY_SCORE[rem];
     return parseBedCode(g ? g.route[0] : 'T20');
   }
 
-  // 5. Golden 44 / 2-Dart Checkout Range (60..110)
-  if (rem >= 60 && rem <= 110 && isCheckoutable2Dart(rem)) {
+  // 5. Golden 44 / 2-Dart Checkout Range (60..100 with 2-3 darts, or 101..110 strictly with 2 darts left!)
+  if (rem >= 60 && rem <= 110 && isCheckoutable2Dart(rem) && (rem <= 100 || dartsLeft === 2)) {
     const g = G44_BY_SCORE[rem];
     if (g && dartsLeft >= 2) {
-      if (!smart && rng() < 0.68) {
-        // Pub habit: reflexively throws T20 on non-T20 Golden 44 numbers (e.g. 74, 83, 89)
+      if (!smart && rem >= 62 && rng() < 0.68) {
+        // Pub habit: reflexively throws T20 on non-T20 Golden 44 numbers (e.g. 74, 83, 89) — never on 60/61 where T20 self-busts!
         return parseBedCode('T20');
       }
       if ((bot.bullAggression > 0.5 || trailingHard) && rem === 82 && rng() < 0.55) return parseBedCode('BULL');
       if ((bot.bullAggression > 0.5 || trailingHard) && rem === 95) return parseBedCode('T15');
       return parseBedCode(g.route[0]);
     }
-    if (rem >= 60) {
+    if (rem >= 62) {
       if (rem - 60 >= 2 && rem - 60 <= 40 && (rem - 60) % 2 === 0) return parseBedCode('T20');
       if (rem - 57 >= 2 && rem - 57 <= 40 && (rem - 57) % 2 === 0) return parseBedCode('T19');
       if (rem - 54 >= 2 && rem - 54 <= 40 && (rem - 54) % 2 === 0) return parseBedCode('T18');
@@ -384,20 +392,25 @@ export function chooseBotAimBed(bot, { rem, dartsLeft, rivalScore, priorDarts = 
   // 6. 3-Dart Ton-Plus Checkouts (101..170)
   if (rem >= 101 && rem <= 170 && !BOGEY_NUMBERS.has(rem)) {
     const tp = TON_PLUS_BY_SCORE[rem];
-    if (tp && dartsLeft === 3) {
-      if (!smart && tp.traps) {
+    const ba = BOARD_AUDIT_101_109.find(x => x.score === rem) || null;
+    if ((tp || ba) && dartsLeft === 3) {
+      const traps = (tp && tp.traps) || (ba && ba.traps) || null;
+      if (!smart && traps) {
         // Non-tactical bot occasionally steps right into a classic splash trap (e.g. T20 on 129/107, T18 on 104)!
-        const trapKeys = Object.keys(tp.traps);
+        const trapKeys = Object.keys(traps);
         if (trapKeys.length && rng() < 0.82) return parseBedCode(trapKeys[0]);
       }
       if (smart) {
-        if ((bot.bullAggression > 0.5 || trailingHard) && tp.open.includes('BULL') && rng() < 0.55) {
-          return parseBedCode('BULL');
+        if (tp) {
+          if ((bot.bullAggression > 0.5 || trailingHard) && tp.open.includes('BULL') && rng() < 0.55) {
+            return parseBedCode('BULL');
+          }
+          if ((bot.switchAggression > 0.4 || trailingHard) && tp.open.includes('T19') && rng() < 0.68) {
+            return parseBedCode('T19');
+          }
+          return parseBedCode(tp.open[0]);
         }
-        if ((bot.switchAggression > 0.4 || trailingHard) && tp.open.includes('T19') && rng() < 0.68) {
-          return parseBedCode('T19');
-        }
-        return parseBedCode(tp.open[0]);
+        if (ba) return parseBedCode(ba.best);
       }
     }
     if (dartsLeft === 3) {
@@ -410,11 +423,10 @@ export function chooseBotAimBed(bot, { rem, dartsLeft, rivalScore, priorDarts = 
     return parseBedCode(rem <= 129 && smart ? 'T20' : (rng() < bot.switchAggression ? 'T19' : 'T20'));
   }
 
-  // 7. Bogey Danger Band on Dart 3 (179..189)
-  if (dartsLeft === 1 && rem >= 179 && rem <= 189) {
+  // 7. Bogey Danger Band on Dart 3 (ONLY the 7 scores where S20 leaves a bogey: 179,182,183,185,186,188,189!)
+  if (dartsLeft === 1 && isBogeyWatchScore(rem)) {
     if (smart) {
-      const teen = rem === 179 ? 19 : rem - 170;
-      if (teen >= 10 && teen <= 20) return parseBedCode('S' + teen);
+      return parseBedCode(getBogeyCoverInfo(rem).single);
     }
     // Non-tactical pub blunder: throws 25 on 188 (leaves 163!) or stays on S20!
     if (rem === 188 && rng() < 0.45) return parseBedCode('25');
@@ -516,6 +528,7 @@ export function throwBotDart(bot, {
     zone: drop.zone,
     isMatchDart,
     rawNewRem: res.newScore,
+    isBust: res.bust,
     isWin: res.doubledOut,
     doubledIn: res.doubledIn,
     ignoredNotIn: res.ignoredNotIn,

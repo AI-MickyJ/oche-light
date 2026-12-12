@@ -21,7 +21,7 @@ import {
   BOBS_27_TARGETS, createBobs27State, stepBobs27Dart,
   CATCH_40_SCORES, createCatch40State, stepCatch40Dart,
   createClimb121State, stepClimb121Dart,
-  FAV_DOUBLES, preferredDoubleSetup, evaluateBedLie, getWireBiasInfo, getDoubleMarkerBias,
+  FAV_DOUBLES, preferredDoubleSetup, getOneDartSetup62to70, isBogeyWatchScore, getBogeyCoverInfo, evaluateBedLie, getWireBiasInfo, getDoubleMarkerBias,
   buildOchePrepPrompt, BOARD_AUDIT_101_109, GAUNTLET_170_SCORES, build170GauntletStep,
   explainAltRouteTradeoff,
   getLevelIntroDemo, getPipBandForStage, computeComplexityParMs, DEFAULT_ADAPTIVE_STAGE, updateAdaptiveStage, computeAdaptiveMultiplier,
@@ -37,34 +37,34 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=76';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=76';
+} from './engine.mjs?v=77';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=77';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
   DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=76';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=76';
-import { PubAudio, audio, JUKEBOX_TRACKS, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=76';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=76';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=76';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=76';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=76';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=76';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=76';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=76';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=76';
-import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=76';
+} from './game/config.mjs?v=77';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=77';
+import { PubAudio, audio, JUKEBOX_TRACKS, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=77';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=77';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=77';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=77';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=77';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=77';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=77';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=77';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=77';
+import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=77';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=76';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=76';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=76';
-import { createDartRig } from './render/dart-rig.mjs?v=76';
+} from './render/textures.mjs?v=77';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=77';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=77';
+import { createDartRig } from './render/dart-rig.mjs?v=77';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -5963,7 +5963,7 @@ function render3BeatClinicStep(idx) {
 
   const highlights = [{ code: step.code, color: 0xf7d678, opacity: 0.72, pulse: true }];
   if (step.code === 'BULL') {
-    highlights.push({ code: 'OBULL', color: 0x6ce098, opacity: 0.34, pulse: true });
+    highlights.push({ code: '25', color: 0x6ce098, opacity: 0.34, pulse: true });
   }
   showBoardOverlays({ highlights });
 
@@ -7549,7 +7549,7 @@ function updateHudStats() {
       ? `BOB'S 27 · ${ec.st.score}pt`
       : ec.id === 'catch40'
         ? `CATCH 40 · ${ec.st.points}pt`
-        : `121 CLIMB · TARGET ${ec.st.targetScore}`;
+        : `121 CLIMB · TARGET ${ec.st.target}`;
   } else if (state.stage === 'CALIBRATION') {
     elPipRow.style.display = 'flex';
     elPipRow.classList.add('force-show');
@@ -7685,7 +7685,7 @@ function getChalkAssistSpec() {
     if (ch.kind === 'marking' && ch.twoStep) return null;
     const darts = ch.kind === 'marking' ? ch.item?.darts
       : ch.kind === 'sector_combo' ? ch.darts
-      : (ch.phase === 'mark_rival' ? ch.rivalVisitDarts : ch.darts);
+      : (ch.phase === 'mark_rival' ? ch.rivalVisitDarts : (ch.scoringDarts || ch.darts));
     if (!darts || darts.length !== 3) return null;
     const snap = buildCroupierSnap(darts);
     return {
@@ -9649,6 +9649,8 @@ function loadChallenge(ch) {
     const rv = currentRival();
     ch.phase = 'throw';
     ch.darts = [];
+    ch.scoringDarts = [];
+    ch.dartEntries = [];
     ch.dartCoords = [];
     ch.visitTotal = 0;
     ch.liveRem = ch.startScore;
@@ -9800,10 +9802,23 @@ function applyChallengeHint(auto = false) {
       const sv = bedValue(ch.missSingle);
       setFeedback(ch.slipInfo ? `Recovery Cue: ${ch.slipInfo.cue}` : `Miss Rule Cue: ${ch.missPromptFrom} - ${sv} = ${ch.missExpected}`, 'cue');
     } else if (ch.phase === 'chalk_visit') {
-      const info = buildVisitCue(ch.darts);
-      const rings = ch.dartCoords.map((dc, idx) => ({ x: dc.x, y: dc.y, color: idx === info.oddIdx ? 0x7ba3c4 : 0xf3cc7d }));
-      showBoardOverlays({ groupRings: rings });
-      setFeedback(`Cue: ${info.cue}`, 'cue');
+      const scoring = (ch.scoringDarts && ch.scoringDarts.length) ? ch.scoringDarts : ch.darts;
+      if (ch.dartEntries && scoring.length < ch.darts.length) {
+        const rings = ch.dartCoords
+          .filter((_, idx) => ch.dartEntries[idx] && !ch.dartEntries[idx].ignoredNotIn)
+          .map(dc => ({ x: dc.x, y: dc.y, color: 0xf3cc7d }));
+        showBoardOverlays({ groupRings: rings });
+        const parts = ch.dartEntries
+          .filter(e => !e.ignoredNotIn)
+          .map(e => `${e.code}(${e.scored})`)
+          .join(' + ');
+        setFeedback(`Cue (Double In): Only darts from your opening Double count -> ${parts || '0'} = ${ch.visitTotal}!`, 'cue');
+      } else {
+        const info = buildVisitCue(ch.darts);
+        const rings = ch.dartCoords.map((dc, idx) => ({ x: dc.x, y: dc.y, color: idx === info.oddIdx ? 0x7ba3c4 : 0xf3cc7d }));
+        showBoardOverlays({ groupRings: rings });
+        setFeedback(`Cue: ${info.cue}`, 'cue');
+      }
     } else if (ch.phase === 'chalk_rem') {
       setFeedback(`Cue: ${subtractionShortcut(ch.startScore, ch.visitTotal)}`, 'cue');
     } else if (ch.noPeekFdi) {
@@ -9816,17 +9831,28 @@ function applyChallengeHint(auto = false) {
       const tp = TON_PLUS_ITEMS.find(x => x.score === rem);
       const g = G44_BY_SCORE[rem];
       const fdi = getFdiRule(rem);
-      if (rem === 50 || (rem >= 2 && rem <= 40 && rem % 2 === 0)) {
+      if (state.match501 && state.match501.doubleIn && !state.match501.playerIsIn) {
+        const openD = state.favDouble || 'D16';
+        showBoardOverlays({ highlights: [{ code: openD, color: 0x79d499, opacity: 0.52 }, { code: 'D20', color: 0xf3cc7d, opacity: 0.36 }] });
+        setFeedback(`Cue (Double In): Hit ANY Double (like ${openD} or D20) or Bull to start scoring!`, 'cue');
+      } else if (rem === 50 || (rem >= 2 && rem <= 40 && rem % 2 === 0)) {
         const out = rem === 50 ? 'BULL' : 'D' + (rem / 2);
         showBoardOverlays({ highlights: [{ code: out, color: 0x79d499, opacity: 0.56 }] });
         setFeedback(`Cue: Finish the leg on ${out} (${rem})!`, 'cue');
-      } else if (state.dartsLeft === 1 && rem >= 179 && rem <= 189) {
-        const cov = 'S' + (rem - 170);
-        showBoardOverlays({ highlights: [{ code: cov, color: 0xf3cc7d, opacity: 0.5 }] });
-        setFeedback(`Cue (Bogey Cover): Throw ${cov} on ${rem} to leave 170!`, 'cue');
+      } else if (state.dartsLeft === 1 && isBogeyWatchScore(rem)) {
+        const cov = getBogeyCoverInfo(rem);
+        showBoardOverlays({ highlights: [{ code: cov.single, color: 0xf3cc7d, opacity: 0.5 }] });
+        setFeedback(`Cue (Bogey Cover): Throw ${cov.single} on ${rem} to leave ${cov.targetLeave}!`, 'cue');
       } else if (state.dartsLeft === 1 && rem >= 62 && rem <= 70) {
-        showBoardOverlays({ highlights: [{ code: 'T10', color: 0xf3cc7d, opacity: 0.5 }] });
-        setFeedback(`Cue (1 Dart Left on ${rem}): Bin the FDI — throw T10 or single setup for a clean double!`, 'cue');
+        const setup = getOneDartSetup62to70(rem);
+        showBoardOverlays({ highlights: [{ code: setup.bed, color: 0xf3cc7d, opacity: 0.5 }] });
+        setFeedback(`Cue (1 Dart Left on ${rem}): Bin the FDI — throw ${setup.bed} to leave ${setup.leaveLabel}!`, 'cue');
+      } else if (state.dartsLeft === 1 && rem === 60) {
+        showBoardOverlays({ highlights: [{ code: 'S20', color: 0xf3cc7d, opacity: 0.5 }] });
+        setFeedback(`Cue (1 Dart Left on 60): Aim HIGH on S20 to leave D20 (40) — don't bust on T20!`, 'cue');
+      } else if (state.dartsLeft === 1 && rem === 61) {
+        showBoardOverlays({ highlights: [{ code: '25', color: 0xf3cc7d, opacity: 0.5 }] });
+        setFeedback(`Cue (1 Dart Left on 61): Throw 25 to leave D18 (36) — or S11/S13 for a clean double!`, 'cue');
       } else if (tp && state.dartsLeft === 3) {
         showBoardOverlays({ highlights: tp.open.map(c => ({ code: c, color: 0xf3cc7d, opacity: 0.5 })), trapBeds: tp.traps ? Object.keys(tp.traps) : [] });
         setFeedback(`Cue (${rem}): ${tp.cue}`, 'cue');
@@ -9834,11 +9860,10 @@ function applyChallengeHint(auto = false) {
         const ringOv = fdi ? buildFdiNumberOverlays(fdi, { showT: true, showD: true, link: true }) : {};
         showBoardOverlays({ highlights: [{ code: g.route[0], color: 0xf3cc7d, opacity: 0.5 }], link: fdi ? [fdi.treble, fdi.dbl] : null, ...ringOv });
         setFeedback(`Cue (${rem}): ${g.cue}`, 'cue');
-      } else if (rem >= 41 && rem <= 59 && rem !== 50) {
-        const sD16 = rem - 32;
-        const bed = (sD16 >= 1 && sD16 <= 20) ? 'S' + sD16 : 'S' + (rem - 36);
-        showBoardOverlays({ highlights: [{ code: bed, color: 0xf3cc7d, opacity: 0.5 }] });
-        setFeedback(`Cue (${rem}): Throw ${bed} to leave a fat double!`, 'cue');
+      } else if ((rem >= 41 && rem <= 59 && rem !== 50) || (rem >= 3 && rem <= 39 && rem % 2 === 1)) {
+        const pref = preferredDoubleSetup(rem, state.favDouble);
+        showBoardOverlays({ highlights: [{ code: pref.single, color: 0xf3cc7d, opacity: 0.5 }] });
+        setFeedback(`Cue (${rem}): Throw ${pref.single} to leave ${pref.dbl} (${rem - bedValue(pref.single)})!`, 'cue');
       } else {
         showBoardOverlays({ highlights: [{ code: 'T20', color: 0xf3cc7d, opacity: 0.42 }, { code: 'T19', color: 0xf3cc7d, opacity: 0.34 }] });
         setFeedback(`Cue: Score heavy on T20/T19 and get below 170 cleanly!`, 'cue');
@@ -9856,9 +9881,9 @@ function applyChallengeHint(auto = false) {
     const it = ch.item;
     if (ch.recoveryMode === 'odd_setup') {
       const rem = state.remainingScore;
-      const bestOdd = [32, 16, 8, 4, 20, 12, 2].map(d => rem - d).find(s => s >= 1 && s <= 20 && s % 2 === 1) || 1;
-      showBoardOverlays({ highlights: [{ code: 'S' + bestOdd, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
-      setFeedback(`Dart 3 Recovery Cue: Click S${bestOdd} on ${rem} to leave D${(rem - bestOdd) / 2}!`, 'cue');
+      const pref = preferredDoubleSetup(rem, state.favDouble);
+      showBoardOverlays({ highlights: [{ code: pref.single, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
+      setFeedback(`Dart 3 Recovery Cue: Click ${pref.single} on ${rem} to leave ${pref.dbl} (${rem - bedValue(pref.single)})!`, 'cue');
     } else if (ch.recoveryMode === 'live_double') {
       const liveD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
       showBoardOverlays({ highlights: [{ code: liveD, color: 0x79d499, opacity: 0.56, pulse: true }] });
@@ -9878,9 +9903,9 @@ function applyChallengeHint(auto = false) {
       setFeedback(`Miss Rule: ${it.score} - ${bedValue('S' + it.route[0].slice(1))} = ${it.miss}`, 'cue');
     } else if (ch.recoveryMode === 'odd_setup') {
       const rem = state.remainingScore;
-      const bestOdd = [32, 16, 8, 4, 20, 12, 2].map(d => rem - d).find(s => s >= 1 && s <= 20 && s % 2 === 1) || 1;
-      showBoardOverlays({ highlights: [{ code: 'S' + bestOdd, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
-      setFeedback(`Dart 3 Recovery Cue: Click S${bestOdd} on ${rem} to leave D${(rem - bestOdd) / 2}!`, 'cue');
+      const pref = preferredDoubleSetup(rem, state.favDouble);
+      showBoardOverlays({ highlights: [{ code: pref.single, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
+      setFeedback(`Dart 3 Recovery Cue: Click ${pref.single} on ${rem} to leave ${pref.dbl} (${rem - bedValue(pref.single)})!`, 'cue');
     } else if (ch.recoveryMode === 'live_double') {
       const liveD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
       showBoardOverlays({ highlights: [{ code: liveD, color: 0x79d499, opacity: 0.56, pulse: true }] });
@@ -9939,18 +9964,29 @@ function applyChallengeHint(auto = false) {
       showBoardOverlays({ highlights: it.open.map(c => ({ code: c, color: 0xf3cc7d, opacity: 0.48 })), trapBeds });
       setFeedback(`Cue: ${it.cue}`, 'cue');
     } else if (state.stepIndex === 1) {
-      const fdi = getFdiRule(state.remainingScore);
-      const g = G44_BY_SCORE[state.remainingScore];
-      const nextT = fdi ? fdi.treble : (g ? g.route[0] : it.next[0]);
-      const ringOv = fdi ? buildFdiNumberOverlays(fdi, { showT: true, showD: true, link: true }) : {};
-      showBoardOverlays({
-        highlights: [{ code: nextT, color: 0xf3cc7d, opacity: 0.52 }],
-        link: fdi ? [fdi.treble, fdi.dbl] : null,
-        ...ringOv,
-      });
-      setFeedback(fdi
-        ? `Cue (${fdi.decade} FDI · Rule of ${fdi.sum}): ${fdi.tNum} + ${fdi.dNum} = ${fdi.sum} circled! Hit ${fdi.treble} -> ${fdi.dbl}!`
-        : `Cue: On ${state.remainingScore}, throw ${nextT}!`, 'cue');
+      if (ch.recoveryMode === 'odd_setup') {
+        const rem = state.remainingScore;
+        const pref = preferredDoubleSetup(rem, state.favDouble);
+        showBoardOverlays({ highlights: [{ code: pref.single, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
+        setFeedback(`Dart 3 Recovery Cue: Click ${pref.single} on ${rem} to leave ${pref.dbl} (${rem - bedValue(pref.single)})!`, 'cue');
+      } else if (ch.recoveryMode === 'live_double') {
+        const liveD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+        showBoardOverlays({ highlights: [{ code: liveD, color: 0x79d499, opacity: 0.56, pulse: true }] });
+        setFeedback(`Dart 3 Recovery Cue: Pin ${liveD} (${state.remainingScore}) to save the checkout!`, 'cue');
+      } else {
+        const fdi = getFdiRule(state.remainingScore);
+        const g = G44_BY_SCORE[state.remainingScore];
+        const nextT = fdi ? fdi.treble : (g ? g.route[0] : it.next[0]);
+        const ringOv = fdi ? buildFdiNumberOverlays(fdi, { showT: true, showD: true, link: true }) : {};
+        showBoardOverlays({
+          highlights: [{ code: nextT, color: 0xf3cc7d, opacity: 0.52 }],
+          link: fdi ? [fdi.treble, fdi.dbl] : null,
+          ...ringOv,
+        });
+        setFeedback(fdi
+          ? `Cue (${fdi.decade} FDI · Rule of ${fdi.sum}): ${fdi.tNum} + ${fdi.dNum} = ${fdi.sum} circled! Hit ${fdi.treble} -> ${fdi.dbl}!`
+          : `Cue: On ${state.remainingScore}, throw ${nextT}!`, 'cue');
+      }
     } else {
       const outBed = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
       const fdi = ch.activeFdi;
@@ -10364,8 +10400,8 @@ function stepSpectatorTurn() {
     audio.playPubGroan();
     spawnCallout(`${bot.short}: 26 BREAKFAST!`, { center: true, style: 'warn' });
     trev.onBedAndBreakfast26({ isRival: true, allowInGhost: true });
-  } else if (sp.scores[turn] === 170) {
-    trev.onBigFish170(`spec:${turn}:${sp.scores[0]}:${sp.scores[1]}`);
+  } else if (sp.scores[idx] === 170) {
+    trev.onBigFish170(`spec:${idx}:${sp.scores[0]}:${sp.scores[1]}`);
   } else if (missedMatchDart && !visit.won) {
     audio.playPubGroan();
     trev.say(bot.missQuip || `Ooh! ${bot.name} missed a match dart at double — drama at the oche!`, { mood: 'wince', holdMs: 2400, speak: true, allowInGhost: true, clipId: 'trev_spec_miss' });
@@ -10499,7 +10535,7 @@ function syncChalkerNumpadButtons() {
     return;
   }
 
-  const showBust = ch.phase === 'chalk_visit' && ch.startScore <= 180;
+  const showBust = ch.phase === 'chalk_visit' && ch.startScore <= 181;
   const enforceFinish = !state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false;
   const showFinish = ch.phase === 'chalk_rem' && enforceFinish;
   elNpChalkerRow.classList.toggle('visible', showBust || showFinish);
@@ -10734,7 +10770,7 @@ function runChalkerRivalVisit() {
     state.hintShown = false;
     elPromptSub.textContent = `On the Chalks · Step 1/2 (${rv.short})`;
     elScoreBig.textContent = `${rv.short} ?`;
-    elPromptTask.textContent = ch.startScore <= 180
+    elPromptTask.textContent = ch.startScore <= 181
       ? `Add ${rv.short}'s darts (${landedCodes.join(' + ')}) — or hit 💥 BUST! if busted!`
       : `Add ${rv.short}'s 3 darts (${landedCodes.join(' + ')}) & CALL!`;
     setVisitDartReadout(ch.darts, ch.dartCoords, { labelPrefix: `${rv.short.toUpperCase()}:` });
@@ -10742,7 +10778,7 @@ function runChalkerRivalVisit() {
     drawChalkerSlate({
       pending: { scored: '?', rem: '…' },
       footer: `${rv.short.toUpperCase()}: ${landedCodes.join(' + ')}`,
-      footer2: ch.startScore <= 180 ? 'Step 1: Call visit total (or 💥 BUST!)' : 'Step 1: Call visit total!',
+      footer2: ch.startScore <= 181 ? 'Step 1: Call visit total (or 💥 BUST!)' : 'Step 1: Call visit total!',
     });
     renderChalkerLeftBrief(ch);
     setFeedback(`${rv.short} threw ${landedCodes.join(' + ')} on ${startScore} — call the visit total!`, 'cue');
@@ -11197,11 +11233,12 @@ function runBigDaveTurn() {
   clearGroup(overlayGroup);
 
   const startScore = m.rivalScore;
+  const rivalWasInBefore = m.rivalIsIn !== false;
   const visit = simulateBotMatchVisit(rv, {
     startScore,
     rivalScore: m.playerScore,
     doubleIn: Boolean(m.doubleIn),
-    isIn: m.rivalIsIn !== false,
+    isIn: rivalWasInBefore,
     botFlow: Number.isFinite(m.rivalFlow) ? m.rivalFlow : (rv.flowStart || 30),
     rivalName: 'You',
     priorD1Darts: m.rivalD1Darts || 0,
@@ -11222,7 +11259,7 @@ function runBigDaveTurn() {
     : null;
   const doMarkRival = Boolean(
     !state.ghostMode && state.markRival && !daveWon && !visit.busted &&
-    !ochePrep && visit.throws.length === 3 && (!m.doubleIn || m.rivalIsIn) && daveScored > 0
+    !ochePrep && visit.throws.length === 3 && (!m.doubleIn || rivalWasInBefore) && daveScored > 0
   );
 
   const finalNote = daveWon
@@ -11442,7 +11479,7 @@ function finish501Leg(playerWon) {
     const matchOver = m.legsYou >= 2 || m.legsRival >= 2;
     if (!matchOver) {
       if (playerWon) {
-        mastery.record501Win(m.dartsThrown);
+        if ((state.matchGame || '501') === '501') mastery.record501Win(m.dartsThrown);
         audio.playCrowdRoar(1.15);
         triggerHaptic([20, 40, 35]);
         spawnBurst(0, 0.2, 'gold');
@@ -12219,20 +12256,26 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
     ch.usedFdi = false;
     clearGroup(overlayGroup);
     audio.playPubGasp();
-    spawnCallout(`ODD LEAVE (${res.remLeft}) · SAVE DOUBLE!`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'warn' });
+    const isOddRem = res.remLeft % 2 === 1;
+    const prefSetup = preferredDoubleSetup(res.remLeft, state.favDouble);
+    spawnCallout(isOddRem ? `ODD LEAVE (${res.remLeft}) · SAVE DOUBLE!` : `SETUP LEAVE (${res.remLeft}) · SAVE DOUBLE!`, { x: dropXY.x, y: dropXY.y + 0.22, style: 'warn' });
     elPromptSub.textContent = 'Dart 3 · Save the Leave';
     elScoreBig.textContent = String(res.remLeft);
-    elPromptTask.textContent = `Dropped into ${res.landedCode} (${res.remLeft} odd)! Click an odd single to leave a clean double!`;
+    elPromptTask.textContent = isOddRem
+      ? `Dropped into ${res.landedCode} (${res.remLeft} odd)! Click an odd single to leave a clean double!`
+      : `Dropped into ${res.landedCode} (${res.remLeft} left)! Click an even single (e.g. ${prefSetup.single}) to leave ${prefSetup.dbl}!`;
     renderChalkboard({
       header: 'DART 3 · SAVE LEAVE',
       big: res.remLeft,
-      sub: `Dropped into ${res.landedCode} (odd) · 1 dart left`,
+      sub: `Dropped into ${res.landedCode} (${isOddRem ? 'odd' : 'setup'}) · 1 dart left`,
       lines: [
-        'Odd score — can\'t finish in 1 dart!',
-        'Click any odd single to leave a fat even double!',
+        isOddRem ? 'Odd score — can\'t finish in 1 dart!' : 'Over 40 — can\'t finish in 1 dart!',
+        isOddRem ? 'Click any odd single to leave a fat even double!' : `Click an even single (like ${prefSetup.single} -> ${prefSetup.dbl})!`,
       ],
     });
-    setFeedback(`Dropped into ${res.landedCode} (${res.remLeft} odd) — tap an odd single with Dart 3 to save a double!`, 'warn');
+    setFeedback(isOddRem
+      ? `Dropped into ${res.landedCode} (${res.remLeft} odd) — tap an odd single with Dart 3 to save a double!`
+      : `Dropped into ${res.landedCode} (${res.remLeft} left) — tap an even single (like ${prefSetup.single}) with Dart 3 to save a double!`, 'warn');
     if (strugglingDoubles) {
       if (!mastery.data.bevFinishingIntroDone) {
         trev.triggerBevFinishingHandover();
@@ -12365,9 +12408,10 @@ function commit301Dart(aimedBed, landedBed, pt, zone = null) {
 
   // Level 4 Bogey Watch (Dart 2 -> Dart 3 Teen Cover grading!)
   if (ch.darts.length === 3 && ch.bogeyWatchRem && !state.ghostMode) {
+    const covPrev = getBogeyCoverInfo(ch.bogeyWatchRem);
     if (BOGEY_NUMBERS.has(liveAfter)) {
       spawnCallout(`BOGEY TRAP (${liveAfter})!`, { x: 0, y: 0.32, style: 'warn' });
-      trev.say(`Ooh, left bogey ${liveAfter}! Needed Teen Cover S${ch.bogeyWatchRem - 170} from ${ch.bogeyWatchRem} to leave 170!`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'trev_bogey_hit_warn' });
+      trev.say(`Ooh, left bogey ${liveAfter}! Needed Teen Cover ${covPrev ? covPrev.single : 'S' + (ch.bogeyWatchRem - 170)} from ${ch.bogeyWatchRem} to leave ${covPrev ? covPrev.targetLeave : 170}!`, { mood: 'wince', holdMs: 2600, speak: true, clipId: 'trev_bogey_hit_warn' });
     } else if (liveAfter >= 100 && liveAfter <= 170) {
       mastery.data.xp = (mastery.data.xp || 0) + 20;
       mastery.save();
@@ -12394,10 +12438,11 @@ function commit301Dart(aimedBed, landedBed, pt, zone = null) {
     // Trev delivered cheeky "Wrong bed, don't tell 'em!"
   } else if (!state.ghostMode && zone === 'red' && pulled && landed.sector !== aimedBed.sector) {
     trev.sayDeck('wire_pull', { mood: 'wince', holdMs: 2000, speak: true });
-  } else if (state.dartsLeft === 1 && liveAfter >= 179 && liveAfter <= 189) {
+  } else if (state.dartsLeft === 1 && isBogeyWatchScore(liveAfter)) {
+    const cov = getBogeyCoverInfo(liveAfter);
     ch.bogeyWatchRem = liveAfter;
-    setMethodBadge(`BOGEY WATCH (${liveAfter}) · Teen Cover S${liveAfter - 170}!`, 'fdi-80');
-    trev.say(`Oi, Bogey Watch on ${liveAfter}! Throw Teen Cover S${liveAfter - 170} so yer don't leave a bogey!`, { mood: 'toast', holdMs: 2400, speak: true, clipId: 'trev_bogey_watch_cue' });
+    setMethodBadge(`BOGEY WATCH (${liveAfter}) · Teen Cover ${cov.single}!`, 'fdi-80');
+    trev.say(`Oi, Bogey Watch on ${liveAfter}! Throw Teen Cover ${cov.single} so yer don't leave a bogey!`, { mood: 'toast', holdMs: 2400, speak: true, clipId: 'trev_bogey_watch_cue' });
   }
 
   if (ch.darts.length >= 3) {
@@ -12588,6 +12633,10 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     } : null,
   });
   ch.darts.push(landed.code);
+  ch.dartEntries = ch.dartEntries || [];
+  ch.scoringDarts = ch.scoringDarts || [];
+  ch.dartEntries.push({ code: landed.code, scored: resM.scoredValue, ignoredNotIn: Boolean(resM.ignoredNotIn) });
+  if (!resM.ignoredNotIn) ch.scoringDarts.push(landed.code);
   ch.dartCoords.push({ code: landed.code, x: dartPt.x, y: dartPt.y });
   setVisitDartReadout(ch.darts, ch.dartCoords, { labelPrefix: 'YOU:', totalSlots: 3, highlightLast: true });
   ch.visitTotal += resM.scoredValue;
@@ -12765,9 +12814,10 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
     elScoreBig.textContent = String(newRem);
     setBridgeBadge(newRem <= 90 ? getFdiRule(newRem) : null);
   }
+  const entryFooter = (ch.dartEntries || []).map(e => e.ignoredNotIn ? `${e.code}(not in·0)` : `${e.code}(${e.scored})`).join(' + ');
   draw501Slate({
     pendingLeft: { scored: '…', rem: '…' },
-    footer: ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + '),
+    footer: entryFooter || ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + '),
     footer2: audit ? `${audit.tag}: ${audit.grade === 'great' ? 'Smart ✓' : 'Check!'}` : `${state.dartsLeft} dart(s) left`,
   });
   updateHudStats();
@@ -12775,9 +12825,28 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
   if (ch.darts.length >= 3) {
     clearOcheAutoRelock();
     elRelockPill.classList.remove('visible');
-    celebrate3DartVisit(ch.visitTotal, ch.darts);
+    // 301 Double-In: if player still hasn't hit an opening Double after 3 darts, score is 0 — pass turn cleanly without forcing a confusing 0-total quiz!
+    if (m.doubleIn && !m.playerIsIn) {
+      m.visitNum++;
+      m.playerRows = m.playerRows || [{ scored: null, rem: ch.startScore }];
+      m.playerRows.push({ scored: 0, rem: ch.startScore });
+      audio.playChalk();
+      draw501Slate({
+        footer: `MISSED DOUBLE IN (${ch.darts.join(' + ')})`,
+        footer2: `Still ${ch.startScore} · ${rv.short}'s throw`,
+      });
+      setFeedback(`No Double In yet (${ch.darts.join(' + ')}) — score stays ${ch.startScore}. ${rv.name} steps up!`, 'warn');
+      state.busy = true;
+      state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; runBigDaveTurn(); }, 1050);
+      return;
+    }
+    const scoringCodes = (ch.scoringDarts && ch.scoringDarts.length) ? ch.scoringDarts : ch.darts;
+    celebrate3DartVisit(ch.visitTotal, scoringCodes);
     ch.expectedRem = ch.startScore - ch.visitTotal;
-    const dartList = ch.darts.join(' + ');
+    const hasIgnoredNotIn = (ch.dartEntries || []).some(e => e.ignoredNotIn);
+    const dartList = hasIgnoredNotIn
+      ? (ch.dartEntries || []).map(e => e.ignoredNotIn ? `${e.code}[not in]` : e.code).join(' + ')
+      : ch.darts.join(' + ');
     state.busy = true;
     state.advanceTimerId = setTimeout(() => {
       state.advanceTimerId = null;
@@ -12790,16 +12859,16 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
       state.hintShown = false;
       state.challengeStartMs = performance.now();
       state.bellChimed = false;
-      setMethodBadge('Method: Group 2 Known Darts + 3rd', 'fdi-60');
+      setMethodBadge(hasIgnoredNotIn ? 'Double In: Count Only From Opening Double!' : 'Method: Group 2 Known Darts + 3rd', 'fdi-60');
       elScoreBig.textContent = String(ch.startScore);
       elPromptSub.textContent = `Level 9 · Chalk Visit #${m.visitNum}`;
-      elPromptTask.textContent = `Darts: ${dartList} — add them & press CALL!`;
+      elPromptTask.textContent = `Darts: ${dartList} — add ${hasIgnoredNotIn ? 'scoring darts' : 'them'} & press CALL!`;
       setVisitDartReadout(ch.darts, ch.dartCoords, { labelPrefix: 'YOUR 3:' });
       showNumpad(true);
       draw501Slate({
         pendingLeft: { scored: '?', rem: '…' },
         footer: `DARTS: ${dartList}`,
-        footer2: 'Step 1: Add your 3 darts & CALL!',
+        footer2: hasIgnoredNotIn ? 'Step 1: Add darts from Double In & CALL!' : 'Step 1: Add your 3 darts & CALL!',
       });
     }, 520);
   } else {
@@ -13162,7 +13231,7 @@ function handleBoardClick(bed, rawXY) {
       if (ch.recoveryMode === 'odd_setup') {
         const rem = state.remainingScore;
         const left = rem - bed.value;
-        if (bed.ring === 'S' && bed.value % 2 === 1 && left >= 2 && left <= 40 && left % 2 === 0) {
+        if (bed.ring === 'S' && left >= 2 && left <= 40 && left % 2 === 0) {
           throwDartTo(x, y, { kind: 'S' });
           state.dartsLeft = 0;
           const leftD = 'D' + (left / 2);
@@ -13172,7 +13241,8 @@ function handleBoardClick(bed, rawXY) {
           ]);
         } else {
           throwDartTo(x, y, { kind: bed.ring, wireTink: true });
-          completeChallenge(false, `${bed.code} leaves ${left} — click an ODD single smaller than ${rem} to leave a clean even double!`);
+          const needParity = rem % 2 === 1 ? 'an ODD single' : 'an EVEN single';
+          completeChallenge(false, `${bed.code} leaves ${left} — click ${needParity} smaller than ${rem} to leave a clean even double!`);
         }
         return;
       }
@@ -13269,7 +13339,7 @@ function handleBoardClick(bed, rawXY) {
       if (ch.recoveryMode === 'odd_setup') {
         const rem = state.remainingScore;
         const left = rem - bed.value;
-        if (bed.ring === 'S' && bed.value % 2 === 1 && left >= 2 && left <= 40 && left % 2 === 0) {
+        if (bed.ring === 'S' && left >= 2 && left <= 40 && left % 2 === 0) {
           throwDartTo(x, y, { kind: 'S' });
           state.dartsLeft = 0;
           const leftD = 'D' + (left / 2);
@@ -13279,7 +13349,8 @@ function handleBoardClick(bed, rawXY) {
           ]);
         } else {
           throwDartTo(x, y, { kind: bed.ring, wireTink: true });
-          completeChallenge(false, `${bed.code} leaves ${left} — click an ODD single smaller than ${rem} to leave a clean even double!`);
+          const needParity = rem % 2 === 1 ? 'an ODD single' : 'an EVEN single';
+          completeChallenge(false, `${bed.code} leaves ${left} — click ${needParity} smaller than ${rem} to leave a clean even double!`);
         }
         return;
       }
@@ -13308,7 +13379,7 @@ function handleBoardClick(bed, rawXY) {
               [{ text: verifyLine, kind: 'ok' }, `Miss Rule -> ${it.miss}`, it.cue]);
           }
         };
-        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !state.dailyRun && !ch.isIntroDemo) {
+        if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !state.dailyRun && !ch.isIntroDemo && !ch.isG44Exam) {
           startAimGauge('finish', bed, { x, y }, {
             onDone: (res, usedBreath, dropXY) => processFinishThrowOutcome(ch, res, usedBreath, dropXY, {
               routeLabel: `Golden 44 (${it.score})`,
@@ -13660,6 +13731,51 @@ function handleBoardClick(bed, rawXY) {
         completeChallenge(false, `Check your opening treble on ${it.score}${remMsg}. ${it.cue}`);
       }
     } else if (state.stepIndex === 1) {
+      if (ch.recoveryMode === 'odd_setup') {
+        const rem = state.remainingScore;
+        const left = rem - bed.value;
+        if (bed.ring === 'S' && left >= 2 && left <= 40 && left % 2 === 0) {
+          throwDartTo(x, y, { kind: 'S' });
+          state.dartsLeft = 0;
+          const leftD = 'D' + (left / 2);
+          completeChallenge(true, `Leave saved! ${it.score} route ✓ + ${bed.code} leaves ${leftD} (${left}) for next visit!`, [
+            { text: `${it.score} ROUTE ✓ · SAVED ${leftD}`, kind: 'ok' },
+            'Smart Dart-3 pub recovery!',
+          ]);
+        } else {
+          throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+          const needParity = rem % 2 === 1 ? 'an ODD single' : 'an EVEN single';
+          completeChallenge(false, `${bed.code} leaves ${left} — click ${needParity} smaller than ${rem} to leave a clean even double!`);
+        }
+        return;
+      }
+      if (ch.recoveryMode === 'live_double') {
+        const targetOut = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
+        if (bed.code === targetOut) {
+          const finishRecoveryTonPlus = (pinnedCode = null) => {
+            state.dartsLeft = 0;
+            audio.playApplause();
+            const throwNote = pinnedCode ? ` · 🎯 Pinned ${pinnedCode}!` : '';
+            completeChallenge(true, `SAVED ON DART 3! Ton-Plus ${it.score} out on ${pinnedCode || targetOut}!${throwNote}`,
+              [{ text: `${it.score} SAVED ON DART 3!`, kind: 'ok' }, `${ch.openedWith} -> ${pinnedCode || targetOut}`]);
+          };
+          if (state.matchFinishThrow && !state.ghostMode && !state.inTrial && !state.dailyRun && !ch.isIntroDemo) {
+            startAimGauge('finish', bed, { x, y }, {
+              onDone: (res, usedBreath, dropXY) => processFinishThrowOutcome(ch, res, usedBreath, dropXY, {
+                routeLabel: `Ton-Plus ${it.score}`,
+                onPinned: () => finishRecoveryTonPlus(res.landedCode),
+              }),
+            });
+          } else {
+            throwDartTo(x, y, { kind: targetOut === 'BULL' ? 'BULL' : 'D' });
+            finishRecoveryTonPlus(null);
+          }
+        } else {
+          throwDartTo(x, y, { kind: bed.ring, wireTink: true });
+          completeChallenge(false, `Not ${bed.code}! Need ${targetOut} (${state.remainingScore}) on Dart 3 to save ${it.score}!`);
+        }
+        return;
+      }
       const rem = state.remainingScore;
       const leaves = rem - bed.value;
       const instantTwoDartOut = leaves === 0 && (bed.ring === 'D' || bed.ring === 'BULL');
@@ -14098,7 +14214,9 @@ function submitNumericAnswer(rawStr, opts = {}) {
         ch.mathWrongCount = (ch.mathWrongCount || 0) + 1;
         if (!state.inTrial) applyChallengeHint(false);
         flashNumpadDelta(val, ch.visitTotal);
-        const breakdown = ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + ');
+        const breakdown = (ch.dartEntries && ch.dartEntries.length)
+          ? ch.dartEntries.map(e => e.ignoredNotIn ? `${e.code}(not in·0)` : `${e.code}(${e.scored})`).join(' + ')
+          : ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + ');
         elPromptTask.textContent = `Try again: ${breakdown} — enter total & CALL!`;
         completeChallenge(false, `Visit isn't ${val} (off by ${Math.abs(val - ch.visitTotal)})! Add: ${breakdown}`);
       }
@@ -14368,7 +14486,9 @@ function submitNumericAnswer(rawStr, opts = {}) {
         audio.playWireTink(false);
         applyChallengeHint(false);
         flashNumpadDelta(val, ch.visitTotal);
-        const breakdown = ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + ');
+        const breakdown = (ch.dartEntries && ch.dartEntries.length)
+          ? ch.dartEntries.map(e => e.ignoredNotIn ? `${e.code}(not in·0)` : `${e.code}(${e.scored})`).join(' + ')
+          : ch.darts.map(d => `${d}(${bedValue(d)})`).join(' + ');
         elPromptTask.textContent = `Try again: ${breakdown} — enter total & CALL!`;
         setFeedback(`Off by ${Math.abs(val - ch.visitTotal)} — ${breakdown} (press Snap Pair [Tab] or Cue [H]!)`, 'warn');
       }
@@ -14974,7 +15094,7 @@ window.addEventListener('keydown', (e) => {
       return;
     }
     submitNumericAnswer(state.numInput, { calledFinish: true });
-  } else if (e.key.toLowerCase() === 'b' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_visit' && state.challenge.startScore <= 180) {
+  } else if (e.key.toLowerCase() === 'b' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_visit' && state.challenge.startScore <= 181) {
     e.preventDefault();
     handleChalkerBustClick();
   } else if (e.key.toLowerCase() === 'h') {
@@ -15636,9 +15756,9 @@ function stageProgressPct(stageId) {
   else if (stageId === 'LEVEL_2') ids = SECTORS.map(n => 'T' + n);
   else if (stageId === 'LEVEL_3') ids = MARKING_ITEMS.map(x => x.id);
   else if (stageId === 'LEVEL_4') return Math.round((mastery.getPips('LEVEL_4') / PRACTICE_PIPS_NEEDED) * 100);
-  else if (stageId === 'LEVEL_5') ids = [...BELOW_60_ITEMS.map(x => x.id), ...MISS_RULE_ITEMS.filter(m => m.kind !== 'bull90').map(m => m.id)];
+  else if (stageId === 'LEVEL_5') ids = BELOW_60_ITEMS.map(x => x.id);
   else if (stageId === 'LEVEL_6') ids = GOLDEN_44.map(x => 'G44_' + x.score);
-  else if (stageId === 'LEVEL_7') ids = [...MISS_RULE_ITEMS.filter(m => m.kind === 'bull90').map(m => m.id), ...TON_PLUS_ITEMS.map(x => x.id)];
+  else if (stageId === 'LEVEL_7') ids = [...MISS_RULE_ITEMS.map(m => m.id), ...TON_PLUS_ITEMS.map(x => x.id)];
   else if (stageId === 'LEVEL_8') ids = [...SODS_LAW_ITEMS.map(x => x.id), ...BOARD_AUDIT_101_109.map(x => x.id), ...BOGEY_ITEMS.map(x => x.id)];
   else if (stageId === 'LEVEL_9') return mastery.getStars('LEVEL_9') > 0 ? 100 : 0;
   else return 0;
@@ -16009,6 +16129,12 @@ function commitExtraChallengeDart(aimedBed, landedBed, pt, zone = 'amber', stabi
       calloutTxt = `CHECKOUT! +${nextSt.pointsEarned} PTS`;
       calloutStyle = 'gold';
       fbTxt = `Pinned ${prevSt.targetScore} in ${nextSt.dartsUsedOnTarget} darts (+${nextSt.pointsEarned} pts · Total ${nextSt.points})!`;
+    } else if (nextSt.bust && nextSt.targetCompleted) {
+      isWireBounce = true;
+      clearBoardNow = true;
+      calloutTxt = 'BUST · 0 PTS';
+      calloutStyle = 'warn';
+      fbTxt = `Busted on ${prevSt.rem} (out of darts on ${prevSt.targetScore}) — moving to ${nextSt.targetScore || 'finish'}!`;
     } else if (nextSt.bust) {
       isWireBounce = true;
       clearBoardNow = true;
@@ -16027,13 +16153,19 @@ function commitExtraChallengeDart(aimedBed, landedBed, pt, zone = 'amber', stabi
     }
   } else {
     nextSt = stepClimb121Dart(prevSt, landedBed);
-    if (nextSt.outcome === 'checkout') {
+    if (nextSt.outcome === 'cleared') {
       isClutch = true;
       clearBoardNow = true;
       mastery.recordChallengeBest('climb121', prevSt.target);
       calloutTxt = `CLEARED ${prevSt.target}! -> ${nextSt.target}`;
       calloutStyle = 'gold';
       fbTxt = `Class finish on ${prevSt.target}! Climbing to ${nextSt.target}!`;
+    } else if (nextSt.bust && nextSt.roundEnded) {
+      isWireBounce = true;
+      clearBoardNow = true;
+      calloutTxt = `BUST · OUT OF DARTS -> ${nextSt.target}`;
+      calloutStyle = 'warn';
+      fbTxt = `Busted on ${prevSt.rem} (9 darts used on ${prevSt.target}) — stepping back to ${nextSt.target}. Go again!`;
     } else if (nextSt.bust) {
       isWireBounce = true;
       clearBoardNow = true;
@@ -17648,7 +17780,7 @@ function animate(now) {
 
   // Auto-fade Hint-on-Hesitation (Tier 2 + 2.5s Delayed-Hint Retrieval on Auto-Fade): disabled during Pub Trials!
   const prof = currentProfile();
-  if (!state.ghostMode && !state.inTrial && state.stage !== 'CALIBRATION' && !state.spectator.active && !pausedByOverlay && !state.busy && state.challenge && !state.hintShown && state.hintMode === 'auto') {
+  if (!state.ghostMode && !state.inTrial && !state.dailyRun && state.stage !== 'CALIBRATION' && !state.spectator.active && !pausedByOverlay && !state.busy && state.challenge && !state.hintShown && state.hintMode === 'auto') {
     const id = challengeItemId(state.challenge);
     const tier = mastery.tier(id, state.challenge.speedMs || 3000);
     const delayGate = (state.challenge.delayedHintMs && Number.isFinite(state.challenge.delayedHintMs))
