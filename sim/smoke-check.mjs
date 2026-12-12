@@ -572,7 +572,7 @@ async function run() {
   }
   assert(allAppSource.includes('body.input-touch .kb-hint') && allAppSource.includes('body.input-desktop .touch-only'), 'Missing Touch vs Desktop CSS visibility rules');
   assert(allAppSource.includes('function setInputMode(') && allAppSource.includes('function adaptCopyForInput(') && allAppSource.includes('function kbHint('), 'Missing Touch vs Desktop adaptive copy helpers');
-  assert(allAppSource.includes('?v=77'), 'Audio/module cache-buster must be bumped to ?v=77');
+  assert(allAppSource.includes('?v=78'), 'Audio/module cache-buster must be bumped to ?v=78');
   // Touch Precision, Smart Non-Trap Routes & Match Night Pacing (?v=45) assertions
   {
     assert(engine.xyToBed(0, engine.R_DOUBLE_OUT + 0.015, 0, false) === null, 'Strict physical scoring outside R_DOUBLE_OUT must stay null');
@@ -784,7 +784,7 @@ async function run() {
     assert(fs.existsSync(swPath), 'Offline PWA Service Worker sw.js must exist in repo root');
     execFileSync(process.execPath, ['--check', swPath], { stdio: 'pipe' });
     const swTxt = fs.readFileSync(swPath, 'utf8');
-    assert(swTxt.includes("CACHE_TAG = 'v=77'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=77');
+    assert(swTxt.includes("CACHE_TAG = 'v=78'") && swTxt.includes('./src/ui/daily.mjs') && swTxt.includes('./src/ui/real-oche.mjs') && swTxt.includes('./src/ui/golden44.mjs'), 'sw.js cache version & core module precache list must match ?v=78');
     assert(idxHtml.includes('id="daily-result-backdrop"') && allAppSource.includes("navigator.serviceWorker.register('./sw.js'"), 'Daily scorecard modal & sw.js registration must be wired');
   }
   // Part 3: 5 Rival Pub-Coaster Portraits + Real-World Oche Companion ("At the Real Board") exhaustive assertions
@@ -1846,7 +1846,7 @@ async function run() {
     const pmSrc77 = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'pub-modes.mjs'), 'utf8');
     for (const token of [
       'sp.scores[idx] === 170',
-      'ch.startScore <= 181',
+      'canVisitBust(ch.startScore)',
       "nextSt.outcome === 'cleared'",
       'nextSt.bust && nextSt.targetCompleted',
       'nextSt.bust && nextSt.roundEnded',
@@ -1863,11 +1863,81 @@ async function run() {
     }
     assert(!mainSrc77.includes('sp.scores[turn]'), 'src/main.mjs must not reference undeclared sp.scores[turn]');
     assert(!mainSrc77.includes("code: 'OBULL'"), 'src/main.mjs must use canonical Outer Bull code "25", not "OBULL"');
-    for (const token of ['IMPOSSIBLE_3D_VISITS', 'BOGEY_NUMBERS.has(comp.score)', 'priorVisitScored']) {
+    for (const token of ['IMPOSSIBLE_3D_VISITS', 'isPossible3DartCheckout(st.score)', 'priorVisitScored', 'export function stepRealOcheVisit(', 'export function stepRealOcheSingleDart(', 'export function switchRealOcheInputMode(']) {
       assert(roSrc77.includes(token), `src/ui/real-oche.mjs missing darts-rules validation token: ${token}`);
     }
     assert(pmSrc77.includes("cell.tag === 'OUTLAW' ? 'OUTLAW' : cell.tag === 'TWIN' ? 'TWIN' : 'Rule ?'"), 'src/ui/pub-modes.mjs must only mask OUTLAW/TWIN cells with those labels');
     console.log('PASS: Darts Rules, Checkout Math, Bot AI & Gameplay Integrity Regression Lock (?v=77) verified');
+  }
+  // 26. Permanent 6-Layer QA Shield (Exhaustive Invariants Oracle, Static Contract/Scope Lint, Curriculum Auditor & Self-Mutation Proof ?v=78)
+  {
+    const { runDartsInvariants } = await import(pathToFileURL(path.join(ROOT, 'sim', 'darts-invariants.mjs')).href);
+    const { runStaticLint } = await import(pathToFileURL(path.join(ROOT, 'sim', 'static-lint.mjs')).href);
+    const { runCurriculumAudit, findBrokenEquations } = await import(pathToFileURL(path.join(ROOT, 'sim', 'curriculum-audit.mjs')).href);
+
+    await runDartsInvariants({ silent: false });
+    await runStaticLint({ silent: false });
+    await runCurriculumAudit({ silent: false });
+
+    // Self-Mutation Verification (in-memory, zero file writes): prove our detectors catch real regressions!
+    const mainRaw = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
+    let caughtUndef = false;
+    try {
+      await runStaticLint({
+        silent: true,
+        overrideFiles: { 'src/main.mjs': mainRaw.replace('sp.scores[idx] === 170', 'sp.scores[undeclaredTurnVar] === 170') },
+      });
+    } catch (e) {
+      caughtUndef = /undeclaredTurnVar/i.test(String(e.message));
+    }
+    assert(caughtUndef, 'Self-mutation failure: static-lint.mjs failed to catch injected undeclared identifier');
+
+    let caughtContract = false;
+    try {
+      await runStaticLint({
+        silent: true,
+        overrideFiles: { 'src/main.mjs': mainRaw.replace('121 CLIMB · TARGET ${ec.st.target}', '121 CLIMB · TARGET ${ec.st.targetScore}') },
+      });
+    } catch (e) {
+      caughtContract = /st\.targetScore/i.test(String(e.message));
+    }
+    assert(caughtContract, 'Self-mutation failure: static-lint.mjs failed to catch injected state-property contract mismatch');
+
+    let caughtOutcome = false;
+    try {
+      await runStaticLint({
+        silent: true,
+        overrideFiles: { 'src/main.mjs': mainRaw.replace("if (nextSt.outcome === 'cleared')", "if (nextSt.outcome === 'checkout')") },
+      });
+    } catch (e) {
+      caughtOutcome = /nextSt\.outcome === 'checkout'/i.test(String(e.message));
+    }
+    assert(caughtOutcome, 'Self-mutation failure: static-lint.mjs failed to catch injected dead outcome literal on 121 Climb');
+
+    let caughtBed = false;
+    try {
+      await runStaticLint({
+        silent: true,
+        overrideFiles: { 'src/main.mjs': mainRaw.replace("highlights.push({ code: '25'", "highlights.push({ code: 'OBULL'") },
+      });
+    } catch (e) {
+      caughtBed = /Non-canonical bed code "OBULL"/i.test(String(e.message));
+    }
+    assert(caughtBed, 'Self-mutation failure: static-lint.mjs failed to catch injected non-canonical OBULL bed code');
+
+    assert(findBrokenEquations('54 - 12 = 40', 'mut1').length === 1, 'Self-mutation failure: curriculum-audit.mjs failed to catch broken equation 54 - 12 = 40');
+    assert(findBrokenEquations('188 - 25 = 165', 'mut2').length === 1, 'Self-mutation failure: curriculum-audit.mjs failed to catch broken equation 188 - 25 = 165');
+
+    // Verify Stop hook & GitHub Actions CI workflow wire all 3 permanent QA runners
+    const hookSrc = fs.readFileSync(path.join(ROOT, '.agents', 'hooks', 'verify-before-stop.mjs'), 'utf8');
+    const ciPath = path.join(ROOT, '.github', 'workflows', 'qa.yml');
+    assert(fs.existsSync(ciPath), '.github/workflows/qa.yml must exist for automated CI enforcement');
+    const ciSrc = fs.readFileSync(ciPath, 'utf8');
+    for (const runner of ['sim/darts-invariants.mjs', 'sim/static-lint.mjs', 'sim/curriculum-audit.mjs']) {
+      assert(hookSrc.includes(runner), `Stop hook verify-before-stop.mjs must invoke ${runner}`);
+      assert(ciSrc.includes(runner), `GitHub Actions qa.yml must run ${runner}`);
+    }
+    console.log('PASS: Permanent 6-Layer QA Shield (Invariants Oracle, Static Lint, Curriculum Audit, Self-Mutation Proof, Stop Hook & CI ?v=78) verified');
   }
   console.log('ALL SMOKE CHECKS PASSED!');
 }

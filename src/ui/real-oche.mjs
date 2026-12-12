@@ -7,13 +7,14 @@
 import {
   FAV_DOUBLES,
   BOGEY_NUMBERS,
+  IMPOSSIBLE_3D_VISITS,
+  isPossible3DartVisit,
+  isPossible3DartCheckout,
   bedValue,
   parseBedCode,
   resolveMatchDart,
   getRealOcheAdvice,
-} from '../engine.mjs?v=77';
-
-const IMPOSSIBLE_3D_VISITS = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
+} from '../engine.mjs?v=78';
 
 const QUICK_VISITS = [26, 41, 45, 60, 81, 85, 100, 140];
 const QUICK_LOOKUPS = [170, 129, 107, 99, 84, 74, 68, 50, 49, 32];
@@ -111,52 +112,189 @@ function undoLastAction() {
   renderCompanion();
 }
 
-function applyVisitScore(rawVal) {
-  if (comp.legWon) {
-    setStatus('Leg finished! Tap New Leg to start another.', 'ok');
-    renderCompanion();
-    return;
+// Pure DOM-free Real Oche leg-state factory & reducers (tested directly in Node & used live by UI handlers!)
+export function createRealOcheState(startScore = 501) {
+  const s = Math.max(2, Math.min(1001, Math.round(Number(startScore) || 501)));
+  return {
+    startScore: s,
+    score: s,
+    visitStartScore: s,
+    visitDarts: [],
+    dartsThrown: 0,
+    totalScored: 0,
+    visits: [],
+    inputMode: 'visit',
+    entryBuf: '',
+    subQuizOn: false,
+    pendingSub: null,
+    legWon: false,
+    statusMsg: `Fresh ${s} leg chalked — step up to your real board!`,
+    statusTone: 'cue',
+  };
+}
+
+export function switchRealOcheInputMode(st, nextMode) {
+  if (nextMode !== st.inputMode && st.visitDarts.length > 0) {
+    const visitSum = st.visitDarts.reduce((s, d) => s + d.val, 0);
+    st.visits.unshift({
+      before: st.visitStartScore,
+      scored: visitSum,
+      after: st.score,
+      label: st.visitDarts.map(d => d.code).join(' · '),
+      dartsCount: st.visitDarts.length,
+      bust: false,
+    });
+    st.visitStartScore = st.score;
+    st.visitDarts = [];
+  }
+  st.inputMode = nextMode;
+  st.pendingSub = null;
+  st.entryBuf = '';
+  return st;
+}
+
+export function stepRealOcheVisit(st, rawVal, { onBeforeMutate = null } = {}) {
+  if (st.legWon) {
+    st.statusMsg = 'Leg finished! Tap New Leg to start another.';
+    st.statusTone = 'ok';
+    return { accepted: false, reason: 'leg_won' };
   }
   const val = Math.round(Number(rawVal));
-  if (!Number.isFinite(val) || val < 0 || val > 180 || IMPOSSIBLE_3D_VISITS.has(val)) {
-    setStatus(
-      IMPOSSIBLE_3D_VISITS.has(val)
-        ? `${val} is not a possible 3-dart visit total in darts (try 0–180 excluding 163, 166, 169, 172, 173, 175, 176, 178, 179).`
-        : 'Enter a valid 3-dart visit score between 0 and 180.',
-      'warn'
-    );
-    renderCompanion();
-    return;
+  if (!isPossible3DartVisit(val)) {
+    st.statusMsg = IMPOSSIBLE_3D_VISITS.has(val)
+      ? `${val} is not a possible 3-dart visit total in darts (try 0–180 excluding 163, 166, 169, 172, 173, 175, 176, 178, 179).`
+      : 'Enter a valid 3-dart visit score between 0 and 180.';
+    st.statusTone = 'warn';
+    return { accepted: false, reason: IMPOSSIBLE_3D_VISITS.has(val) ? 'impossible_visit' : 'out_of_range' };
   }
-  const remAfter = comp.score - val;
-  if (remAfter === 0 && (comp.score > 170 || BOGEY_NUMBERS.has(comp.score))) {
-    setStatus(
-      comp.score > 170
-        ? `Cannot check out ${comp.score} on a Double Out — the maximum 3-dart checkout is 170!`
-        : `Cannot check out ${comp.score} in 3 darts — ${comp.score} is a Bogey Number (no Double-Out finish)!`,
-      'warn'
-    );
-    comp.entryBuf = '';
-    renderCompanion();
-    return;
+  const remAfter = st.score - val;
+  if (remAfter === 0 && !isPossible3DartCheckout(st.score)) {
+    st.statusMsg = st.score > 170
+      ? `Cannot check out ${st.score} on a Double Out — the maximum 3-dart checkout is 170!`
+      : `Cannot check out ${st.score} in 3 darts — ${st.score} is a Bogey Number (no Double-Out finish)!`;
+    st.statusTone = 'warn';
+    st.entryBuf = '';
+    return { accepted: false, reason: 'impossible_checkout' };
   }
   if (remAfter < 0 || remAfter === 1) {
-    pushUndo();
-    comp.dartsThrown += 3;
-    comp.visits.unshift({ before: comp.score, scored: 0, after: comp.score, label: `BUST (${val})`, dartsCount: 3, bust: true });
-    comp.entryBuf = '';
-    setStatus(`BUST! ${val} from ${comp.score} — stays on ${comp.score}.`, 'warn');
-    renderCompanion();
-    return;
+    if (onBeforeMutate) onBeforeMutate();
+    st.dartsThrown += 3;
+    st.visits.unshift({ before: st.score, scored: 0, after: st.score, label: `BUST (${val})`, dartsCount: 3, bust: true });
+    st.entryBuf = '';
+    st.statusMsg = `BUST! ${val} from ${st.score} — stays on ${st.score}.`;
+    st.statusTone = 'warn';
+    return { accepted: true, bust: true, won: false };
   }
-  if (comp.subQuizOn && remAfter > 0) {
-    comp.pendingSub = { scored: val, before: comp.score, expectedAfter: remAfter, wrongTries: 0 };
-    comp.entryBuf = '';
-    setStatus(`Mental Chalk: ${comp.score} − ${val} = ? Type what's left!`, 'cue');
-    renderCompanion();
-    return;
+  if (st.subQuizOn && remAfter > 0) {
+    st.pendingSub = { scored: val, before: st.score, expectedAfter: remAfter, wrongTries: 0 };
+    st.entryBuf = '';
+    st.statusMsg = `Mental Chalk: ${st.score} − ${val} = ? Type what's left!`;
+    st.statusTone = 'cue';
+    return { accepted: true, pendingQuiz: true, bust: false, won: false };
   }
-  commitVisitTotal(val, remAfter);
+  if (onBeforeMutate) onBeforeMutate();
+  const before = st.score;
+  st.score = remAfter;
+  st.visitStartScore = remAfter;
+  st.visitDarts = [];
+  st.dartsThrown += 3;
+  st.totalScored += val;
+  st.visits.unshift({ before, scored: val, after: remAfter, label: `${val}`, dartsCount: 3, bust: false });
+  st.entryBuf = '';
+  st.pendingSub = null;
+  if (remAfter === 0) {
+    st.legWon = true;
+    const avg = st.dartsThrown ? ((st.totalScored / st.dartsThrown) * 3).toFixed(1) : '0.0';
+    st.statusMsg = `🎯 GAME SHOT! Checked out ${before} in ${st.dartsThrown} darts (${avg} avg)!`;
+    st.statusTone = 'ok';
+    return { accepted: true, bust: false, won: true };
+  }
+  st.statusMsg = `Chalked ${val} → ${remAfter} left.`;
+  st.statusTone = 'ok';
+  return { accepted: true, bust: false, won: false };
+}
+
+export function stepRealOcheSingleDart(st, code, { onBeforeMutate = null } = {}) {
+  if (st.legWon) {
+    st.statusMsg = 'Leg finished! Tap New Leg to start another.';
+    st.statusTone = 'ok';
+    return { accepted: false, reason: 'leg_won' };
+  }
+  if (onBeforeMutate) onBeforeMutate();
+  const bed = parseBedCode(code) || { code: 'MISS', ring: 'MISS', sector: 0, value: 0 };
+  if (st.visitDarts.length === 0) {
+    st.visitStartScore = st.score;
+  }
+  const beforeVisit = st.visitStartScore;
+  const res = resolveMatchDart(st.score, bed, { doubleIn: false, isIn: true, visitStartScore: beforeVisit });
+  st.dartsThrown += 1;
+
+  if (res.bust) {
+    const dartsUsed = st.visitDarts.length + 1;
+    const priorVisitScored = st.visitDarts.reduce((s, d) => s + d.val, 0);
+    st.totalScored = Math.max(0, st.totalScored - priorVisitScored);
+    st.score = beforeVisit;
+    st.visits.unshift({
+      before: beforeVisit,
+      scored: 0,
+      after: beforeVisit,
+      label: `${[...st.visitDarts.map(d => d.code), bed.code].join(' ')} BUST`,
+      dartsCount: dartsUsed,
+      bust: true,
+    });
+    st.visitDarts = [];
+    st.statusMsg = `BUST on ${bed.code}! Score returns to ${beforeVisit}.`;
+    st.statusTone = 'warn';
+    return { accepted: true, bust: true, won: false };
+  }
+
+  st.score = res.newScore;
+  st.totalScored += bed.value;
+  st.visitDarts.push({ code: bed.code, val: bed.value });
+
+  if (res.doubledOut) {
+    const visitSum = st.visitDarts.reduce((s, d) => s + d.val, 0);
+    st.visits.unshift({
+      before: beforeVisit,
+      scored: visitSum,
+      after: 0,
+      label: st.visitDarts.map(d => d.code).join(' · '),
+      dartsCount: st.visitDarts.length,
+      bust: false,
+    });
+    st.visitDarts = [];
+    st.legWon = true;
+    const avg = st.dartsThrown ? ((st.totalScored / st.dartsThrown) * 3).toFixed(1) : '0.0';
+    st.statusMsg = `🎯 GAME SHOT on ${bed.code}! Checked out in ${st.dartsThrown} darts (${avg} avg)!`;
+    st.statusTone = 'ok';
+    return { accepted: true, bust: false, won: true };
+  }
+
+  if (st.visitDarts.length >= 3) {
+    const visitSum = st.visitDarts.reduce((s, d) => s + d.val, 0);
+    st.visits.unshift({
+      before: beforeVisit,
+      scored: visitSum,
+      after: st.score,
+      label: `${st.visitDarts.map(d => d.code).join(' · ')} (${visitSum})`,
+      dartsCount: 3,
+      bust: false,
+    });
+    st.visitDarts = [];
+    st.visitStartScore = st.score;
+    st.statusMsg = `Visit complete: ${visitSum} → ${st.score} left!`;
+    st.statusTone = 'ok';
+  } else {
+    const left = 3 - st.visitDarts.length;
+    st.statusMsg = `${bed.code} (${bed.value}) → ${st.score} left · ${left} dart${left === 1 ? '' : 's'} in hand!`;
+    st.statusTone = 'ok';
+  }
+  return { accepted: true, bust: false, won: false };
+}
+
+function applyVisitScore(rawVal) {
+  stepRealOcheVisit(comp, rawVal, { onBeforeMutate: pushUndo });
+  renderCompanion();
 }
 
 function commitVisitTotal(val, remAfter) {
@@ -202,78 +340,7 @@ function submitSubQuizAnswer() {
 }
 
 function applySingleDart(code) {
-  if (comp.legWon) {
-    setStatus('Leg finished! Tap New Leg to start another.', 'ok');
-    renderCompanion();
-    return;
-  }
-  pushUndo();
-  const bed = parseBedCode(code) || { code: 'MISS', ring: 'MISS', sector: 0, value: 0 };
-  if (comp.visitDarts.length === 0) {
-    comp.visitStartScore = comp.score;
-  }
-  const beforeVisit = comp.visitStartScore;
-  const res = resolveMatchDart(comp.score, bed, { doubleIn: false, isIn: true, visitStartScore: beforeVisit });
-  comp.dartsThrown += 1;
-
-  if (res.bust) {
-    const dartsUsed = comp.visitDarts.length + 1;
-    const priorVisitScored = comp.visitDarts.reduce((s, d) => s + d.val, 0);
-    comp.totalScored = Math.max(0, comp.totalScored - priorVisitScored);
-    comp.score = beforeVisit;
-    comp.visits.unshift({
-      before: beforeVisit,
-      scored: 0,
-      after: beforeVisit,
-      label: `${[...comp.visitDarts.map(d => d.code), bed.code].join(' ')} BUST`,
-      dartsCount: dartsUsed,
-      bust: true,
-    });
-    comp.visitDarts = [];
-    setStatus(`BUST on ${bed.code}! Score returns to ${beforeVisit}.`, 'warn');
-    renderCompanion();
-    return;
-  }
-
-  comp.score = res.newScore;
-  comp.totalScored += bed.value;
-  comp.visitDarts.push({ code: bed.code, val: bed.value });
-
-  if (res.doubledOut) {
-    const visitSum = comp.visitDarts.reduce((s, d) => s + d.val, 0);
-    comp.visits.unshift({
-      before: beforeVisit,
-      scored: visitSum,
-      after: 0,
-      label: comp.visitDarts.map(d => d.code).join(' · '),
-      dartsCount: comp.visitDarts.length,
-      bust: false,
-    });
-    comp.visitDarts = [];
-    comp.legWon = true;
-    const avg = comp.dartsThrown ? ((comp.totalScored / comp.dartsThrown) * 3).toFixed(1) : '0.0';
-    setStatus(`🎯 GAME SHOT on ${bed.code}! Checked out in ${comp.dartsThrown} darts (${avg} avg)!`, 'ok');
-    renderCompanion();
-    return;
-  }
-
-  if (comp.visitDarts.length >= 3) {
-    const visitSum = comp.visitDarts.reduce((s, d) => s + d.val, 0);
-    comp.visits.unshift({
-      before: beforeVisit,
-      scored: visitSum,
-      after: comp.score,
-      label: `${comp.visitDarts.map(d => d.code).join(' · ')} (${visitSum})`,
-      dartsCount: 3,
-      bust: false,
-    });
-    comp.visitDarts = [];
-    comp.visitStartScore = comp.score;
-    setStatus(`Visit complete: ${visitSum} → ${comp.score} left!`, 'ok');
-  } else {
-    const left = 3 - comp.visitDarts.length;
-    setStatus(`${bed.code} (${bed.value}) → ${comp.score} left · ${left} dart${left === 1 ? '' : 's'} in hand!`, 'ok');
-  }
+  stepRealOcheSingleDart(comp, code, { onBeforeMutate: pushUndo });
   renderCompanion();
 }
 
@@ -485,23 +552,7 @@ function bindBodyHandlers() {
   if (resetBtn) resetBtn.addEventListener('click', () => resetLeg(comp.startScore));
 
   elBody.querySelectorAll('[data-rocinput]').forEach(b => b.addEventListener('click', () => {
-    const nextMode = b.dataset.rocinput;
-    if (nextMode !== comp.inputMode && comp.visitDarts.length > 0) {
-      const visitSum = comp.visitDarts.reduce((s, d) => s + d.val, 0);
-      comp.visits.unshift({
-        before: comp.visitStartScore,
-        scored: visitSum,
-        after: comp.score,
-        label: comp.visitDarts.map(d => d.code).join(' · '),
-        dartsCount: comp.visitDarts.length,
-        bust: false,
-      });
-      comp.visitStartScore = comp.score;
-      comp.visitDarts = [];
-    }
-    comp.inputMode = nextMode;
-    comp.pendingSub = null;
-    comp.entryBuf = '';
+    switchRealOcheInputMode(comp, b.dataset.rocinput);
     renderCompanion();
   }));
   const sqBtn = elBody.querySelector('[data-rocsubquiz]');

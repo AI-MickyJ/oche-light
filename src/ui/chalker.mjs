@@ -1,7 +1,7 @@
 import {
   CHALKER_FORMATS, getChalkerFormat, getChalkerGrade,
-} from '../engine.mjs?v=77';
-import { BOT_PROFILES } from '../bots.mjs?v=77';
+} from '../engine.mjs?v=78';
+import { BOT_PROFILES } from '../bots.mjs?v=78';
 
 const CHALKER_RIVAL_ORDER = ['big_dave', 'steady_eddie', 'nervy_nigel', 'treble_hunter', 'pub_shark'];
 

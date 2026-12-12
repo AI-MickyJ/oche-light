@@ -18,6 +18,37 @@ export const R_BOARD_EDGE = 2.26;
 export const ESSENTIAL_TREBLES = [10, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 export const BOGEY_NUMBERS = new Set([159, 162, 163, 165, 166, 168, 169]);
 export const TWO_DART_BOGEYS = new Set([99, 102, 103, 105, 106, 108, 109]);
+export const IMPOSSIBLE_3D_VISITS = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
+
+// Single-source-of-truth darts scoring validity & bust predicates
+export function isPossible3DartVisit(val) {
+  return Number.isInteger(val) && val >= 0 && val <= 180 && !IMPOSSIBLE_3D_VISITS.has(val);
+}
+
+export function isPossible3DartCheckout(score) {
+  return Number.isInteger(score) && score >= 2 && score <= 170 && !BOGEY_NUMBERS.has(score);
+}
+
+// Maximum 3-dart visit is 180, so any starting score <= 181 can bust (181 - 180 = 1 -> BUST!)
+export function canVisitBust(startScore) {
+  return Number.isFinite(Number(startScore)) && Number(startScore) <= 181;
+}
+
+// Pure summary for 301 Double-In (or 501) visit entries: [{ code, scored, ignoredNotIn }]
+export function summarizeDoubleInVisit(entries = []) {
+  const list = Array.isArray(entries) ? entries : [];
+  const scoringDarts = list.filter(e => e && !e.ignoredNotIn).map(e => e.code);
+  const visitTotal = list.reduce((s, e) => s + (e && !e.ignoredNotIn ? (Number(e.scored) || 0) : 0), 0);
+  const hasIgnoredNotIn = list.some(e => Boolean(e && e.ignoredNotIn));
+  const allIgnored = list.length > 0 && scoringDarts.length === 0;
+  const formattedList = hasIgnoredNotIn
+    ? list.map(e => e.ignoredNotIn ? `${e.code}[not in]` : e.code).join(' + ')
+    : list.map(e => e.code).join(' + ');
+  const breakdown = list
+    .map(e => e.ignoredNotIn ? `${e.code}(not in·0)` : `${e.code}(${Number(e.scored) || 0})`)
+    .join(' + ');
+  return { scoringDarts, visitTotal, hasIgnoredNotIn, allIgnored, formattedList, breakdown };
+}
 
 // Core scoring beds (20-15) + their exact clockwise dartboard neighbors (5,1,4,10,2,3,7,8) appear 1.4x more often!
 export const HOT_SECTORS = new Set([20, 19, 18, 17, 16, 15, 5, 1, 4, 10, 2, 3, 7, 8]);
@@ -1872,7 +1903,7 @@ export function buildCroupierSnap(darts) {
   const vals = clean.map(bedValue);
   const total = vals.reduce((s, v) => s + v, 0);
   if (clean.length < 3) {
-    const a = clean[0] || 'S0', b = clean[1];
+    const a = clean[0] || 'MISS', b = clean[1];
     const prompt = b ? `${a} (${vals[0]}) + ${b} (${vals[1]})` : `${a} (${vals[0]})`;
     return {
       groupIdx: clean.length === 2 ? [0, 1] : [0],

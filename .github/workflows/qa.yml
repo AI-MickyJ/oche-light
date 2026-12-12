@@ -1,0 +1,38 @@
+name: Oche Light QA Shield
+
+on:
+  push:
+    branches: [main, 'exp/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  qa-shield:
+    name: Zero-Build Sync, Invariants, Static Lint & Simulation Critics
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify HTML parity, unified ?v=N cache-buster, brand purity & hygiene
+        run: node .agents/skills/oche-release-qa/scripts/verify-sync.mjs
+
+      - name: Layer 1 & 4 — Exhaustive Darts-Math Oracle, Bot Replay & Pure Reducers
+        run: node sim/darts-invariants.mjs
+
+      - name: Layer 2 — Static Scope (no-undef), Bed-Code & Engine Contract Linter
+        run: node sim/static-lint.mjs
+
+      - name: Layer 3 — Curriculum Arithmetic, Slate/Flash Puzzle & Voice-Script Auditor
+        run: node sim/curriculum-audit.mjs
+
+      - name: Full Smoke-Check Critic Suite (All 26 Gates + Self-Mutation Proof)
+        run: node sim/smoke-check.mjs
+
+      - name: 2,000-Match Bot Physics & Balance Simulation
+        run: node sim/run-matches.mjs

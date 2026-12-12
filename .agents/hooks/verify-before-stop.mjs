@@ -92,6 +92,18 @@ try {
     }
   }
 
+  // 4. Fast 3-Layer Permanent QA Shield (< 0.5s total: Static Scope/Contract Lint, Exhaustive Darts Invariants, Curriculum Math Audit)
+  for (const runner of ['sim/static-lint.mjs', 'sim/darts-invariants.mjs', 'sim/curriculum-audit.mjs']) {
+    const absRunner = path.join(ROOT, runner);
+    if (!fs.existsSync(absRunner)) continue;
+    try {
+      execFileSync(process.execPath, [absRunner], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 8000 });
+    } catch (err) {
+      const detail = String(err.stderr || err.stdout || err.message || '').trim().split('\n').slice(0, 6).join(' | ');
+      issues.push(`${runner} failed: ${detail}`);
+    }
+  }
+
   if (issues.length > 0) {
     cont(
       'Oche Light pre-stop integrity check caught issue(s) in modified app files:\n- ' +

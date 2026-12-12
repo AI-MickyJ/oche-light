@@ -103,7 +103,7 @@ export const DIFFICULTY_PROFILES = {
     desc: 'Fast brass-bell match countdown — trains instant sub-2s recall',
   },
 };
-const DIFFICULTY_ORDER = ['adaptive', 'relaxed', 'league', 'pro'];
+export const DIFFICULTY_ORDER = ['adaptive', 'relaxed', 'league', 'pro'];
 
 export const DART_SETS = [
   // 4 Career Star Unlocks (0★ / 3★ / 9★ / 18★)

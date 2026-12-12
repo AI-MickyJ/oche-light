@@ -2,7 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import {
   SECTORS, SECTOR_INDEX,
   R_INNER_BULL, R_OUTER_BULL, R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT, R_NUM_RING, R_BOARD_EDGE,
-  ESSENTIAL_TREBLES, BOGEY_NUMBERS, HOT_SECTORS,
+  ESSENTIAL_TREBLES, BOGEY_NUMBERS, HOT_SECTORS, canVisitBust, summarizeDoubleInVisit,
   sectorWeight, getNeighborSectors, bedValue, parseBedCode, bedPretty, bedToXY, layoutVisitDartCoords, xyToBed,
   sectorNumberXY, xyToSectorNumber,
   GOLDEN_44, G44_BY_SCORE, FDI_SCORES, getFdiRule, isLiveFinishScore,
@@ -37,34 +37,34 @@ import {
   PLACEMENT_RUNG_ORDER, MATCH_CIRCUIT_UNLOCKS, getStageUnlockReward,
   createAdaptivePlacementState, stepAdaptivePlacement, finalizeAdaptivePlacement,
   TREV_3BEAT_CLINIC_STEPS, grade3BeatClinicThrow,
-} from './engine.mjs?v=77';
-import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=77';
+} from './engine.mjs?v=78';
+import { BOT_PROFILES, BOT_IDS, simulateBot501Visit, simulateBotMatchVisit, updateBotFlow } from './bots.mjs?v=78';
 import {
   STAGES, LEVEL_FLOW_ORDER, CAREER_CHALKER_SHIFTS, CAREER_CHALKER_IDS, STORAGE_KEY, PRACTICE_PIPS_NEEDED, LEVEL_TRIAL_TARGETS,
-  DIFFICULTY_PROFILES, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
+  DIFFICULTY_PROFILES, DIFFICULTY_ORDER, DART_SETS, PUB_RANKS, STAGE_FLOW_ORDER, STAGE_BRIEFS, STAGE_BRIEFING_CARDS,
   EXTRA_CHALLENGES, getDartSetSpec as _getDartSetSpec,
-} from './game/config.mjs?v=77';
-import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=77';
-import { PubAudio, audio, JUKEBOX_TRACKS, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=77';
-import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=77';
-import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=77';
-import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=77';
-import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=77';
-import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=77';
-import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=77';
-import { createChalkPadController } from './ui/chalkpad.mjs?v=77';
-import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=77';
-import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=77';
+} from './game/config.mjs?v=78';
+import { MasteryEngine, mastery, bindMasteryHooks, getPubPaceGrade } from './game/mastery.mjs?v=78';
+import { PubAudio, audio, JUKEBOX_TRACKS, GOLDEN_44_RE, formatRichPubText } from './audio/mix.mjs?v=78';
+import { StudioClipEngine, trevClips, KOKORO_VOICES, KokoroVoiceEngine, kokoro } from './audio/voices.mjs?v=78';
+import { TREV_IMG_URI } from './ui/trev-portrait.mjs?v=78';
+import { TREV_DECKS, FAMILY_CAST, TREV_PINT_LINE, TREV_SUB_TRICK_LINE, CoachTrev, trev, bindCastDeps } from './ui/cast.mjs?v=78';
+import { openRealOcheCompanion, closeRealOcheCompanion, isRealOcheOpen } from './ui/real-oche.mjs?v=78';
+import { openDailyScorecard, closeDailyScorecard, isDailyScorecardOpen } from './ui/daily.mjs?v=78';
+import { openChalkerSetupModal, openChalkerReportModal, closeChalkerModal, isChalkerModalOpen } from './ui/chalker.mjs?v=78';
+import { createChalkPadController } from './ui/chalkpad.mjs?v=78';
+import { openGolden44WallChart, openGolden44ExamReport, closeGolden44Modal, isGolden44ModalOpen, getGolden44Summary } from './ui/golden44.mjs?v=78';
+import { openFillSlateModal, openCoasterFlashModal, openStageStampsHubModal, closePubModeModal, isPubModeModalOpen, handlePubModeKeydown } from './ui/pub-modes.mjs?v=78';
 import {
   getSafe2DContext, verifyCanvasNonBlank, recoverAllProceduralTextures,
   makeSisalBoardTextures, makeWoodTexture, makeWoodPBRMaps, makeBrickTexture, makeBrickPBRMaps,
   makeBrushedBrassRoughnessMap, makeSlateBumpMap, makePubGlassTexture,
   getFlightPatternTexture, makeSpongeTexture, makeChalkStickTexture, makeChalkTrayDustTexture,
   CHALK_FONT, SLATE_SERIF, SLATE_MONO, drawSlateBackdrop, drawChalkText, wrapText,
-} from './render/textures.mjs?v=77';
-import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=77';
-import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=77';
-import { createDartRig } from './render/dart-rig.mjs?v=77';
+} from './render/textures.mjs?v=78';
+import { mergeStaticGeometries, makeTransformMatrix } from './render/geometry.mjs?v=78';
+import { VENUE_MOODS, VENUE_MOOD_ORDER, createPubLightingRig } from './render/lighting.mjs?v=78';
+import { createDartRig } from './render/dart-rig.mjs?v=78';
 
 function getDartSetSpec(id = (typeof state !== 'undefined' ? state.dartSet : 'pub_brass')) {
   return _getDartSetSpec(id);
@@ -9863,7 +9863,7 @@ function applyChallengeHint(auto = false) {
       } else if ((rem >= 41 && rem <= 59 && rem !== 50) || (rem >= 3 && rem <= 39 && rem % 2 === 1)) {
         const pref = preferredDoubleSetup(rem, state.favDouble);
         showBoardOverlays({ highlights: [{ code: pref.single, color: 0xf3cc7d, opacity: 0.5 }] });
-        setFeedback(`Cue (${rem}): Throw ${pref.single} to leave ${pref.dbl} (${rem - bedValue(pref.single)})!`, 'cue');
+        setFeedback(`Cue (${rem}): Throw ${pref.single} to leave ${pref.targetD} (${rem - bedValue(pref.single)})!`, 'cue');
       } else {
         showBoardOverlays({ highlights: [{ code: 'T20', color: 0xf3cc7d, opacity: 0.42 }, { code: 'T19', color: 0xf3cc7d, opacity: 0.34 }] });
         setFeedback(`Cue: Score heavy on T20/T19 and get below 170 cleanly!`, 'cue');
@@ -9883,7 +9883,7 @@ function applyChallengeHint(auto = false) {
       const rem = state.remainingScore;
       const pref = preferredDoubleSetup(rem, state.favDouble);
       showBoardOverlays({ highlights: [{ code: pref.single, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
-      setFeedback(`Dart 3 Recovery Cue: Click ${pref.single} on ${rem} to leave ${pref.dbl} (${rem - bedValue(pref.single)})!`, 'cue');
+      setFeedback(`Dart 3 Recovery Cue: Click ${pref.single} on ${rem} to leave ${pref.targetD} (${rem - bedValue(pref.single)})!`, 'cue');
     } else if (ch.recoveryMode === 'live_double') {
       const liveD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
       showBoardOverlays({ highlights: [{ code: liveD, color: 0x79d499, opacity: 0.56, pulse: true }] });
@@ -9905,7 +9905,7 @@ function applyChallengeHint(auto = false) {
       const rem = state.remainingScore;
       const pref = preferredDoubleSetup(rem, state.favDouble);
       showBoardOverlays({ highlights: [{ code: pref.single, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
-      setFeedback(`Dart 3 Recovery Cue: Click ${pref.single} on ${rem} to leave ${pref.dbl} (${rem - bedValue(pref.single)})!`, 'cue');
+      setFeedback(`Dart 3 Recovery Cue: Click ${pref.single} on ${rem} to leave ${pref.targetD} (${rem - bedValue(pref.single)})!`, 'cue');
     } else if (ch.recoveryMode === 'live_double') {
       const liveD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
       showBoardOverlays({ highlights: [{ code: liveD, color: 0x79d499, opacity: 0.56, pulse: true }] });
@@ -9968,7 +9968,7 @@ function applyChallengeHint(auto = false) {
         const rem = state.remainingScore;
         const pref = preferredDoubleSetup(rem, state.favDouble);
         showBoardOverlays({ highlights: [{ code: pref.single, color: 0xf3cc7d, opacity: 0.55, pulse: true }] });
-        setFeedback(`Dart 3 Recovery Cue: Click ${pref.single} on ${rem} to leave ${pref.dbl} (${rem - bedValue(pref.single)})!`, 'cue');
+        setFeedback(`Dart 3 Recovery Cue: Click ${pref.single} on ${rem} to leave ${pref.targetD} (${rem - bedValue(pref.single)})!`, 'cue');
       } else if (ch.recoveryMode === 'live_double') {
         const liveD = state.remainingScore === 50 ? 'BULL' : 'D' + (state.remainingScore / 2);
         showBoardOverlays({ highlights: [{ code: liveD, color: 0x79d499, opacity: 0.56, pulse: true }] });
@@ -10535,7 +10535,7 @@ function syncChalkerNumpadButtons() {
     return;
   }
 
-  const showBust = ch.phase === 'chalk_visit' && ch.startScore <= 181;
+  const showBust = ch.phase === 'chalk_visit' && canVisitBust(ch.startScore);
   const enforceFinish = !state.chalkerMatch || state.chalkerMatch.enforceFinishCalls !== false;
   const showFinish = ch.phase === 'chalk_rem' && enforceFinish;
   elNpChalkerRow.classList.toggle('visible', showBust || showFinish);
@@ -10770,7 +10770,7 @@ function runChalkerRivalVisit() {
     state.hintShown = false;
     elPromptSub.textContent = `On the Chalks · Step 1/2 (${rv.short})`;
     elScoreBig.textContent = `${rv.short} ?`;
-    elPromptTask.textContent = ch.startScore <= 181
+    elPromptTask.textContent = canVisitBust(ch.startScore)
       ? `Add ${rv.short}'s darts (${landedCodes.join(' + ')}) — or hit 💥 BUST! if busted!`
       : `Add ${rv.short}'s 3 darts (${landedCodes.join(' + ')}) & CALL!`;
     setVisitDartReadout(ch.darts, ch.dartCoords, { labelPrefix: `${rv.short.toUpperCase()}:` });
@@ -10778,7 +10778,7 @@ function runChalkerRivalVisit() {
     drawChalkerSlate({
       pending: { scored: '?', rem: '…' },
       footer: `${rv.short.toUpperCase()}: ${landedCodes.join(' + ')}`,
-      footer2: ch.startScore <= 181 ? 'Step 1: Call visit total (or 💥 BUST!)' : 'Step 1: Call visit total!',
+      footer2: canVisitBust(ch.startScore) ? 'Step 1: Call visit total (or 💥 BUST!)' : 'Step 1: Call visit total!',
     });
     renderChalkerLeftBrief(ch);
     setFeedback(`${rv.short} threw ${landedCodes.join(' + ')} on ${startScore} — call the visit total!`, 'cue');
@@ -12263,14 +12263,14 @@ function processFinishThrowOutcome(ch, res, usedBreath, dropXY, { routeLabel, on
     elScoreBig.textContent = String(res.remLeft);
     elPromptTask.textContent = isOddRem
       ? `Dropped into ${res.landedCode} (${res.remLeft} odd)! Click an odd single to leave a clean double!`
-      : `Dropped into ${res.landedCode} (${res.remLeft} left)! Click an even single (e.g. ${prefSetup.single}) to leave ${prefSetup.dbl}!`;
+      : `Dropped into ${res.landedCode} (${res.remLeft} left)! Click an even single (e.g. ${prefSetup.single}) to leave ${prefSetup.targetD}!`;
     renderChalkboard({
       header: 'DART 3 · SAVE LEAVE',
       big: res.remLeft,
       sub: `Dropped into ${res.landedCode} (${isOddRem ? 'odd' : 'setup'}) · 1 dart left`,
       lines: [
         isOddRem ? 'Odd score — can\'t finish in 1 dart!' : 'Over 40 — can\'t finish in 1 dart!',
-        isOddRem ? 'Click any odd single to leave a fat even double!' : `Click an even single (like ${prefSetup.single} -> ${prefSetup.dbl})!`,
+        isOddRem ? 'Click any odd single to leave a fat even double!' : `Click an even single (like ${prefSetup.single} -> ${prefSetup.targetD})!`,
       ],
     });
     setFeedback(isOddRem
@@ -12840,13 +12840,12 @@ function commit501Dart(aimedBed, landedBed, pt, zone = null, tac = {}) {
       state.advanceTimerId = setTimeout(() => { state.advanceTimerId = null; runBigDaveTurn(); }, 1050);
       return;
     }
-    const scoringCodes = (ch.scoringDarts && ch.scoringDarts.length) ? ch.scoringDarts : ch.darts;
+    const diSum = summarizeDoubleInVisit(ch.dartEntries);
+    const scoringCodes = diSum.scoringDarts.length ? diSum.scoringDarts : ch.darts;
     celebrate3DartVisit(ch.visitTotal, scoringCodes);
     ch.expectedRem = ch.startScore - ch.visitTotal;
-    const hasIgnoredNotIn = (ch.dartEntries || []).some(e => e.ignoredNotIn);
-    const dartList = hasIgnoredNotIn
-      ? (ch.dartEntries || []).map(e => e.ignoredNotIn ? `${e.code}[not in]` : e.code).join(' + ')
-      : ch.darts.join(' + ');
+    const hasIgnoredNotIn = diSum.hasIgnoredNotIn;
+    const dartList = diSum.formattedList || ch.darts.join(' + ');
     state.busy = true;
     state.advanceTimerId = setTimeout(() => {
       state.advanceTimerId = null;
@@ -15094,7 +15093,7 @@ window.addEventListener('keydown', (e) => {
       return;
     }
     submitNumericAnswer(state.numInput, { calledFinish: true });
-  } else if (e.key.toLowerCase() === 'b' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_visit' && state.challenge.startScore <= 181) {
+  } else if (e.key.toLowerCase() === 'b' && elNumpad.classList.contains('visible') && state.challenge && state.challenge.kind === 'chalker' && state.challenge.phase === 'chalk_visit' && canVisitBust(state.challenge.startScore)) {
     e.preventDefault();
     handleChalkerBustClick();
   } else if (e.key.toLowerCase() === 'h') {
